@@ -131,8 +131,8 @@ enum Window: String, CaseIterable {
     case interruptionsPastTheDay = "interruptions-past-the-day"
     /// Settings, on its Advanced tab, at its top, with the settings that
     /// decide progress in the database not Ficha's: the learning and
-    /// relearning steps, the desired retention, the longest interval and
-    /// Next day starts at, at 5:00.
+    /// relearning steps, the desired retention, the longest interval, Next
+    /// day starts at, at 5:00, and the forgotten-often count.
     case advanced
     /// The same scrolled to its foot, with the button that opens
     /// Diagnostics.

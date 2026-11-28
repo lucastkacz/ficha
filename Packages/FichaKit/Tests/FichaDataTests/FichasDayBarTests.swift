@@ -4,8 +4,9 @@ import Testing
 
 /// Tests on Settings' active hours across midnight and the bar of Ficha's
 /// day under their menus (ADR 0045, #565): what the menus offer, where the
-/// bar shows the hours, when it warns that they pass the start of Ficha's
-/// day, and the button that starts the day where they end.
+/// bar shows the hours and which hours mark it, when it warns that they
+/// pass the start of Ficha's day, and the button that starts the day where
+/// they end.
 struct FichasDayBarTests {
     /// The default settings, with active hours from `start` to `end` and
     /// Ficha's day starting at `day`.
@@ -22,6 +23,12 @@ struct FichasDayBarTests {
 
         #expect(bar.dayStartsAtHour == 4)
         #expect(bar.spans == [FichasDayBar.Span(from: 16, to: 23)])
+        #expect(
+            bar.stretches == [
+                FichasDayBar.Stretch(hours: 16, filled: false), FichasDayBar.Stretch(hours: 7, filled: true),
+                FichasDayBar.Stretch(hours: 1, filled: false),
+            ])
+        #expect(bar.marks == [4, 10, 16, 22, 4])
         #expect(bar.offeredDayStart == nil)
     }
 
