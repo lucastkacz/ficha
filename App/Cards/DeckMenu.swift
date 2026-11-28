@@ -225,6 +225,9 @@ struct DeckBar: View {
             } else if let description = state.chosenDeckDescription {
                 TextAsItReads(description)
                     .font(.callout)
+                    // As the description of one of Ficha's decks: no limit
+                    // made the window taller than its frame.
+                    .lineLimit(4)
                     .textSelection(.enabled)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
