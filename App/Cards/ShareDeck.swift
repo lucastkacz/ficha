@@ -132,11 +132,10 @@ private final class ShareMenu: NSObject {
 }
 
 // AppKit calls the picker's delegate on the main thread, where it shows the
-// menu; its methods hop to the main actor for the state, however the SDK
-// isolates the protocol.
-extension ShareMenu: NSSharingServicePickerDelegate {
+// menu, so the conformance is the main actor's, and Swift checks it there.
+extension ShareMenu: @preconcurrency NSSharingServicePickerDelegate {
     /// The services macOS proposes for the file, and Save to File… last.
-    nonisolated func sharingServicePicker(
+    func sharingServicePicker(
         _ sharingServicePicker: NSSharingServicePicker, sharingServicesForItems items: [Any],
         proposedSharingServices proposedServices: [NSSharingService]
     ) -> [NSSharingService] {
@@ -152,19 +151,13 @@ extension ShareMenu: NSSharingServicePickerDelegate {
                 self?.saveFile()
             }
         }
-        let identity = ObjectIdentifier(service)
-        MainActor.assumeIsolated {
-            noteSaveToFile(identity)
-        }
+        noteSaveToFile(ObjectIdentifier(service))
         return proposedServices + [service]
     }
 
-    nonisolated func sharingServicePicker(
+    func sharingServicePicker(
         _ sharingServicePicker: NSSharingServicePicker, didChoose service: NSSharingService?
     ) {
-        let chosen = service.map { ObjectIdentifier($0) }
-        MainActor.assumeIsolated {
-            closed(choosing: chosen)
-        }
+        closed(choosing: service.map { ObjectIdentifier($0) })
     }
 }
