@@ -6,13 +6,13 @@ internal import ZIPFoundation
 
 // A deck's file, a `.ficha` (ADR 0044, #554): a zip, through ZIPFoundation
 // (ADR 0014), holding the deck's cards as `CardsTextFile` reads them, their
-// images and sounds, and `deck.json`, with the deck's emoji and description,
-// and never the user's progress. The engine writes a deck as one
+// images and sounds, and `deck.json`, with the deck's whole name, emoji and
+// description, and never the user's progress. The engine writes a deck as one
 // (`Engine.export(_:to:)`), reads one without importing it, and brings it in
 // as Add Deck… brings in one of Ficha's decks (`FichaDecks.swift`), which
 // are such files too: what Open Deck… and a file opened from Finder do
 // (`CardsWindowOpenDeck.swift`). `deck.json` beside the text file, and its
-// two keys, are our own.
+// three keys, are our own, and provisional (ADR 0044).
 
 /// A deck's `.ficha`, read without importing it, as `FichaDeckFile` holds one
 /// of Ficha's decks: what Open Deck… and a file opened from Finder bring in.
@@ -22,9 +22,11 @@ public struct DeckFile: Sendable, Equatable {
     public static let fileExtension = "ficha"
 
     /// The deck the file holds, by its whole name, or Default by
-    /// `Deck.defaultName`: the deepest deck all its cards come into, as they
-    /// come in new, or sit inside, which the emoji and the description
-    /// describe.
+    /// `Deck.defaultName`, which the emoji and the description describe: the
+    /// one its `deck.json` names, which all its cards come into, as they come
+    /// in new, or sit inside; or, for a file whose `deck.json` names none, as
+    /// Ficha's own decks' files, the deepest deck all its cards come into or
+    /// sit inside.
     public let deck: String
     /// The emoji its `deck.json` holds, which the deck takes when it comes in
     /// new: nil for none.
@@ -71,44 +73,53 @@ public enum DeckFileProblem: Error, Sendable, Equatable {
     case damagedDeckFile
 }
 
-/// What a deck's file's `deck.json` holds: the deck's own emoji and
-/// description, each null when it has none, and both always written.
+/// What a deck's file's `deck.json` holds: the deck's whole name, as its
+/// cards name it in the text file, "" for Default, and its own emoji and
+/// description, each null when it has none, all three always written. A
+/// `deck.json` without the name, as those of Ficha's own decks' files, leaves
+/// the deck to its cards.
 private struct DeckJSON: Codable {
+    let deck: String?
     let emoji: String?
     let description: String?
 
     private enum CodingKeys: String, CodingKey {
-        case emoji, description
+        case deck, emoji, description
     }
 
-    /// Both keys, null for none, which a synthesized encoding leaves out.
+    /// Every key, null for none, which a synthesized encoding leaves out.
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(deck, forKey: .deck)
         try container.encode(emoji, forKey: .emoji)
         try container.encode(description, forKey: .description)
     }
 }
 
-/// The name of the file in a deck's `.ficha` that holds its emoji and its
-/// description, at the zip's top.
+/// The name of the file in a deck's `.ficha` that holds its name, its emoji
+/// and its description, at the zip's top.
 private let deckJSONName = "deck.json"
 
-/// `deck.json` for the deck `deck`, with its own emoji and description,
-/// indented and with its keys sorted, so that a person reads it, and a change
-/// to it shows in a diff: its name in a deck's `.ficha`, and what it holds.
+/// `deck.json` for the deck `deck`, with its whole name and its own emoji
+/// and description, indented and with its keys sorted, so that a person
+/// reads it, and a change to it shows in a diff: its name in a deck's
+/// `.ficha`, and what it holds.
 func deckJSON(of deck: Deck) throws -> (name: String, data: Data) {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    return (deckJSONName, try encoder.encode(DeckJSON(emoji: deck.emoji, description: deck.description)))
+    let held = DeckJSON(deck: deck.name, emoji: deck.emoji, description: deck.description)
+    return (deckJSONName, try encoder.encode(held))
 }
 
-/// The emoji and the description the `deck.json` at the top of `archive`
-/// holds, as a deck keeps them: the emoji as one, and the description as
-/// `Deck.checkedDescription(_:)` keeps it, each nil for none, or blank. A
-/// zip without one, or with one that isn't JSON, whose emoji isn't one, or
-/// whose description is too long, is a damaged deck's file.
-private func emojiAndDescription(in archive: Archive) throws(DeckFileProblem) -> (
-    emoji: String?, description: String?
+/// The deck's name, the emoji and the description the `deck.json` at the
+/// top of `archive` holds, as a deck keeps them: the name as it'd come in
+/// new, nil when the file names none, the emoji as one, and the description
+/// as `Deck.checkedDescription(_:)` keeps it, each nil for none, or blank. A
+/// zip without one, or with one that isn't JSON, whose name the import
+/// refuses, whose emoji isn't one, or whose description is too long, is a
+/// damaged deck's file.
+private func deckEmojiAndDescription(in archive: Archive) throws(DeckFileProblem) -> (
+    deck: String?, emoji: String?, description: String?
 ) {
     guard let entry = archive[deckJSONName] else {
         logger.error("A deck's file holds no deck.json")
@@ -117,7 +128,10 @@ private func emojiAndDescription(in archive: Archive) throws(DeckFileProblem) ->
     do {
         let held = try JSONDecoder().decode(DeckJSON.self, from: try contents(of: entry, in: archive))
         let emoji = held.emoji.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
-        return (try emoji.map { try Emoji($0).text }, try Deck.checkedDescription(held.description))
+        return (
+            try held.deck.map { try deckComingIn(proposed: deckOutsideDefault($0)) },
+            try emoji.map { try Emoji($0).text }, try Deck.checkedDescription(held.description)
+        )
     } catch {
         logger.error("Couldn't read a deck's deck.json: \(String(describing: error), privacy: .public)")
         throw .damagedDeckFile
@@ -126,12 +140,14 @@ private func emojiAndDescription(in archive: Archive) throws(DeckFileProblem) ->
 
 extension Engine {
     /// Reads the deck's `.ficha` at `file` without importing it, through
-    /// the import's reader and its preview: its cards, images and sounds, the deck they're in, and the emoji and
-    /// the description its `deck.json` holds. A file that isn't a zip, holds
-    /// no `deck.json` it can read or no text file of cards, or whose cards
-    /// share no deck is a damaged deck's file, which it refuses, saying so;
-    /// one it can't open, as one gone since, says that. It takes a while for
-    /// a big file, so the app calls it away from the main actor.
+    /// the import's reader and its preview: its cards, images and sounds, the
+    /// deck they're in, and the emoji and the description its `deck.json`
+    /// holds. A file that isn't a zip, holds no `deck.json` it can read or no
+    /// text file of cards, whose cards share no deck, or some of whose cards
+    /// sit outside the deck its `deck.json` names is a damaged deck's file,
+    /// which it refuses, saying so; one it can't open, as one gone since,
+    /// says that. It takes a while for a big file, so the app calls it away
+    /// from the main actor.
     public func readDeckFile(at file: URL) async throws(EngineError) -> DeckFile {
         let name = file.lastPathComponent
         // A file the user chose in an open panel, or opened from Finder, in
@@ -143,19 +159,19 @@ extension Engine {
                 file.stopAccessingSecurityScopedResource()
             }
         }
-        let held: (emoji: String?, description: String?)
+        let held: (deck: String?, emoji: String?, description: String?)
         let zipped: (reading: ImportReading, images: [ImageName: CardImage], sounds: [SoundName: CardSound])
         do throws(DeckFileProblem) {
             let archive = try deckArchive(at: file)
-            held = try emojiAndDescription(in: archive)
+            held = try deckEmojiAndDescription(in: archive)
             zipped = try await cardsInDeckFile(archive, drawingSVGsWith: newSVGDrawer?())
         } catch {
             throw .unreadableFile(name, error)
         }
         let preview = try self.preview(
             zipped.reading.outsideDefault(), of: name, images: zipped.images, sounds: zipped.sounds)
-        guard let deck = try sharedDeck(of: preview.cards) else {
-            logger.error("A deck's file holds no cards, or cards that share no deck")
+        guard let deck = try fileDeck(named: held.deck, of: preview.cards) else {
+            logger.error("A deck's file holds no cards, cards that share no deck, or cards outside its deck")
             throw .unreadableFile(name, .damagedDeckFile)
         }
         return DeckFile(deck: deck, emoji: held.emoji, description: held.description, preview: preview)
@@ -182,6 +198,27 @@ extension Engine {
             }
         }
         return outcome
+    }
+
+    /// The deck a deck's file holds, by its whole name, as it'd come in new,
+    /// or Default by `Deck.defaultName`: `named`, the one its `deck.json`
+    /// names, when every one of `cards` is in it or sits inside it, or nil
+    /// when one isn't, or for no cards; or, for a file that names none, the
+    /// deck `sharedDeck(of:)` works out. An error for a card's deck the import
+    /// refuses.
+    private func fileDeck(named: String?, of cards: [ImportedCard]) throws(EngineError) -> String? {
+        guard let named else {
+            return try sharedDeck(of: cards)
+        }
+        guard !cards.isEmpty else {
+            return nil
+        }
+        for card in cards {
+            guard TagPath.isTag(try deckComingIn(proposed: card.deck), within: named) else {
+                return nil
+            }
+        }
+        return named
     }
 
     /// The deck `cards` are in, by its whole name, as they'd come in new, or

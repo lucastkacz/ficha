@@ -156,6 +156,19 @@ extension ImportedCard {
     }
 }
 
+/// `deck`, a deck's whole name as a file writes it, without its top levels
+/// while they're one of the names Default goes by
+/// (`Deck.isOneOfDefaultNames(_:)`), as `ImportReading.outsideDefault()`
+/// takes each card's deck, and a deck's file the deck its `deck.json` names:
+/// or nil when that leaves no level, which stands for Default.
+func deckOutsideDefault(_ deck: String?) -> String? {
+    var levels = TagPath.levels(of: deck ?? "")[...]
+    while let top = levels.first, Deck.isOneOfDefaultNames(top) {
+        levels = levels.dropFirst()
+    }
+    return TagPath.normalized(levels.joined(separator: TagPath.separator))
+}
+
 extension ImportReading {
     /// The reading of a text file with each card's deck without its top
     /// levels while they're one of the names Default goes by
@@ -166,13 +179,9 @@ extension ImportReading {
     func outsideDefault() -> ImportReading {
         ImportReading(
             cards: cards.map { card in
-                var levels = TagPath.levels(of: card.deck ?? "")[...]
-                while let top = levels.first, Deck.isOneOfDefaultNames(top) {
-                    levels = levels.dropFirst()
-                }
-                return ImportedCard(
+                ImportedCard(
                     content: card.content, typeName: card.typeName, bothWays: card.bothWays, line: card.line,
-                    deck: TagPath.normalized(levels.joined(separator: TagPath.separator)))
+                    deck: deckOutsideDefault(card.deck))
             },
             leftOut: leftOut, typeColumnIsNamed: typeColumnIsNamed)
     }

@@ -26,11 +26,13 @@ extension Engine {
     /// says, its front, back, tags, type and source, its deck, and whether it
     /// goes both ways, and never where it stands, its review log, its flag or
     /// its burial; the cards' images and sounds beside it, each once, which
-    /// its lines name; and `deck.json`, holding the deck's own emoji and
-    /// description. Returns how many cards it wrote.
+    /// its lines name; and `deck.json`, holding the deck's whole name, which
+    /// tells the deck that reads back from one whose cards all sit in a deck
+    /// inside it, and its own emoji and description. Returns how many cards
+    /// it wrote.
     @discardableResult
     public func export(_ cards: CardsToExport, to file: URL) throws(EngineError) -> Int {
-        // The deck, with its own emoji and description.
+        // The deck, with its whole name and its own emoji and description.
         let (exported, deck) = try read { db -> ([CardsTextFile.ExportedCard], Deck?) in
             let exported = try allCards(in: db).filter(cards.takes).map(exportedCard(of:))
             switch cards {

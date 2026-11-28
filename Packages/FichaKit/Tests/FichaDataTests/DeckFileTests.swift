@@ -68,8 +68,8 @@ final class DeckFileTests {
         let read = try other.cards()
         let decks = try other.decks()
 
-        #expect(deckJSON(inZip: pinturas) == DeckJSON(emoji: "🎨", description: description))
-        #expect(deckJSON(inZip: palabras) == DeckJSON(emoji: nil, description: nil))
+        #expect(deckJSON(inZip: pinturas) == DeckJSON(emoji: "🎨", description: description, deck: "Pinturas"))
+        #expect(deckJSON(inZip: palabras) == DeckJSON(emoji: nil, description: nil, deck: "Palabras"))
         #expect(read.map(content(of:)) == written.map(content(of:)))
         #expect(read.map(\.deck) == written.map(\.deck))
         #expect(read.map(\.bothWays) == written.map(\.bothWays))
@@ -122,18 +122,39 @@ final class DeckFileTests {
         #expect(pinturas?.emoji == "🎨")
         #expect(pinturas?.description == description)
     }
+
+    // A friend's Capitales.ficha names Capitales in its deck.json, but one of
+    // its two cards is in Ríos, outside it.
+    @Test(
+        "a .ficha whose deck.json names a deck some of its cards sit outside is refused as a damaged deck's file, and brings nothing in",
+        .bug(id: 557))
+    func aFileWithCardsOutsideItsDeckIsRefused() async throws {
+        let file = folder.appending(path: "Capitales.ficha")
+        let columns = "#separator:tab\n#html:false\n#columns:Front\tBack\tDeck\n"
+        let text = Data((columns + "Perú\tLima\tCapitales\nEl Paraná\tUn río.\tRíos\n").utf8)
+        let held = Data(#"{"deck": "Capitales", "description": null, "emoji": "🌎"}"#.utf8)
+        try makeZip(at: file, holding: [("Capitales.txt", text), ("deck.json", held)])
+
+        await #expect(throws: EngineError.unreadableFile(file.lastPathComponent, .damagedDeckFile)) {
+            try await self.engine.readDeckFile(at: file)
+        }
+        #expect(try engine.cards() == [])
+    }
 }
 
 /// What a deck's file's `deck.json` holds, as the tests read it: the deck's
-/// emoji and description, each nil when the deck has none.
+/// emoji and description, each nil when the deck has none, and its whole
+/// name, nil when the file names none, as Ficha's own decks' files.
 struct DeckJSON: Decodable, Equatable {
     let emoji: String?
     let description: String?
+    var deck: String? = nil
 }
 
 /// What the `deck.json` at the top of the zip `file` holds, or nil when
 /// `file` isn't a zip, holds no `deck.json`, or holds one that isn't JSON
-/// with an emoji and a description, each a text or nothing.
+/// with an emoji, a description and maybe a deck's name, each a text or
+/// nothing.
 func deckJSON(inZip file: URL) -> DeckJSON? {
     guard let archive = try? Archive(url: file, accessMode: .read, pathEncoding: nil),
         let entry = archive["deck.json"]

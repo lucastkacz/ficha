@@ -59,4 +59,39 @@ struct ShareDeckTests {
         #expect(decks.map(\.emoji) == ["🎨"])
         #expect(decks.map(\.description) == [description])
     }
+
+    // The user's Idiomas has an emoji and a description, and no cards of its
+    // own: its two cards are in Idiomas › Inglés, which has neither. Another
+    // Ficha, with no cards, reads the file back.
+    @Test(
+        "Share Deck… on a deck whose cards all sit in one deck inside it reads back as that deck, which takes its emoji and description, and the deck inside it takes neither",
+        .bug(id: 557))
+    func aDeckWhoseCardsSitInsideItReadsBackAsItself() async throws {
+        let name = "Idiomas"
+        let inside = "Idiomas::Inglés"
+        let description = "Lo que aprendo de otros idiomas."
+        try engine.create(card(nil, front: "serendipity", back: "Un hallazgo feliz, por azar."), deck: inside)
+        try engine.create(card(nil, front: "wistful", back: "Con nostalgia."), deck: inside)
+        try engine.setEmoji(Emoji("🌍"), ofDeck: name)
+        try engine.setDescription(description, ofDeck: name)
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+
+        let handed = window.shareDeck(name)
+
+        let file = try #require(handed, "Share Deck… handed the Share menu no file.")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let other = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        let read = try await other.readDeckFile(at: file)
+        try other.addDeck(read)
+        let decks = try other.decks()
+        let idiomas = decks.first { $0.name == name }
+        let ingles = decks.first { $0.name == inside }
+        #expect(read.deck == name)
+        #expect(try other.cards().map(\.deck) == [inside, inside])
+        #expect(idiomas?.emoji == "🌍")
+        #expect(idiomas?.description == description)
+        #expect(ingles?.emoji == nil)
+        #expect(ingles?.description == nil)
+    }
 }
