@@ -59,7 +59,11 @@ public struct FichaCommand: ParsableCommand {
             if let fileCommand = command as? any FileCommand {
                 let toATerminal = isatty(FileHandle.standardOutput.fileDescriptor) == 1
                 let file = try await fileCommand.file(on: engine, toATerminal: toATerminal)
-                try FileHandle.standardOutput.write(contentsOf: file)
+                do {
+                    try FileHandle.standardOutput.write(contentsOf: file)
+                } catch {
+                    throw FileOutputError.standardOutput(String(describing: error))
+                }
             } else if let engineCommand = command as? any EngineCommand {
                 print(try json(await engineCommand.run(on: engine)))
             }

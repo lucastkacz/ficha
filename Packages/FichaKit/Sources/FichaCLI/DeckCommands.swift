@@ -24,10 +24,10 @@ struct DecksCommand: EngineCommand {
             many cards live in it or in a deck inside it, set-aside ones too; in "due", how many of those are \
             due now and in your reviews, which those of a set-aside deck never are; in "setAside" whether it's \
             set aside on its own, which a deck inside it doesn't show; its own "color", "emoji" and "description", \
-            each left out when it has none; and in "chosenToSync" whether you chose it to sync. `ficha queue` prints its place in the \
-            queue new cards come from. While only the cards in chosen decks sync, it lists your other devices' \
-            decks too, as Settings' Sync tab does. `ficha deck` changes them, and `ficha change-deck` moves cards \
-            between them.
+            each left out when it has none; and in "chosenToSync" whether you chose it to sync. `ficha queue` \
+            prints its place in the queue new cards come from. While only the cards in chosen decks sync, it lists \
+            your other devices' decks too, as Settings' Sync tab does. `ficha deck` changes them, and \
+            `ficha change-deck` moves cards between them.
             """
     )
 
@@ -287,7 +287,7 @@ struct ExportDeckCommand: FileCommand {
             The file holds every card in the deck and in the decks inside it, set-aside ones too, with their images \
             and sounds, and the deck's own emoji and description, and never where its cards stand or their review \
             log, as Share Deck… in the Cards window writes it. Another Ficha opens it with a double-click or Open \
-            Deck…. It prints no JSON: the file goes to standard output, and with that a terminal, nothing \
+            Deck…. It prints no JSON: the file goes to standard output, and on a terminal, with nothing \
             redirected, it refuses. A deck with no card has no file. For example:
 
               ficha deck export "Arte argentino" > "Arte argentino.ficha"
@@ -317,13 +317,13 @@ struct ExportDeckCommand: FileCommand {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            throw EngineError.unwritableFile(fileName)
+            throw FileOutputError.temporaryFolder(fileName, String(describing: error))
         }
         try engine.export(.deck(name), to: file)
         do {
             return try Data(contentsOf: file)
         } catch {
-            throw EngineError.unwritableFile(fileName)
+            throw FileOutputError.temporaryFolder(fileName, String(describing: error))
         }
     }
 }
@@ -446,6 +446,36 @@ struct TerminalOutputError: LocalizedError {
 
           ficha deck export \(shellQuoted(deck)) > \(shellQuoted(fileName))
         """
+    }
+}
+
+/// What kept a `FileCommand`, `ficha deck export`, from writing its file:
+/// the CLI writes a deck's `.ficha` in its container's temporary folder
+/// first, since the engine writes a deck's file to a file alone, and then to
+/// standard output. Each message says what happened, with the system's
+/// reason, and what to do.
+enum FileOutputError: LocalizedError {
+    /// The file `fileName` couldn't be written in, or read back from, the
+    /// CLI's temporary folder, for the reason `reason`.
+    case temporaryFolder(_ fileName: String, _ reason: String)
+    /// The file couldn't be written to standard output, for the reason
+    /// `reason`.
+    case standardOutput(_ reason: String)
+
+    var errorDescription: String? {
+        switch self {
+        case .temporaryFolder(let fileName, let reason):
+            """
+            `ficha deck export` couldn't write “\(fileName)” in its own temporary folder, so nothing was written \
+            (\(reason)). Check that your Mac's disk has room, and run it again.
+            """
+        case .standardOutput(let reason):
+            """
+            `ficha` couldn't write the file to standard output, so the file you redirected it to may be cut short \
+            (\(reason)). Check that the disk you redirect it to has room and that you can write there, delete that \
+            file, and run it again.
+            """
+        }
     }
 }
 
