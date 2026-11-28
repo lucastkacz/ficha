@@ -147,7 +147,9 @@ public struct WelcomePageState: Sendable {
 
     /// Next: goes on to the next step, How fast? after the first, while
     /// it's on, once it read How fast? for the deck picked, or records why
-    /// it couldn't and stays; and the last step after How fast?.
+    /// it couldn't and stays; and the last step after How fast?, or, when the
+    /// page doesn't ask whether Ficha opens at login, ends it from How fast?,
+    /// as Continue, so it never shows a last step with nothing to ask.
     public mutating func goOn() {
         switch step {
         case .start:
@@ -160,6 +162,9 @@ public struct WelcomePageState: Sendable {
             step = .howFast
         case .howFast:
             step = .openAtLogin
+            if !opening.asks {
+                answer(.continued)
+            }
         case .openAtLogin:
             return
         }

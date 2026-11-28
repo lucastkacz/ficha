@@ -334,12 +334,26 @@ private struct WelcomePage: View {
         .frame(minWidth: Self.textWidth, alignment: .trailing)
     }
 
-    /// Next, the default button of the first step and of How fast?.
+    /// Next, the default button of the first step and of How fast?; on How
+    /// fast?, Continue when the page doesn't ask whether the app opens at
+    /// login, since How fast? is then its last step, which Continue ends.
     private var nextButton: some View {
         Button {
             page.goOn()
+            if page.isOver {
+                ended(page)
+            }
         } label: {
-            Text("Next", comment: "A button of the Welcome page: on to its next step.")
+            if page.step == .howFast && !page.opening.asks {
+                Text(
+                    "Continue",
+                    comment: """
+                        The Welcome page's last button when the app already opens at login, which closes the page: \
+                        on How fast?, or on the last step, to try again once getting the deck ready failed.
+                        """)
+            } else {
+                Text("Next", comment: "A button of the Welcome page: on to its next step.")
+            }
         }
         .keyboardShortcut(.defaultAction)
     }
@@ -347,7 +361,9 @@ private struct WelcomePage: View {
     // MARK: The last step
 
     /// Whether Ficha opens at login, when the page asks it, and the last
-    /// button, or buttons.
+    /// button, or buttons. When it doesn't ask, How fast?'s Continue ends the
+    /// page, so this step shows only Continue again once getting the deck
+    /// ready failed, to try again.
     @ViewBuilder private var openAtLogin: some View {
         if page.opening.asks {
             VStack(alignment: .leading, spacing: 8) {
@@ -391,8 +407,8 @@ private struct WelcomePage: View {
                     Text(
                         "Continue",
                         comment: """
-                            The only button of the Welcome page when the app already opens at login, which closes the \
-                            page.
+                            The Welcome page's last button when the app already opens at login, which closes the \
+                            page: on How fast?, or on the last step, to try again once getting the deck ready failed.
                             """)
                 }
                 .keyboardShortcut(.defaultAction)

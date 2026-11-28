@@ -165,9 +165,9 @@ enum Window: String, CaseIterable {
     /// how many cards it brings, Make my own deck, Skip, and Next, off until
     /// a deck is picked. Its last step asks whether Ficha opens at login.
     case welcome
-    /// The Welcome page's last step when macOS already starts the real Ficha
-    /// at login, once Palabras lindas was picked and Next went on past How
-    /// fast?: no question, only Continue.
+    /// The Welcome page on How fast? when macOS already starts the real Ficha
+    /// at login, once Palabras lindas was picked: its last step, whose
+    /// Continue ends the page, since no question is left to ask.
     case welcomeOneButton = "welcome-one-button"
     /// The Welcome page on How fast?, once Palabras lindas was picked: its
     /// emoji, name and "N cards · one of Ficha's decks", the three paces,
@@ -607,11 +607,10 @@ func newUsersEngine() throws -> Engine {
 
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
-/// says so, with Ficha's decks read from the repo, on `step`: past the first
-/// step, once Palabras lindas, the first of them, was picked and Next went on
-/// to How fast?, and, for the last step, once Next went on from there. A
-/// button's keyboard shortcut prints what the page did, as the app would take
-/// it.
+/// says so, with Ficha's decks read from the repo, on `step`, the first or,
+/// past it, How fast?, once Palabras lindas, the first of them, was picked
+/// and Next went on. A button's keyboard shortcut prints what the page did,
+/// as the app would take it.
 func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     var page = model.engine.openWelcomePage(
@@ -628,12 +627,6 @@ func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step =
         page.goOn()
         guard page.step == .howFast else {
             throw RenderError(description: "The Welcome page didn't go on to How fast?: fix goOn().")
-        }
-    }
-    if step == .openAtLogin {
-        page.goOn()
-        guard page.step == .openAtLogin else {
-            throw RenderError(description: "The Welcome page didn't go on from How fast? to its last step: fix goOn().")
         }
     }
     return WelcomeWindow(app: .real, page: page) {
@@ -1374,7 +1367,7 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .advancedFoot: return settingsTabWindow(model: model, openingOn: .advanced, at: .diagnostics)
     // For the real Ficha, the only one that shows it on its own.
     case .welcome: return try welcomeWindow(model: model, asks: true)
-    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .openAtLogin)
+    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }

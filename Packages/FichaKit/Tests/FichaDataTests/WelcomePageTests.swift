@@ -108,7 +108,6 @@ struct WelcomePageTests {
         page.chooseHowFastPace(.chill)
         page.goOn()
         let lastStep = page.step
-        page.answer(.continued)
 
         #expect(asksForTheName)
         #expect(blank == .blankName)

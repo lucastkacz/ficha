@@ -669,7 +669,7 @@
       "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's color, which the decks inside it show while they have none."
     },
     "Continue" : {
-      "comment" : "The only button of the Welcome page when the app already opens at login, which closes the page."
+      "comment" : "The Welcome page's last button when the app already opens at login, which closes the page: on How fast?, or on the last step, to try again once getting the deck ready failed."
     },
     "Converting the sound…" : {
       "comment" : "In the place for the sound on a side of a card."
