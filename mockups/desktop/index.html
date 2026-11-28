@@ -67,13 +67,9 @@
 
   /* ---------- WelcomePage (#467) ---------- */
   .welcome { position: absolute; inset: 0; padding: 4px 28px 20px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
-  .welcome .hello { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .welcome .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: start; }
   .welcome .hello h2 { font-size: var(--text-title2); font-weight: 700; }
   .welcome .hello svg { vertical-align: -2px; }
-  .welcome .hello-icon {
-    width: 52px; height: 52px; border-radius: 13px; display: grid; place-items: center;
-    background: linear-gradient(#fdfdfd, #e6e1d6); color: #4a3f2e; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  }
   .welcome h3 { font-size: var(--text-headline); font-weight: 600; }
   .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .deck-tile {
@@ -94,11 +90,8 @@
   }
   .drop b { color: var(--label); }
   .drop.on { border-color: var(--accent); background: var(--selection); }
-  .welcome .question { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; margin-top: 30px; }
-  .welcome .question h2 { font-size: var(--text-title2); font-weight: 700; }
-  .steps { display: flex; justify-content: center; gap: 6px; }
-  .steps i { width: 6px; height: 6px; border-radius: 50%; background: var(--quaternary-label); }
-  .steps i.on { background: var(--secondary-label); }
+  .welcome .question { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: start; }
+  .welcome .question h2 { font-size: var(--text-headline); font-weight: 600; }
 
   /* ---------- CardsWindow: the decks and their queue (#491, #458) ---------- */
   .cards { position: absolute; inset: 0; display: grid; grid-template-columns: 250px 1fr; }
@@ -299,15 +292,15 @@
    * comes in, with no Import or Export (#542); a deck's description,
    * Description… and Share Deck…'s menu (#557). And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
-   * New here, not in the app yet: WelcomePage's steps and SettingsWindow's
-   * five tabs. Ahead of the app too, in CardsWindow: a deck's bar, with Put
-   * it first and Set aside, where the app has Set Aside in the deck's menu
-   * and Put it first in How fast? alone; and the sidebar's "Your Own"
+   * Ahead of the app, in CardsWindow: a deck's bar, with Put it first and
+   * Set aside, where the app has Set Aside in the deck's menu and Put it
+   * first in How fast? and Settings' Pace tab; and the sidebar's "Your Own"
    * section, with New Deck… and Open Deck…, which the app keeps elsewhere:
    * both in a deck's menu and the Your Decks title's, Open Deck… on ⌘O too,
    * and beside New Card while the user has no cards. The mock's Open Deck…
    * shows the deck its made-up .ficha holds, as the app's open panel would
-   * choose it, with Add Deck… for How fast?.
+   * choose it, with Add Deck… for How fast?. mockups/README.md lists where
+   * the mock and the app differ.
    */
   const { useState, useEffect, useRef, createContext, useContext } = React;
   const {
@@ -356,7 +349,7 @@
   // HowFast: the pace, and when a deck would be all met (ADR 0034).
   // ---------------------------------------------------------------------
   function HowFast({ app, state, deckId, pace, setPace, first, setFirst }) {
-    // With no deck, from scratch or a new deck, there's nothing to meet yet: the paces alone.
+    // With no deck yet, a deck of one's own or a new deck, there's nothing to meet: the paces alone.
     const ahead = deckId ? app.queueDecks().filter((d) => d.id !== deckId && app.newLeft(d.id) > 0) : [];
     const others = state.decks.some((d) => d.added && d.id !== deckId);
     return html`<section className="howfast" aria-label="How fast?">
@@ -414,7 +407,6 @@
       app.emit();
       onDone(opens);
     };
-    const steps = ['start', 'pace', 'login'];
     const next = () => {
       if (step === 'start' && canGoOn) setStep('pace');
       else if (step === 'pace') setStep('login');
@@ -432,9 +424,9 @@
       <div className="welcome">
         ${step === 'start' && html`
           <div className="hello">
-            <div className="hello-icon">${Icon.book(28)}</div>
             <h2>Ficha lives in the menu bar</h2>
-            <p className="sub">Look for ${Icon.book(13)} at the top of your screen. From there, Ficha shows you a card every so often.</p>
+            <p className="sub">Look for ${Icon.book(13)} at the top of your screen. From there, Ficha shows you a card every so often.
+              If you can't see the icon, open Ficha again to reach your cards.</p>
           </div>
           <${Divider} />
           <h3>What do you want to remember?</h3>
@@ -446,9 +438,9 @@
               <span className="count">${cardsIn(app, d.id)} cards</span></button>`)}
           </div>
           <div className="own-deck">
-            <button type="button" className="linkish" aria-pressed=${own} onClick=${() => setChoice('own')}>
+            <button type="button" className="linkish" aria-pressed=${own} onClick=${() => setChoice(own ? null : 'own')}>
               Make my own deck</button>
-            ${own && html`<input type="text" aria-label="Deck name" placeholder="Name" autoFocus value=${ownName}
+            ${own && html`<input type="text" aria-label="Deck name" placeholder="Deck name" autoFocus value=${ownName}
               onInput=${(e) => setOwnName(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && (e.preventDefault(), next())} />`}
           </div>
           <div className="actions"><${Button} prominent title="Next" k="↩" disabled=${!canGoOn} onClick=${next} /></div>`}
@@ -459,20 +451,18 @@
                 <p className="sub">${cardsIn(app, chosen.id)} cards · one of Ficha's decks</p></div></div>`
             : html`<div className="deck-head"><span className="deck-emoji">🗂️</span>
               <div><h2>${ownName.trim()}</h2>
-                <p className="sub">No cards yet. Add its cards in the Cards window.</p></div></div>`}
+                <p className="sub">No cards yet</p></div></div>`}
           <${HowFast} app=${app} state=${state} deckId=${chosen ? chosen.id : null} pace=${pace} setPace=${setPace} />
           <p className="hint">You can change it later in Settings, under Pace.</p>
           <div className="actions"><${Button} title="Back" onClick=${() => setStep('start')} />
             <${Button} prominent title="Next" k="↩" onClick=${next} /></div>`}
         ${step === 'login' && html`
           <div className="question">
-            <div className="hello-icon">${Icon.book(28)}</div>
             <h2>Open Ficha when you log in?</h2>
             <p className="sub">Ficha shows you cards only while it's open. You can change this later in Settings.</p>
           </div>
           <div className="actions"><${Button} title="Not Now" onClick=${() => finish(false)} />
             <${Button} prominent title="Open at Login" k="↩" onClick=${() => finish(true)} /></div>`}
-        <div className="steps" aria-hidden="true">${steps.map((s) => html`<i key=${s} className=${s === step ? 'on' : ''} />`)}</div>
       </div>
     </${Window}>`;
   }

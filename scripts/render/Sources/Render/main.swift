@@ -165,8 +165,9 @@ enum Window: String, CaseIterable {
     /// how many cards it brings, Make my own deck, and Next, off until a deck
     /// is picked. Its last step asks whether Ficha opens at login.
     case welcome
-    /// The same when macOS already starts the real Ficha at login, whose last
-    /// step has no question, only Continue.
+    /// The Welcome page's last step when macOS already starts the real Ficha
+    /// at login, once Palabras lindas was picked and Next went on past How
+    /// fast?: no question, only Continue.
     case welcomeOneButton = "welcome-one-button"
     /// The Welcome page on How fast?, once Palabras lindas was picked: its
     /// emoji, name and "N cards · one of Ficha's decks", the three paces,
@@ -606,22 +607,33 @@ func newUsersEngine() throws -> Engine {
 
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
-/// says so, with Ficha's decks read from the repo, and, with `pickingADeck`,
-/// on How fast?, once Palabras lindas, the first of them, was picked. A
+/// says so, with Ficha's decks read from the repo, on `step`: past the first
+/// step, once Palabras lindas, the first of them, was picked and Next went on
+/// to How fast?, and, for the last step, once Next went on from there. A
 /// button's keyboard shortcut prints what the page did, as the app would take
 /// it.
-func welcomeWindow(model: AppModel, asks: Bool, pickingADeck: Bool = false) throws -> NSWindow {
+func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     var page = model.engine.openWelcomePage(
         opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), activeHours: model.settings.activeHours)
     guard page.fichaDecks.count == FichaDeck.allCases.count else {
-        throw RenderError(description: "The Welcome page offers none of Ficha's decks: fix offerFichaDecks(_:).")
+        throw RenderError(
+            description: """
+                The Welcome page offers a new user \(page.fichaDecks.count) of Ficha's \
+                \(FichaDeck.allCases.count) decks, not all of them: fix offerFichaDecks(_:).
+                """)
     }
-    if pickingADeck {
+    if step != .start {
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
         guard page.step == .howFast else {
             throw RenderError(description: "The Welcome page didn't go on to How fast?: fix goOn().")
+        }
+    }
+    if step == .openAtLogin {
+        page.goOn()
+        guard page.step == .openAtLogin else {
+            throw RenderError(description: "The Welcome page didn't go on from How fast? to its last step: fix goOn().")
         }
     }
     return WelcomeWindow(app: .real, page: page) {
@@ -1362,8 +1374,8 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .advancedFoot: return settingsTabWindow(model: model, openingOn: .advanced, at: .diagnostics)
     // For the real Ficha, the only one that shows it on its own.
     case .welcome: return try welcomeWindow(model: model, asks: true)
-    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false)
-    case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, pickingADeck: true)
+    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .openAtLogin)
+    case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)

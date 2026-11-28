@@ -125,10 +125,16 @@ public struct WelcomePageState: Sendable {
         pick = .fichaDeck(deck)
     }
 
-    /// Picks Make my own deck, which asks for its name.
-    public mutating func pickOwnDeck() {
+    /// Ticks Make my own deck, which picks it and asks for its name, or
+    /// unticks it when `isOn` is false, which leaves nothing picked while it
+    /// was, and keeps the name typed.
+    public mutating func chooseOwnDeck(_ isOn: Bool) {
         guard step == .start else { return }
-        pick = .ownDeck
+        if isOn {
+            pick = .ownDeck
+        } else if pick == .ownDeck {
+            pick = nil
+        }
     }
 
     /// Takes what the name field of the user's own deck holds.
@@ -156,13 +162,11 @@ public struct WelcomePageState: Sendable {
         }
     }
 
-    /// Back: goes back to the step before, keeping what was picked.
+    /// Back, on How fast?: goes back to the first step, keeping what was
+    /// picked. The other steps have no Back.
     public mutating func goBack() {
-        switch step {
-        case .start: return
-        case .howFast: step = .start
-        case .openAtLogin: step = .howFast
-        }
+        guard step == .howFast else { return }
+        step = .start
     }
 
     /// Chooses `pace` in How fast?'s radio group, which the last button

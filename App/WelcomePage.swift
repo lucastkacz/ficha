@@ -242,7 +242,7 @@ private struct WelcomePage: View {
     private var ownDeck: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(
-                isOn: Binding(get: { page.pick == .ownDeck }, set: { if $0 { page.pickOwnDeck() } })
+                isOn: Binding(get: { page.pick == .ownDeck }, set: { page.chooseOwnDeck($0) })
             ) {
                 Text(
                     "Make my own deck",
@@ -302,7 +302,13 @@ private struct WelcomePage: View {
             Button {
                 page.goBack()
             } label: {
-                Text("Back", comment: "A button of the Welcome page's How fast?: back to the decks to pick from.")
+                // A key of its own, since a card's side is "Back" too, which a
+                // language may word apart from a button that goes back, as
+                // Spanish's "Reverso" and "Atrás".
+                Text(
+                    String(
+                        localized: "welcome.back", defaultValue: "Back",
+                        comment: "A button of the Welcome page's How fast?: back to the decks to pick from."))
             }
             .keyboardShortcut(.cancelAction)
             nextButton

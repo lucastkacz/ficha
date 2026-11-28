@@ -6,15 +6,16 @@ import SwiftUI
 /// sidebar to choose a deck or one of Ficha's decks, a grid of the chosen cards
 /// as tiles (`CardGrid.swift`), flagged ones with their flag, narrowed by the
 /// toolbar's search field, and the selected card whole beside it, with what
-/// Lucas can do with it at its foot. The window opens on the first deck of the
-/// queue new cards come from, the one Lucas is meeting, or else on the first
-/// deck Your Decks lists, and on nothing while it lists none. The sidebar's
-/// Your Decks section lists every deck as a tree, in the order the state lists
-/// them (`CardsWindowDecks.swift`): Default first while it holds cards or is
-/// set aside, then those at the top of the tree with cards in Lucas's reviews
-/// in the order of the queue new cards come from, one met in full at its
-/// place, then the rest
-/// alphabetically, and those set aside last; each with how many of its cards
+/// Lucas can do with it at its foot. The window opens on the deck the Welcome
+/// page made, the user's own (`AppModel.deckToOpenCardsOn`), when it made one;
+/// else on the first deck of the queue new cards come from, the one Lucas is
+/// meeting, or else on the first deck Your Decks lists, and on nothing while
+/// it lists none. The sidebar's Your Decks section lists every deck as a tree,
+/// in the order the state lists them (`CardsWindowDecks.swift`): Default first
+/// while it holds cards or is set aside, then those at the top of the tree
+/// with cards in Lucas's reviews in the order of the queue new cards come
+/// from, one met in full at its place, then the rest alphabetically, and
+/// those set aside last; each with how many of its cards
 /// are due, grayed while its cards are out of Lucas's reviews, and with its
 /// emoji and color, and each at the top of the tree with a line under its
 /// title, in up to two lines, of how far it is and when it's all met (#491); a

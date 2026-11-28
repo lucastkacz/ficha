@@ -84,7 +84,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
 
-        page.pickOwnDeck()
+        page.chooseOwnDeck(true)
         let asksForTheName = page.asksForOwnDeckName
         let blank = page.ownDeckEntry
         let couldGoOnBlank = page.canGoOn
@@ -93,6 +93,9 @@ struct WelcomePageTests {
         let couldGoOnWithDefaultsName = page.canGoOn
         page.nameOwnDeck(" Mis palabras ")
         let named = page.ownDeckEntry
+        page.chooseOwnDeck(false)
+        let pickUnticked = page.pick
+        page.chooseOwnDeck(true)
         let canGoOn = page.canGoOn
         page.goOn()
         let howFast = try #require(page.howFast)
@@ -113,6 +116,7 @@ struct WelcomePageTests {
         #expect(defaultsName == .refused(.defaultDeckName("Default")))
         #expect(!couldGoOnWithDefaultsName)
         #expect(named == .name("Mis palabras"))
+        #expect(pickUnticked == nil)
         #expect(canGoOn)
         #expect(howFast.subject == .deck("Mis palabras"))
         #expect(howFast.line == .noCards)

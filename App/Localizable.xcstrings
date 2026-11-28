@@ -486,7 +486,7 @@
       "comment" : "Settings, under How fast?, in the Pace tab: when the last deck in the queue is all met, as a day or a month."
     },
     "Back" : {
-      "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.\nIn the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it."
+      "comment" : "In the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it."
     },
     "Back Up Now" : {
       "comment" : "Settings, under Backups: saves a backup now."
@@ -2457,6 +2457,18 @@
     },
     "tomorrow" : {
       "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “all met by tomorrow”."
+    },
+    "welcome.back" : {
+      "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
     },
     "—" : {
       "comment" : "In the Cards window's review log, in place of the seconds Lucas took, when nothing measured them.",
