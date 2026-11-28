@@ -234,7 +234,10 @@ struct ReviewLogView: View {
     private func answer(_ row: ReviewLogRow) -> some View {
         HStack(spacing: 6) {
             AnswerDot(kind: row.entry.kind)
+            // On one line: when it doesn't fit beside the date, ViewThatFits
+            // puts the date above it instead of wrapping the word.
             Text(row.entry.kind.entryName)
+                .fixedSize()
         }
         if row.entry.isAhead {
             AheadBadge()
