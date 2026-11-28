@@ -131,8 +131,8 @@ enum Window: String, CaseIterable {
     case interruptionsPastTheDay = "interruptions-past-the-day"
     /// Settings, on its Advanced tab, at its top, with the settings that
     /// decide progress in the database not Ficha's: the learning and
-    /// relearning steps, the desired retention, the longest interval and the
-    /// forgotten-often count.
+    /// relearning steps, the desired retention, the longest interval and
+    /// Next day starts at, at 5:00.
     case advanced
     /// The same scrolled to its foot, with the button that opens
     /// Diagnostics.
@@ -884,8 +884,8 @@ func fichaDecksInTheRepo(readBy engine: Engine) throws -> [FichaDeck: Result<Fic
 /// in the database, aren't Ficha's, as another device may have left them:
 /// learning steps of 10 minutes, 1 hour and 6 hours, a relearning step of 20
 /// minutes, a desired retention of 87%, a longest interval of 3,650 days, 8
-/// new cards a day, and the offer to flag a card forgotten often after 6
-/// lapses.
+/// new cards a day, Ficha's day starting at 5:00, and the offer to flag a
+/// card forgotten often after 6 lapses.
 func progressSettingsModel() throws -> AppModel {
     let engine = try sampleEngine(at: .inMemory).engine
     guard
@@ -897,7 +897,7 @@ func progressSettingsModel() throws -> AppModel {
             description: "The sample's scheduling settings break the scheduler's rules: fix progressSettingsModel().")
     }
     try engine.saveProgressSettings(
-        ProgressSettings(scheduler: scheduler, newCardsPerDay: 8, dayStartsAtHour: 4, forgottenOftenAfter: 6),
+        ProgressSettings(scheduler: scheduler, newCardsPerDay: 8, dayStartsAtHour: 5, forgottenOftenAfter: 6),
         changedFrom: ReviewSettings.defaults.progress)
     return try AppModel(engine: engine)
 }

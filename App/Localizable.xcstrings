@@ -2323,7 +2323,7 @@
 
     },
     "When %@ shows up" : {
-      "comment" : "A heading of Settings' Interruptions tab, with the app's name: over the active hours, how often the review panel shows up on its own and with how many cards."
+      "comment" : "A heading of Settings' Interruptions tab, with the app's name: over the active hours and the bar of the app's day, how often the review panel shows up on its own and with how many cards."
     },
     "When it shows up on its own. Opened with Review now, it takes the keyboard at once." : {
 

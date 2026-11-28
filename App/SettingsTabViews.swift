@@ -194,8 +194,8 @@ private struct SettingsSectionView: View {
                 Text(
                     "When \(AppVariant.current.name) shows up",
                     comment: """
-                        A heading of Settings' Interruptions tab, with the app's name: over the active hours, how \
-                        often the review panel shows up on its own and with how many cards.
+                        A heading of Settings' Interruptions tab, with the app's name: over the active hours and the \
+                        bar of the app's day, how often the review panel shows up on its own and with how many cards.
                         """)
             }
         case .holdAppearancesBack:
@@ -878,15 +878,14 @@ private struct FichasDayBarRow: View {
         }
     }
 
-    /// The hours under the bar, every six from the day's start, which ends it
-    /// too.
+    /// The hours that mark the bar, under it, spread from end to end.
     private func hours(of bar: FichasDayBar) -> some View {
         HStack {
-            ForEach(0..<5) { sixth in
-                if sixth > 0 {
+            ForEach(Array(bar.marks.enumerated()), id: \.offset) { place, hour in
+                if place > 0 {
                     Spacer()
                 }
-                Text(hourOfDay((bar.dayStartsAtHour + sixth * 6) % 24))
+                Text(hourOfDay(hour))
             }
         }
         .font(.caption)
@@ -921,6 +920,8 @@ private struct FichasDayBarRow: View {
                         at the hour the active hours end at, as Advanced's Next day starts at does.
                         """)
             }
+            // The button's title fits whole, and the warning wraps instead.
+            .fixedSize()
         }
     }
 }
@@ -933,7 +934,7 @@ private struct DayBar: View {
     var body: some View {
         GeometryReader { geometry in
             HStack(spacing: 0) {
-                ForEach(Array(stretches.enumerated()), id: \.offset) { _, stretch in
+                ForEach(Array(bar.stretches.enumerated()), id: \.offset) { _, stretch in
                     Group {
                         if stretch.filled {
                             Rectangle().fill(.tint)
@@ -955,24 +956,6 @@ private struct DayBar: View {
                     The bar of the app's day in Settings, for VoiceOver, with the app's name and the hour the day \
                     starts at; the menus above it say the active hours.
                     """))
-    }
-
-    /// The bar's stretches, from the day's start, each with how many hours
-    /// it holds and whether the active hours fill it.
-    private var stretches: [(hours: Int, filled: Bool)] {
-        var stretches: [(hours: Int, filled: Bool)] = []
-        var hour = 0
-        for span in bar.spans {
-            if span.from > hour {
-                stretches.append((span.from - hour, false))
-            }
-            stretches.append((span.to - span.from, true))
-            hour = span.to
-        }
-        if hour < 24 {
-            stretches.append((24 - hour, false))
-        }
-        return stretches
     }
 }
 

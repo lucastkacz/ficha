@@ -3,9 +3,11 @@ import Foundation
 
 // Settings' active hours, which may cross midnight, and the bar of Ficha's
 // day under their menus (ADR 0045, #565), as the desktop mock draws them:
-// what Start at and End at offer, where the bar shows the hours, and whether
-// it warns that they pass the start of Ficha's day, with the button that
-// starts the day where they end. The app draws them, and keeps the texts.
+// what Start at and End at offer, where the bar shows the hours and which
+// hours mark it, and whether it warns that they pass the start of Ficha's day,
+// with the button that starts the day where they end; and the two numbers the
+// app's preferences keep active hours as. The app draws them, and keeps the
+// texts.
 
 /// What Interruptions' Start at and End at offer, for active hours `hours`:
 /// every hour but the one the other menu holds, so the two are never the
@@ -50,12 +52,46 @@ public struct FichasDayBar: Sendable, Equatable {
         }
     }
 
+    /// A stretch of the bar as the app draws it, from the day's start on:
+    /// how many hours it holds, and whether the active hours fill it.
+    public struct Stretch: Sendable, Equatable {
+        public let hours: Int
+        public let filled: Bool
+
+        public init(hours: Int, filled: Bool) {
+            self.hours = hours
+            self.filled = filled
+        }
+    }
+
     /// The hour Ficha's day starts at, by the device's clock, from 0 to 23,
     /// which the bar's ends say.
     public let dayStartsAtHour: Int
     /// The stretches the active hours fill, earliest first: one while they
     /// fit in the day, or two, at the bar's ends, while they pass its start.
     public let spans: [Span]
+    /// The whole bar, from the day's start, stretch by stretch: those the
+    /// active hours fill and those between them, 24 hours in all.
+    public var stretches: [Stretch] {
+        var stretches: [Stretch] = []
+        var hour = 0
+        for span in spans {
+            if span.from > hour {
+                stretches.append(Stretch(hours: span.from - hour, filled: false))
+            }
+            stretches.append(Stretch(hours: span.to - span.from, filled: true))
+            hour = span.to
+        }
+        if hour < 24 {
+            stretches.append(Stretch(hours: 24 - hour, filled: false))
+        }
+        return stretches
+    }
+    /// The hours that mark the bar under it, by the device's clock: every
+    /// six from the day's start, which ends it too.
+    public var marks: [Int] {
+        (0...4).map { (dayStartsAtHour + $0 * 6) % 24 }
+    }
     /// The hour the button starts the day at, the one active hours end at,
     /// while they pass the start of Ficha's day, for the bar to warn so and
     /// offer it: nil while they fit in the day.

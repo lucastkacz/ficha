@@ -32,6 +32,12 @@ struct FichasDayBarTests {
         let bar = FichasDayBar(try settings(from: 22, to: 6))
 
         #expect(bar.spans == [FichasDayBar.Span(from: 0, to: 2), FichasDayBar.Span(from: 18, to: 24)])
+        #expect(
+            bar.stretches == [
+                FichasDayBar.Stretch(hours: 2, filled: true), FichasDayBar.Stretch(hours: 16, filled: false),
+                FichasDayBar.Stretch(hours: 6, filled: true),
+            ])
+        #expect(bar.marks == [4, 10, 16, 22, 4])
         #expect(bar.offeredDayStart == 6)
     }
 
@@ -63,6 +69,8 @@ struct FichasDayBarTests {
 
                     #expect(Set(filled) == Set((0...23).filter(settings.activeHours.contains)))
                     #expect(filled.count == Set(filled).count)
+                    #expect(bar.stretches.map(\.hours).reduce(0, +) == 24)
+                    #expect(bar.stretches.filter(\.filled).map(\.hours).reduce(0, +) == filled.count)
                     #expect(bar.spans.count == (inside ? 2 : 1))
                     #expect(bar.offeredDayStart == (inside ? end % 24 : nil))
                     #expect(FichasDayBar(bar.startingTheDay(settings)).offeredDayStart == nil)
