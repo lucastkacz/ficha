@@ -3,23 +3,21 @@ import Foundation
 
 // The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, #467): the page
 // offers Ficha's decks, each with its emoji, name and description, or a deck
-// of one's own, which asks for its name; then How fast?, for the deck
-// picked; then whether Ficha opens at login, as `AppOpening` asks it. Its
-// last button adds the deck picked through the import of Ficha's deck files
+// of one's own, which asks for its name, with the New Deck sheet's checks
+// (`CardsWindowState.NewDeckEntry`); then How fast?, for the deck picked, as
+// the Cards window asks it (`HowFast.swift`): for one of Ficha's decks before
+// it comes in, as after its Add Deck… (`CardsWindowFichaDecks.swift`), and for
+// the user's own with the paces alone, as after New Deck…'s OK; then whether
+// Ficha opens at login, as `AppOpening` asks it. Its last button adds the
+// deck picked through the import of Ficha's deck files
 // (`Engine.addFichaDeck(_:)`), or makes the user's own deck with no card,
-// saves the pace chosen as `ficha pace` does, and names the deck the Cards
-// window opens on, the user's own.
-//
-// A stub for #467's tests first round: its operations do nothing, and it
-// reads, offers and makes nothing, so the Welcome page's tests fail until
-// the code round builds it, reusing How fast?'s paces and finish dates
-// (`HowFast.swift`).
+// saves the pace chosen, and puts the deck first when Put it first is
+// ticked, as How fast?'s Start does (`Engine.startHowFast(_:)`), and names
+// the deck the Cards window opens on, the user's own.
 
 /// The Welcome page, as the app draws it (`App/WelcomePage.swift`): which
 /// step it's on, what it offers and what the user picked, and, once its last
 /// button ends it, the deck the Cards window opens on.
-///
-/// A stub for #467.
 public struct WelcomePageState: Sendable {
     /// The page's steps, in their order.
     public enum Step: Sendable, Equatable {
@@ -51,77 +49,216 @@ public struct WelcomePageState: Sendable {
     /// The step the page is on.
     public internal(set) var step: Step = .start
     /// Ficha's decks the page offers, as the app read them from its bundle,
-    /// in `FichaDeck`'s order, each with its emoji, name and description.
+    /// in `FichaDeck`'s order, each with its emoji, name and description:
+    /// those the user hasn't added, as another device may have, and none
+    /// whose file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
     /// What the user picked, or nil until they pick.
     public internal(set) var pick: Pick?
     /// What the name field of the user's own deck holds.
     public internal(set) var ownDeckName = ""
-    /// How fast?, on its step, for the deck picked.
+    /// How fast?, for the deck picked, once Next left the first step: it
+    /// stays as Back goes back, and Next makes it again, for the deck picked
+    /// then, keeping the pace chosen.
     public internal(set) var howFast: CardsWindowState.HowFast?
     /// Whether the page's last button ended it.
     public internal(set) var isOver = false
     /// The deck the Cards window opens on once the page ends, by its whole
     /// name: the user's own deck, once the page made it; nil otherwise.
     public internal(set) var deckToOpenOn: String?
-    /// Why the last button couldn't add or make the deck, or nil.
+    /// Why Next or the last button couldn't read How fast?, or add or make
+    /// the deck, which the page says until the user closes it, or nil.
     public internal(set) var failure: EngineError?
 
     /// Whether the page asks for the name of the user's own deck: once Make
     /// my own deck is picked.
     public var asksForOwnDeckName: Bool {
-        false
+        pick == .ownDeck
     }
 
     /// What the name field of the user's own deck makes of its text, with
     /// the New Deck sheet's checks (`CardsWindowState.NewDeckEntry`): nil
     /// while the page doesn't ask for it.
     public var ownDeckEntry: CardsWindowState.NewDeckEntry? {
-        nil
+        guard asksForOwnDeckName else { return nil }
+        return CardsWindowState.NewDeckEntry(checking: ownDeckName)
     }
 
     /// Whether Next is on, on the first step: once one of Ficha's decks is
     /// picked, or a name the checks take is typed for the user's own deck.
     public var canGoOn: Bool {
-        false
+        switch pick {
+        case .fichaDeck:
+            return true
+        case .ownDeck:
+            guard case .name? = ownDeckEntry else { return false }
+            return true
+        case nil:
+            return false
+        }
+    }
+
+    /// Takes Ficha's decks as the app read them from its bundle
+    /// (`Engine.readFichaDeck(_:at:)`), each deck's file or why it couldn't
+    /// be read, and offers those the user hasn't added, in `FichaDeck`'s
+    /// order: none whose file couldn't be read, such as one missing from a
+    /// damaged copy of the app, which the log says, as the Cards window
+    /// leaves it out. When the engine can't tell which are added, it offers
+    /// them all, since adding one twice adds nothing, and says why. A deck
+    /// picked that it no longer offers is no longer picked.
+    public mutating func offerFichaDecks(_ read: [FichaDeck: Result<FichaDeckFile, EngineError>]) {
+        let files = FichaDeck.files(in: read).files
+        do throws(EngineError) {
+            fichaDecks = try engine.fichaDecks(among: files)
+        } catch {
+            fichaDecks = files
+            failure = error
+        }
+        if case .fichaDeck(let deck) = pick, !fichaDecks.contains(where: { $0.deck == deck }) {
+            pick = nil
+        }
     }
 
     /// Picks `deck`, one of Ficha's decks the page offers.
-    public mutating func pickFichaDeck(_ deck: FichaDeck) {}
+    public mutating func pickFichaDeck(_ deck: FichaDeck) {
+        guard step == .start, fichaDecks.contains(where: { $0.deck == deck }) else { return }
+        pick = .fichaDeck(deck)
+    }
 
     /// Picks Make my own deck, which asks for its name.
-    public mutating func pickOwnDeck() {}
+    public mutating func pickOwnDeck() {
+        guard step == .start else { return }
+        pick = .ownDeck
+    }
 
     /// Takes what the name field of the user's own deck holds.
-    public mutating func nameOwnDeck(_ text: String) {}
+    public mutating func nameOwnDeck(_ text: String) {
+        ownDeckName = text
+    }
 
     /// Next: goes on to the next step, How fast? after the first, while
-    /// it's on.
-    public mutating func goOn() {}
+    /// it's on, once it read How fast? for the deck picked, or records why
+    /// it couldn't and stays; and the last step after How fast?.
+    public mutating func goOn() {
+        switch step {
+        case .start:
+            guard canGoOn, let asked = howFastForThePick() else { return }
+            var chosen = asked
+            if let pace = howFast?.pace {
+                chosen.choose(pace)
+            }
+            howFast = chosen
+            step = .howFast
+        case .howFast:
+            step = .openAtLogin
+        case .openAtLogin:
+            return
+        }
+    }
 
     /// Back: goes back to the step before, keeping what was picked.
-    public mutating func goBack() {}
+    public mutating func goBack() {
+        switch step {
+        case .start: return
+        case .howFast: step = .start
+        case .openAtLogin: step = .howFast
+        }
+    }
 
     /// Chooses `pace` in How fast?'s radio group, which the last button
     /// saves.
-    public mutating func chooseHowFastPace(_ pace: Pace) {}
+    public mutating func chooseHowFastPace(_ pace: Pace) {
+        howFast?.choose(pace)
+    }
 
-    /// The page's last button, Open at Login, Not Now or Continue: answers
-    /// whether Ficha opens at login, adds the deck picked or makes the user's
-    /// own, saves the pace chosen and ends the page, or records why it
-    /// couldn't.
-    public mutating func answer(_ answer: AppOpening.Answer) {}
+    /// Ticks How fast?'s Put it first, or unticks it when `isFirst` is
+    /// false, while it's offered, which the last button does.
+    public mutating func putHowFastFirst(_ isFirst: Bool) {
+        howFast?.putFirst(isFirst)
+    }
+
+    /// The page's last button, Open at Login, Not Now or Continue, on the
+    /// last step: adds the deck picked or makes the user's own, saves the
+    /// pace chosen, and puts the deck first when Put it first is ticked, as
+    /// How fast?'s Start does; then answers whether Ficha opens at login and
+    /// ends the page, naming the user's own deck for the Cards window to
+    /// open on. When the engine can't, it records why, answers nothing and
+    /// stays, for the button to try again, which adds or makes nothing twice.
+    public mutating func answer(_ answer: AppOpening.Answer) {
+        guard step == .openAtLogin, !isOver, let howFast else { return }
+        let made: String?
+        do throws(EngineError) {
+            made = try addOrMakeThePick()
+            try engine.startHowFast(howFast)
+        } catch {
+            failure = error
+            return
+        }
+        opening.answer(answer)
+        deckToOpenOn = made
+        isOver = true
+    }
+
+    /// Closes what the page says went wrong.
+    public mutating func dismissFailure() {
+        failure = nil
+    }
+
+    /// How fast? for the deck picked, as the Cards window asks it: for one
+    /// of Ficha's decks before it comes in, or for the user's own deck, by
+    /// the deck at the top of the tree its name makes, with the paces alone;
+    /// or nil once it recorded why it couldn't read it.
+    private mutating func howFastForThePick() -> CardsWindowState.HowFast? {
+        do throws(EngineError) {
+            let topDecks = try engine.decks().filter { TagPath.parent(of: $0.name) == nil }
+            switch pick {
+            case .fichaDeck(let deck):
+                guard let file = fichaDecks.first(where: { $0.deck == deck }) else {
+                    throw EngineError.fichaDeckMissing(deck.name)
+                }
+                return try engine.howFast(adding: file, amongTopDecks: topDecks, activeHours: activeHours)
+            case .ownDeck:
+                guard case .name(let name)? = ownDeckEntry else { return nil }
+                return try engine.howFast(
+                    aboutNewDeck: TagPath.top(of: name), amongTopDecks: topDecks, activeHours: activeHours)
+            case nil:
+                return nil
+            }
+        } catch {
+            failure = error
+            return nil
+        }
+    }
+
+    /// Adds the one of Ficha's decks picked, or makes the user's own deck
+    /// with no card, whose whole name it returns; nil for one of Ficha's.
+    private func addOrMakeThePick() throws(EngineError) -> String? {
+        switch pick {
+        case .fichaDeck(let deck):
+            guard let file = fichaDecks.first(where: { $0.deck == deck }) else {
+                throw EngineError.fichaDeckMissing(deck.name)
+            }
+            try engine.addFichaDeck(file)
+            return nil
+        case .ownDeck:
+            return try engine.makeDeck(named: ownDeckName)
+        case nil:
+            return nil
+        }
+    }
 }
 
 extension Engine {
-    /// Opens the Welcome page as `opening` shows it, with Ficha's decks as
-    /// the app read them from its bundle (`readFichaDeck(_:at:)`), and
-    /// `activeHours`, the app's, which How fast? counts with.
-    ///
-    /// A stub for #467: it offers no deck.
+    /// Opens the Welcome page as `opening` shows it, on its first step, with
+    /// Ficha's decks as the app read them from its bundle
+    /// (`readFichaDeck(_:at:)`), as `WelcomePageState.offerFichaDecks(_:)`
+    /// takes them, none while it hasn't read them yet, and `activeHours`,
+    /// the app's, which How fast? counts with.
     public func openWelcomePage(
         _ opening: AppOpening, fichaDecks: [FichaDeck: Result<FichaDeckFile, EngineError>], activeHours: ActiveHours
     ) -> WelcomePageState {
-        WelcomePageState(engine: self, activeHours: activeHours, opening: opening)
+        var page = WelcomePageState(engine: self, activeHours: activeHours, opening: opening)
+        page.offerFichaDecks(fichaDecks)
+        return page
     }
 }

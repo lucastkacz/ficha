@@ -134,7 +134,7 @@
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
     "%lld cards" : {
-      "comment" : "Under the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
+      "comment" : "On a tile of one of Ficha's decks on the Welcome page: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -486,7 +486,7 @@
       "comment" : "Settings, under How fast?, in the Pace tab: when the last deck in the queue is all met, as a day or a month."
     },
     "Back" : {
-      "comment" : "In the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it."
+      "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.\nIn the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it."
     },
     "Back Up Now" : {
       "comment" : "Settings, under Backups: saves a backup now."
@@ -733,6 +733,9 @@
     "Couldn't flag the card" : {
 
     },
+    "Couldn't get your deck ready" : {
+      "comment" : "An alert's title on the Welcome page."
+    },
     "Couldn't load the cards" : {
 
     },
@@ -949,6 +952,9 @@
     "Deck" : {
       "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it."
     },
+    "Deck name" : {
+      "comment" : "The Welcome page's field for the name of the user's own deck."
+    },
     "Decks to sync" : {
       "comment" : "Settings, under Sync: the heading of the list of decks to choose."
     },
@@ -1151,6 +1157,9 @@
     },
     "Ficha's Decks" : {
       "comment" : "A section of the Cards window's sidebar, after Your Decks: the decks that come with Ficha, which the user hasn't added."
+    },
+    "Ficha's decks" : {
+      "comment" : "The name of the Welcome page's group of decks, which VoiceOver reads."
     },
     "Find" : {
       "comment" : "A hidden button of the Cards window: ⌘F, which goes to the search field."
@@ -1369,7 +1378,7 @@
       "comment" : "What the app's filter in a Focus does, in System Settings."
     },
     "How fast?" : {
-      "comment" : "A heading of Settings' Pace tab, over the paces: how fast new cards come.\nThe title of How fast?, the Cards window's sheet as a deck comes in."
+      "comment" : "A heading of Settings' Pace tab, over the paces: how fast new cards come.\nThe title of How fast?, the Cards window's sheet as a deck comes in, and of the Welcome page's step after the deck is picked."
     },
     "Idle for" : {
       "comment" : "Settings, under Interruptions: how long Lucas must be idle before the review panel takes the keyboard, in the \"Once you're idle\" focus mode."
@@ -1476,6 +1485,9 @@
     },
     "Make Card Smaller" : {
       "comment" : "A hidden button of the review panel and the Cards window: ⌘−, which makes a card's text and images smaller."
+    },
+    "Make my own deck" : {
+      "comment" : "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
     },
     "Meetings" : {
 
@@ -1632,6 +1644,9 @@
     },
     "New: waits its turn" : {
       "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user hasn't met the card yet, which waits its turn in the queue of new cards."
+    },
+    "Next" : {
+      "comment" : "A button of the Welcome page: on to its next step."
     },
     "Next in the queue: %@. Its first card comes with the next new one." : {
       "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."
@@ -2269,6 +2284,9 @@
     "Way" : {
       "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own."
     },
+    "What do you want to remember?" : {
+      "comment" : "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
+    },
     "What each detector sees right now, and the latest appearances." : {
       "comment" : "Settings, under Advanced: below Diagnostics, what its window shows."
     },
@@ -2296,6 +2314,9 @@
     "You already have a type named “%@”, so nothing changed. Pick that type, or write another name." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "You can change it later in Settings, under Pace." : {
+      "comment" : "On the Welcome page, under How fast?'s paces."
     },
     "You can't undo this, but the daily backups, in Settings › Advanced, hold what it deletes." : {
       "comment" : "The last sentence of the Cards window's question before it deletes a deck."

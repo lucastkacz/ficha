@@ -295,7 +295,7 @@ _Avoid_: partial sync, local cards, offline decks
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which says it lives in the menu bar, offers Ficha's decks or a deck of one's own, asks the pace, and asks whether it opens at login.
+The one page Ficha shows the first time it opens on a Mac, which says it lives in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha

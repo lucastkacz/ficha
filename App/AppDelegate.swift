@@ -307,35 +307,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Shows what opening the app shows as `launch` came, as `AppOpening`
-    /// says: the Welcome page, whose buttons keep the answer, turn start at
-    /// login on for Open at Login and go on, or else goes on at once.
+    /// says: the Welcome page, whose last button adds or makes the deck the
+    /// user picked, and keeps the answer, turns start at login on for Open
+    /// at Login and goes on, or else goes on at once.
     private func showWhatOpeningShows(_ launch: AppOpening.Launch) {
-        var appOpening = AppOpening(
+        let appOpening = AppOpening(
             appMayStartAtLogin: StartAtLogin.isAvailable, isSetUp: Preferences.startsAtLoginIsSetUp,
             startsAtLogin: StartAtLogin.status.startsAtLogin, launch: launch)
         guard appOpening.showsWelcomePage else {
             finishOpening(opensCardsWindow: appOpening.opensCardsWindow)
             return
         }
-        showWelcomePage(asks: appOpening.asks) { [weak self] answer in
-            appOpening.answer(answer)
-            Preferences.startsAtLoginIsSetUp = appOpening.isSetUp
-            if appOpening.turnsOnStartAtLogin {
+        openWelcomePage(appOpening) { [weak self] page in
+            Preferences.startsAtLoginIsSetUp = page.opening.isSetUp
+            if page.opening.turnsOnStartAtLogin {
                 StartAtLogin.turn(on: true)
             }
-            self?.finishOpening(opensCardsWindow: appOpening.opensCardsWindow)
+            self?.finishOpening(opensCardsWindow: page.opening.opensCardsWindow, onDeck: page.deckToOpenOn)
         }
     }
 
     /// What follows the Welcome page, or a launch with none: the Cards window
-    /// when it opens, what couldn't be read, and the link and the deck's file
-    /// that wait, which launched the app or came while the page was open.
-    private func finishOpening(opensCardsWindow: Bool) {
+    /// when it opens, on `deck`, by its whole name, when the page made one,
+    /// what couldn't be read, and the link and the deck's file that wait,
+    /// which launched the app or came while the page was open.
+    private func finishOpening(opensCardsWindow: Bool, onDeck deck: String? = nil) {
         if opensCardsWindow {
-            openCards()
+            openCards(onDeck: deck)
         }
         sayIfSettingsAreUnreadable()
         openPendingLink()
+    }
+
+    /// Opens the Cards window, on `deck`, by its whole name, when there's
+    /// one, which its sidebar chooses: the deck the Welcome page made.
+    private func openCards(onDeck deck: String?) {
+        if let deck {
+            model?.deckToOpenCardsOn = deck
+        }
+        openCards()
     }
 
     /// Opens the link that waits, and the deck's file, if one does.
@@ -350,27 +360,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Shows the Welcome page, or brings it forward when it's open: `answered`
-    /// takes the button that closes it.
-    private func showWelcomePage(asks: Bool, answered: @escaping (AppOpening.Answer) -> Void) {
+    /// Shows the Welcome page as `opening` shows it, on the model's engine,
+    /// with the app's active hours and Ficha's decks, which it reads from the
+    /// app's resources as it opens, or brings it forward when it's open:
+    /// `ended` takes the page once its last button closes it.
+    private func openWelcomePage(_ opening: AppOpening, ended: @escaping (WelcomePageState) -> Void) {
+        guard let model else { return }
         if let openWelcomeWindow {
             openWelcomeWindow.bringForwardWithTheApp()
             return
         }
-        let window = WelcomeWindow(app: .current, asks: asks) { [weak self] answer in
+        let page = model.engine.openWelcomePage(opening, fichaDecks: [:], activeHours: model.settings.activeHours)
+        let window = WelcomeWindow(app: .current, page: page) {
+            await model.readFichaDecks()
+        } ended: { [weak self] page in
             self?.welcomeWindow?.close()
-            answered(answer)
+            ended(page)
         }
         welcomeWindow = window
         window.show()
     }
 
     /// Shows the Welcome page as the real Ficha asks it, for Ficha Dev's debug
-    /// menu. Its answers change nothing, since Ficha Dev never starts at
-    /// login, and closing it opens the Cards window.
+    /// menu, whose last button adds or makes the deck picked on Ficha Dev's
+    /// cards. Its answers change nothing else, since Ficha Dev never starts
+    /// at login, and closing it opens the Cards window, on the deck it made
+    /// when it made one.
     func showWelcomePage() {
-        showWelcomePage(asks: true) { [weak self] _ in
-            self?.openCards()
+        let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: false, launch: .byHand)
+        openWelcomePage(opening) { [weak self] page in
+            self?.openCards(onDeck: page.deckToOpenOn)
             self?.openPendingLink()
         }
     }

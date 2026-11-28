@@ -90,6 +90,11 @@ final class AppModel {
     /// and ask How fast? for its deck as soon as nothing's open there
     /// (`CardsWindowState.openDeck(_:)`, #554): nil while none waits.
     var deckFileToOpen: URL?
+    /// The deck, by its whole name, the Welcome page made for the Cards
+    /// window to open on (`WelcomePageState.deckToOpenOn`, #467), until the
+    /// window, which it opens, takes it, at once, and has its sidebar choose
+    /// it: nil while none waits.
+    var deckToOpenCardsOn: String?
     /// Whether `readFichaDecks()` reads Ficha's decks from the app's
     /// resources: always in the app. `make render`, whose app has no bundle
     /// of its own, turns it off, and gives a picture's windows the decks

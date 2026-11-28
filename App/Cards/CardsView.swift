@@ -145,6 +145,14 @@ struct CardsView: View {
                     state.askToAddFichaDeck(deck)
                 }
             }
+            // The deck the Welcome page made, as it opens the window, or
+            // while it's open.
+            .onChange(of: model.deckToOpenCardsOn, initial: true) {
+                if let deck = model.deckToOpenCardsOn {
+                    model.deckToOpenCardsOn = nil
+                    state.choose(.cards(.deck(deck)))
+                }
+            }
             .onChange(of: model.settings.scheduler) {
                 readCards()
             }
