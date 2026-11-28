@@ -2,8 +2,8 @@
 /// review panel behaves. Each one starts as a default from the MVP spec (#4),
 /// but for the new cards a day and the desired retention, which start as
 /// ADR 0034 sets them, and the hour Ficha's day starts at, as ADR 0045 sets it.
-/// Lucas can change each in Settings, the hour once #565 adds its control; the
-/// app passes them to the engine as a value. Some of them decide a card's
+/// Lucas can change each in Settings, the hour in Advanced's Next day starts
+/// at; the app passes them to the engine as a value. Some of them decide a card's
 /// progress, the scheduler's settings, the new cards a day, the hour Ficha's
 /// day starts at and the forgotten-often count, and sync, so the engine keeps
 /// them (`progress`); the rest stay each device's own.

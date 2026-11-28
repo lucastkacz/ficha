@@ -122,6 +122,13 @@ enum Window: String, CaseIterable {
     case pace
     /// Settings, on its Interruptions tab.
     case interruptions
+    /// The same with active hours from 20:00 to 3:00, which End at says are
+    /// the next day's, whole in the bar of Ficha's day, from 4:00 to 4:00.
+    case interruptionsNight = "interruptions-night"
+    /// The same from 22:00 to 6:00, which pass the start of Ficha's day: the
+    /// bar shows them split at its ends, with the warning and the button that
+    /// starts the day at 6:00.
+    case interruptionsPastTheDay = "interruptions-past-the-day"
     /// Settings, on its Advanced tab, at its top, with the settings that
     /// decide progress in the database not Ficha's: the learning and
     /// relearning steps, the desired retention, the longest interval and the
@@ -895,6 +902,18 @@ func progressSettingsModel() throws -> AppModel {
     return try AppModel(engine: engine)
 }
 
+/// The app's model on the sample cards, with active hours from `start` to
+/// `end`, which cross midnight when `end` comes first, and Ficha's day
+/// starting at 4:00.
+func activeHoursModel(from start: Int, to end: Int) throws -> AppModel {
+    let model = try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    guard let hours = ActiveHours(from: start, to: end) else {
+        throw RenderError(description: "\(start) to \(end) aren't active hours: fix the window's case in model(for:).")
+    }
+    model.settings.activeHours = hours
+    return model
+}
+
 /// The app's model on the sample cards, an hour after their last review, once
 /// a Focus held an appearance back, for Diagnostics' latest appearances.
 func focusHeldBackModel() throws -> AppModel {
@@ -1151,6 +1170,8 @@ func model(for name: Window) throws -> AppModel {
         .cardsFichaDeckPicture, .cardsFichaDeckFlower,
         .general, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
+    case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
     case .cardsEmpty, .panelMetThemAllOffer:
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
     case .welcome, .welcomeOneButton, .welcomeHowFast:
@@ -1365,7 +1386,8 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .menuICloudFull: return menuWindow(model: model)
     case .general: return settingsTabWindow(model: model, openingOn: .general)
     case .pace: return settingsTabWindow(model: model, openingOn: .pace)
-    case .interruptions: return settingsTabWindow(model: model, openingOn: .interruptions)
+    case .interruptions, .interruptionsNight, .interruptionsPastTheDay:
+        return settingsTabWindow(model: model, openingOn: .interruptions)
     case .advanced: return settingsTabWindow(model: model, openingOn: .advanced)
     case .advancedFoot: return settingsTabWindow(model: model, openingOn: .advanced, at: .diagnostics)
     // For the real Ficha, the only one that shows it on its own.

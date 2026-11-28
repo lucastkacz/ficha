@@ -27,8 +27,10 @@ public struct ActiveHoursMenus: Sendable, Equatable {
 
     /// The menus for `hours`.
     public init(_ hours: ActiveHours) {
-        starts = []
-        ends = []
+        starts = (0...23).filter { ActiveHours(from: $0, to: hours.end) != nil }
+        ends = (1...24).filter { ActiveHours(from: hours.start, to: $0) != nil }.map {
+            End(hour: $0, nextDay: $0 < hours.start)
+        }
     }
 }
 
@@ -62,15 +64,30 @@ public struct FichasDayBar: Sendable, Equatable {
     /// The bar for `settings`' active hours and the hour their Ficha's day
     /// starts at.
     public init(_ settings: ReviewSettings) {
-        dayStartsAtHour = settings.dayStartsAtHour
-        spans = []
-        offeredDayStart = nil
+        let hours = settings.activeHours
+        let day = settings.dayStartsAtHour
+        dayStartsAtHour = day
+        // Where they start, in hours from the day's start, and how many
+        // hours they hold: from 0 to 24, as all of them do.
+        let from = (hours.start - day + 24) % 24
+        let length = (hours.end - hours.start + 23) % 24 + 1
+        if from + length <= 24 {
+            spans = [Span(from: from, to: from + length)]
+            offeredDayStart = nil
+        } else {
+            spans = [Span(from: 0, to: from + length - 24), Span(from: from, to: 24)]
+            offeredDayStart = hours.end % 24
+        }
     }
 
     /// `settings` once the button started Ficha's day at `offeredDayStart`,
     /// or as they were while the bar offers none.
     public func startingTheDay(_ settings: ReviewSettings) -> ReviewSettings {
-        settings
+        var started = settings
+        if let offeredDayStart {
+            started.dayStartsAtHour = offeredDayStart
+        }
+        return started
     }
 }
 
@@ -79,11 +96,14 @@ extension ActiveHours {
     /// they start at and the one they end at, which comes before it when
     /// they cross midnight: nil unless they make active hours.
     public init?(stored: [Int]) {
-        return nil
+        guard stored.count == 2 else {
+            return nil
+        }
+        self.init(from: stored[0], to: stored[1])
     }
 
     /// The two numbers the app's preferences keep them as.
     public var stored: [Int] {
-        []
+        [start, end]
     }
 }
