@@ -267,6 +267,15 @@
   }
   .origin.new { background: #9fd8b5; color: #0f2a1a; }
 
+  /* The bar of Ficha's day under the active hours (ADR 0045, #565). */
+  .daybar-row { display: flex; flex-direction: column; gap: 6px; padding: 9px 12px; border-top: 1px solid var(--separator); }
+  .daybar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--fill); }
+  .daybar i { display: block; height: 100%; }
+  .daybar i.on { background: var(--accent); }
+  .daybar-hours { display: flex; justify-content: space-between; color: var(--secondary-label); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+  .daybar-warning { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .daybar-warning > span::before { content: '⚠︎ '; color: var(--yellow); }
+
   .menubar .due-count { margin-left: 3px; font-variant-numeric: tabular-nums; }
 </style>
 
@@ -830,6 +839,41 @@
 
   const minutes = (list) => list.map((m) => ({ value: m * E.MINUTE, label: m === 0 ? 'None' : m < 60 ? `${m} min` : `${m / 60} h` }));
   const hourLabel = (hh) => (hh === 24 ? '24:00' : `${hh}:00`);
+  /** Whether `start` and `end` make active hours: any hours but the same one, as FichaCore's `ActiveHours(from:to:)`. */
+  const activeHoursOK = (start, end) => start >= 0 && start <= 23 && end >= 1 && end <= 24 && start !== end;
+  /**
+   * The bar of Ficha's day for `s`, as FichaData's `FichasDayBar` lays it out: the stretches the active hours
+   * fill, in hours from the day's start, and the hour the button starts the day at while they pass its start.
+   */
+  function fichasDayBar(s) {
+    const [start, end] = s.activeHours;
+    const day = s.dayStartsAtHour;
+    const from = (start - day + 24) % 24;
+    const length = ((end - start + 23) % 24) + 1;
+    return from + length <= 24
+      ? { day, spans: [[from, from + length]], offered: null }
+      : { day, spans: [[0, from + length - 24], [from, 24]], offered: end % 24 };
+  }
+  /** The bar under Interruptions' menus, with the warning and its button while the hours pass the day's start. */
+  function DayBar({ app }) {
+    const bar = fichasDayBar(app.settings);
+    const stretches = [];
+    let at = 0;
+    for (const [a, b] of bar.spans) {
+      if (a > at) stretches.push([a - at, false]);
+      stretches.push([b - a, true]);
+      at = b;
+    }
+    if (at < 24) stretches.push([24 - at, false]);
+    return html`<div className="daybar-row">
+      <span>Ficha's day <${Origin} from="new" /></span>
+      <div className="daybar" role="img" aria-label=${`Ficha's day, from ${hourLabel(bar.day)} to the same hour the next day`}>
+        ${stretches.map(([hours, on], i) => html`<i key=${i} className=${on ? 'on' : ''} style=${{ width: `${(hours / 24) * 100}%` }} />`)}</div>
+      <div className="daybar-hours">${[0, 6, 12, 18, 24].map((h) => html`<span key=${h}>${hourLabel((bar.day + h) % 24)}</span>`)}</div>
+      ${bar.offered !== null && html`<div className="daybar-warning"><span>Your hours pass the start of Ficha's day.</span>
+        <${Button} title=${`Start the day at ${hourLabel(bar.offered)}`} onClick=${() => app.setSetting('dayStartsAtHour', bar.offered)} /></div>`}
+    </div>`;
+  }
   const sIcon = (paths) => html`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
     strokeLinejoin="round" aria-hidden="true">${paths}</svg>`;
   const TABS = [
@@ -897,9 +941,11 @@
     return html`
       <${Group} title="When Ficha shows up">
         <${Row} label="Start at" from="Appearances"><${Popup} label="Start at" value=${from} onChange=${(v) => app.setSetting('activeHours', [v, to])}
-          options=${Array.from({ length: to }, (_, i) => ({ value: i, label: hourLabel(i) }))} /></${Row}>
+          options=${Array.from({ length: 24 }, (_, i) => i).filter((h) => activeHoursOK(h, to)).map((h) => ({ value: h, label: hourLabel(h) }))} /></${Row}>
         <${Row} label="End at" from="Appearances"><${Popup} label="End at" value=${to} onChange=${(v) => app.setSetting('activeHours', [from, v])}
-          options=${Array.from({ length: 24 - from }, (_, i) => ({ value: from + 1 + i, label: hourLabel(from + 1 + i) }))} /></${Row}>
+          options=${Array.from({ length: 24 }, (_, i) => i + 1).filter((h) => activeHoursOK(from, h))
+            .map((h) => ({ value: h, label: h < from ? `${hourLabel(h)} next day` : hourLabel(h) }))} /></${Row}>
+        <${DayBar} app=${app} />
         <${Row} label="At least this long apart" from="Appearances"><${Popup} label="Apart" value=${s.separation} onChange=${set('separation')}
           options=${minutes([10, 15, 20, 30, 45, 60, 90, 120, 180, 240])} /></${Row}>
         <${Row} label="Cards per appearance" from="Appearances">
@@ -957,6 +1003,11 @@
         <${Row} label="Desired retention" sub="From 70% to 99%" from="Scheduling">
           <span className="num">${Math.round(r * 100)}%</span><${Stepper} label="Desired retention" onStep=${step} /></${Row}>
         <${Row} label="Longest interval" sub="In days, up to 36,500" from="Scheduling"><span className="num">36500</span></${Row}>
+      </${Group}>
+      <${Group} footer="Ficha's day runs from this hour to the same hour the next day, and your new cards a day count by it.">
+        <${Row} label="Next day starts at" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}
+          onChange=${(v) => app.setSetting('dayStartsAtHour', v)}
+          options=${Array.from({ length: 24 }, (_, h) => ({ value: h, label: hourLabel(h) }))} /></${Row}>
       </${Group}>
       <${Group} footer="Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more.">
         <${Row} label="Offer to flag a card you forget often" sub="So it gets fixed. Ficha never flags a card on its own."
