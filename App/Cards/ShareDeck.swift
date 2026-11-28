@@ -67,7 +67,9 @@ private final class AnchorView: NSView {
 
 /// The Share menu of a deck's `.ficha`, and its Save to File…, which tell the
 /// state how it closed: on a service of macOS's, which may still read the
-/// file; with nothing chosen; or through Save to File…'s save panel.
+/// file; with nothing chosen; or through Save to File…'s save panel. On the
+/// main actor, so Save to File…'s handler can hold it.
+@MainActor
 private final class ShareMenu: NSObject {
     var state: Binding<CardsWindowState>?
     /// The file the menu last opened on, so it opens once for each.
