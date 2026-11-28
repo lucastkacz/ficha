@@ -460,10 +460,11 @@ struct TerminalOutputError: LocalizedError {
 /// the CLI writes a deck's `.ficha` in its container's temporary folder
 /// first, since the engine writes a deck's file to a file alone, and then to
 /// standard output. Each message says what happened, with the system's
-/// reason, and what to do.
+/// reason or where Ficha's log holds it, and what to do.
 enum FileOutputError: LocalizedError {
     /// The file `fileName` couldn't be written in, or read back from, the
-    /// CLI's temporary folder, for the reason `reason`.
+    /// CLI's temporary folder: `reason` is the system's reason, or where
+    /// Ficha's log holds it, as the engine logs it.
     case temporaryFolder(_ fileName: String, _ reason: String)
     /// The file couldn't be written to standard output, for the reason
     /// `reason`.
