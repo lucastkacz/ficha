@@ -163,13 +163,9 @@ extension Scheduler {
         return try ways.map { way throws(SchedulingError) in (way, try standing(after: entries[way] ?? [])) }
     }
 
-    /// How many of the ways of `cards` are due at `now`, and how many of the
-    /// cards are learned: their front-first way graduated with an interval of
-    /// 21 days or more, so that switching Both ways on changes nothing there.
-    public func counts(of cards: CardsInReviews, at now: Date) throws(SchedulingError) -> (due: Int, learned: Int) {
-        let standings = try cards.standings(with: self)
-        let frontFirst = standings.filter { cardWay, _ in cardWay.way == .frontFirst }.map(\.standing)
-        return (standings.count { $0.standing.isDue(at: now) }, frontFirst.count(where: \.isLearned))
+    /// How many of the ways of `cards` are due at `now`.
+    public func dueCount(of cards: CardsInReviews, at now: Date) throws(SchedulingError) -> Int {
+        try cards.standings(with: self).count { $0.standing.isDue(at: now) }
     }
 
     /// The reviews among one way's `entries`, in any order, that were lapses:

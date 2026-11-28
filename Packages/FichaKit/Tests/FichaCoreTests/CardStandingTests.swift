@@ -67,32 +67,14 @@ struct CardStandingTests {
         }
     }
 
-    @Test("a card is new or learned only in Lucas's reviews: not while it's flagged, buried or set aside")
-    func newOrLearnedOnlyInReviews() {
-        let learned = WayStanding.started(.graduated, interval: .days(21), due: start, memory: nil)
-
+    @Test("a card is new only in Lucas's reviews: not while it's flagged, buried or set aside", .bug(id: 541))
+    func newOnlyInReviews() {
         #expect(CardStanding.inReviews.isNew(given: .new))
-        #expect(CardStanding.inReviews.isLearned(given: learned))
         for outOfReviews in [
             CardStanding.flagged(flag), .buried(at: buriedAt, flag: flag), .setAside(by: ["historia"]),
         ] {
             #expect(!outOfReviews.isNew(given: .new))
-            #expect(!outOfReviews.isLearned(given: learned))
         }
-    }
-
-    @Test(
-        "a way is learned once it graduated with an interval of 21 days or more, as Anki's mature cards, and not while it relearns"
-    )
-    func learnedFrom21Days() {
-        let graduatedFor20Days = WayStanding.started(.graduated, interval: .days(20), due: start, memory: nil)
-        let graduatedFor21Days = WayStanding.started(.graduated, interval: .days(21), due: start, memory: nil)
-        let relearning = WayStanding.started(.relearning(step: 0), interval: .days(30), due: start, memory: nil)
-
-        #expect(!CardStanding.inReviews.isLearned(given: graduatedFor20Days))
-        #expect(CardStanding.inReviews.isLearned(given: graduatedFor21Days))
-        #expect(!CardStanding.inReviews.isLearned(given: relearning))
-        #expect(!CardStanding.inReviews.isLearned(given: .new))
     }
 }
 

@@ -93,7 +93,9 @@ final class DecksSyncTests {
     // Historia::Roma is set aside on the Mac. Then the iPhone, offline, sets
     // Historia aside first; the Mac sets it aside and puts it back later, and
     // sends first, so the latest change is the one the iPhone hears of.
-    @Test("a deck's switch reaches the other device, which sets its cards aside there, and the latest change wins")
+    @Test(
+        "a deck's switch reaches the other device, which sets its cards aside there, and the latest change wins",
+        .bug(id: 541))
     func aDecksSwitchReachesTheOtherDevice() async throws {
         let coliseo = try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."))
         let petricor = try mac.engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))

@@ -20,7 +20,8 @@ struct CardsWindowDeckSwitchesTests {
     }
 
     // Arte is set aside, so Arte::Pintura sits inside a set-aside deck.
-    @Test("a deck's menu, Default's too, ticks Set Aside while the deck is set aside on its own")
+    @Test(
+        "a deck's menu, Default's too, ticks Set Aside while the deck is set aside on its own", .bug(id: 541))
     func aDecksMenu() throws {
         try newCardInDeck("petricor", deck: Deck.defaultName, in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)

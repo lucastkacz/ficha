@@ -70,12 +70,13 @@ No build step: React 18.3.1 from cdnjs and htm 3.1.1 from jsDelivr, pinned, so c
 - The card size (`CardSize`): ⌘+, ⌘− and ⌘0, in `CardSize`'s steps. The card's text grows, the review panel widens with it and its buttons keep their size, as `CardSize` sets them; the review panel grows up to `ReviewPanelWindow.maximumShareOfScreen` of the screen's free height, and a taller card scrolls between its top line and its buttons.
 - The suppressions a mock can act out, as `AppearancePlanner.swift` names them: a meeting, a video, an app in full screen.
 
-### What it acts out ahead of the app
+### Where it and the app differ
 
-What `desktop/` shows that the app doesn't yet, or not where the mock has it, so a picture of the app differs from the mock there. `tools/check-engine.js` checks only the toy engine against FichaKit's tests, so it can't check these.
+What `desktop/` shows that the app doesn't yet, or not where the mock has it, and what the app shows that the mock leaves out, so a picture of the app differs from the mock there. `tools/check-engine.js` checks only the toy engine against FichaKit's tests, so it can't check these.
 
 - In the Cards window, a deck's bar, with Put it first, Set aside, Description… and Share Deck…: the app has Set Aside, Description… and Share Deck… in the deck's menu, and Put it first in How fast? and in Settings' Pace tab. The mock's Share Deck… opens a menu of its own, AirDrop, Messages, Mail and Save to File…, where the app opens macOS's Share menu, with the services the Mac has, and the app's Save to File… at its end (#557).
 - The Cards window's "Your Own" section, with New Deck… and Open Deck…, which the app keeps elsewhere: both in a deck's menu and the Your Decks title's, Open Deck… on ⌘O too, and beside New Card while the user has no cards. The mock's Open Deck… shows the deck a made-up `.ficha` holds, as the app's open panel would choose it, with Add Deck…, which asks How fast? for it, where the app goes from its open panel, or from Finder, straight to How fast?, whose line names the file (#554).
+- The menu, `MenuContent`, never draws the app's warnings above Review now, Last backup failed and iCloud is full, since the toy state has no backups and no iCloud to fail or fill.
 
 ### Sizes
 

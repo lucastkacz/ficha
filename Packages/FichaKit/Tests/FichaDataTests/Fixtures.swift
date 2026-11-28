@@ -155,9 +155,18 @@ extension Engine {
         if try standing(of: card.id, way: way, with: scheduler) == .new {
             try meet(card, way: way)
         }
-        while try !standing(of: card.id, way: way, with: scheduler).isLearned {
+        while try !isLearned(standing(of: card.id, way: way, with: scheduler)) {
             try reviewWhenDue(card, .good, way: way, movingForward: time)
         }
+    }
+
+    /// Whether a way stands learned: graduated with an interval of 21 days or
+    /// more, as Anki counts a card mature.
+    private func isLearned(_ standing: WayStanding) -> Bool {
+        guard standing.stage == .graduated, let interval = standing.interval else {
+            return false
+        }
+        return interval >= .seconds(days(21))
     }
 
     /// Graduates a new card's way, front first unless the test says

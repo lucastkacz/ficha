@@ -143,42 +143,23 @@ struct SchedulingTests {
     }
 
     @Test(
-        "the progress counts say how many cards are due, and how many are learned, graduated for 21 days or more",
-        .bug(id: 540))
-    func progressCountsDueAndLearnedCards() throws {
-        let serendipia = try newCard("serendipia", in: engine)
+        "the progress counts count each due way, so a card that goes both ways counts once for each way that's due",
+        .bug(id: 540), .bug(id: 541))
+    func progressCountsEachDueWay() throws {
         let ubuntu = try newCard("ubuntu", in: engine)
-        let petricor = try newCard("petricor", in: engine)
+        let serendipia = try newCard("serendipia", in: engine)
         try newCard("Schadenfreude", in: engine)
-        // serendipia gets an interval of 21 days, from which a card is
-        // learned, and ubuntu graduates with a shorter one.
-        try engine.climbUntilLearned(serendipia, movingForward: time)
-        try engine.climb(ubuntu, goods: 2, movingForward: time)
-        try engine.meet(petricor)
-
-        time.advance(by: hours(1))
-
-        let progress = try engine.progress(.defaults)
-        #expect(progress.due == 1)
-        #expect(progress.learned == 1)
-    }
-
-    @Test("the progress counts count each due way, and learned cards by their front-first way alone")
-    func progressCountsDueWaysAndLearnedCardsByTheirFrontFirstWay() throws {
-        let ubuntu = try newCard("ubuntu", in: engine)
-        let serendipia = try newCard("serendipia", in: engine)
         try engine.setBothWays(true, of: [ubuntu.id, serendipia.id])
         try engine.meet(ubuntu)
-        // ubuntu is learned back first only.
+        // ubuntu's back-first way graduates to wait 21 days or more, so only
+        // its front-first way comes due.
         try engine.climbUntilLearned(ubuntu, way: .backFirst, movingForward: time)
         try engine.meet(serendipia)
         try engine.meet(serendipia, way: .backFirst)
 
         time.advance(by: hours(1))
 
-        let progress = try engine.progress(.defaults)
-        #expect(progress.due == 3)
-        #expect(progress.learned == 0)
+        #expect(try engine.progress(.defaults).due == 3)
     }
 
     // The review panel shows a review only for a new or a due card, unless

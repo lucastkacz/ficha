@@ -40,9 +40,7 @@ struct SettingAsideTests {
 
         #expect(try engine.reviewNow(settings) == [.review(ubuntu)])
         #expect(try engine.openPanel(.reviewNow, with: [], settings: settings).moreCards == [.review(ubuntu)])
-        let progress = try engine.progress(settings)
-        #expect(progress.due == 1)
-        #expect(progress.learned == 0)
+        #expect(try engine.progress(settings).due == 1)
     }
 
     @Test("no appearance comes for a set-aside deck's cards, and none is planned for them")
@@ -76,8 +74,8 @@ struct SettingAsideTests {
     }
 
     @Test(
-        "a card in a set-aside deck inside another deck is left out of appearances, review now and See more, and the other deck's own cards still come"
-    )
+        "a card in a set-aside deck inside another deck is left out of appearances, review now and See more, and the other deck's own cards still come",
+        .bug(id: 541))
     func aCardInASetAsideDeckInsideAnotherDeckIsLeftOut() throws {
         let ubuntu = try meetCard("ubuntu", deck: "Lenguaje", dueAt: try at(10, 0))
         let coliseo = try meetCard("Coliseo", deck: "Historia::Roma", dueAt: try at(10, 1))

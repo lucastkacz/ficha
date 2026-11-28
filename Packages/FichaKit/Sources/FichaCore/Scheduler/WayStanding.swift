@@ -97,16 +97,6 @@ extension WayStanding {
         return due <= time
     }
 
-    /// Whether the way is learned: graduated with an interval of 21 days or
-    /// more, as Anki counts a card mature. The menu counts these cards, by
-    /// their front-first way, and the Cards window lists them.
-    public var isLearned: Bool {
-        guard stage == .graduated, let interval else {
-            return false
-        }
-        return interval >= .days(21)
-    }
-
     /// Checks that Lucas can answer the way with `kind` at `time`: a review
     /// of a new way, whatever its rating, or of one that's due, or due within
     /// `lookAhead`, as when an appearance brings it along. A placement is
