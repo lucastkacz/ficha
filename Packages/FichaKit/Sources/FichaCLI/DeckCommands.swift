@@ -7,8 +7,10 @@ import Foundation
 // deck, as the Sync tab lists them to choose from, Default included, and
 // each of `ficha deck`'s commands, and `ficha change-deck`, makes one change
 // through the engine's actions, as the Cards window does, so it syncs, and
-// prints what it changed. None asks first: an agent runs it only in a session
-// where Lucas asked for it (`CLAUDE.md`).
+// prints what it changed; but `ficha deck export`, which changes nothing and
+// writes a deck's `.ficha` to standard output, as Share Deck… writes it
+// (ADR 0044). None asks first: an agent runs it only in a session where Lucas
+// asked for it (`CLAUDE.md`).
 
 /// `ficha decks`: lists every deck.
 struct DecksCommand: EngineCommand {
@@ -21,11 +23,11 @@ struct DecksCommand: EngineCommand {
             "Idiomas::Inglés", or "" for Default, where a card lives when it has no other deck; in "cards", how \
             many cards live in it or in a deck inside it, set-aside ones too; in "due", how many of those are \
             due now and in your reviews, which those of a set-aside deck never are; in "setAside" whether it's \
-            set aside on its own, which a deck inside it doesn't show; its own "color" and "emoji", left out when it \
-            has none; and in "chosenToSync" whether you chose it to sync. `ficha queue` prints its place in the \
-            queue new cards come from. While only the cards in chosen decks sync, it lists your other devices' \
-            decks too, as Settings' Sync tab does. `ficha deck` changes them, and `ficha change-deck` moves cards \
-            between them.
+            set aside on its own, which a deck inside it doesn't show; its own "color", "emoji" and "description", \
+            each left out when it has none; and in "chosenToSync" whether you chose it to sync. `ficha queue` \
+            prints its place in the queue new cards come from. While only the cards in chosen decks sync, it lists \
+            your other devices' decks too, as Settings' Sync tab does. `ficha deck` changes them, and \
+            `ficha change-deck` moves cards between them.
             """
     )
 
@@ -38,7 +40,7 @@ struct DecksCommand: EngineCommand {
 struct DeckCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "deck",
-        abstract: "Change your decks, one change a command, and print what changed.",
+        abstract: "Change your decks, one change a command, and print what changed, or write a deck's file.",
         discussion: """
             Name a deck by its whole name, as `ficha decks` prints it, with "::" between a deck and a deck inside \
             it, or "" for Default. Each change syncs to your other devices, as the Cards window's does, and none \
@@ -46,8 +48,8 @@ struct DeckCommand: ParsableCommand {
             """,
         subcommands: [
             MakeDeckCommand.self, RenameDeckCommand.self, DeleteDeckCommand.self, SetDeckAsideCommand.self,
-            DeckColorCommand.self, DeckEmojiCommand.self, ChooseDeckToSyncCommand.self,
-            QueueDeckCommand.self,
+            DeckColorCommand.self, DeckEmojiCommand.self, DeckDescriptionCommand.self, ChooseDeckToSyncCommand.self,
+            QueueDeckCommand.self, ExportDeckCommand.self,
         ]
     )
 }
@@ -200,6 +202,32 @@ struct DeckEmojiCommand: EngineCommand {
     }
 }
 
+/// `ficha deck description`: gives a deck a description, or takes it away.
+struct DeckDescriptionCommand: EngineCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "description",
+        abstract: "Give a deck a description, or take its description away with none, and print the deck.",
+        discussion: """
+            One or two lines on what the deck holds, at most \(Deck.longestDescription) characters, which travel \
+            with it in its .ficha, as `ficha deck export` writes it. The decks inside it never take it. For example:
+
+              ficha deck description "Arte argentino" "50 pinturas argentinas, del siglo XIX a hoy."
+            """
+    )
+
+    @Argument(help: "The deck's whole name, as `ficha decks` prints it, or \"\" for Default.")
+    var deck: String
+
+    @Argument(help: ArgumentHelp("Its description, or none.", valueName: "description"))
+    var text: String
+
+    func run(on engine: Engine) throws -> any Encodable {
+        try PrintedDecks.changing(deck, on: engine) { deck in
+            try engine.setDescription(text == "none" ? nil : text, ofDeck: deck)
+        }
+    }
+}
+
 /// `ficha deck choose-to-sync`: chooses a deck to sync, or not.
 struct ChooseDeckToSyncCommand: EngineCommand {
     static let configuration = CommandConfiguration(
@@ -250,6 +278,63 @@ struct ChangeDeckCommand: EngineCommand {
     }
 }
 
+/// `ficha deck export`: writes a deck's `.ficha` to standard output.
+struct ExportDeckCommand: FileCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "export",
+        abstract: "Write a deck's .ficha to standard output, which you redirect to a file, to share the deck.",
+        discussion: """
+            The file holds every card in the deck and in the decks inside it, set-aside ones too, with their images \
+            and sounds, and the deck's own emoji and description, and never where its cards stand or their review \
+            log, as Share Deck… in the Cards window writes it. Another Ficha opens it with a double-click or Open \
+            Deck…. It prints no JSON: the file goes to standard output, and on a terminal, with nothing \
+            redirected, it refuses. A deck with no card has no file. For example:
+
+              ficha deck export "Arte argentino" > "Arte argentino.ficha"
+            """
+    )
+
+    @Argument(help: "The deck's whole name, as `ficha decks` prints it, or \"\" for Default.")
+    var deck: String
+
+    func file(on engine: Engine, toATerminal: Bool) throws -> Data {
+        let printed = try PrintedDecks(of: engine)
+        let name = try printed.existing(deck)
+        guard printed.deck(name).cards > 0 else {
+            throw EmptyDeckError(deck: deck)
+        }
+        let fileName = "\(DeckFile.fileName(ofDeck: name)).\(DeckFile.fileExtension)"
+        guard !toATerminal else {
+            throw TerminalOutputError(deck: deck, fileName: fileName)
+        }
+        // The engine writes a deck's file to a file alone, and the CLI's
+        // sandbox writes nowhere but its own container, whose temporary
+        // folder this is, and the App Group's, which holds the cards.
+        let folder = URL.temporaryDirectory.appending(
+            path: "Exported decks/\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: fileName)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            throw FileOutputError.temporaryFolder(fileName, String(describing: error))
+        }
+        do {
+            try engine.export(.deck(name), to: file)
+        } catch EngineError.unwritableFile {
+            // The engine logs the system's reason, and its message would
+            // have the user choose another folder, which here they can't.
+            throw FileOutputError.temporaryFolder(
+                fileName, "Ficha's log, subsystem com.lucastkacz.ficha, says why")
+        }
+        do {
+            return try Data(contentsOf: file)
+        } catch {
+            throw FileOutputError.temporaryFolder(fileName, String(describing: error))
+        }
+    }
+}
+
 /// A deck as `ficha decks` prints it.
 struct PrintedDeck: Encodable, Equatable {
     let name: String
@@ -258,6 +343,7 @@ struct PrintedDeck: Encodable, Equatable {
     let setAside: Bool
     let color: String?
     let emoji: String?
+    let description: String?
     let chosenToSync: Bool
 }
 
@@ -267,7 +353,7 @@ extension PrintedDeck {
     /// a deck it changed, since each keeps its row, or Default, always listed.
     init(withNothingNamed name: String) {
         self.init(
-            name: name, cards: 0, due: 0, setAside: false, color: nil, emoji: nil,
+            name: name, cards: 0, due: 0, setAside: false, color: nil, emoji: nil, description: nil,
             chosenToSync: false)
     }
 }
@@ -285,7 +371,8 @@ struct PrintedDecks {
             let (deck, count) = (counted.deck, counted.counts)
             return PrintedDeck(
                 name: deck.name, cards: count.cards, due: count.due, setAside: deck.isSetAside,
-                color: deck.color?.rawValue, emoji: deck.emoji, chosenToSync: deck.chosenToSync)
+                color: deck.color?.rawValue, emoji: deck.emoji, description: deck.description,
+                chosenToSync: deck.chosenToSync)
         }
     }
 
@@ -333,4 +420,86 @@ struct UnknownDeckError: LocalizedError {
         with “::” between a deck and a deck inside it, and Default as "". `ficha deck make` makes one.
         """
     }
+}
+
+/// A deck `ficha deck export` names that holds no card, in it or in a deck
+/// inside it, so it has no file: another Ficha opens no deck's file without
+/// a card, as Share Deck… is off for it. Its message says how to add some.
+struct EmptyDeckError: LocalizedError {
+    /// The name, as it was given.
+    let deck: String
+
+    var errorDescription: String? {
+        """
+        Your deck “\(deck)” holds no card, in it or in a deck inside it, so it has no .ficha to write: another \
+        Ficha opens none without a card. `ficha add` adds cards to it.
+        """
+    }
+}
+
+/// `ficha deck export` run with its standard output on a terminal, which
+/// would show the file's bytes. Its message shows the redirect that writes
+/// it to a file.
+struct TerminalOutputError: LocalizedError {
+    /// The deck's name, as it was given.
+    let deck: String
+    /// The name of the deck's file, as Share Deck… names it.
+    let fileName: String
+
+    var errorDescription: String? {
+        """
+        `ficha deck export` writes the deck's .ficha to standard output, a terminal here, so nothing was written. \
+        Redirect it to a file, as in:
+
+          ficha deck export \(shellQuoted(deck)) > \(shellQuoted(fileName))
+        """
+    }
+}
+
+/// What kept a `FileCommand`, `ficha deck export`, from writing its file:
+/// the CLI writes a deck's `.ficha` in its container's temporary folder
+/// first, since the engine writes a deck's file to a file alone, and then to
+/// standard output. Each message says what happened, with the system's
+/// reason or where Ficha's log holds it, and what to do.
+enum FileOutputError: LocalizedError {
+    /// The file `fileName` couldn't be written in, or read back from, the
+    /// CLI's temporary folder: `reason` is the system's reason, or where
+    /// Ficha's log holds it, as the engine logs it.
+    case temporaryFolder(_ fileName: String, _ reason: String)
+    /// The file couldn't be written to standard output, for the reason
+    /// `reason`.
+    case standardOutput(_ reason: String)
+
+    var errorDescription: String? {
+        switch self {
+        case .temporaryFolder(let fileName, let reason):
+            """
+            `ficha deck export` couldn't write “\(fileName)” in its own temporary folder, so nothing was written \
+            (\(reason)). Check that your Mac's disk has room, and run it again.
+            """
+        case .standardOutput(let reason):
+            """
+            `ficha` couldn't write the file to standard output, so the file you redirected it to may be cut short \
+            (\(reason)). Check that the disk you redirect it to has room and that you can write there, delete that \
+            file, and run it again.
+            """
+        }
+    }
+}
+
+/// `text` as a shell reads it back as one word: as it is when it holds only
+/// letters, digits and `.`, `_`, `-`, `:` or `/`, or else in double quotes,
+/// with the characters a shell reads inside them escaped.
+private func shellQuoted(_ text: String) -> String {
+    let plain = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._-:/"))
+    guard !text.isEmpty, text.unicodeScalars.allSatisfy(plain.contains) else {
+        let escaped = text.reduce(into: "") { quoted, character in
+            if "\"\\$`".contains(character) {
+                quoted.append("\\")
+            }
+            quoted.append(character)
+        }
+        return "\"\(escaped)\""
+    }
+    return text
 }
