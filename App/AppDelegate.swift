@@ -363,7 +363,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the Welcome page as `opening` shows it, on the model's engine,
     /// with the app's active hours and Ficha's decks, which it reads from the
     /// app's resources as it opens, or brings it forward when it's open:
-    /// `ended` takes the page once its last button closes it.
+    /// `ended` takes the page once its last button closes it, or Skip when it
+    /// doesn't ask.
     private func openWelcomePage(_ opening: AppOpening, ended: @escaping (WelcomePageState) -> Void) {
         guard let model else { return }
         if let openWelcomeWindow {

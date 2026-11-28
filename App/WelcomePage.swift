@@ -9,21 +9,22 @@ import SwiftUI
 /// How fast? for it; then asks whether Ficha opens at login, as `AppOpening`
 /// says. It shows in front of the other apps, floats over the app's other
 /// windows, and only its last button closes it, or Skip when it doesn't ask,
-/// with no close button, so nobody skips the question unawares.
-/// `make render` draws it for the real Ficha, and Ficha Dev's debug menu shows it.
-/// The startup code doesn't wait for it: what follows runs once its last
-/// button closes it, so App Intents and a second opening reach the app
-/// meanwhile.
+/// with no close button, so nobody skips the question unawares. `make render`
+/// draws it for the real Ficha, and Ficha Dev's debug menu shows it. The
+/// startup code doesn't wait for it: what follows runs once the page ends, so
+/// App Intents and a second opening reach the app meanwhile.
 final class WelcomeWindow: NSWindow {
-    /// Whether the page is open: until its last button closes it, also while
-    /// the app is hidden, which `isVisible` doesn't say.
+    /// Whether the page is open: until its last button closes it, or Skip
+    /// when it doesn't ask, also while the app is hidden, which `isVisible`
+    /// doesn't say.
     private(set) var isOpen = false
 
     /// The window for `app`'s page, closed, drawing `page`, which the engine
     /// opened, as large as each step's text, tiles and buttons need in the
     /// app's language, and taking Ficha's decks once `readFichaDecks` read
     /// them, away from the main actor, nil when `make render` gave `page`
-    /// them itself. `ended` takes the page once its last button ended it.
+    /// them itself. `ended` takes the page once its last button ended it, or
+    /// Skip when it doesn't ask.
     init(
         app: AppVariant, page: WelcomePageState,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,

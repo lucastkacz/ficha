@@ -19,7 +19,8 @@ import Foundation
 
 /// The Welcome page, as the app draws it (`App/WelcomePage.swift`): which
 /// step it's on, what it offers and what the user picked, and, once its last
-/// button ends it, the deck the Cards window opens on.
+/// button ends it, or Skip when it doesn't ask, the deck the Cards window
+/// opens on.
 public struct WelcomePageState: Sendable {
     /// The page's steps, in their order.
     public enum Step: Sendable, Equatable {
@@ -63,7 +64,7 @@ public struct WelcomePageState: Sendable {
     /// stays as Back goes back, and Next makes it again, for the deck picked
     /// then, keeping the pace chosen.
     public internal(set) var howFast: CardsWindowState.HowFast?
-    /// Whether the page's last button ended it.
+    /// Whether the page's last button ended it, or Skip when it doesn't ask.
     public internal(set) var isOver = false
     /// The deck the Cards window opens on once the page ends, by its whole
     /// name: the user's own deck, once the page made it; nil otherwise.

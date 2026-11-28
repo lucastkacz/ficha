@@ -138,7 +138,8 @@ struct WelcomePageTests {
     }
 
     // On a second Mac, the cards come from iCloud: Skip passes the page with
-    // no deck, after one was picked, and asks only whether Ficha opens at
+    // no deck and no pace, after one was picked and a pace chosen for it in
+    // How fast?, and asks only whether Ficha opens at
     // login, or, when macOS already starts it then, ends the page.
     @Test(
         "Skip on the Welcome page's first step goes straight to whether Ficha opens at login, and the page ends adding or making no deck and saving no pace",
@@ -151,6 +152,9 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
 
         asking.pickFichaDeck(.arteArgentino)
+        asking.goOn()
+        asking.chooseHowFastPace(.faster)
+        asking.goBack()
         asking.skip()
         let stepAfterSkip = asking.step
         let overAfterSkip = asking.isOver

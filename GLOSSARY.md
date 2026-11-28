@@ -198,10 +198,6 @@ _Avoid_: pending, ready
 A card the user hasn't reviewed yet, and that no import brought with its progress.
 _Avoid_: unseen, fresh
 
-**Learned**:
-A graduated card whose interval is 21 days or more, what Anki calls mature.
-_Avoid_: mastered, known, mature
-
 **Pace**:
 How many new cards a day the user meets, one pace for all decks: Chill, Steady or Faster, which Ficha asks as a deck comes in.
 _Avoid_: speed, rhythm, daily limit

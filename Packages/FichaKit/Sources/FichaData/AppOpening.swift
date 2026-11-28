@@ -35,8 +35,8 @@ public struct AppOpening: Sendable {
         case openAtLogin
         /// Not Now: the app doesn't.
         case notNow
-        /// Continue, the page's one button when it doesn't ask, which leaves
-        /// start at login as macOS has it.
+        /// Continue, the page's one button when it doesn't ask, or Skip then,
+        /// which leaves start at login as macOS has it.
         case continued
     }
 
