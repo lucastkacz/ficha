@@ -236,6 +236,9 @@ struct DeckCommandsTests {
         try addCard("La Gioconda", deck: "Arte")
 
         let described = try await deck(from: ficha("deck", "description", "Arte", "50 pinturas argentinas"))
+        await #expect(throws: EngineError.descriptionTooLong) {
+            try await ficha("deck", "description", "Arte", String(repeating: "a", count: Deck.longestDescription + 1))
+        }
         let listed = try await decks(from: ficha("decks"))
         let defaultDescribed = try await deck(from: ficha("deck", "description", "", "Lo que no tiene mazo"))
         let none = try await deck(from: ficha("deck", "description", "Arte", "none"))
@@ -244,11 +247,8 @@ struct DeckCommandsTests {
         #expect(listed.map(\.description) == [nil, "50 pinturas argentinas"])
         #expect(defaultDescribed.description == "Lo que no tiene mazo")
         #expect(none == DeckAsPrinted(name: "Arte", cards: 1))
-        await #expect(throws: EngineError.descriptionTooLong) {
-            try await ficha("deck", "description", "Arte", String(repeating: "a", count: Deck.longestDescription + 1))
-        }
         await #expect(throws: UnknownDeckError.self) { try await ficha("deck", "description", "Música", "Tangos") }
-        #expect(try engine.decks().first { $0.name == "Arte" }?.description == nil)
+        #expect(try await decks(from: ficha("decks")).map(\.name) == [Deck.defaultName, "Arte"])
     }
 
     // Arte holds a card, and Arte::Pintura, inside it, another; Arte has an
