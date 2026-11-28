@@ -377,11 +377,12 @@
 
   // ---------------------------------------------------------------------
   // WelcomePage: Ficha's decks, each with its emoji, name and description,
-  // or a deck of one's own, named here; How fast?; then whether it opens at
-  // login (#467). A deck's .ficha comes in through the Cards window's Open
-  // Deck… or a double-click, not here (ADR 0044). Once it ends, one of
-  // Ficha's decks comes in at the pace chosen, or the user's own deck is
-  // made empty and the Cards window opens on it.
+  // or a deck of one's own, named here, or Skip, with no deck; How fast?;
+  // then whether it opens at login (#467). A deck's .ficha comes in through
+  // the Cards window's Open Deck… or a double-click, not here (ADR 0044).
+  // Once it ends, one of Ficha's decks comes in at the pace chosen, or the
+  // user's own deck is made empty and the Cards window opens on it; after
+  // Skip, nothing comes in.
   // ---------------------------------------------------------------------
   function WelcomePage({ app, state, onDone, ...win }) {
     const [step, setStep] = useState('start');
@@ -443,7 +444,8 @@
             ${own && html`<input type="text" aria-label="Deck name" placeholder="Deck name" autoFocus value=${ownName}
               onInput=${(e) => setOwnName(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && (e.preventDefault(), next())} />`}
           </div>
-          <div className="actions"><${Button} prominent title="Next" k="↩" disabled=${!canGoOn} onClick=${next} /></div>`}
+          <div className="actions"><${Button} title="Skip" onClick=${() => (setChoice(null), setStep('login'))} />
+            <${Button} prominent title="Next" k="↩" disabled=${!canGoOn} onClick=${next} /></div>`}
         ${step === 'pace' && html`
           ${chosen
             ? html`<div className="deck-head"><span className="deck-emoji">${chosen.emoji}</span>

@@ -137,6 +137,45 @@ struct WelcomePageTests {
         #expect(page.deckToOpenOn == "Mis palabras")
     }
 
+    // On a second Mac, the cards come from iCloud: Skip passes the page with
+    // no deck, after one was picked, and asks only whether Ficha opens at
+    // login, or, when macOS already starts it then, ends the page.
+    @Test(
+        "Skip on the Welcome page's first step goes straight to whether Ficha opens at login, and the page ends adding or making no deck and saving no pace",
+        .bug(id: 467))
+    func skipAddsNoDeckAndSavesNoPace() async throws {
+        let paceBefore = try engine.progressSettings()
+        var asking = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+        var notAsking = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+
+        asking.pickFichaDeck(.arteArgentino)
+        asking.skip()
+        let stepAfterSkip = asking.step
+        let overAfterSkip = asking.isOver
+        asking.answer(.notNow)
+        notAsking.chooseOwnDeck(true)
+        notAsking.nameOwnDeck("Mis palabras")
+        notAsking.skip()
+
+        #expect(stepAfterSkip == .openAtLogin)
+        #expect(!overAfterSkip)
+        #expect(asking.pick == nil)
+        #expect(asking.howFast == nil)
+        #expect(asking.isOver)
+        #expect(asking.failure == nil)
+        #expect(asking.opening.isSetUp)
+        #expect(asking.deckToOpenOn == nil)
+        #expect(notAsking.isOver)
+        #expect(notAsking.failure == nil)
+        #expect(notAsking.opening.isSetUp)
+        #expect(notAsking.deckToOpenOn == nil)
+        #expect(try engine.decks().isEmpty)
+        #expect(try engine.cards().isEmpty)
+        #expect(try engine.progressSettings() == paceBefore)
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.

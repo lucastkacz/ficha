@@ -5,14 +5,15 @@ import SwiftUI
 
 /// The Welcome page, in a window of its own, the first time the real Ficha
 /// opens on a Mac (ADR 0035, #467): it says Ficha lives in the menu bar, shows
-/// its icon, and offers Ficha's decks or a deck of one's own; then How fast?
-/// for it; then asks whether Ficha opens at login, as `AppOpening` says. It
-/// shows in front of the other apps, floats over the app's other windows, and
-/// only its last button closes it, with no close button, so nobody skips the
-/// question unawares. `make render` draws it for the real Ficha, and Ficha
-/// Dev's debug menu shows it. The startup code doesn't wait for it: what
-/// follows runs once its last button closes it, so App Intents and a second
-/// opening reach the app meanwhile.
+/// its icon, and offers Ficha's decks or a deck of one's own, or Skip; then
+/// How fast? for it; then asks whether Ficha opens at login, as `AppOpening`
+/// says. It shows in front of the other apps, floats over the app's other
+/// windows, and only its last button closes it, or Skip when it doesn't ask,
+/// with no close button, so nobody skips the question unawares.
+/// `make render` draws it for the real Ficha, and Ficha Dev's debug menu shows it.
+/// The startup code doesn't wait for it: what follows runs once its last
+/// button closes it, so App Intents and a second opening reach the app
+/// meanwhile.
 final class WelcomeWindow: NSWindow {
     /// Whether the page is open: until its last button closes it, also while
     /// the app is hidden, which `isVisible` doesn't say.
@@ -74,13 +75,13 @@ final class WelcomeWindow: NSWindow {
 /// (`mockups/desktop/index.html`, `WelcomePage`): first that Ficha lives in
 /// the menu bar, and "What do you want to remember?", with Ficha's decks as
 /// tiles, each with its emoji, name, description and how many cards it
-/// brings, and Make my own deck, with its name field, and Next; then How
-/// fast? for the deck picked, with Back and Next; then whether Ficha opens at
-/// login, with Open at Login, the default button, and Not Now, which Esc
-/// presses, or, when it doesn't ask, only Continue. Its text wraps at a fixed
-/// width, so a long language such as German makes it taller, and its buttons,
-/// which can't wrap, make it wider when they need more. `WelcomePageState`
-/// decides all of it (`WelcomePage.swift` in FichaData).
+/// brings, and Make my own deck, with its name field, and Skip and Next;
+/// then How fast? for the deck picked, with Back and Next; then whether Ficha
+/// opens at login, with Open at Login, the default button, and Not Now, which
+/// Esc presses, or, when it doesn't ask, only Continue. Its text wraps at a
+/// fixed width, so a long language such as German makes it taller, and its
+/// buttons, which can't wrap, make it wider when they need more.
+/// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
     /// The width the text wraps at, which the three tiles share.
     private static let textWidth: CGFloat = 440
@@ -126,7 +127,7 @@ private struct WelcomePage: View {
     // MARK: The first step
 
     /// That Ficha lives in the menu bar, Ficha's decks and Make my own deck,
-    /// and Next.
+    /// and Skip and Next.
     @ViewBuilder private var start: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(
@@ -179,10 +180,25 @@ private struct WelcomePage: View {
             ownDeck
         }
         .frame(width: Self.textWidth, alignment: .leading)
-        nextButton
-            .disabled(!page.canGoOn)
-            .controlSize(.large)
-            .frame(minWidth: Self.textWidth, alignment: .trailing)
+        HStack {
+            Button {
+                page.skip()
+                if page.isOver {
+                    ended(page)
+                }
+            } label: {
+                Text(
+                    "Skip",
+                    comment: """
+                        A button of the Welcome page's first step, beside Next: passes the page without adding or \
+                        making a deck.
+                        """)
+            }
+            nextButton
+                .disabled(!page.canGoOn)
+        }
+        .controlSize(.large)
+        .frame(minWidth: Self.textWidth, alignment: .trailing)
     }
 
     /// One of Ficha's decks as a tile, which a click picks: its emoji, its

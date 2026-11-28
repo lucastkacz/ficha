@@ -2099,6 +2099,9 @@
     "Size" : {
       "comment" : "Settings, under Backups: the column of what each copy weighs."
     },
+    "Skip" : {
+      "comment" : "A button of the Welcome page's first step, beside Next: passes the page without adding or making a deck."
+    },
     "Snoozed" : {
       "comment" : "How an appearance closed, in Diagnostics."
     },

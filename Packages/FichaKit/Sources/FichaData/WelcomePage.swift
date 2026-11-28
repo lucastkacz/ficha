@@ -13,7 +13,9 @@ import Foundation
 // (`Engine.addFichaDeck(_:)`), or makes the user's own deck with no card,
 // saves the pace chosen, and puts the deck first when Put it first is
 // ticked, as How fast?'s Start does (`Engine.startHowFast(_:)`), and names
-// the deck the Cards window opens on, the user's own.
+// the deck the Cards window opens on, the user's own. Skip passes the first
+// step with no deck and no pace, straight to whether Ficha opens at login,
+// or to the page's end when it doesn't ask.
 
 /// The Welcome page, as the app draws it (`App/WelcomePage.swift`): which
 /// step it's on, what it offers and what the user picked, and, once its last
@@ -21,8 +23,8 @@ import Foundation
 public struct WelcomePageState: Sendable {
     /// The page's steps, in their order.
     public enum Step: Sendable, Equatable {
-        /// "What do you want to remember?": Ficha's decks, and Make my own
-        /// deck.
+        /// "What do you want to remember?": Ficha's decks, Make my own deck,
+        /// and Skip.
         case start
         /// How fast?, for the deck picked.
         case howFast
@@ -162,6 +164,21 @@ public struct WelcomePageState: Sendable {
         }
     }
 
+    /// Skip, on the first step: passes the page without a deck, adding or
+    /// making none and saving no pace, as for someone whose cards come from
+    /// another device. It goes straight to whether Ficha opens at login, or,
+    /// when the page doesn't ask, ends it, as Continue would, with no deck
+    /// for the Cards window to open on.
+    public mutating func skip() {
+        guard step == .start, !isOver else { return }
+        pick = nil
+        howFast = nil
+        step = .openAtLogin
+        if !opening.asks {
+            answer(.continued)
+        }
+    }
+
     /// Back, on How fast?: goes back to the first step, keeping what was
     /// picked. The other steps have no Back.
     public mutating func goBack() {
@@ -186,14 +203,18 @@ public struct WelcomePageState: Sendable {
     /// pace chosen, and puts the deck first when Put it first is ticked, as
     /// How fast?'s Start does; then answers whether Ficha opens at login and
     /// ends the page, naming the user's own deck for the Cards window to
-    /// open on. When the engine can't, it records why, answers nothing and
-    /// stays, for the button to try again, which adds or makes nothing twice.
+    /// open on. Once Skip passed the first step, with nothing picked, it
+    /// only answers and ends the page. When the engine can't, it records why,
+    /// answers nothing and stays, for the button to try again, which adds or
+    /// makes nothing twice.
     public mutating func answer(_ answer: AppOpening.Answer) {
-        guard step == .openAtLogin, !isOver, let howFast else { return }
+        guard step == .openAtLogin, !isOver else { return }
         let made: String?
         do throws(EngineError) {
             made = try addOrMakeThePick()
-            try engine.startHowFast(howFast)
+            if let howFast {
+                try engine.startHowFast(howFast)
+            }
         } catch {
             failure = error
             return

@@ -162,8 +162,8 @@ enum Window: String, CaseIterable {
     /// Mac, on its first step: that Ficha lives in the menu bar, and "What
     /// do you want to remember?", with Ficha's decks as tiles, read from the
     /// repo's `App/FichaDecks/`, each with its emoji, name, description and
-    /// how many cards it brings, Make my own deck, and Next, off until a deck
-    /// is picked. Its last step asks whether Ficha opens at login.
+    /// how many cards it brings, Make my own deck, Skip, and Next, off until
+    /// a deck is picked. Its last step asks whether Ficha opens at login.
     case welcome
     /// The Welcome page's last step when macOS already starts the real Ficha
     /// at login, once Palabras lindas was picked and Next went on past How
