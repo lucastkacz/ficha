@@ -426,10 +426,15 @@
   }
 
   // ---------------------------------------------------------------------
-  // MenuContent: Ficha's menu in the menu bar.
+  // MenuContent: Ficha's menu in the menu bar (#541): Review now, the deck
+  // in progress, the queue's first deck with new cards left, with how many
+  // of its cards are met, as its row in the Cards window counts them, none
+  // while no deck has new cards left; then Cards…, Settings… and Quit.
   // ---------------------------------------------------------------------
   function MenuContent({ app, onReviewNow, onCards, onSettings, dismiss }) {
     const due = app.dueCount();
+    const current = app.currentDeck();
+    const total = current ? app.deckCards(current.id).length : 0;
     const run = (fn) => () => {
       dismiss();
       fn && fn();
@@ -437,9 +442,8 @@
     return html`
       <${MenuRow} title=${due ? `Review now (${due} due)` : 'Review now'} onClick=${run(onReviewNow)} />
       <${MenuSeparator} />
-      <${MenuNote}>${app.learnedCount()} cards learned</${MenuNote}>
+      ${current && html`<${MenuNote}>${current.name} · ${total - app.newLeft(current.id)} of ${total}</${MenuNote}>`}
       <${MenuRow} title="Cards…" disabled=${!onCards} onClick=${run(onCards)} />
-      <${MenuRow} title="Diagnostics" disabled=${true} />
       <${MenuRow} title="Settings…" shortcut="⌘ ," disabled=${!onSettings} onClick=${run(onSettings)} />
       <${MenuSeparator} />
       <${MenuRow} title="Quit" shortcut="⌘ Q" disabled=${true} />`;

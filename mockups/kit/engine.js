@@ -450,10 +450,6 @@
     dueCount(at = this.state.now) {
       return this.activeCards().filter((c) => c.state !== 'new' && c.due <= at).length;
     }
-    // Learned, as WayStanding.isLearned counts it (GLOSSARY.md).
-    learnedCount() {
-      return this.state.cards.filter((c) => c.state === 'review' && c.ivlDays >= 21).length;
-    }
     /** Whether a suppression holds appearances back now, as Settings lets it. */
     holding() {
       const s = this.state.suppression;

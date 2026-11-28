@@ -82,7 +82,10 @@
   }
   .deck-tile .emoji { font-size: 24px; }
   .deck-tile .name { font-weight: 600; }
-  .deck-tile .count { color: var(--secondary-label); font-size: var(--text-callout); }
+  .deck-tile .description { color: var(--secondary-label); font-size: var(--text-callout); }
+  .deck-tile .count { color: var(--tertiary-label); font-size: var(--text-caption); }
+  .own-deck { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .own-deck input { flex: 1 1 200px; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .deck-tile[aria-checked='true'] { background: var(--selection); box-shadow: inset 0 0 0 1px var(--accent); }
   .doors { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .drop {
@@ -380,30 +383,40 @@
   }
 
   // ---------------------------------------------------------------------
-  // WelcomePage: Ficha's decks or from scratch; How fast?; then whether it
-  // opens at login (#467). A deck's .ficha comes in through the Cards
-  // window's Open Deck… or a double-click, not here (ADR 0044).
+  // WelcomePage: Ficha's decks, each with its emoji, name and description,
+  // or a deck of one's own, named here; How fast?; then whether it opens at
+  // login (#467). A deck's .ficha comes in through the Cards window's Open
+  // Deck… or a double-click, not here (ADR 0044). Once it ends, one of
+  // Ficha's decks comes in at the pace chosen, or the user's own deck is
+  // made empty and the Cards window opens on it.
   // ---------------------------------------------------------------------
   function WelcomePage({ app, state, onDone, ...win }) {
     const [step, setStep] = useState('start');
     const [choice, setChoice] = useState(null);
+    const [ownName, setOwnName] = useState('');
     const [pace, setPace] = useState(state.pace);
     const fichaDecks = state.decks.filter((d) => d.ficha);
-    const chosen = choice && choice !== 'scratch' ? app.deck(choice) : null;
+    const own = choice === 'own';
+    const chosen = choice && !own ? app.deck(choice) : null;
+    const canGoOn = !!chosen || (own && ownName.trim() !== '');
     const finish = (login) => {
-      if (choice) app.setPace(pace);
+      let opens = null;
+      if (canGoOn) app.setPace(pace);
       if (chosen) {
         app.addDeck(chosen.id);
         // The first card comes a minute after the Welcome page (#467).
         app.state.notBefore = app.state.now + E.MINUTE;
+      } else if (own && canGoOn) {
+        opens = app.newDeck(ownName.trim());
+        app.addDeck(opens);
       }
       app.log(login ? 'Ficha opens at login' : "Ficha won't open at login", 'deck');
       app.emit();
-      onDone();
+      onDone(opens);
     };
     const steps = ['start', 'pace', 'login'];
     const next = () => {
-      if (step === 'start' && choice) setStep('pace');
+      if (step === 'start' && canGoOn) setStep('pace');
       else if (step === 'pace') setStep('login');
       else if (step === 'login') finish(true);
     };
@@ -429,21 +442,24 @@
             ${fichaDecks.map((d) => html`<button type="button" key=${d.id} role="radio" aria-checked=${choice === d.id}
               className="deck-tile" onClick=${() => setChoice(d.id)}>
               <span className="emoji">${d.emoji}</span><span className="name">${d.name}</span>
+              <span className="description">${d.description}</span>
               <span className="count">${cardsIn(app, d.id)} cards</span></button>`)}
           </div>
-          <div className="doors">
-            <button type="button" className="linkish" aria-pressed=${choice === 'scratch'} onClick=${() => setChoice('scratch')}>
-              Start from scratch</button>
+          <div className="own-deck">
+            <button type="button" className="linkish" aria-pressed=${own} onClick=${() => setChoice('own')}>
+              Make my own deck</button>
+            ${own && html`<input type="text" aria-label="Deck name" placeholder="Name" autoFocus value=${ownName}
+              onInput=${(e) => setOwnName(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && (e.preventDefault(), next())} />`}
           </div>
-          <div className="actions"><${Button} prominent title="Next" k="↩" disabled=${!choice} onClick=${next} /></div>`}
+          <div className="actions"><${Button} prominent title="Next" k="↩" disabled=${!canGoOn} onClick=${next} /></div>`}
         ${step === 'pace' && html`
           ${chosen
             ? html`<div className="deck-head"><span className="deck-emoji">${chosen.emoji}</span>
               <div><h2>${chosen.name}</h2>
                 <p className="sub">${cardsIn(app, chosen.id)} cards · one of Ficha's decks</p></div></div>`
             : html`<div className="deck-head"><span className="deck-emoji">🗂️</span>
-              <div><h2>From scratch</h2>
-                <p className="sub">No cards yet. Make a deck, and add its cards in the Cards window.</p></div></div>`}
+              <div><h2>${ownName.trim()}</h2>
+                <p className="sub">No cards yet. Add its cards in the Cards window.</p></div></div>`}
           <${HowFast} app=${app} state=${state} deckId=${chosen ? chosen.id : null} pace=${pace} setPace=${setPace} />
           <p className="hint">You can change it later in Settings, under Pace.</p>
           <div className="actions"><${Button} title="Back" onClick=${() => setStep('start')} />
@@ -1060,7 +1076,8 @@
         z=${z('call')} active=${front === 'call'} onFocus=${focus} onLeave=${() => app.setSuppression(null)} />`}
       ${isOpen('welcome') &&
       html`<${WelcomePage} id="welcome" app=${app} state=${state} ...${centered(welcomeSize.width, welcomeSize.height)} ...${welcomeSize}
-        z=${z('welcome')} active=${front === 'welcome'} onFocus=${focus} onDone=${() => close('welcome')} />`}
+        z=${z('welcome')} active=${front === 'welcome'} onFocus=${focus}
+        onDone=${(opens) => (close('welcome'), opens && openCards(opens, false))} />`}
       ${isOpen('cards') &&
       html`<${CardsWindow} id="cards" app=${app} state=${state} request=${cardsRequest} ...${centered(cardsSize.width, cardsSize.height)}
         ...${cardsSize} minWidth=${620} minHeight=${420} z=${z('cards')} active=${front === 'cards'} onFocus=${focus}
