@@ -80,9 +80,9 @@ final class WelcomeWindow: NSWindow {
 /// then How fast? for the deck picked, with Back and Next, or Continue, which
 /// ends the page, when it doesn't ask whether Ficha opens at login; then, when
 /// it does, that, with Open at Login, the default button, and Not Now, which
-/// Esc presses. Its text wraps at a
-/// fixed width, so a long language such as German makes it taller, and its
-/// buttons, which can't wrap, make it wider when they need more.
+/// Esc presses. Its text wraps at a fixed width, so a long language such as
+/// German makes it taller, and its buttons, which can't wrap, make it wider
+/// when they need more.
 /// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
     /// The width the text wraps at, which the three tiles share.

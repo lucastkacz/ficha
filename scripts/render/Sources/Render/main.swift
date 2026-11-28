@@ -622,6 +622,9 @@ func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step =
                 \(FichaDeck.allCases.count) decks, not all of them: fix offerFichaDecks(_:).
                 """)
     }
+    guard step != .openAtLogin else {
+        throw RenderError(description: "The render tool draws the Welcome page's first step or How fast?, not \(step).")
+    }
     if step != .start {
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
