@@ -6,7 +6,7 @@ internal import GRDB
 // review log deleted on one device is deleted on the others, and wins over
 // what they changed of it meanwhile. A device takes another's deletion as it
 // takes its own on one device: a card goes with its review log, and the
-// captures that expand it or follow it up stay in the inbox as captures; the
+// captures that expand it or follow it up stay, as captures; the
 // cards approved from a capture stay. What that changes on the device, which
 // iCloud may hold as it was, is sent like any change of its own, so that no
 // device keeps waiting for a row that's gone, and iCloud keeps no review of a
@@ -213,11 +213,11 @@ func deleteCard(deletedOnAnotherDevice uuid: UUID, at time: Date, in db: Databas
     return card
 }
 
-/// Deletes the capture with this ID, which another device deleted, as the
-/// review panel's ⌘Z deletes a follow-up, if the device holds it. The cards
-/// approved from it here meanwhile stay, from no capture, and wait to be sent
-/// again, so that a device that holds them waiting for the capture takes
-/// them.
+/// Deletes the capture with this ID, which another device deleted, as an
+/// older version's review panel deleted a follow-up with ⌘Z, if the device
+/// holds it. The cards approved from it here meanwhile stay, from no
+/// capture, and wait to be sent again, so that a device that holds them
+/// waiting for the capture takes them.
 private func deleteCapture(deletedOnAnotherDevice uuid: UUID, in db: Database) throws {
     guard
         let captureID = try Int64.fetchOne(
