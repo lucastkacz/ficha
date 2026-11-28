@@ -33,7 +33,7 @@ extension CardsWindowState {
         removeSharedDeckFile()
         let folder = URL.temporaryDirectory.appending(
             path: "Shared decks/\(UUID().uuidString)", directoryHint: .isDirectory)
-        let file = folder.appending(path: "\(Self.fileName(ofDeck: deck)).\(DeckFile.fileExtension)")
+        let file = folder.appending(path: "\(DeckFile.fileName(ofDeck: deck)).\(DeckFile.fileExtension)")
         let written = perform(.shareDeck(deck: deck)) { engine throws(EngineError) in
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -99,14 +99,5 @@ extension CardsWindowState {
         guard let file = sharedDeckFile else { return }
         sharedDeckFile = nil
         try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
-    }
-
-    /// The name of the `.ficha` of the deck `deck`, without its extension:
-    /// its whole name as the app shows it, with " › " between its levels, as
-    /// in "Idiomas › Inglés", or Default's; a slash, which a file's name
-    /// can't hold, written as a colon, which Finder and the save panel show
-    /// as a slash.
-    static func fileName(ofDeck deck: String) -> String {
-        Deck.shownName(deck).replacingOccurrences(of: "/", with: ":")
     }
 }
