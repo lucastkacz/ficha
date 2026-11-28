@@ -148,14 +148,14 @@ final class UserTypesTests {
         try writeDeckFile(
             at: file,
             text: """
-            #columns:Front\tBack\tTags\tType
-            agua\tH₂O\t\tFORMULA
-            sal\tNaCl\t\tfórmula
-            Lavoisier\tNada se pierde.\t\tQUOTE
-            oxígeno\tO\t\telemento
-            hierro\tFe\t\tElemento
-            neón\tNe\t\t
-            """)
+                #columns:Front\tBack\tTags\tType
+                agua\tH₂O\t\tFORMULA
+                sal\tNaCl\t\tfórmula
+                Lavoisier\tNada se pierde.\t\tQUOTE
+                oxígeno\tO\t\telemento
+                hierro\tFe\t\tElemento
+                neón\tNe\t\t
+                """)
 
         let deck = try await engine.readDeckFile(at: file)
         try engine.addDeck(deck)
@@ -180,14 +180,14 @@ final class UserTypesTests {
         try writeDeckFile(
             at: file,
             text: """
-            #separator:tab
-            #html:false
-            #tags column:4
-            agua\tH₂O\ty\tquímica
-            sal\tNaCl\tfórmula\tquímica
-            Lavoisier\tNada se pierde.\tquote\tquímica
-            oxígeno\tO\t\tquímica
-            """)
+                #separator:tab
+                #html:false
+                #tags column:4
+                agua\tH₂O\ty\tquímica
+                sal\tNaCl\tfórmula\tquímica
+                Lavoisier\tNada se pierde.\tquote\tquímica
+                oxígeno\tO\t\tquímica
+                """)
 
         let deck = try await engine.readDeckFile(at: file)
         try engine.addDeck(deck)

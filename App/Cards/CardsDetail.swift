@@ -19,7 +19,8 @@ private struct SetAsideCardIcon: View {
         Image(systemName: "eye.slash")
             .foregroundStyle(.secondary)
             .accessibilityLabel(
-                Text("Set aside", comment: "The icon beside a card set aside on its own, in the Cards window."))
+                Text("Set aside", comment: "The icon beside a card set aside on its own, in the Cards window.")
+            )
             .help(Text("Set aside", comment: "The icon beside a card set aside on its own, in the Cards window."))
     }
 }

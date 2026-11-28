@@ -186,7 +186,8 @@ final class DeletionWinsTests {
         try await mac.syncNow()
 
         for device in [mac, iPhone] {
-            #expect(try device.engine.capturesAsSeen() == CapturesAsSeen(waiting: [], refined: ["petricor", "saudade"]))
+            #expect(
+                try device.engine.capturesAsSeen() == CapturesAsSeen(waiting: [], refined: ["petricor", "saudade"]))
             #expect(
                 try device.engine.cards().map(\.front).sorted()
                     == ["petricor", "saudade", "¿De qué idioma viene «saudade»?"])
