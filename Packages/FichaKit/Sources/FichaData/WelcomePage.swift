@@ -29,8 +29,9 @@ public struct WelcomePageState: Sendable {
         case start
         /// How fast?, for the deck picked.
         case howFast
-        /// Whether Ficha opens at login, or only Continue when the page
-        /// doesn't ask (`AppOpening.asks`).
+        /// Whether Ficha opens at login, which the page shows only when it
+        /// asks (`AppOpening.asks`), or, when it doesn't, to try again once
+        /// getting the deck ready failed, with Continue alone.
         case openAtLogin
     }
 

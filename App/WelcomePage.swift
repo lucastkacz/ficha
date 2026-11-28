@@ -77,9 +77,10 @@ final class WelcomeWindow: NSWindow {
 /// the menu bar, and "What do you want to remember?", with Ficha's decks as
 /// tiles, each with its emoji, name, description and how many cards it
 /// brings, and Make my own deck, with its name field, and Skip and Next;
-/// then How fast? for the deck picked, with Back and Next; then whether Ficha
-/// opens at login, with Open at Login, the default button, and Not Now, which
-/// Esc presses, or, when it doesn't ask, only Continue. Its text wraps at a
+/// then How fast? for the deck picked, with Back and Next, or Continue, which
+/// ends the page, when it doesn't ask whether Ficha opens at login; then, when
+/// it does, that, with Open at Login, the default button, and Not Now, which
+/// Esc presses. Its text wraps at a
 /// fixed width, so a long language such as German makes it taller, and its
 /// buttons, which can't wrap, make it wider when they need more.
 /// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).

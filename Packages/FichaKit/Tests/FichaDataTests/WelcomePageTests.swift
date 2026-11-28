@@ -75,8 +75,8 @@ struct WelcomePageTests {
         #expect(try engine.progressSettings().newCardsPerDay == Pace.faster.newCardsPerDay)
     }
 
-    // macOS already starts this Ficha at login, so the page's last step has
-    // only Continue.
+    // macOS already starts this Ficha at login, so How fast?'s Continue ends
+    // the page.
     @Test(
         "making a deck of one's own on the Welcome page asks for its name, with the New Deck sheet's checks, then How fast? with the paces alone, and the page's last button makes it with no card, at the pace chosen, for the Cards window to open on",
         .bug(id: 467))

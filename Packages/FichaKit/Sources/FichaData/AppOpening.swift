@@ -72,7 +72,8 @@ public struct AppOpening: Sendable {
     }
 
     /// Whether the page asks whether the app opens at login, with its two
-    /// buttons, or has only Continue, when macOS already starts it at login.
+    /// buttons, or ends at How fast?'s Continue, when macOS already starts it
+    /// at login.
     public var asks: Bool {
         showsWelcomePage && !startsAtLogin
     }
