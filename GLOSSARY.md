@@ -61,10 +61,6 @@ _Avoid_: package, zip, bundle
 A label a card carries, which can cross decks, like "Renaissance" or "inflación"; a card can have several, or none. The database keeps a card's tags, which a file or the `ficha` CLI gives it, and the app no longer shows them anywhere: a card shows its deck alone.
 _Avoid_: topic, category, deck
 
-**Priority deck**:
-A deck the user chose so that its cards, and those of every deck inside it, come first when cards show up, as while preparing for an exam. It changes which cards come first, never when a card is due.
-_Avoid_: focus, exam mode, filter, priority tag
-
 **Set aside**:
 Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, and of every deck inside it, also those that move in later, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or its deck, still is.
 _Avoid_: bury, pause, suspend, archive, hide, inactive

@@ -34,9 +34,9 @@ public struct PaceTabState: Sendable {
         public let wording: FinishDate.Wording?
         /// Whether its new cards come now: the first deck in the queue.
         public let isNow: Bool
-        /// Whether the row offers Put it first: while putting the deck first
-        /// would pass a deck ahead of it, any but one listed first for its
-        /// priority cards, as How fast?'s Put it first does.
+        /// Whether the row offers Put it first: while a deck is ahead of it,
+        /// which putting it first would pass, as How fast?'s Put it first
+        /// does.
         public let offersPutItFirst: Bool
 
         public var id: String {
@@ -97,19 +97,12 @@ public struct PaceTabState: Sendable {
             }
             let inQueue = settings.queue(of: cards, now: now, calendar: calendar)
             queue = inQueue.enumerated().map { place, queued in
-                // The decks ahead of it, and those still ahead once it's
-                // first, as FichaCore's queue puts it and How fast? reads
-                // them: a deck listed first for its priority cards stays
-                // ahead.
-                let ahead = inQueue.prefix(place).map(\.deck)
-                let withItFirst = cards.decksInQueue(putting: queued.deck, at: .first, now: now)
-                let stillAhead = withItFirst.prefix { $0 != queued.deck }
-                return QueueRow(
+                QueueRow(
                     deck: own.deck(queued.deck),
                     newCards: queued.newCards, finish: queued.finish,
                     wording: queued.finish?.wording(now: now, dayStartsAtHour: dayStartsAtHour, calendar: calendar),
                     isNow: place == 0,
-                    offersPutItFirst: ahead.contains { !stillAhead.contains($0) })
+                    offersPutItFirst: place > 0)
             }
             unreadable = nil
         } catch {

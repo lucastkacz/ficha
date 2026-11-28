@@ -3,48 +3,15 @@ import FichaCore
 import FichaData
 import SwiftUI
 
-/// A deck in the menu bar's Prioritize submenu, by its emoji and its last
-/// level under its parent: an item ticked while it's a priority deck, which toggles it, off
-/// while it's set aside, on its own or inside a deck that is, unless it's a
-/// priority deck, to untick; or, for a parent, a submenu that lists that item
-/// first, then the decks right inside it.
-private struct PrioritizeDeckItem: View {
-    let item: PrioritizeMenu.DeckItem
-    /// Toggles the priority of the deck with a whole name.
-    let toggle: (String) -> Void
-
-    var body: some View {
-        if item.children.isEmpty {
-            toggleItem
-        } else {
-            Menu(item.shownTitle) {
-                toggleItem
-                Divider()
-                ForEach(item.children) { child in
-                    PrioritizeDeckItem(item: child, toggle: toggle)
-                }
-            }
-        }
-    }
-
-    /// The item that toggles the deck's priority.
-    private var toggleItem: some View {
-        Toggle(isOn: Binding(get: { item.isTicked }, set: { _ in toggle(item.deck.name) })) {
-            Text(verbatim: item.shownTitle)
-        }
-        .disabled(!item.isEnabled)
-    }
-}
-
-/// The menu under Ficha's icon in the menu bar.
+/// The menu under Ficha's icon in the menu bar (#541): the backup's and
+/// iCloud's warnings while they apply, Review now, the deck in progress,
+/// Cards…, Settings…, Ficha Dev's debug menu, and Quit.
 struct MenuContent: View {
     let model: AppModel
     /// Opens the review panel with the cards a review now brings.
     let openReviewPanel: () -> Void
     /// Opens the Cards window.
     let openCards: () -> Void
-    /// Opens the Diagnostics window.
-    let openDiagnostics: () -> Void
     /// Opens the Settings window.
     let openSettings: () -> Void
     /// Opens the Settings window on its Advanced tab, scrolled to its foot,
@@ -96,15 +63,15 @@ struct MenuContent: View {
             Divider()
         }
         Button(reviewNowTitle, action: openReviewPanel)
-        prioritizeSubmenu
         Divider()
-        Text(progressLine)
+        if let deckLine {
+            Text(deckLine)
+        }
         Button(
             String(
                 localized: "Cards…", comment: "A menu item that opens the Cards window, where Lucas sees all his cards."
             ),
             action: openCards)
-        Button("Diagnostics", action: openDiagnostics)
         Button("Settings…", action: openSettings)
             .keyboardShortcut(",")
         if let debugTools = model.debugTools {
@@ -128,79 +95,20 @@ struct MenuContent: View {
         return String(localized: "Review now (\(due) due)")
     }
 
-    /// The Prioritize submenu, with what the engine offers (ADR 0011, ADR
-    /// 0024): "None", ticked while no deck is a priority deck, which clears
-    /// them; then every deck as a tree, Default first while it holds cards or
-    /// has a switch on, each ticked while it's a priority deck, which toggles
-    /// it, and off while it's set aside, on its own or inside a deck that
-    /// is. A parent is a submenu that lists itself first, then the decks
-    /// right inside it. A divider sets the decks apart. A change applies from
-    /// the next appearance, review now or "See more" on.
-    private var prioritizeSubmenu: some View {
-        Menu(prioritizeTitle) {
-            if let menu = model.prioritizeMenu {
-                Toggle(
-                    isOn: Binding(
-                        get: { menu.isNoneTicked },
-                        set: { _ in changePriority { () throws(EngineError) in try model.clearPriorityDecks() } })
-                ) {
-                    Text(
-                        "None",
-                        comment:
-                            "In the menu's Prioritize submenu: no deck is a priority deck. Choosing it clears them.")
-                }
-                if !menu.decks.isEmpty {
-                    Divider()
-                }
-                ForEach(menu.decks) { item in
-                    PrioritizeDeckItem(item: item, toggle: togglePriority(ofDeck:))
-                }
-            } else {
-                Text("Couldn't read your decks")
-            }
-        }
-    }
-
-    /// Toggles the priority of the deck `deck`, as its item in the
-    /// Prioritize submenu does.
-    private func togglePriority(ofDeck deck: String) {
-        changePriority { () throws(EngineError) in try model.togglePriority(ofDeck: deck) }
-    }
-
-    /// "Prioritize", naming the priority decks while there are some, so Lucas
-    /// sees that priority is on without opening the submenu.
-    private var prioritizeTitle: String {
-        let names = (model.prioritizeMenu?.priorityDeckNames ?? []).map(Deck.shownName)
-        guard !names.isEmpty else {
-            return String(
-                localized: "Prioritize",
-                comment: "A menu-bar submenu that picks the decks whose cards come first, while none is picked.")
+    /// The deck in progress, the queue's first deck with new cards left, by
+    /// the name the app shows it by, with how many of its cards are met of
+    /// all its cards, as its row in the Cards window counts them: "Arte
+    /// argentino · 9 of 50". Nil while no deck has new cards left, and the
+    /// menu shows no line.
+    private var deckLine: String? {
+        guard let deck = model.deckInProgress else {
+            return nil
         }
         return String(
-            localized: "Prioritize: \(names.formatted(.list(type: .and, width: .narrow)))",
-            comment: "The Prioritize submenu's title while some decks are priority decks, which it lists by name.")
-    }
-
-    /// Makes a change to the priority decks, or says in an alert why it
-    /// couldn't be saved, as when the deck was set aside meanwhile.
-    private func changePriority(_ change: () throws(EngineError) -> Void) {
-        do {
-            try change()
-        } catch {
-            showAlert(
-                String(localized: "Couldn't change the priority decks"), explaining: error, style: .warning,
-                button: String(localized: "OK"))
-        }
-    }
-
-    /// How many cards Lucas learned, in words. The String Catalog words it
-    /// for zero, one and more.
-    private var progressLine: String {
-        guard let progress = model.progress else {
-            return String(localized: "Couldn't count your progress")
-        }
-        return String(
-            localized: "\(progress.learned) cards learned",
-            comment: "The menu's progress line: how many cards Lucas learned.")
+            localized: "\(Deck.shownName(deck.deck)) · \(deck.met) of \(deck.of)",
+            comment: """
+                The menu's line under Review now: the deck new cards come from now, by its name, with how many of \
+                its cards are met of all its cards.
+                """)
     }
 }

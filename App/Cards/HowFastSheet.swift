@@ -34,8 +34,7 @@ extension View {
 /// Steady and Faster, each a tile with its radio, its new cards a day and,
 /// when the deck has new cards, when they're all met at it, the chosen one
 /// in the accent; where the deck goes in the queue new cards come from,
-/// while a deck with new cards is ahead of it, with Put it first while it
-/// would pass one, any but a deck listed first for its priority cards; that
+/// while a deck with new cards is ahead of it, with Put it first; that
 /// one pace is for all the user's decks, while they have others; and
 /// Cancel, with esc, and Start, or Create after New Deck…, with ↩. It's
 /// never narrower than the mock's, and widens so that a label fits whole.
@@ -77,8 +76,6 @@ struct HowFastSheet: View {
                             putItFirst
                         }
                     }
-                } else if howFast.saysWhereItGoes {
-                    whereItGoesText
                 }
                 if howFast.hasOtherDecks {
                     Text(
@@ -229,10 +226,8 @@ struct HowFastSheet: View {
     }
 
     /// Where the deck goes in the queue, as Put it first says: after the
-    /// decks ahead of it; or first, with the decks it passes waiting; or,
-    /// while a deck listed first for its priority cards stays ahead of it,
-    /// after that one and ahead of those it passes. How many decks wait, or
-    /// are ahead, picks the words, "waits" or "wait", "now" or "first", as
+    /// decks ahead of it; or first, with the decks it passes waiting. How
+    /// many decks wait, or are ahead, picks the words, "waits" or "wait", "now" or "first", as
     /// the String Catalog's plural variations say, and doesn't show.
     private var whereItGoes: String {
         guard howFast.putsFirst else {
@@ -245,23 +240,13 @@ struct HowFastSheet: View {
                     they are, which says “now” for one and “first” for several, and doesn't show.
                     """)
         }
-        let passed = Self.names(howFast.decksPassed)
-        let count = howFast.decksPassed.count
-        guard !howFast.decksStillAhead.isEmpty else {
-            return String(
-                localized: "Goes first: \(passed) \(count) until you've met it all.",
-                comment: """
-                    In How fast?, with Put it first ticked, with the names of the decks it goes ahead of, and how \
-                    many they are, which says “waits” or “wait” and doesn't show.
-                    """)
-        }
-        let stillAhead = Self.names(howFast.decksStillAhead)
+        let passed = Self.names(howFast.decksAhead)
+        let count = howFast.decksAhead.count
         return String(
-            localized: "Goes after \(stillAhead), ahead of \(passed), which \(count) until you've met it all.",
+            localized: "Goes first: \(passed) \(count) until you've met it all.",
             comment: """
-                In How fast?, with Put it first ticked, with the names of the priority decks still ahead of it, \
-                then of the decks it goes ahead of, and how many those are, which says “waits” or “wait” and \
-                doesn't show.
+                In How fast?, with Put it first ticked, with the names of the decks it goes ahead of, and how \
+                many they are, which says “waits” or “wait” and doesn't show.
                 """)
     }
 

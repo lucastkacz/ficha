@@ -49,7 +49,7 @@ struct RenamingDecksTests {
     }
 
     // Arte::Pintura is purple, set aside and chosen to sync; Pinturas is
-    // orange, a priority deck and not chosen. Pintura::Óleo has nothing
+    // orange, not set aside and not chosen. Pintura::Óleo has nothing
     // there and moves in, as Escultura did.
     @Test(
         "renaming a deck onto one that exists joins them, the deck there keeping what it has of its own, its switch and its choice to sync too, and so for each deck inside it"
@@ -63,7 +63,6 @@ struct RenamingDecksTests {
         try engine.setAside(deck: "Arte::Pintura")
         try engine.setChosenToSync(true, ofDeck: "Arte::Pintura")
         try engine.setColor(.orange, ofDeck: "Pinturas")
-        try engine.setPriority(true, ofDeck: "Pinturas")
         try engine.setEmoji(Emoji("🖌️"), ofDeck: "Pinturas::Óleo")
 
         try engine.renameDeck("Pinturas", to: "Arte::Pintura")

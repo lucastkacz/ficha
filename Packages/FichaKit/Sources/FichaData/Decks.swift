@@ -15,16 +15,19 @@ internal import GRDB
 // cards in it, as New Deck…, Change Deck, the card form, `ficha add` and an
 // import do, says so, also of a deck this device heard of from another, and
 // nothing else does. Default gets its row once something is set on it, and is
-// listed only while it holds cards or has a switch on, so that its switch can
-// be turned off. Under selective sync, a device lists only the decks that sync,
+// listed only while it holds cards or is set aside, so that it can be put
+// back. Under selective sync, a device lists only the decks that sync,
 // those it holds cards of and those made on it (`SelectiveSync.swift`).
 
 /// A switch a deck can have on, which changes which of its cards show up
 /// (ADR 0011, ADR 0024). A deck has one on at most. Its raw value is how the
 /// `deck` table keeps it, so it never changes.
 public enum DeckSwitch: String, Sendable {
-    /// Its cards, and those of every deck inside it, come first when cards
-    /// show up.
+    /// Kept unread (ADR 0041, #541): a deck a version of Ficha before #541,
+    /// or another device, made a priority deck still holds it, as does one
+    /// a priority tag became (`TagsIntoDecks.swift`), which the `deck` table
+    /// and sync decode and keep, but nothing reads it, so the deck reads as
+    /// one with no switch on.
     case priority
     /// Its cards, and those of every deck inside it, are out of the user's
     /// reviews for now, each keeping whether it's set aside on its own.
@@ -47,8 +50,8 @@ public struct Deck: Sendable, Hashable {
     /// Its whole name, its levels joined by `::`, as `TagPath` reads it, or
     /// `defaultName` for Default.
     public let name: String
-    /// The switch it has on, or nil when it's neither a priority deck nor set
-    /// aside.
+    /// The switch it has on, or nil for none: only `.setAside` counts, as
+    /// `DeckSwitch.priority` is kept unread.
     public var switchedOn: DeckSwitch?
     /// Its color, or nil for none.
     public var color: TagColor?
@@ -138,8 +141,7 @@ public struct Deck: Sendable, Hashable {
 
 /// A deck in a tree of decks, as `deckTree(of:named:_:)` builds them: a
 /// `CardsWindowState.DeckRow` in the Cards window's sidebar and the Change
-/// Deck sheet, a `PrioritizeMenu.DeckItem` in the menu bar's Prioritize
-/// submenu, and a `DeckToChoose` in the Sync tab.
+/// Deck sheet, and a `DeckToChoose` in the Sync tab.
 public protocol DeckInTree {
     /// The deck, with what it has of its own and takes from the decks it
     /// sits inside.
@@ -244,8 +246,8 @@ extension Engine {
     /// on, those of them that sync and those made on this device; every deck
     /// a card lives in, set-aside cards too; and every deck those sit inside,
     /// each with what it has of its own and takes from the decks it sits
-    /// inside; and Default only while it holds cards or has a switch on, so
-    /// that its switch can be turned off.
+    /// inside; and Default only while it holds cards or is set aside, so
+    /// that it can be put back.
     public func decks() throws(EngineError) -> [Deck] {
         try read { db in
             let own = try OwnDecks(in: db)
@@ -444,14 +446,14 @@ struct OwnDecks: Sendable {
 
 /// The name of every deck this device lists, as `Engine.decks()` lists them,
 /// in the order a tree lists them, with `own` as the `deck` table of `db`
-/// keeps it: Default first, while one of `cards` lives in it or it has a
-/// switch on, so that its switch can always be turned off, then every deck
+/// keeps it: Default first, while one of `cards` lives in it or it's set
+/// aside, so that it can always be put back, then every deck
 /// one of `cards` lives in, every deck with a row this device lists
 /// (`decksListedWithRows(of:in:)`), which selective sync decides, and every
 /// deck those sit inside.
 func listedDeckNames(of own: OwnDecks, livedInBy cards: [Card], in db: Database) throws -> [String] {
     let listsDefault =
-        cards.contains { $0.deck == Deck.defaultName } || own.deck(Deck.defaultName).switchedOn != nil
+        cards.contains { $0.deck == Deck.defaultName } || own.deck(Deck.defaultName).isSetAside
     return deckNamesAsTree(cards.map(\.deck) + (try decksListedWithRows(of: own, in: db)), withDefault: listsDefault)
 }
 

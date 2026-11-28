@@ -149,8 +149,8 @@ enum SyncedField: String, Sendable, CaseIterable {
     case expandedCard
     /// The card it follows up.
     case followedUpCard
-    // A tag's or a deck's: the switch it has on, priority or set aside, since
-    // it has one at most, its color and its emoji, which a user type has too.
+    // A tag's or a deck's: the switch it has on, set aside or, kept unread,
+    // priority (`DeckSwitch.priority`), since it has one at most, its color and its emoji, which a user type has too.
     case switchedOn
     case color
     case emoji

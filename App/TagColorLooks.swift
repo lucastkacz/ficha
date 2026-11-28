@@ -68,9 +68,9 @@ struct ColorItemLabel: View {
                 color.swatch
             }
         } else {
-            // A key of its own, since the Prioritize submenu and the emoji
-            // field say "None" too, of a deck and an emoji, which a language
-            // may word apart from a color, as Portuguese's "Nenhuma".
+            // A key of its own, since the emoji field says "None" too, of an
+            // emoji, which a language may word apart from a color, as
+            // Portuguese's "Nenhuma".
             Text(
                 String(
                     localized: "color.none", defaultValue: "None",

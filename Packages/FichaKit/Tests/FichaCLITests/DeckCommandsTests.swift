@@ -43,7 +43,6 @@ struct DeckCommandsTests {
                     "chosenToSync" : false,
                     "due" : 0,
                     "name" : "",
-                    "priority" : false,
                     "setAside" : false
                   },
                   {
@@ -51,7 +50,6 @@ struct DeckCommandsTests {
                     "chosenToSync" : false,
                     "due" : 0,
                     "name" : "Historia",
-                    "priority" : false,
                     "setAside" : true
                   },
                   {
@@ -60,7 +58,6 @@ struct DeckCommandsTests {
                     "color" : "purple",
                     "due" : 0,
                     "name" : "Libros",
-                    "priority" : false,
                     "setAside" : false
                   },
                   {
@@ -69,7 +66,6 @@ struct DeckCommandsTests {
                     "due" : 0,
                     "emoji" : "📚",
                     "name" : "Libros::Argentina",
-                    "priority" : false,
                     "setAside" : false
                   }
                 ]
@@ -115,39 +111,36 @@ struct DeckCommandsTests {
     }
 
     @Test(
-        "`ficha deck set-aside`, `prioritize`, `color`, `emoji` and `choose-to-sync` change a deck's own, Default's too, take it away with --off or none, and print it"
+        "`ficha deck set-aside`, `color`, `emoji` and `choose-to-sync` change a deck's own, Default's too, take it away with --off or none, and print it"
     )
     func changingWhatADeckHasOfItsOwn() async throws {
         try addCard("Martín Fierro", deck: "Libros")
 
         let setAside = try await deck(from: ficha("deck", "set-aside", "Libros"))
         let notSetAside = try await deck(from: ficha("deck", "set-aside", "Libros", "--off"))
-        let priority = try await deck(from: ficha("deck", "prioritize", "Libros"))
         let colored = try await deck(from: ficha("deck", "color", "Libros", "green"))
         let withEmoji = try await deck(from: ficha("deck", "emoji", "Libros", "📚"))
         let chosen = try await deck(from: ficha("deck", "choose-to-sync", "Libros"))
         let defaultChosen = try await deck(from: ficha("deck", "choose-to-sync", ""))
         let none = [
-            try await deck(from: ficha("deck", "prioritize", "Libros", "--off")),
             try await deck(from: ficha("deck", "color", "Libros", "none")),
             try await deck(from: ficha("deck", "emoji", "Libros", "none")),
             try await deck(from: ficha("deck", "choose-to-sync", "Libros", "--off")),
         ]
 
-        #expect(setAside.setAside && !setAside.priority)
+        #expect(setAside.setAside)
         #expect(!notSetAside.setAside)
-        #expect(priority.priority)
         #expect(colored.color == "green")
         #expect(withEmoji.emoji == "📚")
         #expect(chosen.chosenToSync)
         #expect(defaultChosen == DeckAsPrinted(name: Deck.defaultName, chosenToSync: true))
         #expect(none.last == DeckAsPrinted(name: "Libros", cards: 1))
-        #expect(none.map(\.priority) == [false, false, false, false])
-        #expect(none.map(\.color) == ["green", nil, nil, nil])
+        #expect(none.map(\.color) == [nil, nil, nil])
     }
 
     @Test(
-        "a deck command refuses what the app refuses: a blank name, Default's name, a deck inside itself, Default renamed or deleted, a set-aside deck prioritized, and a deck that isn't there"
+        "a deck command refuses what the app refuses: a blank name, Default's name, a deck inside itself, Default renamed or deleted, and a deck that isn't there; and `ficha deck prioritize` is gone, as priority decks are",
+        .bug(id: 541)
     )
     func aDeckCommandRefuses() async throws {
         try addCard("La Gioconda", deck: "Arte::Pintura")
@@ -160,11 +153,9 @@ struct DeckCommandsTests {
         }
         await #expect(throws: EngineError.defaultDeckStays) { try await ficha("deck", "rename", "", "Arte") }
         await #expect(throws: EngineError.defaultDeckStays) { try await ficha("deck", "delete", "") }
-        await #expect(throws: EngineError.deckSetAside("Arte")) {
-            try await ficha("deck", "prioritize", "Arte::Pintura")
-        }
         await #expect(throws: UnknownDeckError.self) { try await ficha("deck", "color", "Música", "red") }
         #expect(throws: (any Error).self) { try FichaCommand.parseAsRoot(["deck", "color", "Arte", "pink"]) }
+        #expect(throws: (any Error).self) { try FichaCommand.parseAsRoot(["deck", "prioritize", "Arte"]) }
         #expect(try await decks(from: ficha("decks")).map(\.name) == [Deck.defaultName, "Arte", "Arte::Pintura"])
         #expect(try engine.cards().map(\.deck) == ["Arte::Pintura"])
     }
@@ -278,7 +269,6 @@ private struct DeckAsPrinted: Decodable, Equatable {
     var cards = 0
     var due = 0
     var setAside = false
-    var priority = false
     var color: String?
     var emoji: String?
     var chosenToSync = false

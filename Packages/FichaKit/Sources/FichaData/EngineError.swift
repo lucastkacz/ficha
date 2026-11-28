@@ -68,11 +68,6 @@ public enum EngineError: Error, Equatable {
     /// isn't pinned, as when another device unpinned it meanwhile, so nothing
     /// moved.
     case tagNotPinned(String)
-    /// The deck with this name, or `Deck.defaultName` for Default, was to be
-    /// made a priority deck, and it's set aside, or sits inside this deck,
-    /// which is set aside, which a priority deck never is (ADR 0011), as when
-    /// another device set it aside meanwhile, so nothing changed.
-    case deckSetAside(String)
     /// A deck was to be made, or cards moved to one, with a name with no
     /// level, blank or only `::`, so nothing changed.
     case blankDeckName
@@ -323,13 +318,6 @@ extension EngineError: LocalizedError {
                 """
                 “\(TagPath.shown(tag))” isn't pinned, maybe since another of your devices unpinned it, so nothing \
                 moved. Pin it first.
-                """
-            )
-        case .deckSetAside(let deck):
-            LocalizedStringResource(
-                """
-                “\(Deck.shownName(deck))” is set aside, and a deck is never both set aside and a priority deck, \
-                nor is a deck inside it, so nothing changed. Stop setting it aside first.
                 """
             )
         case .blankDeckName:

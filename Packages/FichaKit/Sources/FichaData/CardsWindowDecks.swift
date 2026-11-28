@@ -3,10 +3,9 @@ import Foundation
 
 // The Cards window's decks (ADR 0024): the sidebar's Your Decks section
 // lists every deck as a tree, Default first while it holds cards
-// or has a switch on, where it always was, then the decks at the top of the
+// or is set aside, where it always was, then the decks at the top of the
 // tree with cards in the user's reviews, in the order of the queue new cards
-// come from, a deck listed first for its priority cards alone first, and a
-// deck met in full at its place among them, as the mock's Your Decks lists
+// come from, a deck met in full at its place among them, as the mock's Your Decks lists
 // them, then the others in alphabetical order, and those set aside last, each
 // with the decks inside it in alphabetical order, and each with how many of
 // its cards are due, those of the decks inside it counted, and each at the
@@ -16,8 +15,8 @@ import Foundation
 // remembers the ones Lucas closes while it's open. Choosing a deck lists its
 // cards and those of every deck inside it. A deck's menu, Default's too, the
 // same in its row's context menu and in the Actions menu above the grid while
-// the sidebar chose it, which is its keyboard path, sets it aside or
-// prioritizes it (`DeckSwitches.swift`), and gives it a color or an emoji
+// the sidebar chose it, which is its keyboard path, sets it aside
+// (`DeckSwitches.swift`), and gives it a color or an emoji
 // (`DeckColorAndEmoji.swift`), which its row shows, as the decks inside it
 // that have none do, edits its description (`CardsWindowDeckDescription.swift`)
 // and shares its `.ficha` (`CardsWindowShareDeck.swift`); a set-aside deck is grayed, with the decks inside it,
@@ -133,19 +132,15 @@ extension CardsWindowState {
     /// What a deck's menu offers, Default's too: in the sidebar, as its row's
     /// context menu, and above the grid while the sidebar chose it, as the
     /// Actions menu, which is how the keyboard reaches it. The same menu
-    /// in both places, which acts on the one deck: Set Aside, Prioritize,
-    /// Color, Emoji… and Description… (`CardsWindowDeckDescription.swift`),
-    /// Share Deck… (`CardsWindowShareDeck.swift`), and Rename… and Delete…
-    /// while it offers them (`offersRenameAndDelete`). New Deck…, always
-    /// above them, acts on no deck (`askToMakeDeck()`).
+    /// in both places, which acts on the one deck: Set Aside, Color, Emoji…
+    /// and Description… (`CardsWindowDeckDescription.swift`), Share Deck…
+    /// (`CardsWindowShareDeck.swift`), and Rename… and Delete… while it
+    /// offers them (`offersRenameAndDelete`). New Deck…, always above them,
+    /// acts on no deck (`askToMakeDeck()`).
     public struct DeckMenu: Sendable, Equatable {
         /// The deck it acts on, with what it has of its own and takes from
         /// the decks it sits inside.
         public let deck: Deck
-        /// Whether Prioritize is on: unless the deck is set aside, on its own
-        /// or inside a deck that is, since a deck is never both (ADR 0011),
-        /// but for a priority deck, which it unticks.
-        public let canPrioritize: Bool
         /// The Color submenu's items: None, then Finder's seven colors in
         /// Finder's order, with the deck's own color ticked, or None while it
         /// has none of its own, whatever it takes from the decks it sits
@@ -160,12 +155,6 @@ extension CardsWindowState {
         /// choosing it again undoes it.
         public var isSetAsideTicked: Bool {
             deck.isSetAside
-        }
-
-        /// Whether Prioritize is ticked: the deck is a priority deck, and
-        /// choosing it again undoes it.
-        public var isPriorityTicked: Bool {
-            deck.isPriority
         }
     }
 
@@ -196,13 +185,11 @@ extension CardsWindowState {
     }
 
     /// The sidebar's Your Decks section, as last read: every deck as a tree,
-    /// Default first while it holds cards or has a switch on, wherever the
+    /// Default first while it holds cards or is set aside, wherever the
     /// queue has it, then the other decks at the top of the tree with cards
     /// in the user's reviews, in the order of the queue new cards come from,
-    /// as FichaCore keeps it (`CardsInReviews.topDecksInQueueOrder`): those
-    /// listed first for their priority cards alone, in the queue's order,
-    /// and then the others in the order of their places, those met in full
-    /// at theirs too; then the rest in alphabetical order, and those set
+    /// as FichaCore keeps it (`CardsInReviews.topDecksInQueueOrder`), in the
+    /// order of their places, those met in full at theirs too; then the rest in alphabetical order, and those set
     /// aside last, each with its counts, and each at the top of the tree
     /// with its line.
     public var deckRows: [DeckRow] {
@@ -258,8 +245,7 @@ extension CardsWindowState {
         guard let counted = decks.first(where: { $0.deck.name == deck }) else { return nil }
         let listed = counted.deck
         return DeckMenu(
-            deck: listed, canPrioritize: listed.canBePrioritized(amongSetAside: decks.map(\.deck).setAsideNames),
-            colorItems: ColorItem.items(forOwn: [listed.color]), canShare: counted.counts.cards > 0)
+            deck: listed, colorItems: ColorItem.items(forOwn: [listed.color]), canShare: counted.counts.cards > 0)
     }
 
     /// The deck `deck`, by its whole name, or Default by
@@ -290,18 +276,6 @@ extension CardsWindowState {
             }
         } else {
             changeOwnDeck(as: .setAside(deck: deck)) { engine throws(EngineError) in try engine.setAside(deck: deck) }
-        }
-    }
-
-    /// Chooses Prioritize in the menu of the deck `deck`, while it's on:
-    /// makes it a priority deck, or no longer while it's ticked, and reads
-    /// the cards again, or records why it couldn't, as when another device
-    /// set it aside meanwhile.
-    public mutating func choosePriority(onDeck deck: String) {
-        guard let menu = menu(forDeck: deck), menu.canPrioritize else { return }
-        let isPriority = !menu.isPriorityTicked
-        changeOwnDeck(as: isPriority ? .prioritize(deck: deck) : .stopPrioritizing(deck: deck)) {
-            engine throws(EngineError) in try engine.setPriority(isPriority, ofDeck: deck)
         }
     }
 
@@ -582,13 +556,12 @@ extension Engine {
                 let way = CardWay(cardID: entry.cardID, way: entry.way)
                 metAt[way] = min(metAt[way] ?? entry.answeredAt, entry.answeredAt)
             }
-            var counts: [String: (met: Int, of: Int)] = [:]
+            let cards = try allCards(in: db)
+            let counts = metCounts(of: cards, met: met)
             var cameIn: [String: Date] = [:]
             var lastMet: [String: Date] = [:]
-            for card in try allCards(in: db) {
+            for card in cards {
                 let top = TagPath.top(of: card.deck)
-                counts[top, default: (0, 0)].of += 1
-                counts[top, default: (0, 0)].met += met.contains(card.id) ? 1 : 0
                 cameIn[top] = min(cameIn[top] ?? card.createdAt, card.createdAt)
                 for way in [Way.frontFirst, .backFirst] {
                     if let at = metAt[CardWay(cardID: card.id, way: way)] {
@@ -639,6 +612,22 @@ extension Engine {
             return (lines: lines, places: inReviews.topDecksInQueueOrder)
         }
     }
+}
+
+/// How many cards each deck at the top of the tree has, with those of the
+/// decks inside it, and how many of them are met, by its whole name, or
+/// `""` for Default, out of `cards`, every card whatever its standing, and
+/// `met`, the cards met, as `CardsInReviews.metCards(in:)` says: "9 of 14",
+/// as a deck's row in the Cards window and the menu's deck line
+/// (`DeckInProgress.swift`) count them.
+func metCounts(of cards: [Card], met: Set<Int64>) -> [String: (met: Int, of: Int)] {
+    var counts: [String: (met: Int, of: Int)] = [:]
+    for card in cards {
+        let top = TagPath.top(of: card.deck)
+        counts[top, default: (0, 0)].of += 1
+        counts[top, default: (0, 0)].met += met.contains(card.id) ? 1 : 0
+    }
+    return counts
 }
 
 extension CardsWindowState.DeckRow: DeckInTree {}

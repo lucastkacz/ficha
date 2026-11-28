@@ -1542,15 +1542,15 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
 }
 
 /// The menu under Ficha's icon, its content in a window, as SwiftUI lays it
-/// out there: its items as buttons, its submenu as a pop-up button and its
-/// separators as lines. The menu itself is a `MenuBarExtra`'s, which AppKit
+/// out there: its items as buttons, its lines as text and its separators as
+/// lines. The menu itself is a `MenuBarExtra`'s, which AppKit
 /// draws only while the menu is open, and opening it takes the mouse: its
 /// content shows which lines the menu has, and in what order, not how it
 /// looks.
 func menuWindow(model: AppModel) -> NSWindow {
     let content = VStack(alignment: .leading) {
         MenuContent(
-            model: model, openReviewPanel: {}, openCards: {}, openDiagnostics: {}, openSettings: {},
+            model: model, openReviewPanel: {}, openCards: {}, openSettings: {},
             openBackupSettings: {}, openSyncSettings: {},
             checkAppearance: { nil }, timeMoved: {},
             secondDevice: SecondDeviceActions(openCards: {}, reviewNow: {}, syncNow: {}), showWelcomePage: {})

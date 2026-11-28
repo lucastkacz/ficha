@@ -18,7 +18,7 @@ struct NextWayTimelineTests {
 
     @Test("a new card the widget shows stays as days go by, so the timeline ends, rather than asking again days ahead")
     func aNewCardStaysAsDaysGoBy() throws {
-        let cards = CardsInReviews([card(1)], priorityDecks: [], log: [])
+        let cards = CardsInReviews([card(1)], log: [])
 
         let timeline = try ReviewSettings.defaults.nextWayTimeline(cards: cards, from: now, calendar: calendar)
 
@@ -34,7 +34,7 @@ struct NextWayTimelineTests {
         let placed = (1...250).map { id in
             placement(of: Int64(id), interval: .days(3), dueAt: now + TimeInterval(id * 60))
         }
-        let cards = CardsInReviews((1...250).map { card(Int64($0)) }, priorityDecks: [], log: placed)
+        let cards = CardsInReviews((1...250).map { card(Int64($0)) }, log: placed)
 
         let timeline = try ReviewSettings.defaults.nextWayTimeline(cards: cards, from: now, calendar: calendar)
 
@@ -57,7 +57,7 @@ struct NextWayTimelineTests {
             let due = now + TimeInterval(id * 60 * 60)
             return placement(of: Int64(id), interval: interval, dueAt: due)
         }
-        let cards = CardsInReviews((1...40).map { card(Int64($0)) }, priorityDecks: [], log: placed)
+        let cards = CardsInReviews((1...40).map { card(Int64($0)) }, log: placed)
 
         let timeline = try settings.nextWayTimeline(cards: cards, from: now, calendar: calendar)
 

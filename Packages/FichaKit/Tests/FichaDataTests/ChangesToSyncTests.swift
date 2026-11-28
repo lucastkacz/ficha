@@ -189,23 +189,18 @@ final class ChangesToSyncTests {
         #expect(try engine.allTags() == [CardTag(name: "historia")])
     }
 
-    @Test("a deck's switch records when it changed, as Prioritize and Set Aside change it, also once it's off")
+    @Test("a deck's switch records when it changed, as Set Aside changes it, also once it's off")
     func aDeckRecordsWhenItsSwitchChanged() throws {
         let waterloo = try engine.create(card(.word, front: "Waterloo", back: "1815."))
         try engine.changeDeck(of: [waterloo.id], to: "Historia")
-        let prioritized = time.now + minutes(1)
-        let setAside = prioritized + minutes(1)
+        let setAside = time.now + minutes(1)
         let cleared = setAside + minutes(1)
 
-        time.move(to: prioritized)
-        let afterPriority = try engine.recorded { try engine.togglePriority(ofDeck: "Historia") }
         time.move(to: setAside)
         let afterSettingAside = try engine.recorded { try engine.setAside(deck: "Historia") }
         time.move(to: cleared)
         let afterClearing = try engine.recorded { try engine.stopSettingAside(deck: "Historia") }
 
-        #expect(
-            afterPriority == [Waiting(row: .deck("Historia"), kind: .saved, fieldTimes: [.switchedOn: prioritized])])
         #expect(
             afterSettingAside == [Waiting(row: .deck("Historia"), kind: .saved, fieldTimes: [.switchedOn: setAside])])
         #expect(

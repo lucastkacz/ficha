@@ -285,12 +285,12 @@ final class FichaDecksTests {
 
     // The user is meeting Lenguaje: ubuntu, which goes both ways, was met
     // now, so its back-first way is still to come, and ojalá goes both ways
-    // too, new. Música, which came in a minute later, is a priority deck,
-    // whose new card comes first wherever a deck goes. `ficha` adds the same
+    // too, new. Música, with a new card, came in a minute later, so it waits
+    // after Lenguaje. `ficha` adds the same
     // deck in another Ficha, on the same clock: its queue, its pace and its
     // move are what the window's must match.
     @Test(
-        "How fast? for one of Ficha's decks says when it's all met at each pace, last in the queue and, ticked, first, after a priority deck's new card, which Put it first doesn't pass, and Start with Faster and Put it first adds it and sets the pace and its place as ficha pace and ficha deck queue --first do",
+        "How fast? for one of Ficha's decks says when it's all met at each pace, last in the queue and, ticked, first, ahead of every deck, and Start with Faster and Put it first adds it and sets the pace and its place as ficha pace and ficha deck queue --first do",
         .bug(id: 458), .bug(id: 491))
     func howFastForOneOfFichasDecks() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .arteArgentino)
@@ -305,7 +305,6 @@ final class FichaDecksTests {
         time.advance(by: minutes(1))
         for each in [engine, ficha] {
             try newCardInDeck("Bach", deck: "Música", in: each)
-            try each.setPriority(true, ofDeck: "Música")
         }
         time.advance(by: minutes(1))
         let file = try await engine.readFichaDeck(.arteArgentino, at: shipped)
@@ -335,9 +334,7 @@ final class FichaDecksTests {
         #expect(asked.subject == .fichaDeck(.arteArgentino))
         #expect(asked.line == .fichaDeck(cardCount: 50))
         #expect(asked.pace == .steady)
-        #expect(asked.decksAhead == ["Música", "Lenguaje"])
-        #expect(asked.decksPassed == ["Lenguaje"])
-        #expect(asked.decksStillAhead == ["Música"])
+        #expect(asked.decksAhead == ["Lenguaje", "Música"])
         #expect(asked.offersPutItFirst)
         #expect(asked.paces.map(\.finish) == last)
         #expect(ticked?.putsFirst == true)
@@ -347,7 +344,7 @@ final class FichaDecksTests {
         #expect(try engine.progressSettings() == ficha.progressSettings())
         #expect(try engine.progressSettings().newCardsPerDay == Pace.faster.newCardsPerDay)
         #expect(try engine.queue(.defaults) == ficha.queue(.defaults))
-        #expect(try engine.queue(.defaults).map(\.deck) == ["Música", name, "Lenguaje"])
+        #expect(try engine.queue(.defaults).map(\.deck) == [name, "Lenguaje", "Música"])
     }
 
     // The user has a deck of their own named Palabras lindas, with

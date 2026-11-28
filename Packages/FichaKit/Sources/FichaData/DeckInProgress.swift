@@ -1,13 +1,12 @@
 import FichaCore
 import Foundation
+internal import GRDB
 
 // The menu's deck line (#541): the deck the user is meeting, the queue's
 // first deck with new cards left (ADR 0034), with how far it is, as the
-// Cards window's row of that deck says it, "Arte argentino · 9 of 50".
-//
-// A stub for #541's tests first round: it reads nothing, so the tests of the
-// deck line fail until the code round reads it, sharing the Cards window's
-// reading of its deck rows (`CardsWindowDecks.swift`).
+// Cards window's row of that deck says it, "Arte argentino · 9 of 50". Its
+// count is the row's (`metCounts(of:met:)`, in `CardsWindowDecks.swift`),
+// and its queue the one the Cards window reads, with the same settings.
 
 /// The deck in progress, as the menu's deck line says it: the queue's first
 /// deck with new cards left, with its cards met of all its cards, those of
@@ -36,10 +35,20 @@ extension Engine {
     /// The deck in progress now, as the menu's deck line says it: the first
     /// deck of the queue new cards come from, with the settings the Cards
     /// window reads the queue with (`cardsWindowQueueSettings(activeHours:)`)
-    /// and `activeHours`, the app's; nil while no deck has new cards left.
-    ///
-    /// A stub for #541: it always returns nil.
+    /// and `activeHours`, the app's, with its cards met of all its cards, as
+    /// its row in the Cards window counts them; nil while no deck has new
+    /// cards left.
     public func deckInProgress(activeHours: ActiveHours) throws(EngineError) -> DeckInProgress? {
-        nil
+        let settings = try cardsWindowQueueSettings(activeHours: activeHours)
+        let now = time.now
+        return try read { db -> DeckInProgress? in
+            let inReviews = try cardsThatShowUp(in: db).inReviews
+            guard let first = settings.queue(of: inReviews, now: now, calendar: calendar).first else {
+                return nil
+            }
+            let met = CardsInReviews.metCards(in: try logEntries(in: db))
+            let count = metCounts(of: try allCards(in: db), met: met)[first.deck, default: (0, 0)]
+            return DeckInProgress(deck: first.deck, met: count.met, of: count.of)
+        }
     }
 }

@@ -76,19 +76,18 @@ struct SettingAsideTests {
     }
 
     @Test(
-        "a card in a set-aside deck inside a priority deck is left out of appearances, review now and See more, and the priority deck's other cards still come first"
+        "a card in a set-aside deck inside another deck is left out of appearances, review now and See more, and the other deck's own cards still come"
     )
-    func aCardInASetAsideDeckInsideAPriorityDeckIsLeftOut() throws {
+    func aCardInASetAsideDeckInsideAnotherDeckIsLeftOut() throws {
         let ubuntu = try meetCard("ubuntu", deck: "Lenguaje", dueAt: try at(10, 0))
         let coliseo = try meetCard("Coliseo", deck: "Historia::Roma", dueAt: try at(10, 1))
         let mayo = try meetCard("Revolución de Mayo", deck: "Historia", dueAt: try at(10, 2))
         time.move(to: try at(10, 2))
-        try engine.togglePriority(ofDeck: "Historia")
-        #expect(try engine.reviewNow(settings) == [.review(coliseo), .review(mayo), .review(ubuntu)])
+        #expect(try engine.reviewNow(settings) == [.review(ubuntu), .review(coliseo), .review(mayo)])
 
         try engine.setAside(deck: "Historia::Roma")
 
-        let expected: [PanelCard] = [.review(mayo), .review(ubuntu)]
+        let expected: [PanelCard] = [.review(ubuntu), .review(mayo)]
         #expect(try engine.checkAppearance(settings, mac: FakeMac()) == .show(expected))
         #expect(try engine.reviewNow(settings) == expected)
         #expect(try engine.openPanel(.reviewNow, with: [], settings: settings).moreCards == expected)
@@ -135,24 +134,6 @@ struct SettingAsideTests {
         #expect(try engine.cards().map(\.standing) == [.inReviews, .inReviews, .setAside(by: ["Historia"])])
         #expect(try engine.standing(of: serendipia.id, with: settings.scheduler) == standing)
         #expect(try engine.reviewNow(settings) == [.review(serendipia), .new(coliseo)])
-    }
-
-    // Historia::Roma became a priority deck before Historia was set aside,
-    // and stays one, to untick.
-    @Test("a priority deck inside a set-aside deck brings none of its cards to review now, See more or appearances")
-    func aPriorityDeckInsideASetAsideDeckBringsNoCard() throws {
-        let ubuntu = try meetCard("ubuntu", deck: "Lenguaje", dueAt: try at(10, 0))
-        try meetCard("Coliseo", deck: "Historia::Roma", dueAt: try at(10, 1))
-        try addCard("Foro Romano", deck: "Historia::Roma")
-        time.move(to: try at(10, 1))
-        try engine.togglePriority(ofDeck: "Historia::Roma")
-
-        try engine.setAside(deck: "Historia")
-
-        #expect(try engine.prioritizeMenu().priorityDeckNames == ["Historia::Roma"])
-        #expect(try engine.reviewNow(settings) == [.review(ubuntu)])
-        #expect(try engine.openPanel(.reviewNow, with: [], settings: settings).moreCards == [.review(ubuntu)])
-        #expect(try engine.checkAppearance(settings, mac: FakeMac()) == .show([.review(ubuntu)]))
     }
 
     @Test("Default can be set aside, which takes out its cards alone, and Default goes by its name, empty")
