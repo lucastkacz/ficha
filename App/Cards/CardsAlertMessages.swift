@@ -21,7 +21,7 @@ extension EngineError {
             )
         case .migratedByNewerVersion, .blankSideOnNewCard, .sideLeftBlank, .noFileOnSide, .cardNotDue,
             .cardNotInAppearance, .placementIsNotAnAnswer, .cardSetAside, .notOneEmoji, .tagInsideItself, .blankTagName,
-            .tagNotPinned, .deckSetAside, .blankDeckName, .defaultDeckName, .deckInsideItself, .deckInsideDefault,
+            .tagNotPinned, .blankDeckName, .defaultDeckName, .deckInsideItself, .deckInsideDefault,
             .defaultDeckStays, .deckNotFound, .blankTypeName, .builtInTypeName, .typeNameTaken, .userTypeNotFound,
             .cannotUndo, .unreadableReviewLog, .schedulerFailed, .storage, .copyNotFound,
             .copyMigratedByNewerVersion, .backupsFolder, .notAnImage, .notASound, .soundConversion,

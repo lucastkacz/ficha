@@ -159,11 +159,22 @@ enum Window: String, CaseIterable {
     /// login, with About at its foot.
     case general
     /// The Welcome page the real Ficha shows the first time it opens on a
-    /// Mac, which asks whether it opens at login.
+    /// Mac, on its first step: that Ficha lives in the menu bar, and "What
+    /// do you want to remember?", with Ficha's decks as tiles, read from the
+    /// repo's `App/FichaDecks/`, each with its emoji, name, description and
+    /// how many cards it brings, Make my own deck, Skip, and Next, off until
+    /// a deck is picked. Its last step asks whether Ficha opens at login.
     case welcome
-    /// The same when macOS already starts the real Ficha at login: without
-    /// the question, with only Continue.
+    /// The Welcome page on How fast? when macOS already starts the real Ficha
+    /// at login, once Palabras lindas was picked: its last step, whose
+    /// Continue ends the page, since no question is left to ask.
     case welcomeOneButton = "welcome-one-button"
+    /// The Welcome page on How fast?, once Palabras lindas was picked: its
+    /// emoji, name and "N cards · one of Ficha's decks", the three paces,
+    /// each with when the deck's all met, the hint that Settings' Pace tab
+    /// changes it, and Back and Next, which `--key return` presses, on to
+    /// whether Ficha opens at login.
+    case welcomeHowFast = "welcome-how-fast"
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
@@ -571,6 +582,63 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
     return request
 }
 
+/// When the sample starts, 9 in the morning of 8 October 2026, by its
+/// calendar, Buenos Aires's.
+func sampleStart() throws -> (calendar: Calendar, start: Date) {
+    var calendar = Calendar(identifier: .gregorian)
+    guard let buenosAires = TimeZone(identifier: "America/Argentina/Buenos_Aires") else {
+        throw RenderError(description: "This Mac doesn't know Buenos Aires's time zone.")
+    }
+    calendar.timeZone = buenosAires
+    guard let start = calendar.date(from: DateComponents(year: 2026, month: 10, day: 8, hour: 9)) else {
+        throw RenderError(description: "Couldn't make the sample's start date.")
+    }
+    return (calendar, start)
+}
+
+/// An engine in memory with no cards, at the sample's start, as a new user's
+/// Ficha opens the first time: the Welcome page's, whose How fast? says when
+/// one of Ficha's decks is all met from then, the same on every run.
+func newUsersEngine() throws -> Engine {
+    let (calendar, start) = try sampleStart()
+    return try Engine(
+        location: .inMemory, time: ManualTimeSource(now: start), ids: CountingIDSource(), calendar: calendar)
+}
+
+/// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
+/// it opens the first time, asking whether it opens at login when `asks`
+/// says so, with Ficha's decks read from the repo, on `step`, the first or,
+/// past it, How fast?, once Palabras lindas, the first of them, was picked
+/// and Next went on. A button's keyboard shortcut prints what the page did,
+/// as the app would take it.
+func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start) throws -> NSWindow {
+    let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
+    var page = model.engine.openWelcomePage(
+        opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), activeHours: model.settings.activeHours)
+    guard page.fichaDecks.count == FichaDeck.allCases.count else {
+        throw RenderError(
+            description: """
+                The Welcome page offers a new user \(page.fichaDecks.count) of Ficha's \
+                \(FichaDeck.allCases.count) decks, not all of them: fix offerFichaDecks(_:).
+                """)
+    }
+    guard step != .openAtLogin else {
+        throw RenderError(description: "The render tool draws the Welcome page's first step or How fast?, not \(step).")
+    }
+    if step != .start {
+        page.pickFichaDeck(.palabrasLindas)
+        page.goOn()
+        guard page.step == .howFast else {
+            throw RenderError(description: "The Welcome page didn't go on to How fast?: fix goOn().")
+        }
+    }
+    return WelcomeWindow(app: .real, page: page) {
+        nil
+    } ended: { page in
+        print("The Welcome page ended, opening the Cards window on \(page.deckToOpenOn ?? "the queue's first deck").")
+    }
+}
+
 /// An engine at `location` with Ficha Dev's sample cards, as Lucas would have
 /// them after twelve days of reviews, starting on 8 October 2026: twenty met
 /// the first day, rated Good, Again or Hard, sixteen of them graduated since
@@ -583,14 +651,7 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
 /// log's IDs, which count up from the same first on every run, so every
 /// run's graduated intervals and due times are the same.
 func sampleEngine(at location: DatabaseLocation) throws -> (engine: Engine, time: ManualTimeSource) {
-    var calendar = Calendar(identifier: .gregorian)
-    guard let buenosAires = TimeZone(identifier: "America/Argentina/Buenos_Aires") else {
-        throw RenderError(description: "This Mac doesn't know Buenos Aires's time zone.")
-    }
-    calendar.timeZone = buenosAires
-    guard let start = calendar.date(from: DateComponents(year: 2026, month: 10, day: 8, hour: 9)) else {
-        throw RenderError(description: "Couldn't make the sample's start date.")
-    }
+    let (calendar, start) = try sampleStart()
     let time = ManualTimeSource(now: start)
     let engine = try Engine(location: location, time: time, ids: CountingIDSource(), calendar: calendar)
     let settings = ReviewSettings.defaults
@@ -1079,7 +1140,8 @@ func hours(_ count: Int) -> TimeInterval {
 }
 
 /// The app's model for `name`'s window: on the sample cards in memory, or on
-/// none for `cards-empty` and `panel-met-them-all-offer`, and for Settings'
+/// none for `cards-empty` and `panel-met-them-all-offer`, and for the Welcome
+/// page's, at the sample's start (`newUsersEngine()`), and for Settings'
 /// Backups and Sync, and the menu while iCloud is full, in
 /// `renderDataFolder`, with copies to list, and files to weigh.
 func model(for name: Window) throws -> AppModel {
@@ -1087,10 +1149,12 @@ func model(for name: Window) throws -> AppModel {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
         .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsDeckMenu, .cardsFichaDeckWords,
         .cardsFichaDeckPicture, .cardsFichaDeckFlower,
-        .general, .pace, .interruptions, .welcome, .welcomeOneButton, .panelCard, .panelMetThemAll:
+        .general, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .cardsEmpty, .panelMetThemAllOffer:
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
+    case .welcome, .welcomeOneButton, .welcomeHowFast:
+        return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck:
         let engine = try sampleEngine(at: .inMemory).engine
         try setSampleDeckAside(in: engine)
@@ -1304,10 +1368,10 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .interruptions: return settingsTabWindow(model: model, openingOn: .interruptions)
     case .advanced: return settingsTabWindow(model: model, openingOn: .advanced)
     case .advancedFoot: return settingsTabWindow(model: model, openingOn: .advanced, at: .diagnostics)
-    // For the real Ficha, the only one that shows it on its own. A button's
-    // keyboard shortcut prints what it answered, as the app would take it.
-    case .welcome: return WelcomeWindow(app: .real, asks: true) { print("The Welcome page answered \($0).") }
-    case .welcomeOneButton: return WelcomeWindow(app: .real, asks: false) { print("The Welcome page answered \($0).") }
+    // For the real Ficha, the only one that shows it on its own.
+    case .welcome: return try welcomeWindow(model: model, asks: true)
+    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast)
+    case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)
@@ -1542,15 +1606,15 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
 }
 
 /// The menu under Ficha's icon, its content in a window, as SwiftUI lays it
-/// out there: its items as buttons, its submenu as a pop-up button and its
-/// separators as lines. The menu itself is a `MenuBarExtra`'s, which AppKit
+/// out there: its items as buttons, its lines as text and its separators as
+/// lines. The menu itself is a `MenuBarExtra`'s, which AppKit
 /// draws only while the menu is open, and opening it takes the mouse: its
 /// content shows which lines the menu has, and in what order, not how it
 /// looks.
 func menuWindow(model: AppModel) -> NSWindow {
     let content = VStack(alignment: .leading) {
         MenuContent(
-            model: model, openReviewPanel: {}, openCards: {}, openDiagnostics: {}, openSettings: {},
+            model: model, openReviewPanel: {}, openCards: {}, openSettings: {},
             openBackupSettings: {}, openSyncSettings: {},
             checkAppearance: { nil }, timeMoved: {},
             secondDevice: SecondDeviceActions(openCards: {}, reviewNow: {}, syncNow: {}), showWelcomePage: {})

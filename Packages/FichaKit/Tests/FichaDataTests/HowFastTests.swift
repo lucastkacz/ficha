@@ -85,8 +85,6 @@ final class HowFastTests {
         #expect(asked.paces.map(\.finish) == whereItIs)
         #expect(asked.paces.map(\.wording) == wordings)
         #expect(asked.decksAhead == ["Arte"])
-        #expect(asked.decksPassed == ["Arte"])
-        #expect(asked.decksStillAhead == [])
         #expect(asked.offersPutItFirst)
         #expect(!asked.putsFirst)
         #expect(asked.hasOtherDecks)
@@ -126,31 +124,6 @@ final class HowFastTests {
         #expect(try engine.cards().allSatisfy { $0.deck != "Historia" })
     }
 
-    // Música, a priority deck, has a new card from a minute before Historia's
-    // .ficha opens, so its deck would come in last.
-    @Test(
-        "How fast?, for a deck whose only deck ahead is a priority deck, says it goes after that deck, and offers no Put it first, as the priority deck's new cards come first wherever the deck goes",
-        .bug(id: 491), .bug(id: 542))
-    func itGoesAfterAPriorityDeckWithNoPutItFirst() async throws {
-        try newCardInDeck("Bach", deck: "Música", in: engine)
-        try engine.setPriority(true, ofDeck: "Música")
-        time.advance(by: minutes(1))
-        let historiaFile = try writeDeck("Historia.ficha", historia)
-        var window = openWindow()
-
-        await window.openDeckAndWait(historiaFile)
-        let asked = try #require(window.howFast)
-        window.putHowFastFirst(true)
-
-        #expect(deckOfTheFile(asked) == "Historia")
-        #expect(asked.decksAhead == ["Música"])
-        #expect(asked.decksPassed == [])
-        #expect(asked.decksStillAhead == ["Música"])
-        #expect(asked.saysWhereItGoes)
-        #expect(!asked.offersPutItFirst)
-        #expect(window.howFast?.putsFirst == false)
-    }
-
     // Three new cards a day are no pace, as a version of Ficha before the
     // pace could leave them.
     @Test(
@@ -176,7 +149,6 @@ final class HowFastTests {
         #expect(howFast.pace == .steady)
         #expect(howFast.paces.map(\.pace) == [.chill, .steady, .faster])
         #expect(howFast.paces.map(\.finish) == [nil, nil, nil])
-        #expect(!howFast.saysWhereItGoes)
         #expect(!howFast.offersPutItFirst)
         #expect(howFast.hasOtherDecks)
         #expect(window.question == nil)

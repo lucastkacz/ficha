@@ -20,8 +20,8 @@ struct DecksCommand: EngineCommand {
             Each says its whole name in "name", with "::" between a deck and a deck inside it, as in \
             "Idiomas::Inglés", or "" for Default, where a card lives when it has no other deck; in "cards", how \
             many cards live in it or in a deck inside it, set-aside ones too; in "due", how many of those are \
-            due now and in your reviews, which those of a set-aside deck never are; in "setAside" and "priority" \
-            its own switch, which a deck inside it doesn't show; its own "color" and "emoji", left out when it \
+            due now and in your reviews, which those of a set-aside deck never are; in "setAside" whether it's \
+            set aside on its own, which a deck inside it doesn't show; its own "color" and "emoji", left out when it \
             has none; and in "chosenToSync" whether you chose it to sync. `ficha queue` prints its place in the \
             queue new cards come from. While only the cards in chosen decks sync, it lists your other devices' \
             decks too, as Settings' Sync tab does. `ficha deck` changes them, and `ficha change-deck` moves cards \
@@ -46,7 +46,7 @@ struct DeckCommand: ParsableCommand {
             """,
         subcommands: [
             MakeDeckCommand.self, RenameDeckCommand.self, DeleteDeckCommand.self, SetDeckAsideCommand.self,
-            PrioritizeDeckCommand.self, DeckColorCommand.self, DeckEmojiCommand.self, ChooseDeckToSyncCommand.self,
+            DeckColorCommand.self, DeckEmojiCommand.self, ChooseDeckToSyncCommand.self,
             QueueDeckCommand.self,
         ]
     )
@@ -134,7 +134,7 @@ struct SetDeckAsideCommand: EngineCommand {
         abstract: "Set a deck aside, or with --off stop setting it aside, and print the deck.",
         discussion: """
             A set-aside deck's cards, and those of the decks inside it, are out of your reviews for now; they keep \
-            their progress. A priority deck set aside is no longer one.
+            their progress.
             """
     )
 
@@ -152,28 +152,6 @@ struct SetDeckAsideCommand: EngineCommand {
                 try engine.setAside(deck: deck)
             }
         }
-    }
-}
-
-/// `ficha deck prioritize`: makes a deck a priority deck, or not.
-struct PrioritizeDeckCommand: EngineCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "prioritize",
-        abstract: "Make a deck a priority deck, or with --off no longer one, and print the deck.",
-        discussion: """
-            A priority deck's cards, and those of the decks inside it, come first when cards show up. A set-aside \
-            deck, or a deck inside one, can't be one: stop setting it aside first.
-            """
-    )
-
-    @Argument(help: "The deck's whole name, as `ficha decks` prints it, or \"\" for Default.")
-    var deck: String
-
-    @ArgumentParser.Flag(help: "Make it no longer a priority deck instead.")
-    var off = false
-
-    func run(on engine: Engine) throws -> any Encodable {
-        try PrintedDecks.changing(deck, on: engine) { try engine.setPriority(!off, ofDeck: $0) }
     }
 }
 
@@ -278,7 +256,6 @@ struct PrintedDeck: Encodable, Equatable {
     let cards: Int
     let due: Int
     let setAside: Bool
-    let priority: Bool
     let color: String?
     let emoji: String?
     let chosenToSync: Bool
@@ -290,7 +267,7 @@ extension PrintedDeck {
     /// a deck it changed, since each keeps its row, or Default, always listed.
     init(withNothingNamed name: String) {
         self.init(
-            name: name, cards: 0, due: 0, setAside: false, priority: false, color: nil, emoji: nil,
+            name: name, cards: 0, due: 0, setAside: false, color: nil, emoji: nil,
             chosenToSync: false)
     }
 }
@@ -307,9 +284,8 @@ struct PrintedDecks {
         decks = try engine.countedDecks(with: scheduler, asTheSyncTabLists: true).map { counted in
             let (deck, count) = (counted.deck, counted.counts)
             return PrintedDeck(
-                name: deck.name, cards: count.cards, due: count.due, setAside: deck.switchedOn == .setAside,
-                priority: deck.switchedOn == .priority, color: deck.color?.rawValue, emoji: deck.emoji,
-                chosenToSync: deck.chosenToSync)
+                name: deck.name, cards: count.cards, due: count.due, setAside: deck.isSetAside,
+                color: deck.color?.rawValue, emoji: deck.emoji, chosenToSync: deck.chosenToSync)
         }
     }
 

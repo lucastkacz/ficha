@@ -81,13 +81,4 @@ extension CardStanding {
         }
         return wayStanding == .new
     }
-
-    /// Whether the way is learned in Lucas's reviews, standing as
-    /// `wayStanding` says: graduated with an interval of 21 days or more.
-    public func isLearned(given wayStanding: WayStanding) -> Bool {
-        guard case .inReviews = self else {
-            return false
-        }
-        return wayStanding.isLearned
-    }
 }

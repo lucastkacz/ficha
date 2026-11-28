@@ -71,6 +71,17 @@
         }
       }
     },
+    "%@ · %lld of %lld" : {
+      "comment" : "The menu's line under Review now: the deck new cards come from now, by its name, with how many of its cards are met of all its cards.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld of %3$lld"
+          }
+        }
+      }
+    },
     "%@ · queue met %@" : {
       "comment" : "Settings, under How fast?, in the Pace tab: below a pace's name, its new cards a day, then when every deck in the queue is all met at it, starting with today, as in “queue met today or tomorrow”.",
       "localizations" : {
@@ -123,7 +134,7 @@
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
     "%lld cards" : {
-      "comment" : "Under the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
+      "comment" : "On a tile of one of Ficha's decks on the Welcome page: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -167,35 +178,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "No card here goes with it."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards learned" : {
-      "comment" : "The menu's progress line: how many cards Lucas learned.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card learned"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards learned"
-                }
-              },
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No cards learned"
                 }
               }
             }
@@ -687,7 +669,7 @@
       "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's color, which the decks inside it show while they have none."
     },
     "Continue" : {
-      "comment" : "The only button of the Welcome page when the app already opens at login, which closes the page."
+      "comment" : "The Welcome page's last button when the app already opens at login, which closes the page: on How fast?, or on the last step, to try again once getting the deck ready failed."
     },
     "Converting the sound…" : {
       "comment" : "In the place for the sound on a side of a card."
@@ -713,9 +695,6 @@
     "Couldn't change the emoji of “%@”" : {
       "comment" : "An alert's title in the Cards window's emoji sheet, after OK, with the deck."
     },
-    "Couldn't change the priority decks" : {
-
-    },
     "Couldn't change whether %@ starts at login" : {
 
     },
@@ -724,9 +703,6 @@
     },
     "Couldn't check whether another card has this front. %@" : {
       "comment" : "In the Cards window's card form, under the front, with why it couldn't be checked."
-    },
-    "Couldn't count your progress" : {
-
     },
     "Couldn't delete %lld cards" : {
       "comment" : "An alert's title in the Cards window.",
@@ -757,6 +733,9 @@
     "Couldn't flag the card" : {
 
     },
+    "Couldn't get your deck ready" : {
+      "comment" : "An alert's title on the Welcome page."
+    },
     "Couldn't load the cards" : {
 
     },
@@ -768,9 +747,6 @@
     },
     "Couldn't make the deck" : {
       "comment" : "An alert's title in the Cards window's New Deck sheet, after New Deck… in the sidebar and OK."
-    },
-    "Couldn't make “%@” a priority deck" : {
-      "comment" : "An alert's title in the Cards window, after Prioritize in a deck's menu, with the deck."
     },
     "Couldn't move %lld cards to another deck" : {
       "comment" : "An alert's title in the Cards window's Change Deck sheet, after Move.",
@@ -852,9 +828,6 @@
     },
     "Couldn't read Ficha's deck “%@”" : {
       "comment" : "An alert's title in the Cards window as it opens, when the file of one of the decks that come with Ficha couldn't be read, with the deck's name."
-    },
-    "Couldn't read your decks" : {
-
     },
     "Couldn't rename “%@”" : {
       "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the deck's whole name."
@@ -967,9 +940,6 @@
     "Couldn't undo" : {
 
     },
-    "Couldn't untick Prioritize on “%@”" : {
-      "comment" : "An alert's title in the Cards window, after choosing a ticked Prioritize in a deck's menu, with the deck."
-    },
     "Couldn't untick Set Aside on “%@”" : {
       "comment" : "An alert's title in the Cards window, after choosing a ticked Set Aside in a deck's menu, with the deck."
     },
@@ -981,6 +951,9 @@
     },
     "Deck" : {
       "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it."
+    },
+    "Deck name" : {
+      "comment" : "The Welcome page's field for the name of the user's own deck."
     },
     "Decks to sync" : {
       "comment" : "Settings, under Sync: the heading of the list of decks to choose."
@@ -1185,6 +1158,9 @@
     "Ficha's Decks" : {
       "comment" : "A section of the Cards window's sidebar, after Your Decks: the decks that come with Ficha, which the user hasn't added."
     },
+    "Ficha's decks" : {
+      "comment" : "The name of the Welcome page's group of decks, which VoiceOver reads."
+    },
     "Find" : {
       "comment" : "A hidden button of the Cards window: ⌘F, which goes to the search field."
     },
@@ -1289,39 +1265,6 @@
     },
     "General" : {
       "comment" : "A tab of the Settings window."
-    },
-    "Goes after %@, ahead of %@, which %lld until you've met it all." : {
-      "comment" : "In How fast?, with Put it first ticked, with the names of the priority decks still ahead of it, then of the decks it goes ahead of, and how many those are, which says “waits” or “wait” and doesn't show.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goes after %1$@, ahead of %2$@, which %#@wait@ until you've met it all."
-          },
-          "substitutions" : {
-            "wait" : {
-              "argNum" : 3,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "waits"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "wait"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "Goes after %@, which you're meeting %lld." : {
       "comment" : "In How fast?, with the names of the decks ahead of the one coming in, in the queue, and how many they are, which says “now” for one and “first” for several, and doesn't show.",
@@ -1435,7 +1378,7 @@
       "comment" : "What the app's filter in a Focus does, in System Settings."
     },
     "How fast?" : {
-      "comment" : "A heading of Settings' Pace tab, over the paces: how fast new cards come.\nThe title of How fast?, the Cards window's sheet as a deck comes in."
+      "comment" : "A heading of Settings' Pace tab, over the paces: how fast new cards come.\nThe title of How fast?, the Cards window's sheet as a deck comes in, and of the Welcome page's step after the deck is picked."
     },
     "Idle for" : {
       "comment" : "Settings, under Interruptions: how long Lucas must be idle before the review panel takes the keyboard, in the \"Once you're idle\" focus mode."
@@ -1542,6 +1485,9 @@
     },
     "Make Card Smaller" : {
       "comment" : "A hidden button of the review panel and the Cards window: ⌘−, which makes a card's text and images smaller."
+    },
+    "Make my own deck" : {
+      "comment" : "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
     },
     "Meetings" : {
 
@@ -1699,6 +1645,9 @@
     "New: waits its turn" : {
       "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user hasn't met the card yet, which waits its turn in the queue of new cards."
     },
+    "Next" : {
+      "comment" : "A button of the Welcome page: on to its next step."
+    },
     "Next in the queue: %@. Its first card comes with the next new one." : {
       "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."
     },
@@ -1798,7 +1747,7 @@
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."
     },
     "None" : {
-      "comment" : "In the menu's Prioritize submenu: no deck is a priority deck. Choosing it clears them.\nThe empty field of the sheet that gives a deck an emoji."
+      "comment" : "The empty field of the sheet that gives a deck an emoji."
     },
     "None yet" : {
       "comment" : "Settings, under Backups: no backup was saved yet."
@@ -1971,12 +1920,6 @@
     },
     "Play or Stop Sound" : {
       "comment" : "A hidden button of the review panel: R, which plays the sound of the side that shows, or stops the one that plays."
-    },
-    "Prioritize" : {
-      "comment" : "A menu-bar submenu that picks the decks whose cards come first, while none is picked.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is a priority deck, and off while it's set aside."
-    },
-    "Prioritize: %@" : {
-      "comment" : "The Prioritize submenu's title while some decks are priority decks, which it lists by name."
     },
     "Privacy Policy" : {
 
@@ -2155,6 +2098,9 @@
     },
     "Size" : {
       "comment" : "Settings, under Backups: the column of what each copy weighs."
+    },
+    "Skip" : {
+      "comment" : "A button of the Welcome page's first step, beside Next: passes the page without adding or making a deck."
     },
     "Snoozed" : {
       "comment" : "How an appearance closed, in Diagnostics."
@@ -2341,6 +2287,9 @@
     "Way" : {
       "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own."
     },
+    "What do you want to remember?" : {
+      "comment" : "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
+    },
     "What each detector sees right now, and the latest appearances." : {
       "comment" : "Settings, under Advanced: below Diagnostics, what its window shows."
     },
@@ -2368,6 +2317,9 @@
     "You already have a type named “%@”, so nothing changed. Pick that type, or write another name." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "You can change it later in Settings, under Pace." : {
+      "comment" : "On the Welcome page, under How fast?'s paces."
     },
     "You can't undo this, but the daily backups, in Settings › Advanced, hold what it deletes." : {
       "comment" : "The last sentence of the Cards window's question before it deletes a deck."
@@ -2509,6 +2461,18 @@
     "tomorrow" : {
       "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “all met by tomorrow”."
     },
+    "welcome.back" : {
+      "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
+    },
     "—" : {
       "comment" : "In the Cards window's review log, in place of the seconds Lucas took, when nothing measured them.",
       "shouldTranslate" : false
@@ -2538,10 +2502,6 @@
       "extractionState" : "manual"
     },
     "“%@” is one of the types Ficha comes with, so nothing changed. Pick that type, or write another name." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” is set aside, and a deck is never both set aside and a priority deck, nor is a deck inside it, so nothing changed. Stop setting it aside first." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },

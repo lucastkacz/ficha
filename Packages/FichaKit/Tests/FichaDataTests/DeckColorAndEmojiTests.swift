@@ -79,28 +79,4 @@ struct DeckColorAndEmojiTests {
         #expect(throws: EngineError.defaultDeckName("Default")) { try engine.setColor(.red, ofDeck: "Default") }
         #expect(try engine.decks() == [Deck(name: "Arte", emoji: "🎨")])
     }
-
-    // The menu bar's Prioritize submenu puts each deck's emoji before its
-    // name, as it put each tag's before decks (#383 took that test from
-    // `TagColorAndEmojiTests`).
-    @Test(
-        "the Prioritize submenu's read carries each deck's emoji and color, its own or its parent's, a priority deck's too"
-    )
-    func thePrioritizeSubmenusReadCarriesEachDecksEmoji() throws {
-        try newCardInDeck("Revolución de Mayo", deck: "Historia::Argentina", in: engine)
-        try newCardInDeck("petricor", in: engine)
-        try engine.setEmoji(Emoji("📜"), ofDeck: "Historia")
-        try engine.setColor(.blue, ofDeck: "Historia")
-        try engine.setEmoji(Emoji("🇦🇷"), ofDeck: "Historia::Argentina")
-        try engine.togglePriority(ofDeck: "Historia::Argentina")
-
-        let menu = try engine.prioritizeMenu()
-        let historia = try #require(menu.decks.last)
-        let argentina = try #require(historia.children.first)
-        #expect(menu.decks.map(\.deck.name) == [Deck.defaultName, "Historia"])
-        #expect(menu.decks.map(\.deck.shownEmoji) == [nil, "📜"])
-        #expect([historia, argentina].map(\.deck.shownColor) == [.blue, .blue])
-        #expect(argentina.deck.shownEmoji == "🇦🇷")
-        #expect(argentina.isTicked)
-    }
 }

@@ -39,13 +39,13 @@ final class DecksSyncTests {
         try mac.engine.changeDeck(of: [gioconda.id], to: "Arte::Pintura")
         try mac.engine.changeDeck(of: [coliseo.id], to: "Historia")
         try mac.engine.makeDeck(named: "Arte::Escultura")
-        try mac.engine.setPriority(true, ofDeck: "Arte")
+        try mac.engine.setAside(deck: "Arte")
         try mac.engine.setColor(.orange, ofDeck: "Arte")
         try mac.engine.setEmoji(Emoji("🎨"), ofDeck: "Arte")
         try mac.engine.setChosenToSync(true, ofDeck: "Arte")
         try await syncBoth()
 
-        let arte = Deck(name: "Arte", switchedOn: .priority, color: .orange, emoji: "🎨", chosenToSync: true)
+        let arte = Deck(name: "Arte", switchedOn: .setAside, color: .orange, emoji: "🎨", chosenToSync: true)
         let artes = [
             arte, Deck(name: "Arte::Escultura", inheritedColor: .orange, inheritedEmoji: "🎨"),
             Deck(name: "Arte::Pintura", inheritedColor: .orange, inheritedEmoji: "🎨"),
@@ -90,34 +90,35 @@ final class DecksSyncTests {
         }
     }
 
-    // The iPhone, offline, prioritizes Historia first; the Mac sets it aside
-    // later, and sends first, so the latest change is the one the iPhone
-    // hears of.
+    // Historia::Roma is set aside on the Mac. Then the iPhone, offline, sets
+    // Historia aside first; the Mac sets it aside and puts it back later, and
+    // sends first, so the latest change is the one the iPhone hears of.
     @Test(
-        "a deck's switch reaches the other device, which sets its cards aside or brings them first there, and the latest change wins"
-    )
+        "a deck's switch reaches the other device, which sets its cards aside there, and the latest change wins",
+        .bug(id: 541))
     func aDecksSwitchReachesTheOtherDevice() async throws {
         let coliseo = try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."))
         let petricor = try mac.engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))
         try mac.engine.changeDeck(of: [coliseo.id], to: "Historia::Roma")
         try await syncBoth()
 
-        try mac.engine.togglePriority(ofDeck: Deck.defaultName)
+        try mac.engine.setAside(deck: "Historia::Roma")
         try await syncBoth()
-        #expect(try iPhone.engine.prioritizeMenu().priorityDeckNames == [Deck.defaultName])
+        #expect(try iPhone.engine.card(fronted: "Coliseo").standing == .setAside(by: ["Historia::Roma"]))
 
         iPhone.iCloud.isOffline = true
         time.advance(by: minutes(1))
-        try iPhone.engine.togglePriority(ofDeck: "Historia")
+        try iPhone.engine.setAside(deck: "Historia")
         time.advance(by: minutes(1))
         try mac.engine.setAside(deck: "Historia")
+        try mac.engine.stopSettingAside(deck: "Historia")
         try await mac.syncNow()
         iPhone.iCloud.isOffline = false
         try await syncBoth()
 
         for device in [mac, iPhone] {
-            #expect(try device.engine.decks().map(\.switchedOn) == [.priority, .setAside, nil])
-            #expect(try device.engine.card(fronted: "Coliseo").standing == .setAside(by: ["Historia"]))
+            #expect(try device.engine.decks().map(\.switchedOn) == [nil, nil, .setAside])
+            #expect(try device.engine.card(fronted: "Coliseo").standing == .setAside(by: ["Historia::Roma"]))
             #expect(try device.engine.card(fronted: "petricor").standing == .inReviews)
             #expect(try device.engine.changesToSend().isEmpty)
         }

@@ -94,28 +94,23 @@ struct PaceAndQueueTests {
     }
 
     // Each deck comes in a minute after the one before it.
-    @Test(
-        "a set-aside deck leaves the queue and comes back to its place, and a priority deck's new cards come first",
-        .bug(id: 490))
+    @Test("a set-aside deck leaves the queue and comes back to its place", .bug(id: 490))
     func aSetAsideDeckLeavesTheQueue() throws {
         try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
         time.advance(by: minutes(1))
         let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         time.advance(by: minutes(1))
-        let bach = try newCardInDeck("Bach", deck: "Música::Barroco", in: engine)
+        try newCardInDeck("Bach", deck: "Música::Barroco", in: engine)
 
         try engine.setAside(deck: "Arte")
         let setAside = try queuedDecks()
         let newWhileSetAside = try engine.reviewNow(settings)
         try engine.stopSettingAside(deck: "Arte")
         let back = try queuedDecks()
-        try engine.setPriority(true, ofDeck: "Música::Barroco")
 
         #expect(setAside == ["Historia", "Música"])
         #expect(newWhileSetAside == [.new(coliseo)])
         #expect(back == ["Arte", "Historia", "Música"])
-        #expect(try queuedDecks() == ["Música", "Arte", "Historia"])
-        #expect(try engine.reviewNow(settings) == [.new(bach)])
     }
 
     // Nothing is met yet today, so today still brings 2 new cards: Arte's 3
@@ -254,44 +249,6 @@ struct PaceAndQueueTests {
         try engine.stopSettingAside(deck: "Zoología")
 
         #expect(try queuedDecks() == ["Arte", "Historia", "Zoología", "Biología", "Música"])
-    }
-
-    // Historia comes in first, with 2 cards; then Arte, with 1 in
-    // Arte::Barroco, a priority deck, and 2 in Arte::Renacimiento; then
-    // Música, a priority deck at the top, each a minute after the one
-    // before. The priority cards come first, Arte's ahead, then Historia's,
-    // and then Arte's others, 2 a day. Arte passes Historia alone, so once
-    // Música is a priority deck no more, it goes last, where it came in.
-    @Test(
-        "a priority deck at the top goes first in the queue, a deck with one inside it where its other new cards come, and a move counts places as the queue lists them, leaving a priority deck's place alone",
-        .bug(id: 490))
-    func priorityDecksInTheQueue() throws {
-        for front in ["Coliseo", "Partenón"] {
-            try newCardInDeck(front, deck: "Historia", in: engine)
-        }
-        time.advance(by: minutes(1))
-        try newCardInDeck("Las Meninas", deck: "Arte::Barroco", in: engine)
-        for front in ["La Gioconda", "El nacimiento de Venus"] {
-            try newCardInDeck(front, deck: "Arte::Renacimiento", in: engine)
-        }
-        time.advance(by: minutes(1))
-        try newCardInDeck("Bach", deck: "Música", in: engine)
-        try engine.setPriority(true, ofDeck: "Arte::Barroco")
-        try engine.setPriority(true, ofDeck: "Música")
-
-        let queue = try engine.queue(settings)
-        try engine.moveInQueue(deck: "Arte", to: .at(1))
-        let moved = try queuedDecks()
-        try engine.setPriority(false, ofDeck: "Música")
-
-        #expect(
-            try queue == [
-                QueuedDeck(deck: "Música", newCards: 1, finish: finish(14, 14)),
-                QueuedDeck(deck: "Historia", newCards: 2, finish: finish(15, 16)),
-                QueuedDeck(deck: "Arte", newCards: 3, finish: finish(16, 17)),
-            ])
-        #expect(moved == ["Música", "Arte", "Historia"])
-        #expect(try queuedDecks() == ["Arte", "Historia", "Música"])
     }
 
     /// The decks in the queue now, first to last, by name.

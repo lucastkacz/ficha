@@ -61,10 +61,6 @@ _Avoid_: package, zip, bundle
 A label a card carries, which can cross decks, like "Renaissance" or "inflación"; a card can have several, or none. The database keeps a card's tags, which a file or the `ficha` CLI gives it, and the app no longer shows them anywhere: a card shows its deck alone.
 _Avoid_: topic, category, deck
 
-**Priority deck**:
-A deck the user chose so that its cards, and those of every deck inside it, come first when cards show up, as while preparing for an exam. It changes which cards come first, never when a card is due.
-_Avoid_: focus, exam mode, filter, priority tag
-
 **Set aside**:
 Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, and of every deck inside it, also those that move in later, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or its deck, still is.
 _Avoid_: bury, pause, suspend, archive, hide, inactive
@@ -202,10 +198,6 @@ _Avoid_: pending, ready
 A card the user hasn't reviewed yet, and that no import brought with its progress.
 _Avoid_: unseen, fresh
 
-**Learned**:
-A graduated card whose interval is 21 days or more, what Anki calls mature.
-_Avoid_: mastered, known, mature
-
 **Pace**:
 How many new cards a day the user meets, one pace for all decks: Chill, Steady or Faster, which Ficha asks as a deck comes in.
 _Avoid_: speed, rhythm, daily limit
@@ -299,7 +291,7 @@ _Avoid_: partial sync, local cards, offline decks
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which says it lives in the menu bar, offers Ficha's decks or a deck of one's own, asks the pace, and asks whether it opens at login.
+The one page Ficha shows the first time it opens on a Mac, which says it lives in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login; Skip passes it with no deck, straight to that question.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha

@@ -14,10 +14,10 @@ You don't sit down to study. When some of your cards are due, or a new one is wa
 
 It doesn't catch what you're typing: it waits until you stop for a moment, or until you click it. If now isn't a good time, press Esc, and the cards wait for the next one. Left alone, it closes after ten minutes.
 
-You can also open it yourself, whenever you like, with "Review now" in Ficha's menu, which says how many cards are due, or from the Shortcuts app, Spotlight or a keyboard shortcut you set there. The menu also shows how many cards you've learned.
+You can also open it yourself, whenever you like, with "Review now" in Ficha's menu, which says how many cards are due, or from the Shortcuts app, Spotlight or a keyboard shortcut you set there. The menu also shows the deck you're meeting, with how many of its cards you've met.
 
 <p align="center">
-  <img src="docs/images/menu.png" width="364" alt="Ficha's menu, with the items Review now (3 due), a line saying 8 cards learned, Diagnostics, Settings… and Quit.">
+  <img src="docs/images/menu.png" width="364" alt="Ficha's menu, with the items Review now (3 due), a line naming the deck in progress with how many of its cards are met, Cards…, Settings… and Quit.">
 </p>
 
 In Settings you pick the hours, how many cards come at a time and how far apart, and whether Ficha starts when you log in.
@@ -49,7 +49,7 @@ flowchart LR
     g -- "Forgot" --> r["1 hour"] --> g
 ```
 
-A new card goes through two learning steps. "Got it" moves it to the next one, "Forgot" sends it back to the first, and "Kind of", Anki's "Hard", waits a little more before it comes back. Once it's past them, it graduates: from every answer you gave it, FSRS works out how many days it can wait while you'd still remember it 85 times out of 100, to start, so a card you know well waits longer each time, and one you find hard comes back sooner. "Forgot" on a graduated card sends it to relearn, back an hour later, and then it waits fewer days than before. "Kind of" still counts as remembered: it stretches the card's wait too, less than "Got it" does. A card that waits 21 days or more counts as learned, as in Anki, and still comes back now and then, so you keep it.
+A new card goes through two learning steps. "Got it" moves it to the next one, "Forgot" sends it back to the first, and "Kind of", Anki's "Hard", waits a little more before it comes back. Once it's past them, it graduates: from every answer you gave it, FSRS works out how many days it can wait while you'd still remember it 85 times out of 100, to start, so a card you know well waits longer each time, and one you find hard comes back sooner. "Forgot" on a graduated card sends it to relearn, back an hour later, and then it waits fewer days than before. "Kind of" still counts as remembered: it stretches the card's wait too, less than "Got it" does. Even a card that waits weeks still comes back now and then, so you keep it.
 
 The steps, how sure you want to be to remember a card, and the longest it may wait can be changed in Settings' Advanced tab.
 

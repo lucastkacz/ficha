@@ -18,7 +18,9 @@ import Foundation
 // deck of a `.ficha`, saves the pace as `ficha pace` does, and puts the deck
 // first as `ficha deck queue --first` does, when Put it first is ticked;
 // Cancel changes nothing, so a deck that came in stays last, where it came,
-// and one of Ficha's decks, or a `.ficha`'s, isn't added.
+// and one of Ficha's decks, or a `.ficha`'s, isn't added. The Welcome page
+// asks it too, as a step of its own, for one of Ficha's decks or a deck of
+// the user's own, and its last button starts it (`WelcomePage.swift`).
 
 extension CardsWindowState {
     /// How fast?, while the window asks it: the deck it asks about, the three
@@ -94,19 +96,10 @@ extension CardsWindowState {
         public internal(set) var pace: Pace
         /// The decks at the top of the tree with new cards ahead of the deck
         /// in the queue, in its order, the first the one the user is meeting
-        /// now: "Goes after Arte, which you're meeting now."
+        /// now: "Goes after Arte, which you're meeting now." Put it first
+        /// puts the deck ahead of them all, and they wait until it's all met:
+        /// "Goes first: Arte waits until you've met it all."
         public let decksAhead: [String]
-        /// Those of `decksAhead` the deck goes ahead of with Put it first, in
-        /// the queue's order, as FichaCore's queue puts it
-        /// (`CardsInReviews.decksInQueue(putting:at:now:)`), which wait until
-        /// it's all met: "Goes first: Arte waits until you've met it all."
-        /// Put it first is offered while there are some.
-        public let decksPassed: [String]
-        /// The decks at the top of the tree still ahead of the deck once Put
-        /// it first puts it first, in the queue's order: those listed first
-        /// for their priority cards, whose new cards still come first. "Goes
-        /// after Música, ahead of Arte, which waits until you've met it all."
-        public let decksStillAhead: [String]
         /// Whether Put it first is ticked: unticked as the sheet opens.
         public internal(set) var putsFirst: Bool
         /// Whether the user has other decks, so the sheet says one pace is
@@ -119,20 +112,11 @@ extension CardsWindowState {
         /// would put it.
         let pacesFirst: [PaceOption]
 
-        /// Whether the sheet says where the deck goes in the queue: while
-        /// some deck with new cards is ahead of it, as `decksAhead` says,
-        /// with Put it first beside it while it's offered.
-        public var saysWhereItGoes: Bool {
-            !decksAhead.isEmpty
-        }
-
-        /// Whether the sheet offers Put it first, beside where the deck
-        /// goes: while it passes some deck, one with new cards ahead of the
-        /// deck in the queue that isn't listed first for its priority cards.
-        /// With only decks listed first for their priority cards ahead, the
-        /// sheet says the deck goes after them, and offers nothing.
+        /// Whether the sheet says where the deck goes in the queue, and
+        /// offers Put it first beside it: while some deck with new cards is
+        /// ahead of it, as `decksAhead` says.
         public var offersPutItFirst: Bool {
-            !decksPassed.isEmpty
+            !decksAhead.isEmpty
         }
 
         /// Chill, Steady and Faster, in that order, each with when the deck's
@@ -152,7 +136,7 @@ extension CardsWindowState {
     /// Chooses `pace` in How fast?'s radio group, which Start saves.
     public mutating func chooseHowFastPace(_ pace: Pace) {
         guard case .howFast(var howFast) = question else { return }
-        howFast.pace = pace
+        howFast.choose(pace)
         question = .howFast(howFast)
     }
 
@@ -160,8 +144,8 @@ extension CardsWindowState {
     /// false, while it's offered: the paces then say when the deck's new
     /// cards are all met with the deck first in the queue.
     public mutating func putHowFastFirst(_ isFirst: Bool) {
-        guard case .howFast(var howFast) = question, howFast.offersPutItFirst else { return }
-        howFast.putsFirst = isFirst
+        guard case .howFast(var howFast) = question else { return }
+        howFast.putFirst(isFirst)
         question = .howFast(howFast)
     }
 
@@ -177,27 +161,15 @@ extension CardsWindowState {
     /// adds nothing more.
     public mutating func startHowFast() {
         guard case .howFast(let howFast) = question else { return }
-        // The deck Put it first puts first, for one deck alone.
-        let firstable: String?
         switch howFast.subject {
-        case .deck(let deck):
-            firstable = deck
+        case .deck:
+            break
         case .fichaDeck(let deck):
             guard addFichaDeck(deck) else { return }
-            firstable = deck.name
         case .deckFile(let file):
             guard addDeckFile(file) else { return }
-            firstable = TagPath.top(of: file.deck)
         }
-        let done = perform(.startHowFast) { engine throws(EngineError) in
-            let old = try engine.progressSettings()
-            var paced = old
-            paced.newCardsPerDay = howFast.pace.newCardsPerDay
-            try engine.saveProgressSettings(paced, changedFrom: old)
-            if howFast.putsFirst, let firstable {
-                try engine.moveInQueue(deck: firstable, to: .first)
-            }
-        }
+        let done = perform(.startHowFast) { engine throws(EngineError) in try engine.startHowFast(howFast) }
         if done {
             question = nil
             readAgain()
@@ -215,12 +187,8 @@ extension CardsWindowState {
     /// stays where it came in, at the pace there was, as after Cancel.
     mutating func askHowFast(about name: String) {
         do throws(EngineError) {
-            let cards = try engine.cardsForHowFast()
-            let settings = try engine.cardsWindowQueueSettings(activeHours: activeHours)
             question = .howFast(
-                HowFast(
-                    about: [name], line: .noCards, amongTopDecks: listedTopDecks, cards: cards,
-                    settings: settings, now: engine.now, calendar: engine.calendar))
+                try engine.howFast(aboutNewDeck: name, amongTopDecks: listedTopDecks, activeHours: activeHours))
         } catch {
             logger.error("Couldn't read the queue for How fast?: \(String(describing: error), privacy: .public)")
         }
@@ -236,9 +204,31 @@ extension CardsWindowState.HowFast.Subject {
         case .fichaDeck, .deckFile: true
         }
     }
+
+    /// The deck Put it first puts first, by its whole name: the deck at the
+    /// top of the tree it asks about.
+    var deckPutFirst: String {
+        switch self {
+        case .deck(let deck): deck
+        case .fichaDeck(let deck): deck.name
+        case .deckFile(let file): TagPath.top(of: file.deck)
+        }
+    }
 }
 
 extension CardsWindowState.HowFast {
+    /// Chooses `pace` in the radio group, which Start saves.
+    mutating func choose(_ pace: Pace) {
+        self.pace = pace
+    }
+
+    /// Ticks Put it first, or unticks it when `isFirst` is false, while it's
+    /// offered.
+    mutating func putFirst(_ isFirst: Bool) {
+        guard offersPutItFirst else { return }
+        putsFirst = isFirst
+    }
+
     /// How fast? as it opens about `names`, decks at the top of the tree
     /// among `topDecks`, those the sidebar lists, or about `file`, one of
     /// Ficha's decks or a `.ficha`'s, by its name alone, before it comes in,
@@ -268,14 +258,11 @@ extension CardsWindowState.HowFast {
                 return PaceOption(pace: pace, finish: finish, wording: wording)
             }
         }
-        // The decks ahead of the deck where it is, and those still ahead
-        // once it's first, as FichaCore's queue puts it, for one deck alone.
+        // The decks ahead of the deck where it is, as FichaCore's queue
+        // puts it, for one deck alone.
         var decksAhead: [String] = []
-        var decksStillAhead: [String] = []
         if names.count == 1, let place = queue.firstIndex(of: names[0]) {
             decksAhead = Array(queue[..<place])
-            let withItFirst = cards.decksInQueue(putting: names[0], at: .first, now: now)
-            decksStillAhead = Array(withItFirst.prefix { $0 != names[0] })
         }
         var subject = Subject.deck(names[0])
         var decks = inQueueOrder.compactMap { name in topDecks.first { $0.name == name } }
@@ -285,9 +272,8 @@ extension CardsWindowState.HowFast {
         }
         self.init(
             subject: subject, decks: decks, emoji: file == nil ? nil : emoji, line: line,
-            pace: Pace(newCardsPerDay: settings.newCardsPerDay) ?? .steady, decksAhead: decksAhead,
-            decksPassed: decksAhead.filter { !decksStillAhead.contains($0) }, decksStillAhead: decksStillAhead,
-            putsFirst: false, hasOtherDecks: topDecks.contains { !names.contains($0.name) },
+            pace: Pace(newCardsPerDay: settings.newCardsPerDay) ?? .steady, decksAhead: decksAhead, putsFirst: false,
+            hasOtherDecks: topDecks.contains { !names.contains($0.name) },
             pacesWhereItIs: paces(false), pacesFirst: paces(true))
     }
 }
@@ -297,5 +283,38 @@ extension Engine {
     /// the planners take them.
     fileprivate func cardsForHowFast() throws(EngineError) -> CardsInReviews {
         try read { db in try cardsThatShowUp(in: db).inReviews }
+    }
+
+    /// How fast? as it opens about `name`, a new deck at the top of the tree
+    /// with no card, by its whole name, or Default by `Deck.defaultName`,
+    /// among `topDecks`, the decks at the top of the tree the user has, with
+    /// the queue the Cards window reads with `activeHours`: "No cards yet",
+    /// and the paces alone. After New Deck…'s OK in the Cards window, and
+    /// for the Welcome page's deck of one's own, before the page makes it
+    /// (`WelcomePage.swift`).
+    func howFast(aboutNewDeck name: String, amongTopDecks topDecks: [Deck], activeHours: ActiveHours)
+        throws(EngineError) -> CardsWindowState.HowFast
+    {
+        let cards = try cardsForHowFast()
+        let settings = try cardsWindowQueueSettings(activeHours: activeHours)
+        return CardsWindowState.HowFast(
+            about: [name], line: .noCards, amongTopDecks: topDecks, cards: cards, settings: settings, now: now,
+            calendar: calendar)
+    }
+
+    /// How fast?'s Start, once the deck it asks about is in: saves the pace
+    /// chosen as `ficha pace` does (`saveProgressSettings(_:changedFrom:)`),
+    /// and puts the deck first as `ficha deck queue --first` does
+    /// (`moveInQueue(deck:to:)`), when Put it first is ticked. The Cards
+    /// window's Start does it, and so does the Welcome page's last button
+    /// (`WelcomePage.swift`).
+    func startHowFast(_ howFast: CardsWindowState.HowFast) throws(EngineError) {
+        let old = try progressSettings()
+        var paced = old
+        paced.newCardsPerDay = howFast.pace.newCardsPerDay
+        try saveProgressSettings(paced, changedFrom: old)
+        if howFast.putsFirst {
+            try moveInQueue(deck: howFast.subject.deckPutFirst, to: .first)
+        }
     }
 }

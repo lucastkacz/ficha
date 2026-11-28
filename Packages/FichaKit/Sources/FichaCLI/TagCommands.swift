@@ -8,7 +8,7 @@ import Foundation
 // `ficha tag`'s commands makes one change through the engine's actions, so
 // it syncs, and prints what it changed. None asks first: an agent runs it
 // only in a session where Lucas asked for it (`CLAUDE.md`). A tag only labels
-// its cards (ADR 0024): setting aside and prioritizing are a deck's, and
+// its cards (ADR 0024): setting aside is a deck's, and
 // `ficha tag convert-to-decks` turns the tags that said where Lucas's cards
 // lived before decks into decks, once (`TagsIntoDecks.swift`).
 

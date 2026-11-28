@@ -54,9 +54,8 @@ struct OpenDeckItem: View {
 /// the sidebar's Your Decks section and in the Actions menu above the grid
 /// while the sidebar chose it, as the state offers them: New Deck…
 /// (`NewDeckItem`) and Open Deck… (`OpenDeckItem`), which act on no deck;
-/// Set Aside, ticked while the deck is set aside on its own; Prioritize,
-/// ticked while it's a priority deck, and off while it's set aside, on its
-/// own or inside a deck that is (ADR 0011, ADR 0024); Rename…, which opens
+/// Set Aside, ticked while the deck is set aside on its own (ADR 0024);
+/// Rename…, which opens
 /// the rename sheet on the deck's whole name; Color, with None and Finder's
 /// seven colors, each with a swatch, the deck's own ticked; Emoji…, which
 /// opens the emoji sheet; Description…, which edits the deck's description
@@ -84,17 +83,6 @@ struct DeckMenuItems: View {
                     inside it, are out of Lucas's reviews for now.
                     """)
         }
-        Toggle(
-            isOn: Binding(get: { menu.isPriorityTicked }, set: { _ in state.choosePriority(onDeck: menu.deck.name) })
-        ) {
-            Text(
-                "Prioritize",
-                comment: """
-                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid, ticked while the deck is a priority deck, and off while it's set aside.
-                    """)
-        }
-        .disabled(!menu.canPrioritize)
         Divider()
         if menu.offersRenameAndDelete {
             Button {

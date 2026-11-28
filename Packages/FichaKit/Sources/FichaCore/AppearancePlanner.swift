@@ -77,8 +77,7 @@ extension ReviewSettings {
     /// what `signals` says of the device. While it's awake, within active
     /// hours, by `calendar`'s clock, and once `separation` has passed since
     /// that closing and `waitAfterWaking` since the device woke, it shows up
-    /// once a card is due, or, with nothing due, once a new card may come in
-    /// as it would without priority decks, which never move an appearance,
+    /// once a card is due, or, with nothing due, once a new card may come in,
     /// unless one of `suppressionsThatApply`, or a Focus, holds it back, or
     /// one of them ended less than `waitAfterSuppression` ago. It brings the
     /// cards review now would, along with those due within `lookAhead`.
@@ -105,14 +104,7 @@ extension ReviewSettings {
         let horizon = now.adding(lookAhead)
         let picked = pickCards(after: standings, of: cards, dueBy: horizon, now: now, calendar: calendar)
         let isAnyCardDue = standings.contains { $0.standing.isDue(at: now) }
-        // Priority decks change which cards come, never when an appearance
-        // does: a new priority card fits beside the cards due within the
-        // look-ahead where another new card wouldn't, so whether a new card
-        // may come in is asked as without them.
-        let mayMeetNewCard =
-            pickCards(after: standings, of: cards.withoutPriority, dueBy: horizon, now: now, calendar: calendar)
-            .newWay != nil
-        guard isAnyCardDue || mayMeetNewCard else {
+        guard isAnyCardDue || picked.newWay != nil else {
             return .notNow(.nothingDue)
         }
         let applying = Suppression.allCases.filter { !$0.isInSettings || suppressionsThatApply.contains($0) }

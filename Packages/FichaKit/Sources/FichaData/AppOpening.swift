@@ -7,7 +7,7 @@
 /// the real Ficha's first launches did before it asked, by turning it on. When
 /// macOS already starts the app at login, as when its preferences were lost but
 /// not its login item, the page doesn't ask, since Not Now would leave it on,
-/// and has one button. Either way the Cards window opens as the page closes.
+/// and ends at How fast?'s Continue, or at Skip. Either way the Cards window opens as the page closes.
 /// Once start at login is set up, the Cards window opens only for a launch by
 /// hand. Ficha Dev shows nothing as it launches, since it never starts at
 /// login and `make run` stays quiet: its debug menu shows the page.
@@ -35,8 +35,8 @@ public struct AppOpening: Sendable {
         case openAtLogin
         /// Not Now: the app doesn't.
         case notNow
-        /// Continue, the page's one button when it doesn't ask, which leaves
-        /// start at login as macOS has it.
+        /// Continue, which ends the page from How fast? when it doesn't ask,
+        /// or Skip then, and leaves start at login as macOS has it.
         case continued
     }
 
@@ -72,7 +72,8 @@ public struct AppOpening: Sendable {
     }
 
     /// Whether the page asks whether the app opens at login, with its two
-    /// buttons, or has only Continue, when macOS already starts it at login.
+    /// buttons, or ends at How fast?'s Continue, when macOS already starts it
+    /// at login.
     public var asks: Bool {
         showsWelcomePage && !startsAtLogin
     }

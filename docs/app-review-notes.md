@@ -10,7 +10,7 @@ To tell whether a meeting is on, Ficha reads, every few seconds, whether any app
 
 Ficha never captures video or photos, never opens or starts a camera, and never asks for camera access: it has no camera usage description, and no permission prompt ever appears. It reads whether a microphone is running the same way, through Core Audio's `kAudioDevicePropertyDeviceIsRunningSomewhere`, which needs no entitlement in the sandbox, so Ficha doesn't claim `com.apple.security.device.audio-input`.
 
-The user sees what these readings say in Ficha's Diagnostics window, from its menu-bar menu.
+The user sees what these readings say in Ficha's Diagnostics window, from Settings' Advanced tab.
 
 ## The command-line tool
 

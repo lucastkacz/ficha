@@ -47,7 +47,7 @@ struct FlaggingTests {
         #expect(try engine.checkAppearance(settings, mac: FakeMac()) == .notNow(.nothingDue))
     }
 
-    @Test("a flagged card counts neither as due nor as learned until it's fixed", .bug(id: 540))
+    @Test("a flagged card doesn't count as due until it's fixed", .bug(id: 540), .bug(id: 541))
     func aFlaggedCardCountsNowhereUntilItsFixed() throws {
         // serendipia gets learned: graduated, to wait 21 days or more.
         let serendipia = try newCard("serendipia", in: engine)
@@ -58,12 +58,9 @@ struct FlaggingTests {
         let flagged = try engine.progress(settings)
         try engine.fix(
             serendipia.id, with: card(.word, front: "serendipia", back: "Un hallazgo valioso por casualidad."))
-        let fixed = try engine.progress(settings)
 
         #expect(flagged.due == 0)
-        #expect(flagged.learned == 0)
-        #expect(fixed.due == 1)
-        #expect(fixed.learned == 1)
+        #expect(try engine.progress(settings).due == 1)
     }
 
     // The panel's cards were picked when it opened, and the Cards window can

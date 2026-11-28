@@ -5,8 +5,8 @@ import Foundation
 // each optional, kept in the deck's row, which syncs them
 // (`SyncedDecks.swift`), and taken by a deck without its own from the
 // nearest deck it sits inside (`Deck.shownColor`, `Deck.shownEmoji`). The
-// Cards window's deck menu sets them, Default's too, and the sidebar, the bar
-// above the grid and the menu bar's Prioritize submenu show them.
+// Cards window's deck menu sets them, Default's too, and the sidebar and the
+// bar above the grid show them.
 
 extension Engine {
     /// Gives the deck `deck`, by its whole name, or Default by

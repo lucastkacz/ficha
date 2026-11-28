@@ -122,6 +122,35 @@ struct SourceWordsTests {
             or say it as a flagged card in its deck does, and run the test again. \(SourceHit.list(hits))
             """)
     }
+
+    // The words, in comments and strings too, as with Capture, since a
+    // comment or an alert that speaks of a priority deck speaks of what's
+    // gone: "priority" and "prioritize" and their forms, alone or in a name,
+    // such as `canPrioritize`, `isPriorityTicked`, `choosePriority`,
+    // `.stopPrioritizing` and `PrioritizeMenu`, ignoring case. The sources:
+    // the Cards window's state, whose deck menu offered Prioritize and How
+    // fast? named the priority decks still ahead; the app's Cards window, whose
+    // deck menu (`DeckMenu.swift`) drew it and whose alerts said why it
+    // failed; and the menu bar's menu (`MenuContent.swift`), whose Prioritize
+    // submenu listed the decks. None is exempt: the database keeps the field,
+    // unread, in files none of these is (ADR 0041).
+    @Test(
+        "no deck's menu offers Prioritize: neither the Cards window's state, nor its deck menu or alerts, nor the menu bar's menu names a priority deck",
+        .bug(id: 541))
+    func noDecksMenuOffersPrioritize() throws {
+        let app = try SourceFile.swift(in: ["App"]).filter { file in
+            file.path == "App/MenuContent.swift" || file.path.hasPrefix("App/Cards/")
+        }
+        let files = try SourceFile.cardsWindowState() + app
+        let hits = try SourceFile.hits(of: [#"(?i)priorit"#], in: files, codeOnly: false)
+        #expect(
+            hits.isEmpty,
+            """
+            A deck's menu, or the menu bar's, still offers Prioritize, or a window still names a priority deck, which \
+            leave the app (#541): the database keeps its field, unread. Take them out, and run the test again. \
+            \(SourceHit.list(hits))
+            """)
+    }
 }
 
 /// A Swift file of the repo, by its path from the repo's folder, with its

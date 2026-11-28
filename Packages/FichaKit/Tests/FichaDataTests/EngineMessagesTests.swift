@@ -18,7 +18,7 @@ struct EngineMessagesTests {
         .cardNotFound(7), .cardNotDue(7), .cardNotInAppearance(7), .placementIsNotAnAnswer(7), .cardFlagged(7),
         .cardNotFlagged(7), .cardBuried(7), .cardNotBuried(7),
         .cardSetAside(7, decks: ["Historia"]), .cardSetAside(7, decks: ["Historia", "Historia::Roma"]),
-        .notOneEmoji, .tagInsideItself("países"), .blankTagName, .tagNotPinned("países"), .deckSetAside("Historia"),
+        .notOneEmoji, .tagInsideItself("países"), .blankTagName, .tagNotPinned("países"),
         .blankDeckName, .defaultDeckName("Default"), .deckInsideItself("Historia"), .deckInsideDefault("Historia"),
         .defaultDeckStays, .deckNotFound("Historia"), .blankTypeName, .builtInTypeName("Word"),
         .typeNameTaken("Ley"), .userTypeNotFound, .cannotUndo(7), .unreadableReviewLog(7),
@@ -61,7 +61,7 @@ private enum ErrorCase: CaseIterable {
     case sideLeftBlank, noImageOnFront, noImageOnBack, noSoundOnFront, noSoundOnBack, cardNotFound, cardNotDue
     case cardNotInAppearance, placementIsNotAnAnswer, cardFlagged, cardNotFlagged, cardBuried, cardNotBuried
     case cardSetAsideByOneDeck, cardSetAsideByDecks, notOneEmoji, tagInsideItself, blankTagName, tagNotPinned
-    case deckSetAside, blankDeckName, defaultDeckName, deckInsideItself, deckInsideDefault, defaultDeckStays
+    case blankDeckName, defaultDeckName, deckInsideItself, deckInsideDefault, defaultDeckStays
     case deckNotFound, blankTypeName, builtInTypeName, typeNameTaken, userTypeNotFound, cannotUndo
     case unreadableReviewLog, schedulerFailed, storage, copyNotFound, copyMigratedByNewerVersion
     case backupsFolder, notAnImage, notASound, soundConversion, unreadableFileForSide, noSuchFile, fileNotInDownloads
@@ -92,7 +92,6 @@ private enum ErrorCase: CaseIterable {
             case .tagInsideItself: .tagInsideItself
             case .blankTagName: .blankTagName
             case .tagNotPinned: .tagNotPinned
-            case .deckSetAside: .deckSetAside
             case .blankDeckName: .blankDeckName
             case .defaultDeckName: .defaultDeckName
             case .deckInsideItself: .deckInsideItself

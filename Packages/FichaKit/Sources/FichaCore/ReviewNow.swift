@@ -45,19 +45,17 @@ extension ReviewSettings {
     }
 
     /// The ways the review panel brings at `now`, out of `cards`, standing as
-    /// `standings` says, up to `cardsPerAppearance`: the priority cards' ways
-    /// due by `horizon`; then a new way of a priority card, if there's room and
-    /// Lucas hasn't had `newCardsPerDay` first reviews of new ways today,
-    /// either way, by Ficha's day (ADR 0045), by `calendar`; then the other
-    /// ways due by `horizon`; then, if no new way came yet, another new way, if
-    /// there's room (ADR 0003) and he's under the limit. Due ways come shortest
+    /// `standings` says, up to `cardsPerAppearance`: the ways due by
+    /// `horizon`, and then a new way, if there's room (ADR 0003) and Lucas
+    /// hasn't had `newCardsPerDay` first reviews of new ways today, either
+    /// way, by Ficha's day (ADR 0045), by `calendar`. Due ways come shortest
     /// interval first, and then the longest overdue. A new way comes from the
-    /// deck that goes first in the queue among those with one (ADR 0034), the
-    /// priority cards' first: new cards and new back-first ways take turns, as
-    /// the new way goes the other way from Lucas's latest first review today,
-    /// front first when he had none, unless none of that deck waits that way;
-    /// each way's new ones come by card in the order they came in. With no
-    /// priority cards, that's the due ways and then a new way.
+    /// deck that goes first in the queue among those with one (ADR 0034): new
+    /// cards and new back-first ways take turns, as the new way goes the other
+    /// way from Lucas's latest first review today, front first when he had
+    /// none, unless none of that deck waits that way; each way's new ones come
+    /// by card in the order they came in. A deck's switch, but Set aside,
+    /// changes none of it (ADR 0041).
     func pickCards(
         after standings: [(way: CardWay, standing: WayStanding)],
         of cards: CardsInReviews,
@@ -66,23 +64,14 @@ extension ReviewSettings {
         calendar: Calendar
     ) -> PanelCardIDs {
         let sorted = SortedStandings(standings, dueBy: horizon)
-        let due = cards.splitByPriority(sorted.due)
-        let new = cards.splitByPriority(sorted.new)
         let firstReviewsToday = cards.firstReviews(
             onTheFichasDayOf: now, startingAt: dayStartsAtHour, calendar: calendar)
         let metToday = firstReviewsToday.count
         let turn: Way = firstReviewsToday.last?.way == .frontFirst ? .backFirst : .frontFirst
-        // A new way of a priority card only waits for the due ways of
-        // priority cards.
-        var reviews = Array(due.priority.prefix(cardsPerAppearance))
-        var newWay =
+        let reviews = Array(sorted.due.prefix(cardsPerAppearance))
+        let newWay =
             bringsNewCard(after: reviews.count, metToday: metToday)
-            ? cards.fromTheFirstDeck(new.priority).first(preferring: turn) : nil
-        let slotsLeft = cardsPerAppearance - reviews.count - (newWay == nil ? 0 : 1)
-        reviews += due.others.prefix(slotsLeft)
-        if newWay == nil, bringsNewCard(after: reviews.count, metToday: metToday) {
-            newWay = cards.fromTheFirstDeck(new.others).first(preferring: turn)
-        }
+            ? cards.fromTheFirstDeck(sorted.new).first(preferring: turn) : nil
         return PanelCardIDs(reviews: reviews, reviewsAhead: [], newWay: newWay)
     }
 
@@ -96,9 +85,8 @@ extension ReviewSettings {
 
     /// The ways "See more" brings once Lucas went through the review panel's
     /// ways, those in `shown`, out of the other ways in `cards`: the ways due
-    /// by `horizon` that didn't fit, priority cards' first, each group as
-    /// `pickCards` orders it, and then, if there's room, the ways closest to
-    /// being due, priority cards' first, as reviews ahead, up to
+    /// by `horizon` that didn't fit, as `pickCards` orders them, and then, if
+    /// there's room, the ways closest to being due, as reviews ahead, up to
     /// `cardsPerAppearance`. Never a new way, so the day's new cards keep
     /// Lucas's load in the coming weeks as it was.
     public func seeMoreCards(
@@ -108,10 +96,8 @@ extension ReviewSettings {
     ) throws(SchedulingError) -> PanelCardIDs {
         let others = try cards.standings(with: scheduler).filter { !shown.contains($0.way) }
         let sorted = SortedStandings(others, dueBy: horizon)
-        let due = cards.splitByPriority(sorted.due)
-        let notDue = cards.splitByPriority(sorted.notDue)
-        let reviews = Array((due.priority + due.others).prefix(cardsPerAppearance))
-        let reviewsAhead = Array((notDue.priority + notDue.others).prefix(cardsPerAppearance - reviews.count))
+        let reviews = Array(sorted.due.prefix(cardsPerAppearance))
+        let reviewsAhead = Array(sorted.notDue.prefix(cardsPerAppearance - reviews.count))
         return PanelCardIDs(reviews: reviews, reviewsAhead: reviewsAhead, newWay: nil)
     }
 }

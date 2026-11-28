@@ -17,7 +17,7 @@ import Foundation
 /// back at once, turns Both ways on or off for
 /// several cards at once, and moves them to the deck Lucas picks in the Change Deck sheet,
 /// whose tree the sidebar lists too, where a deck's menu sets it aside,
-/// prioritizes it, and gives it a color or asks for its emoji
+/// and gives it a color or asks for its emoji
 /// (`CardsWindowDecks.swift`), and renames and deletes it, as dropping cards
 /// or a deck on a deck there moves them (`CardsWindowDeckEdits.swift`), and it
 /// records what couldn't be saved, for the window to say. A card shows its
@@ -265,10 +265,6 @@ public struct CardsWindowState: Sendable {
         case setAside(deck: String)
         /// He undid setting this deck aside.
         case stopSettingAside(deck: String)
-        /// He made this deck a priority deck, from its menu.
-        case prioritize(deck: String)
-        /// He made this deck no longer a priority deck.
-        case stopPrioritizing(deck: String)
         /// He gave this deck a color, or took its own away, from its menu.
         case setDeckColor(deck: String)
         /// He gave this deck an emoji, or took its own away, in the emoji
@@ -350,7 +346,7 @@ public struct CardsWindowState: Sendable {
     public private(set) var offersFirstCards = false
     /// Every deck the sidebar's Your Decks section lists, with what each has of
     /// its own and its counts, in the order a tree lists them, Default first
-    /// while it holds cards or has a switch on: `CardsWindowDecks.swift`.
+    /// while it holds cards or is set aside: `CardsWindowDecks.swift`.
     public private(set) var decks: [CountedDeck] = []
     /// What the row of each of those decks at the top of the tree says under
     /// its title, by its whole name, read with them (#491).

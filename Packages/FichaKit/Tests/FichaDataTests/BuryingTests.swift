@@ -39,9 +39,7 @@ struct BuryingTests {
         time.advance(by: days(365))
         #expect(try engine.reviewNow(settings).isEmpty)
         #expect(try engine.checkAppearance(settings, mac: FakeMac()) == .notNow(.nothingDue))
-        let progress = try engine.progress(settings)
-        #expect(progress.due == 0)
-        #expect(progress.learned == 0)
+        #expect(try engine.progress(settings).due == 0)
         #expect(try engine.reviewLog() == log)
     }
 
@@ -76,9 +74,7 @@ struct BuryingTests {
         #expect(unburied.buriedAt == nil)
         #expect(try engine.standing(of: serendipia.id, with: settings.scheduler) == standing)
         #expect(try engine.reviewNow(settings) == [.review(unburied)])
-        let progress = try engine.progress(settings)
-        #expect(progress.due == 1)
-        #expect(progress.learned == 1)
+        #expect(try engine.progress(settings).due == 1)
     }
 
     // `ficha set-aside` can set a flagged card aside instead of fixing it, and
@@ -187,9 +183,7 @@ struct BuryingTests {
         #expect(try engine.standing(of: serendipia.id, with: settings.scheduler) == standing)
         #expect(try engine.reviewNow(settings).map(\.card.id) == [serendipia.id])
         #expect(try engine.flaggedCards().map(\.flag?.note) == ["Falta un ejemplo"])
-        let progress = try engine.progress(settings)
-        #expect(progress.due == 1)
-        #expect(progress.learned == 1)
+        #expect(try engine.progress(settings).due == 1)
     }
 
     // The Cards window offers Put Back only when every selected card is set

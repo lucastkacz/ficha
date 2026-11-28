@@ -54,30 +54,6 @@ struct WidgetTests {
                         text: "Su bandera", image: flag, showsSpeaker: false)))
     }
 
-    @Test("the widget picks by this Mac's cards per appearance, which the app hands over, as review now does")
-    func picksByThisMacsCardsPerAppearance() throws {
-        let serendipia = try newCard("serendipia", in: engine)
-        try engine.meet(serendipia)
-        time.advance(by: hours(1))
-        let ubuntu = try newCardInDeck("ubuntu", deck: "Urgente", in: engine)
-        try engine.togglePriority(ofDeck: "Urgente")
-        // With a single card, a priority card's new way comes before
-        // another card's due way, and takes the only place.
-        var settings = ReviewSettings.defaults
-        settings.cardsPerAppearance = 1
-        let ubuntuFrontFirst = CardWay(cardID: ubuntu.id, way: .frontFirst)
-
-        let shown = try engine.widgetTimeline(WidgetSettings(settings), engineAheadBy: .zero).entries.first?.content
-
-        #expect(try engine.reviewNow(settings) == [.new(ubuntu)])
-        #expect(
-            shown
-                == .card(
-                    WidgetCard(
-                        way: ubuntuFrontFirst, isNew: true, side: .front, text: "ubuntu", image: nil,
-                        showsSpeaker: false)))
-    }
-
     @Test("a side with only an image shows the image, and no speaker even when the side has a sound too")
     func aSideWithOnlyAnImageShowsTheImage() async throws {
         let flag = try engine.addImage(picture(width: 300, height: 200, red: 0.3))

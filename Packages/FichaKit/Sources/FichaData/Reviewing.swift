@@ -98,13 +98,12 @@ extension Engine {
         }
     }
 
-    /// What the menu shows of Lucas's progress: how many ways of the cards in
-    /// his reviews are due, and how many of the cards he learned.
+    /// Lucas's progress, as `ProgressCounts` says: how many ways of the cards
+    /// in his reviews are due.
     public func progress(_ settings: ReviewSettings) throws(EngineError) -> ProgressCounts {
         let now = time.now
         return try read { db in
-            let counts = try settings.scheduler.counts(of: cardsThatShowUp(in: db).inReviews, at: now)
-            return ProgressCounts(due: counts.due, learned: counts.learned)
+            try ProgressCounts(due: settings.scheduler.dueCount(of: cardsThatShowUp(in: db).inReviews, at: now))
         }
     }
 

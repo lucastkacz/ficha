@@ -53,9 +53,7 @@ struct QueueCommand: EngineCommand {
             Each deck is a deck at the top of the tree, with the decks inside it, that still has new cards: \
             newCards counts them, each way a card goes as one. Its finish is a range of days: soonest if you have \
             appearances every day, latest if on five days in seven. It counts Ficha's own active hours, 9 to 22, \
-            since the CLI can't read the app's. A priority deck's cards come first, so a deck at the top that is \
-            one comes first, and one that holds one where its other new cards come; a set-aside deck is out of \
-            the queue.
+            since the CLI can't read the app's. A set-aside deck is out of the queue.
             """
     )
 
@@ -71,22 +69,21 @@ struct QueueDeckCommand: EngineCommand {
         abstract: "Move a deck in the queue new cards come from, and print the queue.",
         discussion: """
             A deck inside another moves the deck at the top of the tree it sits in, which every deck inside it \
-            comes with. The decks it passes take each other's places. A priority deck's new cards still come \
-            first, wherever it goes. Each deck keeps its place while it's set aside, and syncs it to your other \
-            devices.
+            comes with. The decks it passes take each other's places. Each deck keeps its place while it's set \
+            aside, and syncs it to your other devices.
             """
     )
 
     @Argument(help: "The deck's whole name, as `ficha decks` prints it, or \"\" for Default.")
     var deck: String
 
-    @ArgumentParser.Flag(help: "Put it first in the queue, after any priority deck.")
+    @ArgumentParser.Flag(help: "Put it first in the queue.")
     var first = false
 
     @ArgumentParser.Flag(help: "Put it last in the queue.")
     var last = false
 
-    @Option(help: "Put it at this place in the queue, from 1, as `ficha queue` lists it, after any priority deck.")
+    @Option(help: "Put it at this place in the queue, from 1, as `ficha queue` lists it.")
     var place: Int?
 
     func validate() throws {

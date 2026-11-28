@@ -74,9 +74,11 @@ final class AppModel {
     /// What the menu shows of Lucas's progress, or nil when it couldn't be
     /// counted (the engine logs why).
     private(set) var progress: ProgressCounts?
-    /// What the menu's Prioritize submenu offers, as the engine reads it, or
-    /// nil when it couldn't be read (the engine logs why).
-    private(set) var prioritizeMenu: PrioritizeMenu?
+    /// The menu's deck line: the deck in progress, the queue's first deck
+    /// with new cards left, with how far it is, as the engine reads it with
+    /// the app's active hours (#541), or nil while no deck has new cards
+    /// left, or when it couldn't be read (the engine logs why).
+    private(set) var deckInProgress: DeckInProgress?
     /// The one of Ficha's decks the review panel's "You've met them all"
     /// asked to add, until the Cards window, which it opens, takes it, at
     /// once, for its state to ask How fast? for it as soon as nothing's open
@@ -88,6 +90,11 @@ final class AppModel {
     /// and ask How fast? for its deck as soon as nothing's open there
     /// (`CardsWindowState.openDeck(_:)`, #554): nil while none waits.
     var deckFileToOpen: URL?
+    /// The deck, by its whole name, the Welcome page made for the Cards
+    /// window to open on (`WelcomePageState.deckToOpenOn`, #467), until the
+    /// window, which it opens, takes it, at once, and has its sidebar choose
+    /// it: nil while none waits.
+    var deckToOpenCardsOn: String?
     /// Whether `readFichaDecks()` reads Ficha's decks from the app's
     /// resources: always in the app. `make render`, whose app has no bundle
     /// of its own, turns it off, and gives a picture's windows the decks
@@ -115,13 +122,13 @@ final class AppModel {
         // Listening before counting, so no change falls in between.
         let changes = engine.changes()
         countProgress()
-        readPrioritizeMenu()
+        readDeckInProgress()
         Task { [weak self] in
             for await _ in changes {
                 guard let self else { return }
                 readProgressSettings()
                 countProgress()
-                readPrioritizeMenu()
+                readDeckInProgress()
                 pace.read(settings)
                 sync?.read()
                 // So a check can tell, from the log, how soon the menu shows
@@ -263,24 +270,10 @@ final class AppModel {
         progress = try? engine.progress(settings)
     }
 
-    /// Toggles the priority of the deck `deck`, as the Prioritize submenu
-    /// does: its cards, and those of the decks inside it, come first, or no
-    /// longer do, from the next appearance, review now or "See more" on. An
-    /// open review panel keeps its cards. The submenu reads the decks again
-    /// when the engine says the database changed.
-    func togglePriority(ofDeck deck: String) throws(EngineError) {
-        try engine.togglePriority(ofDeck: deck)
-    }
-
-    /// Makes no deck a priority deck, as the Prioritize submenu's "None" does.
-    func clearPriorityDecks() throws(EngineError) {
-        try engine.clearPriorityDecks()
-    }
-
-    /// Reads again what the Prioritize submenu offers, whenever the database
-    /// changes.
-    private func readPrioritizeMenu() {
-        prioritizeMenu = try? engine.prioritizeMenu()
+    /// Reads again the menu's deck line, the deck in progress, whenever the
+    /// database changes.
+    private func readDeckInProgress() {
+        deckInProgress = try? engine.deckInProgress(activeHours: settings.activeHours)
     }
 
     /// Reads again the settings that decide a card's progress, whenever the

@@ -13,7 +13,6 @@ struct FichaApp: App {
             if let model = appDelegate.model {
                 MenuContent(
                     model: model, openReviewPanel: appDelegate.openReviewPanel, openCards: appDelegate.openCards,
-                    openDiagnostics: appDelegate.openDiagnostics,
                     openSettings: appDelegate.openSettings, openBackupSettings: appDelegate.openBackupSettings,
                     openSyncSettings: appDelegate.openSyncSettings,
                     checkAppearance: appDelegate.checkAppearanceNow, timeMoved: appDelegate.timeMoved,

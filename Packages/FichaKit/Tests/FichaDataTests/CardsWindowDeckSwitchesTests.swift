@@ -3,8 +3,8 @@ import FichaData
 import Foundation
 import Testing
 
-/// Tests on a deck's menu in the Cards window (ADR 0011, ADR 0024): Set Aside
-/// and Prioritize, for Default too, the same menu in the sidebar and in the
+/// Tests on a deck's menu in the Cards window (ADR 0011, ADR 0024): Set
+/// Aside, for Default too, the same menu in the sidebar and in the
 /// Actions menu above the grid, which is its keyboard path, and a
 /// set-aside deck grayed in the sidebar, on the default scheduler. They start at
 /// 9 in the morning in Buenos Aires, when active hours start.
@@ -19,25 +19,20 @@ struct CardsWindowDeckSwitchesTests {
         engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
     }
 
-    // Arte is set aside, so Arte::Pintura sits inside a set-aside deck, and
-    // Historia is a priority deck.
+    // Arte is set aside, so Arte::Pintura sits inside a set-aside deck.
     @Test(
-        "a deck's menu, Default's too, ticks Set Aside and Prioritize while the deck has them, with Prioritize off on a set-aside deck and on a deck inside one"
-    )
+        "a deck's menu, Default's too, ticks Set Aside while the deck is set aside on its own", .bug(id: 541))
     func aDecksMenu() throws {
         try newCardInDeck("petricor", deck: Deck.defaultName, in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         try newCardInDeck("Revolución de Mayo", deck: "Historia", in: engine)
         try engine.setAside(deck: "Arte")
-        try engine.togglePriority(ofDeck: "Historia")
 
         let window = openWindow()
         let menus = [Deck.defaultName, "Arte", "Arte::Pintura", "Historia"].map(window.menu(forDeck:))
 
         #expect(menus.map { $0?.deck.name } == [Deck.defaultName, "Arte", "Arte::Pintura", "Historia"])
         #expect(menus.map { $0?.isSetAsideTicked } == [false, true, false, false])
-        #expect(menus.map { $0?.isPriorityTicked } == [false, false, false, true])
-        #expect(menus.map { $0?.canPrioritize } == [true, false, false, true])
         #expect(window.menu(forDeck: "Música") == nil)
     }
 
@@ -73,7 +68,7 @@ struct CardsWindowDeckSwitchesTests {
         #expect(window.failure == nil)
     }
 
-    // Default is listed only while it holds cards or has a switch on, and its
+    // Default is listed only while it holds cards or is set aside, and its
     // one card moved out after it was set aside.
     @Test(
         "Default stays in the sidebar, grayed, while it's set aside with no card, so its menu can untick Set Aside, and leaves it then"
@@ -94,44 +89,6 @@ struct CardsWindowDeckSwitchesTests {
         #expect(window.deckRows.outline == ["Arte 0"])
         #expect(window.menu(forDeck: Deck.defaultName) == nil)
         #expect(window.failure == nil)
-    }
-
-    @Test(
-        "Prioritize in a deck's menu makes it a priority deck, or no longer one, and does nothing on a set-aside deck or one inside it"
-    )
-    func prioritizingADeckFromItsMenu() throws {
-        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
-        try newCardInDeck("Revolución de Mayo", deck: "Historia", in: engine)
-        var window = openWindow()
-
-        window.choosePriority(onDeck: "Historia")
-        let prioritized = try engine.prioritizeMenu().priorityDeckNames
-        let ticked = window.menu(forDeck: "Historia")?.isPriorityTicked
-        window.choosePriority(onDeck: "Historia")
-        window.chooseSetAside(onDeck: "Arte")
-        window.choosePriority(onDeck: "Arte")
-        window.choosePriority(onDeck: "Arte::Pintura")
-
-        #expect(prioritized == ["Historia"])
-        #expect(ticked == true)
-        #expect(try engine.prioritizeMenu().priorityDeckNames.isEmpty)
-        #expect(window.menu(forDeck: "Historia")?.isPriorityTicked == false)
-        #expect(window.failure == nil)
-    }
-
-    // Another device set Arte aside after the window read it, so its menu
-    // still offers Prioritize.
-    @Test("Prioritize on a deck set aside meanwhile is refused, and the window says so, naming the set-aside deck")
-    func prioritizingADeckSetAsideMeanwhile() throws {
-        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
-        var window = openWindow()
-        try engine.setAside(deck: "Arte")
-
-        window.choosePriority(onDeck: "Arte::Pintura")
-
-        #expect(window.failure?.action == .prioritize(deck: "Arte::Pintura"))
-        #expect(window.failure?.error == .deckSetAside("Arte"))
-        #expect(try engine.prioritizeMenu().priorityDeckNames.isEmpty)
     }
 
     @Test(
@@ -157,7 +114,7 @@ struct CardsWindowDeckSwitchesTests {
         // from, Default, whose petricor came in first.
         #expect(onOpening?.deck.name == Deck.defaultName)
         #expect(onArte?.deck.name == "Arte" && onArte?.isSetAsideTicked == false)
-        #expect(onArteSetAside?.isSetAsideTicked == true && onArteSetAside?.canPrioritize == false)
+        #expect(onArteSetAside?.isSetAsideTicked == true)
         #expect(onDefault?.deck.name == Deck.defaultName)
         #expect(whileEditing?.deck.name == Deck.defaultName)
     }

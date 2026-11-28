@@ -44,16 +44,14 @@ struct PaceTabTests {
         #expect(tab.unreadable == nil)
     }
 
-    // Música is a priority deck with a new card, so its cards come first
-    // wherever the other decks go. Arte, with its emoji, came in a minute
-    // later, and Historia a minute after it. Put first, Historia would pass
-    // Arte, and Arte, only Música, which stays ahead of it.
+    // Música, with a new card, comes in first. Arte, with its emoji, came in
+    // a minute later, and Historia a minute after it. Put first, Arte would
+    // pass Música, and Historia both.
     @Test(
-        "the Pace tab lists the queue's decks in its order, each with its emoji, its new cards and when they're all met, the first now, and offers Put it first only for a deck it would move ahead of another",
+        "the Pace tab lists the queue's decks in its order, each with its emoji, its new cards and when they're all met, the first now, and offers Put it first for every deck but the first",
         .bug(id: 492))
     func itListsTheQueue() throws {
         try newCardInDeck("Bach", deck: "Música", in: engine)
-        try engine.setPriority(true, ofDeck: "Música")
         time.advance(by: minutes(1))
         try meetArte(in: engine)
         try engine.setEmoji(try Emoji("🎨"), ofDeck: "Arte")
@@ -70,7 +68,7 @@ struct PaceTabTests {
         #expect(tab.queue.map(\.wording) == queue.map { wording(of: $0.finish) })
         #expect(tab.queue.map(\.deck.shownEmoji) == [nil, "🎨", nil])
         #expect(tab.queue.map(\.isNow) == [true, false, false])
-        #expect(tab.queue.map(\.offersPutItFirst) == [false, false, true])
+        #expect(tab.queue.map(\.offersPutItFirst) == [false, true, true])
     }
 
     // As above, Historia came in a minute after Arte, which the user is

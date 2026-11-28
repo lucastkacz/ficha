@@ -6,20 +6,21 @@ import SwiftUI
 /// sidebar to choose a deck or one of Ficha's decks, a grid of the chosen cards
 /// as tiles (`CardGrid.swift`), flagged ones with their flag, narrowed by the
 /// toolbar's search field, and the selected card whole beside it, with what
-/// Lucas can do with it at its foot. The window opens on the first deck of the
-/// queue new cards come from, the one Lucas is meeting, or else on the first
-/// deck Your Decks lists, and on nothing while it lists none. The sidebar's
-/// Your Decks section lists every deck as a tree, in the order the state lists
-/// them (`CardsWindowDecks.swift`): Default first while it holds cards or has a
-/// switch on, then those at the top of the tree with cards in Lucas's reviews
-/// in the order of the queue new cards come from, a deck listed first for its
-/// priority cards alone first and one met in full at its place, then the rest
-/// alphabetically, and those set aside last; each with how many of its cards
+/// Lucas can do with it at its foot. The window opens on the deck the Welcome
+/// page made, the user's own (`AppModel.deckToOpenCardsOn`), when it made one;
+/// else on the first deck of the queue new cards come from, the one Lucas is
+/// meeting, or else on the first deck Your Decks lists, and on nothing while
+/// it lists none. The sidebar's Your Decks section lists every deck as a tree,
+/// in the order the state lists them (`CardsWindowDecks.swift`): Default first
+/// while it holds cards or is set aside, then those at the top of the tree
+/// with cards in Lucas's reviews in the order of the queue new cards come
+/// from, one met in full at its place, then the rest alphabetically, and
+/// those set aside last; each with how many of its cards
 /// are due, grayed while its cards are out of Lucas's reviews, and with its
 /// emoji and color, and each at the top of the tree with a line under its
 /// title, in up to two lines, of how far it is and when it's all met (#491); a
 /// deck's context menu, and the Actions menu above the grid while the sidebar
-/// chose it (`DeckMenu.swift`), set it aside or prioritize it, give it a color
+/// chose it (`DeckMenu.swift`), set it aside, give it a color
 /// and an emoji, rename it, in the rename sheet (`RenameSheet.swift`), which
 /// moves it too, and delete it, with its cards, asking first. A card shows its
 /// deck alone: the database keeps its tags and its type, which the window shows
@@ -143,6 +144,14 @@ struct CardsView: View {
                 if let deck = model.fichaDeckToAdd {
                     model.fichaDeckToAdd = nil
                     state.askToAddFichaDeck(deck)
+                }
+            }
+            // The deck the Welcome page made, as it opens the window, or
+            // while it's open.
+            .onChange(of: model.deckToOpenCardsOn, initial: true) {
+                if let deck = model.deckToOpenCardsOn {
+                    model.deckToOpenCardsOn = nil
+                    state.choose(.cards(.deck(deck)))
                 }
             }
             .onChange(of: model.settings.scheduler) {
@@ -455,21 +464,6 @@ struct CardsView: View {
                     "Couldn't untick Set Aside on “\(Deck.shownName(deck))”",
                     comment: """
                         An alert's title in the Cards window, after choosing a ticked Set Aside in a deck's menu, \
-                        with the deck.
-                        """),
-                error: error)
-        case .prioritize(let deck):
-            return Failure(
-                title: LocalizedStringResource(
-                    "Couldn't make “\(Deck.shownName(deck))” a priority deck",
-                    comment: "An alert's title in the Cards window, after Prioritize in a deck's menu, with the deck."),
-                error: error)
-        case .stopPrioritizing(let deck):
-            return Failure(
-                title: LocalizedStringResource(
-                    "Couldn't untick Prioritize on “\(Deck.shownName(deck))”",
-                    comment: """
-                        An alert's title in the Cards window, after choosing a ticked Prioritize in a deck's menu, \
                         with the deck.
                         """),
                 error: error)
