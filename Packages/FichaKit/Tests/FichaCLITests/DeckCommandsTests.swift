@@ -228,6 +228,78 @@ struct DeckCommandsTests {
         await #expect(throws: UnknownTagError.self) { try await ficha("tag", "convert-to-decks", "economía") }
     }
 
+    @Test(
+        "`ficha deck description` gives a deck a description, Default too, takes it away with none, refuses one over 160 characters, and `ficha decks` lists it",
+        .bug(id: 558)
+    )
+    func givingADeckADescription() async throws {
+        try addCard("La Gioconda", deck: "Arte")
+
+        let described = try await deck(from: ficha("deck", "description", "Arte", "50 pinturas argentinas"))
+        let listed = try await decks(from: ficha("decks"))
+        let defaultDescribed = try await deck(from: ficha("deck", "description", "", "Lo que no tiene mazo"))
+        let none = try await deck(from: ficha("deck", "description", "Arte", "none"))
+
+        #expect(described.description == "50 pinturas argentinas")
+        #expect(listed.map(\.description) == [nil, "50 pinturas argentinas"])
+        #expect(defaultDescribed.description == "Lo que no tiene mazo")
+        #expect(none == DeckAsPrinted(name: "Arte", cards: 1))
+        await #expect(throws: EngineError.descriptionTooLong) {
+            try await ficha("deck", "description", "Arte", String(repeating: "a", count: Deck.longestDescription + 1))
+        }
+        await #expect(throws: UnknownDeckError.self) { try await ficha("deck", "description", "Música", "Tangos") }
+        #expect(try engine.decks().first { $0.name == "Arte" }?.description == nil)
+    }
+
+    // Arte holds a card, and Arte::Pintura, inside it, another; Arte has an
+    // emoji and a description of its own.
+    @Test(
+        "`ficha deck export` writes a deck's .ficha, which reads back as that deck with its cards, emoji and description",
+        .bug(id: 558)
+    )
+    func exportingADeck() async throws {
+        try addCard("La Gioconda", deck: "Arte")
+        try addCard("Las meninas", deck: "Arte::Pintura")
+        try addCard("Martín Fierro", deck: "Libros")
+        try engine.setEmoji(Emoji("🎨"), ofDeck: "Arte")
+        try engine.setDescription("50 pinturas argentinas", ofDeck: "Arte")
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "Arte.\(DeckFile.fileExtension)")
+
+        try await fichaFile(["deck", "export", "Arte"]).write(to: file)
+        let readBack = try await engine.readDeckFile(at: file)
+
+        #expect(readBack.deck == "Arte")
+        #expect(readBack.emoji == "🎨")
+        #expect(readBack.description == "50 pinturas argentinas")
+        #expect(readBack.cardCount == 2)
+    }
+
+    @Test(
+        "`ficha deck export` refuses a deck that isn't there, naming it, a deck with no card, and a terminal with no redirect, showing the redirect",
+        .bug(id: 558)
+    )
+    func exportingADeckRefuses() async throws {
+        try addCard("La Gioconda", deck: "Arte")
+        try engine.makeDeck(named: "Historia")
+
+        let unknown = await #expect(throws: UnknownDeckError.self) {
+            try await fichaFile(["deck", "export", "Música"])
+        }
+        let empty = await #expect(throws: EmptyDeckError.self) {
+            try await fichaFile(["deck", "export", "Historia"])
+        }
+        let terminal = await #expect(throws: TerminalOutputError.self) {
+            try await fichaFile(["deck", "export", "Arte"], toATerminal: true)
+        }
+
+        #expect(unknown?.errorDescription?.contains("“Música”") == true)
+        #expect(empty?.errorDescription?.contains("“Historia”") == true)
+        #expect(terminal?.errorDescription?.contains("ficha deck export Arte > Arte.ficha") == true)
+    }
+
     /// Runs `ficha` with `arguments` on the engine, as the CLI parses and
     /// runs them, and returns the JSON it prints.
     @discardableResult
@@ -235,6 +307,15 @@ struct DeckCommandsTests {
         let command = try FichaCommand.parseAsRoot(arguments)
         let engineCommand = try #require(command as? any EngineCommand)
         return try json(await engineCommand.run(on: engine))
+    }
+
+    /// Runs `ficha` with `arguments` on the engine, as the CLI parses and
+    /// runs a command that writes a file, with its standard output on a
+    /// terminal when `toATerminal` says so, and returns the file it writes.
+    private func fichaFile(_ arguments: [String], toATerminal: Bool = false) async throws -> Data {
+        let command = try FichaCommand.parseAsRoot(arguments)
+        let fileCommand = try #require(command as? any FileCommand)
+        return try await fileCommand.file(on: engine, toATerminal: toATerminal)
     }
 
     /// The decks `printed` lists, as a command prints them.
@@ -271,6 +352,7 @@ private struct DeckAsPrinted: Decodable, Equatable {
     var setAside = false
     var color: String?
     var emoji: String?
+    var description: String?
     var chosenToSync = false
 }
 

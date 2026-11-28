@@ -46,8 +46,8 @@ struct DeckCommand: ParsableCommand {
             """,
         subcommands: [
             MakeDeckCommand.self, RenameDeckCommand.self, DeleteDeckCommand.self, SetDeckAsideCommand.self,
-            DeckColorCommand.self, DeckEmojiCommand.self, ChooseDeckToSyncCommand.self,
-            QueueDeckCommand.self,
+            DeckColorCommand.self, DeckEmojiCommand.self, DeckDescriptionCommand.self, ChooseDeckToSyncCommand.self,
+            QueueDeckCommand.self, ExportDeckCommand.self,
         ]
     )
 }
@@ -200,6 +200,19 @@ struct DeckEmojiCommand: EngineCommand {
     }
 }
 
+/// `ficha deck description`: gives a deck a description, or takes it away.
+struct DeckDescriptionCommand: EngineCommand {
+    static let configuration = CommandConfiguration(commandName: "description")
+
+    @Argument var deck: String
+    @Argument var description: String
+
+    // A stub for #558's tests, which the code round replaces.
+    func run(on engine: Engine) throws -> any Encodable {
+        try PrintedDecks(of: engine).deck(PrintedDecks(of: engine).existing(deck))
+    }
+}
+
 /// `ficha deck choose-to-sync`: chooses a deck to sync, or not.
 struct ChooseDeckToSyncCommand: EngineCommand {
     static let configuration = CommandConfiguration(
@@ -248,6 +261,28 @@ struct ChangeDeckCommand: EngineCommand {
         try engine.changeDeck(of: cardIDs, to: to)
         return try engine.cards().filter { cardIDs.contains($0.id) }
     }
+}
+
+/// `ficha deck export`: writes a deck's `.ficha` to standard output.
+struct ExportDeckCommand: FileCommand {
+    static let configuration = CommandConfiguration(commandName: "export")
+
+    @Argument var deck: String
+
+    // A stub for #558's tests, which the code round replaces.
+    func file(on engine: Engine, toATerminal: Bool) throws -> Data {
+        Data()
+    }
+}
+
+/// A stub for #558's tests, which the code round replaces.
+struct EmptyDeckError: LocalizedError {
+    let deck: String
+}
+
+/// A stub for #558's tests, which the code round replaces.
+struct TerminalOutputError: LocalizedError {
+    let deck: String
 }
 
 /// A deck as `ficha decks` prints it.

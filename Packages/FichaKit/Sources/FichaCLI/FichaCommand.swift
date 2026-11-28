@@ -69,6 +69,12 @@ protocol EngineCommand: ParsableCommand {
     func run(on engine: Engine) async throws -> any Encodable
 }
 
+/// A `ficha` subcommand that writes a file to standard output in place of
+/// JSON. A stub for #558's tests, which the code round wires into `main`.
+protocol FileCommand: ParsableCommand {
+    func file(on engine: Engine, toATerminal: Bool) async throws -> Data
+}
+
 /// `value` as the CLI prints it: indented JSON, with its keys in order and its
 /// dates in ISO 8601, in UTC.
 func json(_ value: any Encodable) throws -> String {
