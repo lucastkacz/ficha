@@ -748,6 +748,12 @@ struct CardsView: View {
             if let description = file.description {
                 TextAsItReads(description)
                     .font(.callout)
+                    // Up to the lines a description's 160 characters take:
+                    // a text that sizes its own height, and no limit, asks
+                    // the window for one line per letter at the narrow width
+                    // its least size is measured at, which made the window
+                    // taller than its frame, cut at its top.
+                    .lineLimit(4)
                     .textSelection(.enabled)
                     .frame(maxWidth: 470, alignment: .leading)
             }
