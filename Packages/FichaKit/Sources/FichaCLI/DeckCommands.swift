@@ -309,7 +309,7 @@ struct ExportDeckCommand: FileCommand {
         }
         // The engine writes a deck's file to a file alone, and the CLI's
         // sandbox writes nowhere but its own container, whose temporary
-        // folder this is.
+        // folder this is, and the App Group's, which holds the cards.
         let folder = URL.temporaryDirectory.appending(
             path: "Exported decks/\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -319,7 +319,14 @@ struct ExportDeckCommand: FileCommand {
         } catch {
             throw FileOutputError.temporaryFolder(fileName, String(describing: error))
         }
-        try engine.export(.deck(name), to: file)
+        do {
+            try engine.export(.deck(name), to: file)
+        } catch EngineError.unwritableFile {
+            // The engine logs the system's reason, and its message would
+            // have the user choose another folder, which here they can't.
+            throw FileOutputError.temporaryFolder(
+                fileName, "Ficha's log, subsystem com.lucastkacz.ficha, says why")
+        }
         do {
             return try Data(contentsOf: file)
         } catch {

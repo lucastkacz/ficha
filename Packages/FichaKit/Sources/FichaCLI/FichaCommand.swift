@@ -83,7 +83,8 @@ protocol EngineCommand: ParsableCommand {
 
 /// A `ficha` subcommand that writes a file to standard output in place of
 /// JSON, which the shell redirects to a file, since the CLI's sandbox writes
-/// nowhere outside its container (ADR 0018, ADR 0044): `ficha deck export`.
+/// nowhere outside its own container and the App Group's (ADR 0018,
+/// ADR 0044): `ficha deck export`.
 protocol FileCommand: ParsableCommand {
     /// The file the command writes from the cards, or an error when
     /// `toATerminal` says its standard output is a terminal, which would show
