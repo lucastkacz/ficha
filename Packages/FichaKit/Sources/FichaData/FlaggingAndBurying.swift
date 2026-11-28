@@ -122,8 +122,7 @@ extension Engine {
     }
 
     /// Buries the card with this id, as buried at `buriedAt`, and returns it,
-    /// or throws when it's already buried or doesn't exist. An import buries
-    /// here a card that was suspended in the app it comes from.
+    /// or throws when it's already buried or doesn't exist.
     func bury(_ cardID: Int64, at buriedAt: Date, in db: Database) throws -> Card {
         switch try existingCard(cardID, in: db).standing {
         case .inReviews, .flagged, .setAside: break

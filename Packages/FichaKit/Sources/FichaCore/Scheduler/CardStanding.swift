@@ -11,9 +11,10 @@ public enum CardStanding: Sendable, Equatable {
     /// Flagged: out of Lucas's reviews, waiting in its deck to be fixed, as
     /// his flag says.
     case flagged(Flag)
-    /// Buried since `at`: out of Lucas's reviews for good, and no longer
-    /// waiting to be fixed. With the flag it had, if any, since unburying it
-    /// brings it back flagged.
+    /// Set aside on its own since `at`, which the engine keeps as its burial
+    /// (#539): out of Lucas's reviews until he puts it back, flagged or not,
+    /// and no longer waiting to be fixed. With the flag it had, if any, since
+    /// putting it back brings it back flagged.
     case buried(at: Date, flag: Flag?)
     /// Set aside by these decks, the card's own or decks it sits inside, as
     /// the user set them aside, the outermost first: out of Lucas's reviews
@@ -24,10 +25,11 @@ public enum CardStanding: Sendable, Equatable {
 extension CardStanding {
     /// Where a card with this flag, burial date and set-aside decks, as
     /// `setAsideDecks(of:among:)` picks them, stands, the first of these that
-    /// holds: buried, flagged, set aside, or in Lucas's reviews. A burial
-    /// wins over a flag: a flagged card Lucas buries no longer waits to be
-    /// fixed. Both win over set aside, which never hides a card Lucas needs to
-    /// fix or brings back one he buried.
+    /// holds: set aside on its own (buried), flagged, set aside by a deck, or
+    /// in Lucas's reviews. Setting a card aside on its own wins over a flag:
+    /// a flagged card Lucas sets aside no longer waits to be fixed. Both win
+    /// over a deck set aside, which never hides a card Lucas needs to fix or
+    /// brings back one he set aside on its own.
     public init(flag: Flag?, buriedAt: Date?, setAsideBy setAsideDecks: [String]) {
         if let buriedAt {
             self = .buried(at: buriedAt, flag: flag)

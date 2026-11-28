@@ -205,7 +205,7 @@ EOF
 - To delete a scratch run's zones from iCloud once it's done, run `FICHA_DEV_SCRATCH=<name> scripts/ficha-dev.sh --delete-scratch-zones`, which runs Ficha Dev's binary itself, not the CLI, and shows no window and takes neither the pointer nor the keyboard. It prints the zones it deleted, or that there were none, and deletes no zone but that run's, so Ficha Dev's own zones stay. It needs a build signed for iCloud, since the CLI's process can't reach it, and it's our own.
 - `CFFIXED_USER_HOME`, which keeps the render tool's files in a scratch home, doesn't keep a sandboxed CLI's apart: the group's folder doesn't follow it.
 - `.claude/settings.json` keeps Claude out of both groups' folders, so the scratch folders stay. Starting Ficha Dev over leaves them, since they're beside its `Ficha Dev` folder: to delete them, move the group folder's `Scratch` to the Trash.
-- In a worktree, Claude's Bash refuses to run a path with a space, like `Ficha Dev.app/Contents/Helpers/ficha`, which the script gets around, and a heredoc beside a command, which a file gets around: `FICHA_DEV_SCRATCH=<name> scripts/ficha-dev.sh approve 1 < cards.json`.
+- In a worktree, Claude's Bash refuses to run a path with a space, like `Ficha Dev.app/Contents/Helpers/ficha`, which the script gets around, and a heredoc beside a command, which a file gets around: `FICHA_DEV_SCRATCH=<name> scripts/ficha-dev.sh add < cards.json`, with `cards.json` holding what `ficha add` reads, as in the example above.
 - An unsigned build's `ficha`, as from a worktree without `iPhone/Local.xcconfig`, says it isn't signed with its App Group and opens nothing.
 
 To read Ficha's log while a run goes on, start this in the background. It's `/usr/bin/log` because in zsh `log` is a builtin:

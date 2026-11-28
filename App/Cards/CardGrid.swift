@@ -479,7 +479,10 @@ extension CardsWindowState.Tile.Mark {
         case .flagged:
             Text(
                 "Flagged",
-                comment: "The flag icon beside a flagged card, in the Cards window.")
+                comment: """
+                    In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is \
+                    flagged, out of the user's reviews until they fix it.
+                    """)
         }
     }
 

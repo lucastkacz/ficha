@@ -17,7 +17,7 @@ It doesn't catch what you're typing: it waits until you stop for a moment, or un
 You can also open it yourself, whenever you like, with "Review now" in Ficha's menu, which says how many cards are due, or from the Shortcuts app, Spotlight or a keyboard shortcut you set there. The menu also shows how many cards you've learned.
 
 <p align="center">
-  <img src="docs/images/menu.png" width="364" alt="Ficha's menu, with the items Capture…, Review now (3 due), a line saying 8 cards learned · 2 in the inbox, Diagnostics, Settings… and Quit.">
+  <img src="docs/images/menu.png" width="364" alt="Ficha's menu, with the items Review now (3 due), a line saying 8 cards learned, Diagnostics, Settings… and Quit.">
 </p>
 
 In Settings you pick the hours, how many cards come at a time and how far apart, and whether Ficha starts when you log in.
@@ -84,7 +84,7 @@ flowchart LR
 
 ## Your cards stay yours
 
-Ficha has no account and no tracking, and it makes no network connections of its own. Your cards are kept on your Mac. When you turn on sync, in Settings' Sync tab, they, or only those in the decks you choose, also go to your private iCloud, which the developer can't see. Ficha backs them up on its own, once a day unless you pick another frequency, in a folder next to them, and Settings' Advanced tab lists the copies and restores any of them. There's no AI inside the app either: an AI sees your cards only if you give them to it, and its cards come in only when you import its file or let it run Ficha's command-line tool on your Mac.
+Ficha has no account and no tracking, and it makes no network connections of its own. Your cards are kept on your Mac. When you turn on sync, in Settings' Sync tab, they, or only those in the decks you choose, also go to your private iCloud, which the developer can't see. Ficha backs them up on its own, once a day unless you pick another frequency, in a folder next to them, and Settings' Advanced tab lists the copies and restores any of them. There's no AI inside the app either: an AI sees your cards only if you give them to it, and its cards come in only when you let it run Ficha's command-line tool on your Mac, or when you open a deck's `.ficha` file it made.
 
 ---
 

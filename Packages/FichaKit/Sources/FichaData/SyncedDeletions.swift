@@ -213,11 +213,11 @@ func deleteCard(deletedOnAnotherDevice uuid: UUID, at time: Date, in db: Databas
     return card
 }
 
-/// Deletes the capture with this ID, which another device deleted, as the
-/// review panel's ⌘Z deletes a follow-up, if the device holds it. The cards
-/// approved from it here meanwhile stay, from no capture, and wait to be sent
-/// again, so that a device that holds them waiting for the capture takes
-/// them.
+/// Deletes the capture with this ID, which another device deleted, as an
+/// older version's review panel deleted a follow-up with ⌘Z, if the device
+/// holds it. The cards approved from it here meanwhile stay, from no
+/// capture, and wait to be sent again, so that a device that holds them
+/// waiting for the capture takes them.
 private func deleteCapture(deletedOnAnotherDevice uuid: UUID, in db: Database) throws {
     guard
         let captureID = try Int64.fetchOne(

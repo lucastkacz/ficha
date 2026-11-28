@@ -23,9 +23,9 @@ data_paths=(
   # which cards take an answer.
   'Packages/FichaKit/Sources/FichaData/CardsInReviews.swift'
   # The scheduler, which spaces each review with FSRS, says where a card
-  # stands: in Lucas's reviews, waiting in the inbox, buried, or set aside by
-  # its deck or a deck it sits inside, and keeps the cards in his reviews for
-  # the planners to pick from.
+  # stands: in Lucas's reviews, flagged, waiting in its deck to be fixed, set
+  # aside on its own, or set aside by its deck or a deck it sits inside, and
+  # keeps the cards in his reviews for the planners to pick from.
   'Packages/FichaKit/Sources/FichaCore/Scheduler/'
   # Which decks a deck sits inside, named as tags inside tags are (ADR 0021,
   # ADR 0024), which the scheduler reads to say a card is set aside by a deck

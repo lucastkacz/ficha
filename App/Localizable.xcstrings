@@ -980,7 +980,7 @@
       "comment" : "In the Cards window's detail: when the card was made."
     },
     "Deck" : {
-      "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it.\nThe Import sheet's field for a deck the imported cards come into."
+      "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it."
     },
     "Decks to sync" : {
       "comment" : "Settings, under Sync: the heading of the list of decks to choose."
@@ -1198,7 +1198,7 @@
       "comment" : "The title of the Cards window's sheet that flags a card, with the card's front."
     },
     "Flagged" : {
-      "comment" : "The flag icon beside a flagged card, in the Cards window."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
     },
     "Flag…" : {
       "comment" : "A button of the Cards window that flags the card, asking for a note on what to fix.\nAn item of the review panel's ⋯ menu, whose key is M: it flags the card the panel shows, asking for a note on what to fix."
