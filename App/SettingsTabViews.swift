@@ -973,8 +973,9 @@ private struct NextDayStartsAtRow: View {
         } label: {
             Text(
                 "Next day starts at",
-                comment: "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
-            )
+                comment: """
+                    Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock.
+                    """)
         }
     }
 }
