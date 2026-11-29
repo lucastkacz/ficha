@@ -127,6 +127,23 @@ extension Engine {
         }
     }
 
+    /// What the end of a review panel `trigger` opened says of the cards
+    /// waiting for another day, as `ReviewSettings.waitingForAnotherDay` says
+    /// with `settings`, now: once Lucas had all of today's reviews a day, the
+    /// graduated ways due, either way, past them, which "See more" brings;
+    /// for an appearance, those due within the look-ahead, as "See more"
+    /// counts them.
+    func waitingForAnotherDay(from trigger: Trigger, settings: ReviewSettings) throws(EngineError)
+        -> WaitingForAnotherDay?
+    {
+        let now = time.now
+        let horizon = now.adding(trigger.lookAhead(in: settings))
+        return try read { db in
+            try settings.waitingForAnotherDay(
+                cards: cardsThatShowUp(in: db).inReviews, dueBy: horizon, now: now, calendar: calendar)
+        }
+    }
+
     /// Every review and placement, in the order this device recorded them:
     /// those another device synced come when they came, which needn't be
     /// when they happened.

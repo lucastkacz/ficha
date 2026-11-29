@@ -582,7 +582,8 @@
         if (e.key === 'Escape' && moreOpen.current) return handled(), setMore(false);
         if (e.key === 'Escape') return handled(), p.mode ? app.setMode(null) : app.close();
         if (p.kind === 'empty' || p.done) {
-          if (e.key === 'Enter') handled(), app.close();
+          // Enter brings the cards waiting for another day, once today's are done (#580), and closes otherwise.
+          if (e.key === 'Enter') handled(), app.waitingForAnotherDay() ? app.seeMore() : app.close();
           return;
         }
         if (e.key === ' ') return handled(), p.flipped ? app.rate(3) : app.flip();
@@ -622,17 +623,32 @@
     const moreButton = html`<${IconButton} icon=${Icon.more} label="More" onClick=${() => setMore(!more)} />`;
     const moreMenu = more && html`<${MoreMenu} app=${app} panel=${panel} onFlag=${flag} onClose=${() => setMore(false)} />`;
 
+    // Once today's reviews a day are all had and cards wait past them, the
+    // panel says how many, with See more, as the app's ReviewPanelState's
+    // waitingForAnotherDay (#580).
+    const waiting = (panel.kind === 'empty' || panel.done) && app.waitingForAnotherDay();
+    const seeMore = html`<div className="flip-row"><${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} /></div>`;
     if (panel.kind === 'empty') {
+      if (waiting) {
+        return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
+          <div className="header"><div className="lead"><span className="done-title">Today's ${waiting.reviewsADay} ${waiting.reviewsADay === 1 ? 'is' : 'are'} done.</span>
+            <div className="muted">${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.</div></div>
+            <div className="icons">${close}</div></div>
+          ${seeMore}${toast}</div>`;
+      }
       return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
         <div className="header"><div className="lead"><span className="done-title">No cards to review right now.</span></div>
           <div className="icons">${close}</div></div>${toast}</div>`;
     }
     if (panel.done) {
       return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
-        <div className="header"><div className="lead"><span className="done-title">You went through every card.</span></div>
+        <div className="header"><div className="lead">${waiting
+          ? html`<span className="done-title">See more?</span>
+            <div className="muted">That's today's ${waiting.reviewsADay}. ${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.</div>`
+          : html`<span className="done-title">You went through every card.</span>`}</div>
           <div className="icons">${face === 'new' ? moreButton : html`${undo}${close}`}</div></div>
         ${panel.metAll && panel.metAll.length ? html`<${MetThemAll} app=${app} state=${state} onOfferDeck=${onOfferDeck} />` : null}
-        <div className="flip-row"><${Button} prominent title="Done" k="↩" onClick=${() => app.close()} /></div>
+        ${waiting ? seeMore : html`<div className="flip-row"><${Button} prominent title="Done" k="↩" onClick=${() => app.close()} /></div>`}
         ${moreMenu}${toast}</div>`;
     }
 

@@ -329,11 +329,31 @@
    * 'welcome': a Mac where Ficha just opened for the first time, with no
    * decks, at 9:40. 'weeks': 25 days in at Steady, Flores de Buenos Aires
    * all met, Palabras lindas under way, Arte argentino next; Ficha quiet
-   * until its next appearance.
+   * until its next appearance. 'break': 'weeks', then thirteen weeks away,
+   * back at 10:00 with today's 20 reviews had, each rated good, and the
+   * other cards due waiting for another day (ADR 0046, #580): Review now
+   * says how many, with See more.
    */
   function makeApp(scenario) {
     const morning = new Date();
     morning.setHours(8, 0, 0, 0);
+    if (scenario === 'break') {
+      const app = makeApp('weeks');
+      const back = morning.getTime() + 91 * E.DAY + 2 * E.HOUR;
+      app.state.now = back;
+      for (let pass = 0; pass < 10 && app.reviewsLeftToday(back) > 0; pass++) {
+        const ids = app.pickCards(back, 0).filter((id) => app.card(id).state === 'review');
+        if (!ids.length) break;
+        for (const id of ids) {
+          const card = app.card(id);
+          app.countReview(back);
+          Object.assign(card, E.rate(card, 3, back, app.scheduler));
+          card.reviewLog = [...(card.reviewLog || []), { t: back, g: 3, wait: card.due - back }];
+        }
+      }
+      app.log("Back after 13 weeks away, with today's 20 reviewed", 'deck');
+      return app;
+    }
     if (scenario === 'welcome') {
       const app = new E.ToyFicha({ decks: FichaDecks, now: morning.getTime() + 100 * E.MINUTE, speed: 60 });
       app.log('Ficha opens for the first time', 'deck');
@@ -1165,6 +1185,9 @@
         days in opens with one in Palabras lindas.</li>
       <li>Settings in five tabs, as Lucas approved them. "Settings: Show where from" marks each row with the tab it
         was in today.</li>
+      <li>At most 20 reviews a day (ADR 0046). Once today's 20 are done, the panel's end says how many more wait,
+        and See more brings them, five at a time; "Back after a break" starts thirteen weeks later with today's 20
+        done, where Review now says so.</li>
     </ul>
     <h4>Still as the app has it</h4>
     <ul>
@@ -1199,7 +1222,7 @@
     const restart = (which) => (setScenario(which), setApp(makeApp(which)), setPrefs(PREFS), setGeneration(generation + 1));
     const variants = html`<${HudGroup} label="Start">
         <${HudChoice} label="Start" value=${scenario} onChange=${restart}
-          options=${[{ value: 'welcome', label: 'First launch' }, { value: 'weeks', label: '25 days in' }]} />
+          options=${[{ value: 'welcome', label: 'First launch' }, { value: 'weeks', label: '25 days in' }, { value: 'break', label: 'Back after a break' }]} />
       </${HudGroup}>
       <${HudGroup} label="Panel">
         <${HudChoice} label="Panel" value=${face} onChange=${setFace}

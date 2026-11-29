@@ -112,9 +112,7 @@ extension ReviewSettings {
     private func todaysDue(
         of sorted: SortedStandings, dueBy horizon: Date, after standings: Standings, now: Date, calendar: Calendar
     ) -> (due: [CardWay], waiting: Int) {
-        let reviewedToday = standings.graduatedReviews(
-            onTheFichasDayOf: now, startingAt: dayStartsAtHour, calendar: calendar)
-        let left = reviewsADay.map { max(0, $0 - reviewedToday) } ?? Int.max
+        let left = reviewsLeft(after: standings, now: now, calendar: calendar)
         var due: [CardWay] = []
         var graduated = 0
         for (way, isGraduated) in sorted.due where !isGraduated || graduated < left {
@@ -124,6 +122,15 @@ extension ReviewSettings {
             }
         }
         return (due, max(0, standings.graduatedDue(by: horizon) - left))
+    }
+
+    /// What's left of `reviewsADay` in the Ficha's day `now` is in, by
+    /// `calendar`, once Lucas had the reviews of graduated ways `standings`
+    /// counts in it, or `Int.max` with no limit.
+    private func reviewsLeft(after standings: Standings, now: Date, calendar: Calendar) -> Int {
+        let reviewedToday = standings.graduatedReviews(
+            onTheFichasDayOf: now, startingAt: dayStartsAtHour, calendar: calendar)
+        return reviewsADay.map { max(0, $0 - reviewedToday) } ?? Int.max
     }
 
     /// How many due ways review now brings today at `now`, out of `cards`, by
@@ -148,7 +155,15 @@ extension ReviewSettings {
     public func waitingForAnotherDay(cards: CardsInReviews, dueBy horizon: Date, now: Date, calendar: Calendar)
         throws(SchedulingError) -> WaitingForAnotherDay?
     {
-        nil
+        guard let reviewsADay else {
+            return nil
+        }
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
+        let waiting = standings.graduatedDue(by: horizon)
+        guard reviewsLeft(after: standings, now: now, calendar: calendar) == 0, waiting > 0 else {
+            return nil
+        }
+        return WaitingForAnotherDay(reviewsADay: reviewsADay, waiting: waiting)
     }
 
     /// Whether the review panel brings a new way after `reviews` ways to
