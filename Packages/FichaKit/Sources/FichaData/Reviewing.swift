@@ -103,7 +103,8 @@ extension Engine {
     public func progress(_ settings: ReviewSettings) throws(EngineError) -> ProgressCounts {
         let now = time.now
         return try read { db in
-            try ProgressCounts(due: settings.scheduler.dueCount(of: cardsThatShowUp(in: db).inReviews, at: now))
+            try ProgressCounts(
+                due: settings.scheduler.dueCount(of: cardsThatShowUp(in: db).inReviews, at: now), waiting: 0)
         }
     }
 

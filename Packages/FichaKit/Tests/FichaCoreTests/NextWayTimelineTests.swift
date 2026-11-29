@@ -67,6 +67,36 @@ struct NextWayTimelineTests {
         #expect(timeline.refreshAt == now + 29 * 60 * 60)
     }
 
+    // Cards 1 and 2 were reviewed an hour ago, graduated, which meets
+    // today's 2. Card 3 was due two hours ago, and card 4 comes due at noon:
+    // both wait for Ficha's next day, from 4:00, so the widget shows nothing
+    // at noon, and card 3 at 4:00, as the longest overdue of the two, with
+    // the same interval.
+    @Test(
+        "with the reviews a day met, the widget shows the next card at the start of Ficha's next day, and none as cards it holds back come due",
+        .bug(id: 460))
+    func theReviewsADayHoldTheNextCardUntilTheNextDay() throws {
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = 2
+        let placed = (1...3).map { placement(of: Int64($0), interval: .days(10), dueAt: now - 2 * 60 * 60) }
+        let reviewed = placed.prefix(2).map { entry in
+            ReviewLogEntry(
+                cardID: entry.cardID, kind: .review(.good), answeredAt: now - 60 * 60, responseTime: .seconds(3),
+                trigger: .reviewNow, uuid: UUID(), answeredEntry: entry.uuid)
+        }
+        let atNoon = placement(of: 4, interval: .days(10), dueAt: now + 3 * 60 * 60)
+        let cards = CardsInReviews((1...4).map { card(Int64($0)) }, log: placed + reviewed + [atNoon])
+
+        let timeline = try settings.nextWayTimeline(cards: cards, from: now, calendar: calendar)
+
+        let fourOClock = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 29, hour: 4)))
+        #expect(timeline.entries.map(\.date) == [now, fourOClock])
+        #expect(
+            timeline.entries.map(\.nextWay) == [
+                .comesAt(fourOClock), .waiting(CardWay(cardID: 3, way: .frontFirst), isNew: false),
+            ])
+    }
+
     /// The placement an import gave the card with the id `id`, a day before
     /// the test's time, graduated with `interval` and Anki's starting ease,
     /// due at `due`.

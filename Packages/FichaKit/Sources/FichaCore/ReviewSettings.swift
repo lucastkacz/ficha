@@ -13,6 +13,9 @@ public struct ReviewSettings: Sendable, Equatable {
     /// How many cards an appearance or a review now brings at most, a new one
     /// included.
     public var cardsPerAppearance: Int
+    /// How many reviews of graduated ways a day brings at most, by Ficha's
+    /// day, at least 1, or nil for no limit (ADR 0046).
+    public var reviewsADay: Int?
     /// How many new cards Lucas meets in a day at most, by Ficha's day, for
     /// every deck together: the pace's (`Pace`).
     public var newCardsPerDay: Int
@@ -59,6 +62,8 @@ public struct ReviewSettings: Sendable, Equatable {
     public static let defaults = ReviewSettings(
         scheduler: .newInstall,
         cardsPerAppearance: 5,
+        // ADR 0046's, where Anki's Maximum reviews/day starts at 200.
+        reviewsADay: 20,
         newCardsPerDay: Pace.steady.newCardsPerDay,
         // Anki's "Next day starts at".
         dayStartsAtHour: 4,
