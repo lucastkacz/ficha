@@ -92,11 +92,11 @@ Every review, with when the user answered, whether an appearance or a review now
 _Avoid_: history, review history
 
 **Review now**:
-The user reviewing on their own, outside an appearance: from the menu bar, the Shortcuts app or a widget on the Mac, or the Review tab on the iPhone.
+The user reviewing on their own, outside an appearance: from the menu bar, the Shortcuts app or a widget on the Mac, or the Review tab on the iPhone. It brings today's share, within the reviews a day, and the menu counts that share.
 _Avoid_: manual session, study mode
 
 **See more**:
-The user asking for more cards once an appearance or a review now is done.
+The user asking for more cards once an appearance or a review now is done: the due cards that didn't fit, past the reviews a day too, then reviews ahead, never a new card.
 _Avoid_: continue, extra session
 
 **Review ahead**:
@@ -201,6 +201,10 @@ _Avoid_: unseen, fresh
 **Pace**:
 How many new cards a day the user meets, one pace for all decks: Chill, Steady or Faster, which Ficha asks as a deck comes in.
 _Avoid_: speed, rhythm, daily limit
+
+**Reviews a day**:
+How many reviews of graduated cards a day the user has at most, by Ficha's day: 20 unless they set another number, or no limit. The due cards past it stay due, and come in the next days, or now with See more; new cards wait while any does. A new card's first review and the learning and relearning steps don't count.
+_Avoid_: cap, daily limit, review limit, max reviews
 
 **Ficha's day**:
 The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the next day, so that a night that crosses midnight is one day. How many new cards a day the user meets, the finish date and the days Ficha names, such as "today", count by it. A new card counts toward the day its first review is answered in. A card's due time doesn't follow it.
