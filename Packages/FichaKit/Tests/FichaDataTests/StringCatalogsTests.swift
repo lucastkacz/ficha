@@ -106,8 +106,9 @@ struct StringCatalogsTests {
         ]
 
         for (key, plural) in plurals.sorted(by: { $0.key < $1.key }) {
+            let cases = Set(plural?.keys.map { $0 } ?? [])
             #expect(
-                Set(plural?.keys.map { $0 } ?? []).isSuperset(of: ["one", "other"]),
+                cases.isSuperset(of: ["one", "other"]),
                 """
                 App/Localizable.xcstrings has no “\(key)” with plural variations one and other, which the review \
                 panel says of the cards waiting past today's reviews a day (#580): write it in the panel, run make \
