@@ -61,17 +61,25 @@ public struct WidgetCard: Sendable, Equatable {
 public struct WidgetSettings: Sendable, Equatable {
     /// How many cards an appearance or a review now brings at most.
     public let cardsPerAppearance: Int
+    /// How many reviews of graduated ways a day brings at most, or nil for no
+    /// limit: this Mac's reviews a day.
+    public let reviewsADay: Int?
 
     /// What the widget needs of `settings`, this Mac's.
     public init(_ settings: ReviewSettings) {
         cardsPerAppearance = settings.cardsPerAppearance
+        reviewsADay = settings.reviewsADay
     }
 
-    /// The settings with `cardsPerAppearance` cards per appearance, or nil
-    /// when that's fewer than one, which Settings never keeps.
-    public init?(cardsPerAppearance: Int) {
+    /// The settings with `cardsPerAppearance` cards per appearance and the
+    /// reviews a day `reviewsADay` says, as the app hands them over, or
+    /// Ficha's 20 when it handed none, as an app before #581 didn't: nil when
+    /// the cards per appearance are fewer than one, which Settings never
+    /// keeps.
+    public init?(cardsPerAppearance: Int, reviewsADay: StoredReviewsADay?) {
         guard cardsPerAppearance >= 1 else { return nil }
         self.cardsPerAppearance = cardsPerAppearance
+        self.reviewsADay = StoredReviewsADay.reviewsADay(kept: reviewsADay)
     }
 }
 
@@ -314,11 +322,11 @@ extension Engine {
             // The pick reads the scheduler, the new cards a day, the hour
             // Ficha's day starts at, the cards per appearance and the
             // reviews a day alone: Ficha's own fill in the rest, which it
-            // never reads. The reviews a day stay Ficha's 20 until the app
-            // hands this Mac's over (#581).
+            // never reads.
             var settings = ReviewSettings.defaults
             settings.progress = try FichaData.progressSettings(in: db)
             settings.cardsPerAppearance = widgetSettings.cardsPerAppearance
+            settings.reviewsADay = widgetSettings.reviewsADay
             let cards = try cardsThatShowUp(in: db)
             let timeline = try settings.nextWayTimeline(cards: cards.inReviews, from: now, calendar: calendar)
             return WidgetTimeline(

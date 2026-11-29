@@ -75,6 +75,18 @@ struct SettingsTabsTests {
         }
     }
 
+    @Test(
+        "Interruptions' When Ficha shows up has the reviews a day right after the cards per appearance",
+        .bug(id: 581))
+    func theReviewsADayFollowTheCardsPerAppearance() throws {
+        let rows = SettingsSection.whenFichaShowsUp.rows
+        let cardsPerAppearance = try #require(rows.firstIndex(of: .cardsPerAppearance))
+        let next = rows.dropFirst(cardsPerAppearance + 1).first
+
+        #expect(SettingsTab.interruptions.sections.first == .whenFichaShowsUp)
+        #expect(next == .reviewsADay)
+    }
+
     // "Last backup failed" opens Advanced scrolled to its foot, which shows
     // Backups only while Backups, the copies and Diagnostics end the tab.
     @Test("Advanced ends with Backups, the copies and Diagnostics, which its foot shows", .bug(id: 492))

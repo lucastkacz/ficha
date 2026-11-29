@@ -859,6 +859,12 @@
 
   const minutes = (list) => list.map((m) => ({ value: m * E.MINUTE, label: m === 0 ? 'None' : m < 60 ? `${m} min` : `${m / 60} h` }));
   const hourLabel = (hh) => (hh === 24 ? '24:00' : `${hh}:00`);
+  /**
+   * What Reviews a day, at most offers, as FichaData's `ReviewsADayMenu` (ADR 0046, #581): 10, 20, 30, 50 and 100,
+   * with `current` among them, smallest first, then No limit, null, as `ReviewSettings.reviewsADay` holds it.
+   */
+  const reviewsADayOptions = (current) => [...new Set([10, 20, 30, 50, 100, ...(current === null ? [] : [current])])]
+    .sort((a, b) => a - b).map((n) => ({ value: n, label: String(n) })).concat([{ value: null, label: 'No limit' }]);
   /** Whether `start` and `end` make active hours: any hours but the same one, as FichaCore's `ActiveHours(from:to:)`. */
   const activeHoursOK = (start, end) => start >= 0 && start <= 23 && end >= 1 && end <= 24 && start !== end;
   /**
@@ -971,6 +977,8 @@
         <${Row} label="Cards per appearance" from="Appearances">
           <${Popup} label="Cards per appearance" value=${s.cardsPerAppearance} onChange=${set('cardsPerAppearance')}
             options=${Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></${Row}>
+        <${Row} label="Reviews a day, at most" from="new"><${Popup} label="Reviews a day, at most" value=${s.reviewsADay}
+          onChange=${set('reviewsADay')} options=${reviewsADayOptions(s.reviewsADay)} /></${Row}>
         <${Row} label="Bring along cards due within" from="Appearances"><${Popup} label="Look-ahead" value=${s.lookAhead} onChange=${set('lookAhead')}
           options=${minutes([0, 5, 10, 15, 20, 30, 45, 60])} /></${Row}>
         <${Row} label="After the Mac wakes, wait" from="Appearances"><${Popup} label="After waking" value=${s.waitAfterWaking} onChange=${set('waitAfterWaking')}

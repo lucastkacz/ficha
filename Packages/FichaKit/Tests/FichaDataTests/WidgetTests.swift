@@ -314,6 +314,40 @@ struct WidgetTests {
     private func dueTime(of card: Card) throws -> Date {
         try #require(try engine.standing(of: card.id, with: ReviewSettings.defaults.scheduler).due)
     }
+
+    @Test(
+        "the settings the app hands the widget carry this Mac's reviews a day, through the number it keeps them as, and the widget's next card counts by them",
+        .bug(id: 581))
+    func theWidgetCountsByThisMacsReviewsADay() throws {
+        // Two cards met this morning, rated easy, so they graduate; 13 weeks
+        // later both are due, and Lucas reviews the first.
+        let cards = try ["palabra 1", "palabra 2"].map { try newCard($0, in: engine) }
+        for card in cards {
+            try engine.record(
+                .review(.easy), of: card.id, responseTime: .seconds(8), trigger: .reviewNow, settings: .defaults)
+        }
+        time.advance(by: days(13 * 7))
+        let first = try #require(try engine.reviewNow(.defaults).first)
+        try engine.record(
+            .review(.good), of: first.card.id, way: first.way, responseTime: .seconds(4), trigger: .reviewNow,
+            settings: .defaults)
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = 1
+        let handed = WidgetSettings(settings)
+        let throughTheNumber = WidgetSettings(
+            cardsPerAppearance: handed.cardsPerAppearance,
+            reviewsADay: StoredReviewsADay(stored: StoredReviewsADay(handed.reviewsADay).stored))
+        let nextDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 14, hour: 4)))
+
+        let atOne = try engine.widgetTimeline(handed, engineAheadBy: .zero).entries.first?.content
+        let atTwenty = try engine.widgetTimeline(.defaults, engineAheadBy: .zero).entries.first?.content
+
+        #expect(first.card.id == cards[0].id)
+        #expect(handed.reviewsADay == 1)
+        #expect(throughTheNumber == handed)
+        #expect(atOne == .nextCard(at: nextDay))
+        #expect(atTwenty == .card(widgetCardOfMetCard(cards[1])))
+    }
 }
 
 /// Tests on Ficha Dev's widget, whose engine runs on the time its debug menu

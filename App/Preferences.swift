@@ -31,6 +31,8 @@ enum Preferences {
         settings.progress = progress
         settings.cardsPerAppearance =
             read(.cardsPerAppearance, as: Int.self) { $0 >= 1 ? $0 : nil } ?? settings.cardsPerAppearance
+        settings.reviewsADay = StoredReviewsADay.reviewsADay(
+            kept: read(.reviewsADay, as: Int.self, StoredReviewsADay.init(stored:)))
         settings.lookAhead = read(.lookAhead, as: Int.self, minutesFrom: 0) ?? settings.lookAhead
         settings.activeHours = read(.activeHours, as: [Int].self, ActiveHours.init(stored:)) ?? settings.activeHours
         settings.separation = read(.separation, as: Int.self, minutesFrom: 0) ?? settings.separation
@@ -66,6 +68,9 @@ enum Preferences {
     static func save(_ settings: ReviewSettings) {
         let defaults = ReviewSettings.defaults
         write(settings.cardsPerAppearance, for: .cardsPerAppearance, unless: defaults.cardsPerAppearance)
+        write(
+            StoredReviewsADay(settings.reviewsADay).stored, for: .reviewsADay,
+            unless: StoredReviewsADay(defaults.reviewsADay).stored)
         write(wholeMinutes(settings.lookAhead), for: .lookAhead, unless: wholeMinutes(defaults.lookAhead))
         write(settings.activeHours.stored, for: .activeHours, unless: defaults.activeHours.stored)
         write(wholeMinutes(settings.separation), for: .separation, unless: wholeMinutes(defaults.separation))
@@ -153,6 +158,8 @@ enum Preferences {
     /// them, only to be moved into the database.
     private enum Key: String {
         case cardsPerAppearance = "CardsPerAppearance"
+        /// The reviews a day, or 0 for no limit (`StoredReviewsADay`).
+        case reviewsADay = "ReviewsADay"
         case newCardsPerDay = "NewCardsPerDay"
         case lookAhead = "LookAheadMinutes"
         /// The first hour and the hour after the last one, as two numbers,

@@ -1789,6 +1789,9 @@
     "No iCloud account" : {
       "comment" : "Settings, under Sync: this Mac isn't signed into iCloud."
     },
+    "No limit" : {
+      "comment" : "Settings, under Interruptions: the reviews a day with no limit, so every due card comes the day it's due."
+    },
     "No reviews yet" : {
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."
     },
@@ -2047,6 +2050,9 @@
     },
     "Reviews" : {
       "comment" : "In the Cards window's detail: how many times Lucas reviewed the card, either way."
+    },
+    "Reviews a day, at most" : {
+      "comment" : "Settings, under Interruptions: the reviews a day, how many reviews of graduated cards a day brings at most; the due cards past them come in the next days."
     },
     "Right now" : {
 
