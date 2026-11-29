@@ -194,8 +194,8 @@ private struct SettingsSectionView: View {
                 Text(
                     "When \(AppVariant.current.name) shows up",
                     comment: """
-                        A heading of Settings' Interruptions tab, with the app's name: over the active hours, how \
-                        often the review panel shows up on its own and with how many cards.
+                        A heading of Settings' Interruptions tab, with the app's name: over the active hours and the \
+                        bar of the app's day, how often the review panel shows up on its own and with how many cards.
                         """)
             }
         case .holdAppearancesBack:
@@ -270,6 +270,20 @@ private struct SettingsSectionView: View {
                         manual says it; a change never moves a card's due time.
                         """)
             }
+        case .nextDay:
+            Section {
+                rows
+            } footer: {
+                Text(
+                    """
+                    \(AppVariant.current.name)'s day runs from this hour to the same hour the next day, and your new \
+                    cards a day count by it.
+                    """,
+                    comment: """
+                        Settings, under Advanced: below Next day starts at, Anki's setting, with the app's name. The \
+                        new cards a day are the pace's.
+                        """)
+            }
         case .forgottenOften:
             Section {
                 rows
@@ -338,6 +352,7 @@ private struct SettingsRowView: View {
             QueueRows(model: model)
         case .activeHoursStart: InterruptionRow(setting: .activeHoursStart, model: model)
         case .activeHoursEnd: InterruptionRow(setting: .activeHoursEnd, model: model)
+        case .fichasDay: FichasDayBarRow(settings: $model.settings)
         case .separation: InterruptionRow(setting: .separation, model: model)
         case .cardsPerAppearance: InterruptionRow(setting: .cardsPerAppearance, model: model)
         case .lookAhead: InterruptionRow(setting: .lookAhead, model: model)
@@ -363,6 +378,8 @@ private struct SettingsRowView: View {
             DesiredRetentionRow(scheduler: $model.settings.scheduler)
         case .longestInterval:
             LongestIntervalRow(scheduler: $model.settings.scheduler)
+        case .nextDayStartsAt:
+            NextDayStartsAtRow(dayStartsAtHour: $model.settings.dayStartsAtHour)
         case .offerToFlag: ForgottenOftenRow(setting: .offerToFlag, model: model)
         case .forgottenOftenAfter: ForgottenOftenRow(setting: .forgottenOftenAfter, model: model)
         case .backupsFolder:
@@ -714,7 +731,7 @@ private struct InterruptionRow: View {
         switch setting {
         case .activeHoursStart:
             Picker(selection: activeHoursStart) {
-                ForEach(0..<model.settings.activeHours.end, id: \.self) { hour in
+                ForEach(menus.starts, id: \.self) { hour in
                     Text(hourOfDay(hour)).tag(hour)
                 }
             } label: {
@@ -722,8 +739,19 @@ private struct InterruptionRow: View {
             }
         case .activeHoursEnd:
             Picker(selection: activeHoursEnd) {
-                ForEach((model.settings.activeHours.start + 1)...24, id: \.self) { hour in
-                    Text(hourOfDay(hour)).tag(hour)
+                ForEach(menus.ends, id: \.hour) { end in
+                    if end.nextDay {
+                        Text(
+                            "\(hourOfDay(end.hour)) next day",
+                            comment: """
+                                Settings, under Interruptions: an hour active hours may end at, the next day, since \
+                                it comes before the hour they start at, as in “3:00 next day”.
+                                """
+                        )
+                        .tag(end.hour)
+                    } else {
+                        Text(hourOfDay(end.hour)).tag(end.hour)
+                    }
                 }
             } label: {
                 Text("End at", comment: "Settings, under Interruptions: the hour active hours end at.")
@@ -782,8 +810,13 @@ private struct InterruptionRow: View {
         }
     }
 
-    /// The hour active hours start at, which stays before the one they end at:
-    /// hours that cross midnight are #565's.
+    /// What Start at and End at offer: every hour but the other's, so active
+    /// hours may cross midnight (ADR 0045).
+    private var menus: ActiveHoursMenus {
+        ActiveHoursMenus(model.settings.activeHours)
+    }
+
+    /// The hour active hours start at, any but the one they end at.
     private var activeHoursStart: Binding<Int> {
         Binding(
             get: { model.settings.activeHours.start },
@@ -794,7 +827,8 @@ private struct InterruptionRow: View {
             })
     }
 
-    /// The hour active hours end at, which stays after the one they start at.
+    /// The hour active hours end at, any but the one they start at: those
+    /// before it are the next day's.
     private var activeHoursEnd: Binding<Int> {
         Binding(
             get: { model.settings.activeHours.end },
@@ -816,6 +850,133 @@ private struct InterruptionRow: View {
                     model.settings.suppressionsThatApply.remove(suppression)
                 }
             })
+    }
+}
+
+/// The bar of Ficha's day under Interruptions' menus, as `FichasDayBar`
+/// lays it out (ADR 0045): the day from the hour it starts at to the same
+/// hour the next day, with the active hours inside it, and, while they pass
+/// the day's start, a warning with the button that starts the day where they
+/// end.
+private struct FichasDayBarRow: View {
+    @Binding var settings: ReviewSettings
+
+    var body: some View {
+        let bar = FichasDayBar(settings)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(
+                "\(AppVariant.current.name)'s day",
+                comment: """
+                    Settings, under Interruptions, with the app's name: over the bar of the app's day, from the hour \
+                    it starts at to the same hour the next day, with the active hours inside it.
+                    """)
+            DayBar(bar: bar)
+            hours(of: bar)
+            if let hour = bar.offeredDayStart {
+                warning(startingTheDayAt: hour, bar: bar)
+            }
+        }
+    }
+
+    /// The hours that mark the bar, under it, spread from end to end.
+    private func hours(of bar: FichasDayBar) -> some View {
+        HStack {
+            ForEach(Array(bar.marks.enumerated()), id: \.offset) { place, hour in
+                if place > 0 {
+                    Spacer()
+                }
+                Text(hourOfDay(hour))
+            }
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+
+    /// That the active hours pass the start of Ficha's day, with the button
+    /// that starts it at `hour`, where they end.
+    private func warning(startingTheDayAt hour: Int, bar: FichasDayBar) -> some View {
+        HStack {
+            Label {
+                Text(
+                    "Your hours pass the start of \(AppVariant.current.name)'s day.",
+                    comment: """
+                        Settings, under Interruptions, with the app's name: under the bar of the app's day, when \
+                        the active hours hold the hour it starts at, so the bar shows them split at its ends.
+                        """)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.yellow)
+            }
+            Spacer()
+            Button {
+                settings = bar.startingTheDay(settings)
+            } label: {
+                Text(
+                    "Start the day at \(hourOfDay(hour))",
+                    comment: """
+                        Settings, under Interruptions: the button under the bar of the app's day that starts the day \
+                        at the hour the active hours end at, as Advanced's Next day starts at does.
+                        """)
+            }
+            // The button's title fits whole, and the warning wraps instead.
+            .fixedSize()
+        }
+    }
+}
+
+/// The bar itself: the day as a track, from its start on the leading side,
+/// as the layout reads, with the active hours filled in.
+private struct DayBar: View {
+    let bar: FichasDayBar
+
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                ForEach(Array(bar.stretches.enumerated()), id: \.offset) { _, stretch in
+                    Group {
+                        if stretch.filled {
+                            Rectangle().fill(.tint)
+                        } else {
+                            Rectangle().fill(.quaternary)
+                        }
+                    }
+                    .frame(width: geometry.size.width * CGFloat(stretch.hours) / 24)
+                }
+            }
+        }
+        .frame(height: 14)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityElement()
+        .accessibilityLabel(
+            Text(
+                "\(AppVariant.current.name)'s day, from \(hourOfDay(bar.dayStartsAtHour)) to the same hour the next day",
+                comment: """
+                    The bar of the app's day in Settings, for VoiceOver, with the app's name and the hour the day \
+                    starts at; the menus above it say the active hours.
+                    """))
+    }
+}
+
+/// Advanced's Next day starts at, Anki's setting (ADR 0045): the hour
+/// Ficha's day starts at, which syncs, as the settings that decide a card's
+/// progress do.
+private struct NextDayStartsAtRow: View {
+    @Binding var dayStartsAtHour: Int
+
+    var body: some View {
+        Picker(selection: $dayStartsAtHour) {
+            ForEach(0...23, id: \.self) { hour in
+                Text(hourOfDay(hour)).tag(hour)
+            }
+        } label: {
+            Text(
+                "Next day starts at",
+                comment: """
+                    Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock.
+                    """)
+        }
     }
 }
 

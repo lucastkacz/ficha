@@ -24,6 +24,9 @@
     "%@ never does, so it doesn't get in the real Ficha's way." : {
 
     },
+    "%@ next day" : {
+      "comment" : "Settings, under Interruptions: an hour active hours may end at, the next day, since it comes before the hour they start at, as in “3:00 next day”."
+    },
     "%@ or %@" : {
       "comment" : "A finish date of two days in a row, in the Cards window and Settings' Pace tab: “today or tomorrow”.",
       "localizations" : {
@@ -109,6 +112,23 @@
     },
     "%@'s data was deleted from iCloud. Turning sync on sends the cards in the decks you choose again." : {
       "comment" : "Settings, under Sync, after the user deleted the app's data in iCloud's settings, which turned sync off, while only the cards in ticked decks sync. The name is the app's."
+    },
+    "%@'s day" : {
+      "comment" : "Settings, under Interruptions, with the app's name: over the bar of the app's day, from the hour it starts at to the same hour the next day, with the active hours inside it."
+    },
+    "%@'s day runs from this hour to the same hour the next day, and your new cards a day count by it." : {
+      "comment" : "Settings, under Advanced: below Next day starts at, Anki's setting, with the app's name. The new cards a day are the pace's."
+    },
+    "%@'s day, from %@ to the same hour the next day" : {
+      "comment" : "The bar of the app's day in Settings, for VoiceOver, with the app's name and the hour the day starts at; the menus above it say the active hours.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@'s day, from %2$@ to the same hour the next day"
+          }
+        }
+      }
     },
     "%@, %lld due" : {
       "comment" : "The menu-bar icon, with the due count.",
@@ -1648,6 +1668,9 @@
     "Next" : {
       "comment" : "A button of the Welcome page: on to its next step."
     },
+    "Next day starts at" : {
+      "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
+    },
     "Next in the queue: %@. Its first card comes with the next new one." : {
       "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."
     },
@@ -2132,6 +2155,9 @@
     "Start at login" : {
 
     },
+    "Start the day at %@" : {
+      "comment" : "Settings, under Interruptions: the button under the bar of the app's day that starts the day at the hour the active hours end at, as Advanced's Next day starts at does."
+    },
     "Steady" : {
       "comment" : "A pace in How fast? and in Settings' Pace tab, the one Ficha starts at: 2 new cards a day."
     },
@@ -2297,7 +2323,7 @@
 
     },
     "When %@ shows up" : {
-      "comment" : "A heading of Settings' Interruptions tab, with the app's name: over the active hours, how often the review panel shows up on its own and with how many cards."
+      "comment" : "A heading of Settings' Interruptions tab, with the app's name: over the active hours and the bar of the app's day, how often the review panel shows up on its own and with how many cards."
     },
     "When it shows up on its own. Opened with Review now, it takes the keyboard at once." : {
 
@@ -2341,6 +2367,9 @@
     },
     "Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups." : {
       "comment" : "Settings, under Sync, below the switch: what sync does."
+    },
+    "Your hours pass the start of %@'s day." : {
+      "comment" : "Settings, under Interruptions, with the app's name: under the bar of the app's day, when the active hours hold the hour it starts at, so the bar shows them split at its ends."
     },
     "all met %@" : {
       "comment" : "In How fast?, beside a pace: when the deck's new cards are all met, starting with today."

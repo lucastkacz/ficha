@@ -32,7 +32,7 @@ enum Preferences {
         settings.cardsPerAppearance =
             read(.cardsPerAppearance, as: Int.self) { $0 >= 1 ? $0 : nil } ?? settings.cardsPerAppearance
         settings.lookAhead = read(.lookAhead, as: Int.self, minutesFrom: 0) ?? settings.lookAhead
-        settings.activeHours = read(.activeHours, as: [Int].self, activeHours) ?? settings.activeHours
+        settings.activeHours = read(.activeHours, as: [Int].self, ActiveHours.init(stored:)) ?? settings.activeHours
         settings.separation = read(.separation, as: Int.self, minutesFrom: 0) ?? settings.separation
         settings.waitAfterWaking = read(.waitAfterWaking, as: Int.self, minutesFrom: 0) ?? settings.waitAfterWaking
         settings.waitAfterSuppression =
@@ -67,9 +67,7 @@ enum Preferences {
         let defaults = ReviewSettings.defaults
         write(settings.cardsPerAppearance, for: .cardsPerAppearance, unless: defaults.cardsPerAppearance)
         write(wholeMinutes(settings.lookAhead), for: .lookAhead, unless: wholeMinutes(defaults.lookAhead))
-        write(
-            [settings.activeHours.start, settings.activeHours.end], for: .activeHours,
-            unless: [defaults.activeHours.start, defaults.activeHours.end])
+        write(settings.activeHours.stored, for: .activeHours, unless: defaults.activeHours.stored)
         write(wholeMinutes(settings.separation), for: .separation, unless: wholeMinutes(defaults.separation))
         write(
             wholeMinutes(settings.waitAfterWaking), for: .waitAfterWaking,
@@ -157,7 +155,9 @@ enum Preferences {
         case cardsPerAppearance = "CardsPerAppearance"
         case newCardsPerDay = "NewCardsPerDay"
         case lookAhead = "LookAheadMinutes"
-        /// The first hour and the hour after the last one, as two numbers.
+        /// The first hour and the hour after the last one, as two numbers,
+        /// the second before the first when they cross midnight
+        /// (`ActiveHours.stored`).
         case activeHours = "ActiveHours"
         case separation = "SeparationMinutes"
         case waitAfterWaking = "WaitAfterWakingMinutes"
@@ -231,16 +231,6 @@ private let longest = 366 * 24 * 60
 /// A span of time in whole minutes, leaving out any seconds.
 private func wholeMinutes(_ duration: Duration) -> Int64 {
     duration.components.seconds / 60
-}
-
-/// The active hours stored as two numbers, the first hour and the hour after
-/// the last one, or nil unless they make a part of the day that ends before
-/// midnight or at it: hours stored across midnight are #565's.
-private func activeHours(_ stored: [Int]) -> ActiveHours? {
-    guard stored.count == 2, stored[0] < stored[1] else {
-        return nil
-    }
-    return ActiveHours(from: stored[0], to: stored[1])
 }
 
 /// The suppressions stored by their raw values, or nil when one isn't known.

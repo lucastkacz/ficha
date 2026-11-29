@@ -77,9 +77,11 @@ final class SettingsScroll {
 /// tab and as wide as its toolbar's tabs need, 500 points at least. It opens
 /// on the tab Lucas left it on last, unless it's asked to open on another.
 final class SettingsTabViewController: NSTabViewController {
-    /// How tall Advanced is, past which it scrolls: Interruptions' height, as
-    /// `make render`'s picture of Interruptions measured it.
-    private static let advancedHeight: CGFloat = 739
+    /// How tall Advanced is, past which it scrolls: Interruptions' height at
+    /// its tallest, with the bar of Ficha's day and the warning that active
+    /// hours pass its start, as `make render`'s picture of
+    /// `interruptions-past-the-day` measured it.
+    private static let advancedHeight: CGFloat = 853
     /// How wide every tab is, and so the window.
     private var width: CGFloat = 500
     /// Where a tab scrolls to, as Settings is asked to show a section.

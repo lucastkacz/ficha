@@ -3,9 +3,10 @@ import Foundation
 // Settings' five tabs (ADR 0033, ADR 0034, ADR 0041, #492), each row where the
 // desktop mock placed it, which Lucas approved on 2026-11-25: General, with
 // About at its foot; Pace, How fast? and the queue new cards come from;
-// Interruptions, when the review panel shows up, what holds it back and how it
-// behaves once it's up; Sync; and Advanced, Anki's settings, there but out of
-// sight, the offer to flag a card forgotten often, the backups and
+// Interruptions, when the review panel shows up, with the bar of Ficha's day
+// under the active hours, what holds it back and how it behaves once it's up;
+// Sync; and Advanced, Anki's settings, Next day starts at among them, there but
+// out of sight, the offer to flag a card forgotten often, the backups and
 // Diagnostics. Which tab lists which section, and which section which rows,
 // is decided here, and the app draws each tab from it, in its order, so no
 // row is lost on the way.
@@ -48,7 +49,10 @@ public enum SettingsTab: String, Sendable, CaseIterable {
         case .interruptions: [.whenFichaShowsUp, .holdAppearancesBack, .reviewPanel]
         case .sync: [.sync, .decksToSync]
         case .advanced:
-            [.learningSteps, .relearningSteps, .retention, .forgottenOften, .backups, .copies, .diagnostics]
+            [
+                .learningSteps, .relearningSteps, .retention, .nextDay, .forgottenOften, .backups, .copies,
+                .diagnostics,
+            ]
         }
     }
 }
@@ -84,6 +88,9 @@ public enum SettingsSection: Sendable, CaseIterable {
     case relearningSteps
     /// The desired retention and the longest interval.
     case retention
+    /// The hour Ficha's day starts at, Anki's "Next day starts at"
+    /// (ADR 0045).
+    case nextDay
     /// The offer to flag a card the user forgets often.
     case forgottenOften
     /// How the app backs up on its own, the last backup, and the folder the
@@ -103,7 +110,10 @@ public enum SettingsSection: Sendable, CaseIterable {
         case .howFast: [.pace]
         case .upNext: [.queue]
         case .whenFichaShowsUp:
-            [.activeHoursStart, .activeHoursEnd, .separation, .cardsPerAppearance, .lookAhead, .waitAfterWaking]
+            [
+                .activeHoursStart, .activeHoursEnd, .fichasDay, .separation, .cardsPerAppearance, .lookAhead,
+                .waitAfterWaking,
+            ]
         case .holdAppearancesBack: [.meetings, .videos, .fullScreenApps, .waitAfterSuppression]
         case .reviewPanel: [.takeTheKeyboard, .idleBeforeTakingTheKeyboard, .closeWhenUntouched]
         case .sync: [.syncWithICloud, .cardsToSync]
@@ -111,6 +121,7 @@ public enum SettingsSection: Sendable, CaseIterable {
         case .learningSteps: [.learningSteps]
         case .relearningSteps: [.relearningSteps]
         case .retention: [.desiredRetention, .longestInterval]
+        case .nextDay: [.nextDayStartsAt]
         case .forgottenOften: [.offerToFlag, .forgottenOftenAfter]
         case .backups: [.backupFrequency, .backupsKept, .lastBackup, .backupsFolder]
         case .copies: [.copies]
@@ -138,8 +149,13 @@ public enum SettingsRow: Sendable, CaseIterable {
     case queue
     /// The hour active hours start at.
     case activeHoursStart
-    /// The hour active hours end at.
+    /// The hour active hours end at, which comes before the one they start
+    /// at when they cross midnight (ADR 0045).
     case activeHoursEnd
+    /// The bar of Ficha's day, with the active hours inside it, and, while
+    /// they pass its start, the warning and the button that starts the day
+    /// where they end (`FichasDayBar`).
+    case fichasDay
     /// The least time between two appearances.
     case separation
     /// How many cards an appearance brings.
@@ -176,6 +192,8 @@ public enum SettingsRow: Sendable, CaseIterable {
     case desiredRetention
     /// The longest interval.
     case longestInterval
+    /// The hour Ficha's day starts at, which syncs.
+    case nextDayStartsAt
     /// Whether the panel offers to flag a card the user forgets often.
     case offerToFlag
     /// After how many lapses the panel offers it.
