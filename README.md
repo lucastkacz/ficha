@@ -51,6 +51,8 @@ flowchart LR
 
 A new card goes through two learning steps. "Got it" moves it to the next one, "Forgot" sends it back to the first, and "Kind of", Anki's "Hard", waits a little more before it comes back. Once it's past them, it graduates: from every answer you gave it, FSRS works out how many days it can wait while you'd still remember it 85 times out of 100, to start, so a card you know well waits longer each time, and one you find hard comes back sooner. "Forgot" on a graduated card sends it to relearn, back an hour later, and then it waits fewer days than before. "Kind of" still counts as remembered: it stretches the card's wait too, less than "Got it" does. Even a card that waits weeks still comes back now and then, so you keep it.
 
+Of the graduated cards, Ficha brings at most 20 reviews a day, so coming back after a break looks like a normal day: the others stay due and come over the next days, and new cards wait until none is left.
+
 The steps, how sure you want to be to remember a card, the longest it may wait, and the hour your day starts at, 4:00 as in Anki, can be changed in Settings' Advanced tab.
 
 ## Your cards
