@@ -44,6 +44,15 @@ public struct DeckFile: Sendable, Equatable {
         preview.fileName
     }
 
+    /// The name of the `.ficha` of the deck `deck`, without its extension,
+    /// as Share Deck… and `ficha deck export` name it: its whole name as the
+    /// app shows it, with " › " between its levels, as in "Idiomas › Inglés",
+    /// or Default's; a slash, which a file's name can't hold, written as a
+    /// colon, which Finder and the save panel show as a slash.
+    public static func fileName(ofDeck deck: String) -> String {
+        Deck.shownName(deck).replacingOccurrences(of: "/", with: ":")
+    }
+
     /// How many cards the file holds, the deck's own size. How fast? counts
     /// those that come in, fewer when some repeat the user's, which
     /// `Engine.addDeck(_:)` skips.

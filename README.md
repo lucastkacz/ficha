@@ -63,7 +63,7 @@ Ficha's Cards window shows your decks, and each deck's cards as cards, with thei
 
 **Share Deck.** A deck says what it holds in a line or two above its cards, its description, which Description… in its menu writes or changes right there. Choose Share Deck… on any deck you've added, Ficha's too, by right-clicking it or from the Actions menu above its cards, to pass it on through macOS's Share menu, by AirDrop, Messages or Mail, or to save it with Save to File… at the menu's end: a `.ficha` named after the deck, with its cards, their pictures and sounds, its emoji and its description, never your progress, which another Ficha opens as Open Deck says.
 
-**From a terminal.** An AI agent that runs commands on your Mac, such as Claude Code, can make you a deck in a session you start: give it the path of the command-line tool inside Ficha, `/Applications/Ficha.app/Contents/Helpers/ficha`, and it adds the cards straight into their decks with `ficha add`, with an image or a sound from your Downloads folder on a side if you like. [The `ficha` command](docs/development.md#the-ficha-command) says more.
+**From a terminal.** An AI agent that runs commands on your Mac, such as Claude Code, can make you a deck in a session you start: give it the path of the command-line tool inside Ficha, `/Applications/Ficha.app/Contents/Helpers/ficha`, and it adds the cards straight into their decks with `ficha add`, with an image or a sound from your Downloads folder on a side if you like, gives the deck a description with `ficha deck description`, and writes its `.ficha`, for you to share, with `ficha deck export`. [The `ficha` command](docs/development.md#the-ficha-command) says more.
 
 ## From something you read to a card
 

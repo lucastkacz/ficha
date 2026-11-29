@@ -92,11 +92,11 @@ Every review, with when the user answered, whether an appearance or a review now
 _Avoid_: history, review history
 
 **Review now**:
-The user reviewing on their own, outside an appearance: from the menu bar, the Shortcuts app or a widget on the Mac, or the Review tab on the iPhone.
+The user reviewing on their own, outside an appearance: from the menu bar, the Shortcuts app or a widget on the Mac, or the Review tab on the iPhone. It brings the due cards within today's reviews a day, and its counts, on the Mac and the iPhone, count those.
 _Avoid_: manual session, study mode
 
 **See more**:
-The user asking for more cards once an appearance or a review now is done.
+The user asking for more cards once an appearance or a review now is done: the due cards that didn't fit, past the reviews a day too, then reviews ahead, never a new card.
 _Avoid_: continue, extra session
 
 **Review ahead**:
@@ -202,8 +202,12 @@ _Avoid_: unseen, fresh
 How many new cards a day the user meets, one pace for all decks: Chill, Steady or Faster, which Ficha asks as a deck comes in.
 _Avoid_: speed, rhythm, daily limit
 
+**Reviews a day**:
+How many reviews of graduated cards a day the user has at most, by Ficha's day: 20 unless they set another number, or no limit. The due cards past it stay due, and come in the next days, or now with See more; new cards wait while any is left. A new card's first review and the learning and relearning steps don't count. Each device keeps its own.
+_Avoid_: cap, daily limit, review limit, max reviews
+
 **Ficha's day**:
-The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the next day, so that a night that crosses midnight is one day. How many new cards a day the user meets, the finish date and the days Ficha names, such as "today", count by it. A new card counts toward the day its first review is answered in. A card's due time doesn't follow it.
+The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the next day, so that a night that crosses midnight is one day. How many new cards a day the user meets, the reviews a day, the finish date and the days Ficha names, such as "today", count by it. A new card counts toward the day its first review is answered in. A card's due time doesn't follow it.
 _Avoid_: calendar day, study day, rollover
 
 **Queue**:
@@ -287,6 +291,10 @@ _Avoid_: cloud, mirror, upload
 **Selective sync**:
 Syncing only the cards in a deck the user chose, or in a deck inside one, instead of all of them, so the rest never go up to iCloud. Which decks sync is one choice for all their devices, and changing it deletes no card: one that stops syncing leaves iCloud, and each device keeps its copy.
 _Avoid_: partial sync, local cards, offline decks
+
+**Up to date**:
+What the Sync tab says when nothing waits on this device to go up to iCloud: no change Ficha recorded to send, a deletion's included, and no image or sound iCloud lacks. It speaks of this device alone, since it can't know what another hasn't sent.
+_Avoid_: in sync, all synced
 
 ### First launch
 

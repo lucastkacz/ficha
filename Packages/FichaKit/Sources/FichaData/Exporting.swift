@@ -3,7 +3,8 @@ import Foundation
 internal import GRDB
 
 /// Which of the user's cards an export takes: a deck's, as its `.ficha`
-/// (ADR 0044), the one file Ficha writes, which Share Deck… sends (#557).
+/// (ADR 0044), the one file Ficha writes, which Share Deck… sends (#557)
+/// and `ficha deck export` writes to standard output (#558).
 public enum CardsToExport: Sendable, Hashable {
     /// Every card in this deck, by its whole name, or in a deck inside it;
     /// for Default, by `Deck.defaultName`, the cards in Default.
