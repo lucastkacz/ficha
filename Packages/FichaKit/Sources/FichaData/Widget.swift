@@ -61,10 +61,23 @@ public struct WidgetCard: Sendable, Equatable {
 public struct WidgetSettings: Sendable, Equatable {
     /// How many cards an appearance or a review now brings at most.
     public let cardsPerAppearance: Int
+    /// How many reviews of graduated ways a day brings at most, or nil for no
+    /// limit: this Mac's reviews a day.
+    public let reviewsADay: Int?
 
     /// What the widget needs of `settings`, this Mac's.
     public init(_ settings: ReviewSettings) {
         cardsPerAppearance = settings.cardsPerAppearance
+        // A stub, so the tests of #581 compile and fail.
+        reviewsADay = nil
+    }
+
+    /// The settings the app handed over.
+    public init?(cardsPerAppearance: Int, reviewsADay: StoredReviewsADay?) {
+        guard cardsPerAppearance >= 1 else { return nil }
+        self.cardsPerAppearance = cardsPerAppearance
+        // A stub, so the tests of #581 compile and fail.
+        self.reviewsADay = nil
     }
 
     /// The settings with `cardsPerAppearance` cards per appearance, or nil
@@ -72,6 +85,7 @@ public struct WidgetSettings: Sendable, Equatable {
     public init?(cardsPerAppearance: Int) {
         guard cardsPerAppearance >= 1 else { return nil }
         self.cardsPerAppearance = cardsPerAppearance
+        reviewsADay = ReviewSettings.defaults.reviewsADay
     }
 }
 

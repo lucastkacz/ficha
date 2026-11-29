@@ -160,6 +160,9 @@ public enum SettingsRow: Sendable, CaseIterable {
     case separation
     /// How many cards an appearance brings.
     case cardsPerAppearance
+    /// How many reviews of graduated cards a day brings at most, or no limit:
+    /// the reviews a day (ADR 0046).
+    case reviewsADay
     /// How soon a card due later may come along.
     case lookAhead
     /// How long an appearance waits once the Mac wakes.

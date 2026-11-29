@@ -355,6 +355,8 @@ private struct SettingsRowView: View {
         case .fichasDay: FichasDayBarRow(settings: $model.settings)
         case .separation: InterruptionRow(setting: .separation, model: model)
         case .cardsPerAppearance: InterruptionRow(setting: .cardsPerAppearance, model: model)
+        // A stub, so the tests of #581 compile and fail.
+        case .reviewsADay: EmptyView()
         case .lookAhead: InterruptionRow(setting: .lookAhead, model: model)
         case .waitAfterWaking: InterruptionRow(setting: .waitAfterWaking, model: model)
         case .meetings: InterruptionRow(setting: .meetings, model: model)
