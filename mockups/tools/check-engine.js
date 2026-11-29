@@ -337,6 +337,24 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   const seeMoreFromEmpty = done.state.panel && done.state.panel.queue.length;
   check('review now with today\'s 20 done brings no card, says 58 wait, and See more brings 5 of them',
     emptyPanel === 'empty' && emptySays === '20,58' && seeMoreFromEmpty === 5, [emptyPanel, emptySays, seeMoreFromEmpty]);
+  // anAppearanceCountsThoseDueWithinTheLookAhead.
+  const ahead = appWith(10, 0, 1);
+  ahead.settings.lookAhead = 30 * DAY;
+  ahead.state.now = at(15, 9);
+  ahead.open('appearance', ['palabras-0']);
+  goThrough(ahead);
+  const horizon = ahead.state.now + ahead.settings.lookAhead;
+  const dueNow = ahead.activeCards().filter((c) => c.state === 'review' && c.due <= ahead.state.now).length;
+  const dueWithinTheLookAhead = ahead.activeCards().filter((c) => c.state === 'review' && c.due <= horizon).length;
+  const appearanceSays = says(ahead.waitingForAnotherDay());
+  ahead.close();
+  ahead.reviewNow();
+  const reviewNowPanel = ahead.state.panel && ahead.state.panel.kind;
+  const reviewNowSays = says(ahead.waitingForAnotherDay());
+  check("an appearance's end counts as waiting the cards due within the look-ahead, and review now's nothing while none is due",
+    dueNow === 0 && dueWithinTheLookAhead >= 9 && appearanceSays === `1,${dueWithinTheLookAhead}` &&
+      reviewNowPanel === 'empty' && reviewNowSays === null,
+    [dueNow, dueWithinTheLookAhead, appearanceSays, reviewNowPanel, reviewNowSays]);
   // noneWaitingReadsAsToday.
   const few = appWith(15);
   reviewEverything(few, dayBack);

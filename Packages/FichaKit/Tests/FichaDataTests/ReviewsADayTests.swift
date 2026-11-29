@@ -183,6 +183,34 @@ struct ReviewsADayTests {
         #expect(panel.moreCards.allSatisfy { $0.isReview })
     }
 
+    // As See more counts them: an appearance brings along the cards due
+    // within the look-ahead, and review now only those due.
+    @Test(
+        "an appearance's end counts as waiting the cards due within the look-ahead, and review now's nothing while none is due",
+        .bug(id: 580))
+    func anAppearanceCountsThoseDueWithinTheLookAhead() throws {
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = 1
+        settings.lookAhead = .seconds(days(30))
+        let cards = try graduatedCards(10)
+        // A day after he met them, each due in about two weeks.
+        time.move(to: time.now + days(1))
+        var appearance = try engine.openPanel(.appearance, with: [.review(cards[0])], settings: settings)
+        try goThrough(&appearance)
+        let dueNow = try cards.filter { try isDue($0) }.count
+        let horizon = time.now + days(30)
+        let dueWithinTheLookAhead = try standings(of: cards).values.filter { $0.isDue(at: horizon) }.count
+
+        let reviewNow = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
+
+        #expect(dueNow == 0)
+        #expect(dueWithinTheLookAhead >= 9)
+        #expect(appearance.content == .done)
+        #expect(appearance.waitingForAnotherDay.map { [$0.reviewsADay, $0.waiting] } == [1, dueWithinTheLookAhead])
+        #expect(reviewNow.content == .nothingToReview)
+        #expect(reviewNow.waitingForAnotherDay == nil)
+    }
+
     @Test(
         "with none waiting, the panel's end and review now with nothing due say nothing of waiting cards, also with no limit",
         .bug(id: 580), arguments: [20, nil] as [Int?])

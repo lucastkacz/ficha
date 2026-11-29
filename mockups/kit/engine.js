@@ -500,8 +500,10 @@
      * What the review panel's end says of the cards waiting for another day
      * at `at`, once today's reviews a day are all had (ADR 0046, #580), as
      * ReviewSettings.waitingForAnotherDay: { reviewsADay, waiting }, "That's
-     * today's 20. 58 more are waiting."; or null while some are left, with
-     * no limit, or when none waits.
+     * today's 20. 58 more are waiting.", counting those due by the open
+     * panel's horizon (`panelHorizon`), within the look-ahead for an
+     * appearance; or null while some are left, with no limit, or when none
+     * waits.
      */
     waitingForAnotherDay(at = this.state.now) {
       const most = this.settings.reviewsADay;
