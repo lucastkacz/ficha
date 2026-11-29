@@ -292,6 +292,10 @@ _Avoid_: cloud, mirror, upload
 Syncing only the cards in a deck the user chose, or in a deck inside one, instead of all of them, so the rest never go up to iCloud. Which decks sync is one choice for all their devices, and changing it deletes no card: one that stops syncing leaves iCloud, and each device keeps its copy.
 _Avoid_: partial sync, local cards, offline decks
 
+**Up to date**:
+What the Sync tab says when nothing waits on this device to go up to iCloud: no change Ficha recorded to send, a deletion's included, and no image or sound iCloud lacks. It speaks of this device alone, since it can't know what another hasn't sent.
+_Avoid_: in sync, all synced
+
 ### First launch
 
 **Welcome page**:
