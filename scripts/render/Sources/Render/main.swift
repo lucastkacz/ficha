@@ -205,6 +205,15 @@ enum Window: String, CaseIterable {
     /// Ficha's decks?", with a button for Palabras lindas, the first of them,
     /// which the panel reads from the repo's `App/FichaDecks/`.
     case panelMetThemAllOffer = "panel-met-them-all-offer"
+    /// The review panel done, as `panel-card` draws it, on a Mac back from
+    /// thirteen weeks away, with 78 cards due, once an appearance brought
+    /// the last of the day's 20 reviews: "See more?", with "That's today's
+    /// 20. 58 more are waiting." (#580).
+    case panelWaiting = "panel-waiting"
+    /// The same once the day's 20 were reviewed, as review now opens it,
+    /// with no card: "Today's 20 are done." and "58 more are waiting.", with
+    /// See more (#580).
+    case panelReviewNowWaiting = "panel-review-now-waiting"
     /// The Cards window with a sample card that goes both ways selected, its
     /// back-first way rated Again and then Good, its Details open and its
     /// detail scrolled to its end, below both ways' interval, due time,
@@ -1162,7 +1171,9 @@ func hours(_ count: Int) -> TimeInterval {
 /// none for `cards-empty` and `panel-met-them-all-offer`, and for the Welcome
 /// page's, at the sample's start (`newUsersEngine()`), and for Settings'
 /// Backups and Sync, and the menu while iCloud is full, in
-/// `renderDataFolder`, with copies to list, and files to weigh.
+/// `renderDataFolder`, with copies to list, and files to weigh, and for
+/// `panel-waiting` and `panel-review-now-waiting` on a Mac back from a break
+/// (`backAfterABreakModel(reviewed:)`).
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
@@ -1186,6 +1197,8 @@ func model(for name: Window) throws -> AppModel {
         let due = try longestWaitingSampleCard(in: engine).due
         time.advance(by: due.timeIntervalSince(time.now))
         return try AppModel(engine: engine)
+    case .panelWaiting: return try backAfterABreakModel(reviewed: 19)
+    case .panelReviewNowWaiting: return try backAfterABreakModel(reviewed: 20)
     case .cardsDeckDescription, .cardsDescriptionField:
         let engine = try sampleEngine(at: .inMemory).engine
         guard case .success(let arte)? = try fichaDecksInTheRepo(readBy: engine)[.arteArgentino] else {
@@ -1405,6 +1418,17 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         }
     case .panelMetThemAll: return try metThemAllPanelWindow(model: model)
     case .panelMetThemAllOffer: return try metThemAllPanelWindow(model: model, offersFichaDeck: true)
+    case .panelWaiting: return try waitingPanelWindow(model: model)
+    case .panelReviewNowWaiting:
+        let panel = model.startReviewNow()
+        guard case .success(let opened) = panel, opened.state.waitingForAnotherDay != nil else {
+            throw RenderError(
+                description: """
+                    Review now with the day's 20 reviewed doesn't say how many wait: \(panel). Fix \
+                    backAfterABreakModel(reviewed:).
+                    """)
+        }
+        return panelWindow(showing: panel)
     case .cardsBothWays:
         return try cardsWindow(
             of: model, selectingFirst: { $0.backFirst != nil }, openingDetails: true,
@@ -1625,6 +1649,74 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
                 """)
     }
     return panelWindow(showing: panel, readingFichaDecks: try fichaDecksInTheRepo(readBy: model.engine))
+}
+
+/// The app's model on a Mac back from thirteen weeks away, as FichaKit's
+/// `ReviewsADayTests` has it (ADR 0046): 78 cards of Palabras, a deck the
+/// tool makes, met at the sample's start, each rated Easy, so it graduated,
+/// and Ficha's day thirteen weeks later, at 9, with every one due, once
+/// `reviewed` of them were reviewed by review now, in the order it brings
+/// them, each rated Good.
+func backAfterABreakModel(reviewed: Int) throws -> AppModel {
+    let (calendar, start) = try sampleStart()
+    let time = ManualTimeSource(now: start)
+    let engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+    let settings = ReviewSettings.defaults
+    for number in 1...78 {
+        guard
+            let content = CardContent(
+                type: nil, front: "palabra \(number)", back: "La palabra número \(number).", tags: [], source: nil)
+        else {
+            throw RenderError(
+                description: "A card the tool makes has a blank front or back: fix backAfterABreakModel(reviewed:).")
+        }
+        let card = try engine.create(content, deck: "Palabras")
+        try engine.record(
+            .review(.easy), of: card.id, responseTime: .seconds(8), trigger: .reviewNow, settings: settings)
+    }
+    time.advance(by: hours(13 * 7 * 24))
+    var left = reviewed
+    while left > 0 {
+        let cards = try engine.reviewNow(settings).prefix(left)
+        guard !cards.isEmpty else {
+            throw RenderError(
+                description: """
+                    Review now brought no card with \(left) of the \(reviewed) reviews to go: fix \
+                    backAfterABreakModel(reviewed:).
+                    """)
+        }
+        for card in cards {
+            try engine.record(
+                .review(.good), of: card.card.id, way: card.way, responseTime: .seconds(4), trigger: .reviewNow,
+                settings: settings)
+        }
+        left -= cards.count
+    }
+    return try AppModel(engine: engine)
+}
+
+/// The review panel done, as `panelWindow(model:on:as:)` draws it, once an
+/// appearance brought the last review the day's reviews a day leave on
+/// `model`'s cards, as `backAfterABreakModel(reviewed:)` makes them, and
+/// Lucas rated it Good: "See more?", with how many wait for another day.
+func waitingPanelWindow(model: AppModel) throws -> NSWindow {
+    let panel = model.startAppearance(with: try model.engine.reviewNow(model.settings))
+    guard case .success(let opened) = panel, opened.state.cards.count == 1 else {
+        throw RenderError(
+            description: """
+                The appearance didn't open on the day's last review: \(panel). Fix \
+                backAfterABreakModel(reviewed:).
+                """)
+    }
+    try opened.state.answer(.review(.good), responseTime: .seconds(4))
+    guard opened.state.waitingForAnotherDay != nil else {
+        throw RenderError(
+            description: """
+                The panel's end doesn't say how many wait once the day's 20 were reviewed: it says \
+                \(String(describing: opened.state.content)). Fix backAfterABreakModel(reviewed:).
+                """)
+    }
+    return panelWindow(showing: panel)
 }
 
 /// The menu under Ficha's icon, its content in a window, as SwiftUI lays it

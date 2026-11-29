@@ -22,8 +22,10 @@ import SwiftUI
 /// for each deck whose last new card he met in it, with the next deck in the
 /// queue, or, while nothing waits there, a button for one of Ficha's decks,
 /// which opens the Cards window to add it, and offers more cards if there are
-/// any, which Enter brings; review now with nothing due offers to review ahead
-/// the same way. A card taller than the panel's maximum height scrolls between
+/// any, which Enter brings, saying how many wait for another day once today's
+/// reviews a day are done; review now with nothing due offers to review ahead
+/// the same way, or, once today's are done, says so, with how many wait and
+/// See more. A card taller than the panel's maximum height scrolls between
 /// the line at its top and what's under it, which stay in view. A card's text
 /// and images show at the card size, which ⌘+, ⌘− and ⌘0 change
 /// (`ReviewPanelWindow`), and above 100% the panel widens with them; its
@@ -202,28 +204,58 @@ struct ReviewPanelView: View {
     private func content(of panel: ReviewPanelModel) -> some View {
         let closeByLucas = { panel.state.close(.byLucas) }
         switch panel.state.content {
-        case .nothingToReview where panel.state.canSeeMore:
-            header {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("No cards are due right now.")
-                        .font(.headline)
-                    aheadExplanation
-                }
-            } buttons: {
-                closeButton(closeByLucas)
-            }
-            enterButton(
-                Text(
-                    "Review ahead", comment: "A button that brings the cards closest to being due, to review them now.")
-            ) {
-                panel.state.seeMore()
-            }
         case .nothingToReview:
-            header {
-                Text("No cards to review right now.")
-                    .font(.headline)
-            } buttons: {
-                closeButton(closeByLucas)
+            if let waiting = panel.state.waitingForAnotherDay {
+                header {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(
+                            "Today's \(waiting.reviewsADay) are done.",
+                            comment: """
+                                The review panel's title when review now brings no card, since the user had all of \
+                                today's reviews a day, with how many those are.
+                                """
+                        )
+                        .font(.headline)
+                        Text(
+                            "\(waiting.waiting) more are waiting.",
+                            comment: """
+                                In the review panel, under its title when review now brings no card, since the user \
+                                had all of today's reviews a day: how many due cards wait for another day, which See \
+                                more brings.
+                                """
+                        )
+                        .foregroundStyle(.secondary)
+                    }
+                } buttons: {
+                    closeButton(closeByLucas)
+                }
+                enterButton(Text("See more")) {
+                    panel.state.seeMore()
+                }
+            } else if panel.state.canSeeMore {
+                header {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("No cards are due right now.")
+                            .font(.headline)
+                        aheadExplanation
+                    }
+                } buttons: {
+                    closeButton(closeByLucas)
+                }
+                enterButton(
+                    Text(
+                        "Review ahead",
+                        comment: "A button that brings the cards closest to being due, to review them now.")
+                ) {
+                    panel.state.seeMore()
+                }
+            } else {
+                header {
+                    Text("No cards to review right now.")
+                        .font(.headline)
+                } buttons: {
+                    closeButton(closeByLucas)
+                }
             }
         case .upperSide(let card, let way, _, let isAhead):
             sides(of: card, way, showingLowerSide: false, buttons: .forTheCard, in: panel) {
@@ -252,11 +284,9 @@ struct ReviewPanelView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("See more?")
                         .font(.headline)
-                    Text(
-                        "You went through every card. More can come: the ones that didn't fit, then the closest to being due."
-                    )
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    seeMoreExplanation(saying: panel.state.waitingForAnotherDay)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } buttons: {
                 moreMenu(of: panel)
@@ -388,6 +418,28 @@ struct ReviewPanelView: View {
             }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    /// What "See more" brings, under "See more?" at the panel's end: once
+    /// the user had all of today's reviews a day, those and how many due
+    /// cards wait past them (#580); otherwise, the cards that didn't fit,
+    /// then the closest to being due.
+    @ViewBuilder
+    private func seeMoreExplanation(saying waiting: WaitingForAnotherDay?) -> some View {
+        if let waiting {
+            Text(
+                "That's today's \(waiting.reviewsADay). \(waiting.waiting) more are waiting.",
+                comment: """
+                    In the review panel, under See more? once it went through its cards, when the user had all of \
+                    today's reviews a day: how many those are, and how many due cards wait for another day, which See \
+                    more brings.
+                    """
+            )
+        } else {
+            Text(
+                "You went through every card. More can come: the ones that didn't fit, then the closest to being due."
+            )
         }
     }
 

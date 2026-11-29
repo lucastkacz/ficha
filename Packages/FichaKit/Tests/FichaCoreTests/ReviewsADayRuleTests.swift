@@ -46,6 +46,26 @@ struct ReviewsADayRuleTests {
                 "seed \(seed)")
         }
     }
+
+    @Test(
+        "in every generated case, the review panel's end says the reviews a day and how many graduated ways due, either way, wait for another day only once all of today's were had and some wait",
+        .bug(id: 580), .timeLimit(.minutes(1)), arguments: 0..<200)
+    func theEndSaysHowManyWait(seed: Int) throws {
+        let generated = try GeneratedCase(seed: seed)
+        let settings = generated.settings
+        let cards = CardsInReviews(generated.cards, log: generated.log)
+        // As an appearance's end looks, within its look-ahead.
+        let horizon = generated.now + TimeInterval(settings.lookAhead.components.seconds)
+        let graduatedDue = try generated.graduatedDue(by: horizon)
+        let expected = settings.reviewsADay.flatMap { reviewsADay in
+            generated.graduatedReviewsToday >= reviewsADay && graduatedDue > 0 ? [reviewsADay, graduatedDue] : nil
+        }
+
+        let waiting = try settings.waitingForAnotherDay(
+            cards: cards, dueBy: horizon, now: generated.now, calendar: generated.calendar)
+
+        #expect(waiting.map { [$0.reviewsADay, $0.waiting] } == expected, "seed \(seed)")
+    }
 }
 
 /// A case the seed makes, with what the test expects of it worked out from

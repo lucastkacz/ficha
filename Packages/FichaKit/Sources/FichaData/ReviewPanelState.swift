@@ -15,11 +15,13 @@ import Foundation
 /// it was that way. Each is saved as he does it, and ⌘Z undoes it, the last
 /// first, while the panel is open, and shows the card again as he left it.
 /// Once he went through every card, the panel stays open and offers more
-/// cards, if there are any, until he closes it, and says which decks his
-/// answers met in full, with what comes next in the queue new cards come from
-/// (`metThemAll`). The panel goes into the appearance log as it closes. It
-/// runs on the engine's time, which Ficha Dev's debug menu moves forward, and
-/// times Lucas on a steady clock, which it doesn't.
+/// cards, if there are any, until he closes it, says how many wait for
+/// another day once he had all of today's reviews a day
+/// (`waitingForAnotherDay`), and says which decks his answers met in full,
+/// with what comes next in the queue new cards come from (`metThemAll`). The
+/// panel goes into the appearance log as it closes. It runs on the engine's
+/// time, which Ficha Dev's debug menu moves forward, and times Lucas on a
+/// steady clock, which it doesn't.
 public struct ReviewPanelState: Sendable {
     /// Who closes the panel.
     public enum Closing: Sendable {
@@ -40,7 +42,8 @@ public struct ReviewPanelState: Sendable {
         /// Review now brought no cards: none that today brings is due, as the
         /// reviews a day may leave due cards for another day (ADR 0046), and
         /// no new card is waiting today. "See more" can bring those due cards,
-        /// and then cards to review ahead.
+        /// and then cards to review ahead, and the panel says how many wait,
+        /// if any (`waitingForAnotherDay`).
         case nothingToReview
         /// A way of a card, its upper side alone, for Lucas to remember the
         /// other: a due way, one he reviews ahead, or a new way, in its first
@@ -54,7 +57,9 @@ public struct ReviewPanelState: Sendable {
         /// not, while he writes a note on what to fix in it, also when the
         /// panel offers to flag it.
         case flagging(Card, Way = .frontFirst, showsLowerSide: Bool)
-        /// Lucas went through every card. "See more" can bring more.
+        /// Lucas went through every card. "See more" can bring more, and the
+        /// panel says how many wait for another day, if any
+        /// (`waitingForAnotherDay`).
         case done
     }
 
@@ -120,6 +125,9 @@ public struct ReviewPanelState: Sendable {
     /// start. When the panel couldn't look for them, it offers none,
     /// and its failure says why.
     public private(set) var moreCards: [PanelCard] = []
+    /// What `waitingForAnotherDay` says, as the panel last looked for more
+    /// cards.
+    private var waitingAtTheEnd: WaitingForAnotherDay?
     /// How many cards the panel brought, before "See more" added any: once
     /// Lucas went through them, closing the panel finishes it.
     private let broughtCount: Int
@@ -280,6 +288,19 @@ public struct ReviewPanelState: Sendable {
     /// every card, or review now brought none.
     public var canSeeMore: Bool {
         current == nil && !moreCards.isEmpty
+    }
+
+    /// What the panel says of the cards waiting for another day, once Lucas
+    /// went through its cards, or review now brought none, while "See more"
+    /// can bring them (ADR 0046, #580): the reviews a day, all of which he
+    /// had today, and how many graduated due ways wait past them, as
+    /// `ReviewSettings.waitingForAnotherDay` says. At its end, "That's
+    /// today's 20. 58 more are waiting."; in a review now with none due,
+    /// "Today's 20 are done." and "58 more are waiting.". Nil while he's on
+    /// a card, while some of today's are left, and when none waits: the
+    /// panel then says what it said before.
+    public var waitingForAnotherDay: WaitingForAnotherDay? {
+        canSeeMore ? waitingAtTheEnd : nil
     }
 
     /// Whether a click on the widget, on `first`, the card it showed, starts
@@ -602,6 +623,7 @@ public struct ReviewPanelState: Sendable {
         wentThrough.removeLast()
         showSounds()
         moreCards = []
+        waitingAtTheEnd = nil
         isFlipped = last.showedLowerSide
         workOutIntervals()
         startTiming(from: last.timeOnCard)
@@ -690,14 +712,17 @@ public struct ReviewPanelState: Sendable {
     }
 
     /// Finds the cards "See more" would add, now that Lucas went through
-    /// every card. When they can't be found, the panel offers none, and says
-    /// why.
+    /// every card, and what the panel says of those waiting for another day.
+    /// When they can't be found, the panel offers none and says nothing of
+    /// them, and says why.
     private mutating func lookForMore() {
         guard current == nil else { return }
         do {
             moreCards = try engine.seeMoreCards(after: Set(cards.map(\.cardWay)), from: trigger, settings: settings)
+            waitingAtTheEnd = try engine.waitingForAnotherDay(from: trigger, settings: settings)
         } catch {
             moreCards = []
+            waitingAtTheEnd = nil
             failure = Failure(action: .lookForMore, error: error)
         }
     }

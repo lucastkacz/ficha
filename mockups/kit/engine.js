@@ -477,9 +477,7 @@
      */
     todaysDue(by = this.state.now, at = by) {
       let left = this.reviewsLeftToday(at);
-      const due = this.activeCards()
-        .filter((c) => c.state !== 'new' && c.due <= by)
-        .sort((a, b) => a.due - a.last - (b.due - b.last) || a.due - b.due);
+      const due = this.dueInTodaysOrder(by);
       const cards = [];
       let waiting = 0;
       for (const c of due) {
@@ -491,6 +489,35 @@
         }
       }
       return { cards, waiting };
+    }
+    /** The cards due by `by`, in today's order: shortest interval first, then the longest overdue. */
+    dueInTodaysOrder(by = this.state.now) {
+      return this.activeCards()
+        .filter((c) => c.state !== 'new' && c.due <= by)
+        .sort((a, b) => a.due - a.last - (b.due - b.last) || a.due - b.due);
+    }
+    /**
+     * What the review panel's end says of the cards waiting for another day
+     * at `at`, once today's reviews a day are all had (ADR 0046, #580), as
+     * ReviewSettings.waitingForAnotherDay: { reviewsADay, waiting }, "That's
+     * today's 20. 58 more are waiting.", counting those due by the open
+     * panel's horizon (`panelHorizon`), within the look-ahead for an
+     * appearance; or null while some are left, with no limit, or when none
+     * waits.
+     */
+    waitingForAnotherDay(at = this.state.now) {
+      const most = this.settings.reviewsADay;
+      if (most == null || this.reviewsLeftToday(at) > 0) return null;
+      const waiting = this.todaysDue(this.panelHorizon(at), at).waiting;
+      return waiting ? { reviewsADay: most, waiting } : null;
+    }
+    /**
+     * How far the open panel looks for due cards at `at`, as the app's
+     * trigger does: an appearance within the look-ahead, a review now at
+     * `at` alone.
+     */
+    panelHorizon(at = this.state.now) {
+      return this.state.panel?.kind === 'appearance' ? at + this.settings.lookAhead : at;
     }
     /** What Review now brings today, as the menu counts it (ProgressCounts.due). */
     dueCount(at = this.state.now) {
@@ -799,6 +826,32 @@
       const queue = this.pickCards(this.state.now, 0);
       if (queue.length) this.open('reviewNow', queue);
       else this.state.panel = { kind: 'empty', queue: [], index: 0, touchedAt: this.state.now, undo: [], openedAt: this.state.now, metAll: [] };
+      this.emit();
+    }
+    /**
+     * See more, at the panel's end or in a review now with no card: the
+     * cards due that the panel didn't show, within the look-ahead for an
+     * appearance, those waiting past the reviews a day too, in today's
+     * order, up to an appearance's cards, and never a new card
+     * (Engine.seeMoreCards). The toy brings no reviews ahead.
+     */
+    seeMore() {
+      const p = this.state.panel;
+      if (!p || !(p.done || p.kind === 'empty')) return;
+      const shown = new Set(p.queue);
+      const more = this.dueInTodaysOrder(this.panelHorizon())
+        .filter((c) => !shown.has(c.id))
+        .slice(0, this.settings.cardsPerAppearance)
+        .map((c) => c.id);
+      if (!more.length) return;
+      if (p.kind === 'empty') {
+        this.open('reviewNow', more);
+      } else {
+        p.queue.push(...more);
+        p.done = false;
+        p.flipped = false;
+        this.touch();
+      }
       this.emit();
     }
     touch() {

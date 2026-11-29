@@ -9,7 +9,8 @@ import Testing
 /// card is met at 9 in the morning of Wednesday the 14th of October 2026, in
 /// Buenos Aires, rated easy, so it graduates, due again in about two weeks,
 /// and Lucas comes back thirteen weeks later, at 9 on Wednesday the 13th of
-/// January 2027, with every one of them due.
+/// January 2027, with every one of them due. Once he had today's, the review
+/// panel's end says how many wait (#580).
 struct ReviewsADayTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -115,6 +116,132 @@ struct ReviewsADayTests {
     }
 
     @Test(
+        "once the panel's last card is the day's 20th review, its end says today's 20 and the 58 waiting, and See more brings 5 of them, in today's order, then says 53",
+        .bug(id: 580))
+    func theEndSaysHowManyWait() throws {
+        let cards = try graduatedCards(78)
+        time.move(to: dayBack)
+        var reviewed: [PanelCard] = []
+        for _ in 0..<3 {
+            reviewed += try reviewOnce(.defaults)
+        }
+        var panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(.defaults), settings: .defaults)
+        let onACard = panel.waitingForAnotherDay
+        reviewed += try goThrough(&panel)
+        let reviewedIDs = Set(reviewed.map(\.card.id))
+        let waiting = try inTodaysOrder(cards.filter { !reviewedIDs.contains($0.id) })
+        let contentAtTheEnd = panel.content
+        let atTheEnd = panel.waitingForAnotherDay
+
+        panel.seeMore()
+        let onSeeMoresFirst = panel.waitingForAnotherDay
+        let broughtBySeeMore = try goThrough(&panel)
+
+        #expect(reviewed.count == 20)
+        #expect(onACard == nil)
+        #expect(contentAtTheEnd == .done)
+        #expect(atTheEnd.map { [$0.reviewsADay, $0.waiting] } == [20, 58])
+        #expect(onSeeMoresFirst == nil)
+        #expect(broughtBySeeMore == waiting.prefix(5).map { PanelCard.review($0) })
+        #expect(panel.content == .done)
+        #expect(panel.waitingForAnotherDay.map { [$0.reviewsADay, $0.waiting] } == [20, 53])
+    }
+
+    // As #580's Qué buscamos says: once today's are done.
+    @Test(
+        "before today's 20 are done, the panel's end says nothing of the cards waiting, as See more brings today's first",
+        .bug(id: 580))
+    func theEndSaysNothingBeforeTodaysAreDone() throws {
+        try graduatedCards(78)
+        time.move(to: dayBack)
+        var panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(.defaults), settings: .defaults)
+
+        let brought = try goThrough(&panel)
+
+        #expect(brought.count == 5)
+        #expect(panel.content == .done)
+        #expect(panel.canSeeMore)
+        #expect(panel.waitingForAnotherDay == nil)
+        #expect(try engine.progress(.defaults).waiting == 58)
+    }
+
+    @Test(
+        "review now with today's reviews a day done brings no card, and says they're done and how many wait, with See more bringing them",
+        .bug(id: 580), arguments: [20, 50])
+    func reviewNowSaysTodaysAreDone(reviewsADay: Int) throws {
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = reviewsADay
+        try graduatedCards(78)
+        time.move(to: dayBack)
+        try reviewEverything(settings)
+
+        let panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
+
+        #expect(panel.content == .nothingToReview)
+        #expect(panel.waitingForAnotherDay.map { [$0.reviewsADay, $0.waiting] } == [reviewsADay, 78 - reviewsADay])
+        #expect(panel.moreCards.count == 5)
+        #expect(panel.moreCards.allSatisfy { $0.isReview })
+    }
+
+    // As See more counts them: an appearance brings along the cards due
+    // within the look-ahead, and review now only those due.
+    @Test(
+        "an appearance's end counts as waiting the cards due within the look-ahead, and review now's nothing while none is due",
+        .bug(id: 580))
+    func anAppearanceCountsThoseDueWithinTheLookAhead() throws {
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = 1
+        settings.lookAhead = .seconds(days(30))
+        let cards = try graduatedCards(10)
+        // A day after he met them, each due in about two weeks.
+        time.move(to: time.now + days(1))
+        var appearance = try engine.openPanel(.appearance, with: [.review(cards[0])], settings: settings)
+        try goThrough(&appearance)
+        let dueNow = try cards.filter { try isDue($0) }.count
+        let horizon = time.now + days(30)
+        let dueWithinTheLookAhead = try standings(of: cards).values.filter { $0.isDue(at: horizon) }.count
+
+        let reviewNow = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
+
+        #expect(dueNow == 0)
+        #expect(dueWithinTheLookAhead >= 9)
+        #expect(appearance.content == .done)
+        #expect(appearance.waitingForAnotherDay.map { [$0.reviewsADay, $0.waiting] } == [1, dueWithinTheLookAhead])
+        #expect(reviewNow.content == .nothingToReview)
+        #expect(reviewNow.waitingForAnotherDay == nil)
+    }
+
+    @Test(
+        "with none waiting, the panel's end and review now with nothing due say nothing of waiting cards, also with no limit",
+        .bug(id: 580), arguments: [20, nil] as [Int?])
+    func noneWaitingReadsAsToday(reviewsADay: Int?) throws {
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = reviewsADay
+        try graduatedCards(reviewsADay == nil ? 78 : 15)
+        time.move(to: dayBack)
+        // More passes than any case needs, so that one whose review now
+        // never runs dry fails rather than hangs.
+        for _ in 0..<100 {
+            guard try engine.progress(settings).due > settings.cardsPerAppearance else { break }
+            try reviewOnce(settings)
+        }
+        var panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
+        try goThrough(&panel)
+
+        let reviewNow = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
+
+        let progress = try engine.progress(settings)
+        #expect(progress.due == 0)
+        #expect(progress.waiting == 0)
+        #expect(panel.content == .done)
+        #expect(panel.canSeeMore)
+        #expect(panel.waitingForAnotherDay == nil)
+        #expect(reviewNow.content == .nothingToReview)
+        #expect(reviewNow.canSeeMore)
+        #expect(reviewNow.waitingForAnotherDay == nil)
+    }
+
+    @Test(
         "the menu counts what Review now brings today: 20 due and 58 waiting on the day back, and 0 due and 58 waiting once the 20 are reviewed",
         .bug(id: 460))
     func theMenuCountsTodaysReviews() throws {
@@ -213,6 +340,31 @@ struct ReviewsADayTests {
         }
         Issue.record("Review now kept bringing cards after 100 passes")
         return brought
+    }
+
+    /// Rates good each card one review now brings, with `settings`, as Lucas
+    /// goes through it; returns them, in order.
+    @discardableResult
+    private func reviewOnce(_ settings: ReviewSettings) throws -> [PanelCard] {
+        let cards = try engine.reviewNow(settings)
+        for card in cards {
+            try engine.record(
+                .review(.good), of: card.card.id, way: card.way, responseTime: .seconds(4), trigger: .reviewNow,
+                settings: settings)
+        }
+        return cards
+    }
+
+    /// Goes through `panel`'s cards from the one it's on, each rated good, as
+    /// Lucas does; returns them, in order.
+    @discardableResult
+    private func goThrough(_ panel: inout ReviewPanelState) throws -> [PanelCard] {
+        var answered: [PanelCard] = []
+        while let card = panel.current, answered.count < panel.cards.count {
+            try panel.answer(.review(.good), responseTime: .seconds(4))
+            answered.append(card)
+        }
+        return answered
     }
 
     /// Where each card's front-first way stands, by the card's id.

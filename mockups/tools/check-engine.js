@@ -295,6 +295,76 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   const afterAside = aside.todaysDue(dayBack);
   check('a review of a card set aside after it still counts', afterAside.cards.length === 1 && afterAside.waiting === 1,
     [afterAside.cards.length, afterAside.waiting]);
+  // The review panel's end, once today's are done (#580). Lucas goes through
+  // review now's panels, each card rated good, as ReviewsADayTests.goThrough.
+  const goThrough = (toy) => {
+    const ids = [];
+    while (toy.currentCard()) {
+      ids.push(toy.currentCard().id);
+      toy.flip();
+      toy.rate(3);
+    }
+    return ids;
+  };
+  const says = (w) => (w ? `${w.reviewsADay},${w.waiting}` : null);
+  // theEndSaysHowManyWait and theEndSaysNothingBeforeTodaysAreDone.
+  const ending = appWith(78);
+  ending.state.now = dayBack;
+  ending.reviewNow();
+  goThrough(ending);
+  const beforeTodaysAreDone = says(ending.waitingForAnotherDay());
+  ending.close();
+  for (let pass = 0; pass < 3; pass++) {
+    ending.reviewNow();
+    goThrough(ending);
+    if (pass < 2) ending.close();
+  }
+  const atTheEnd = says(ending.waitingForAnotherDay());
+  ending.seeMore();
+  const broughtBySeeMore = goThrough(ending);
+  const afterSeeMore = says(ending.waitingForAnotherDay());
+  check("the panel's end says nothing of the cards waiting before today's 20 are done, then today's 20 and 58 waiting, and See more brings 5 of them, then 53",
+    beforeTodaysAreDone === null && atTheEnd === '20,58' && broughtBySeeMore.length === 5 &&
+      broughtBySeeMore.every((id) => ending.card(id).reviewLog.length === 1) && afterSeeMore === '20,53',
+    [beforeTodaysAreDone, atTheEnd, broughtBySeeMore, afterSeeMore]);
+  // reviewNowSaysTodaysAreDone.
+  const done = appWith(78);
+  reviewEverything(done, dayBack);
+  done.reviewNow();
+  const emptyPanel = done.state.panel && done.state.panel.kind;
+  const emptySays = says(done.waitingForAnotherDay());
+  done.seeMore();
+  const seeMoreFromEmpty = done.state.panel && done.state.panel.queue.length;
+  check('review now with today\'s 20 done brings no card, says 58 wait, and See more brings 5 of them',
+    emptyPanel === 'empty' && emptySays === '20,58' && seeMoreFromEmpty === 5, [emptyPanel, emptySays, seeMoreFromEmpty]);
+  // anAppearanceCountsThoseDueWithinTheLookAhead.
+  const ahead = appWith(10, 0, 1);
+  ahead.settings.lookAhead = 30 * DAY;
+  ahead.state.now = at(15, 9);
+  ahead.open('appearance', ['palabras-0']);
+  goThrough(ahead);
+  const horizon = ahead.state.now + ahead.settings.lookAhead;
+  const dueNow = ahead.activeCards().filter((c) => c.state === 'review' && c.due <= ahead.state.now).length;
+  const dueWithinTheLookAhead = ahead.activeCards().filter((c) => c.state === 'review' && c.due <= horizon).length;
+  const appearanceSays = says(ahead.waitingForAnotherDay());
+  ahead.close();
+  ahead.reviewNow();
+  const reviewNowPanel = ahead.state.panel && ahead.state.panel.kind;
+  const reviewNowSays = says(ahead.waitingForAnotherDay());
+  check("an appearance's end counts as waiting the cards due within the look-ahead, and review now's nothing while none is due",
+    dueNow === 0 && dueWithinTheLookAhead >= 9 && appearanceSays === `1,${dueWithinTheLookAhead}` &&
+      reviewNowPanel === 'empty' && reviewNowSays === null,
+    [dueNow, dueWithinTheLookAhead, appearanceSays, reviewNowPanel, reviewNowSays]);
+  // noneWaitingReadsAsToday.
+  const few = appWith(15);
+  reviewEverything(few, dayBack);
+  few.reviewNow();
+  const noLimit = appWith(78, 0, null);
+  reviewEverything(noLimit, dayBack);
+  noLimit.reviewNow();
+  check('with none waiting, review now with nothing due says nothing of waiting cards, also with no limit',
+    few.waitingForAnotherDay() === null && noLimit.waitingForAnotherDay() === null,
+    [few.waitingForAnotherDay(), noLimit.waitingForAnotherDay()]);
 }
 
 console.log(failed
