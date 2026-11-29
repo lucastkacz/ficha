@@ -10,7 +10,7 @@ The cards in these pictures are samples, in Spanish. Yours can be in any languag
 
 ## A card every so often
 
-You don't sit down to study. When some of your cards are due, or a new one is waiting for you, a small panel shows up near the top of the screen with up to five cards: the ones due, and a new one when there's room. It only comes during the day, at least half an hour after the last one, and never during a meeting, a video or a full-screen app. Add Ficha's filter to a Focus in System Settings, turn on "Hold back appearances", and it waits while that Focus is on too.
+You don't sit down to study. When some of your cards are due, or a new one is waiting for you, a small panel shows up near the top of the screen with up to five cards: the ones due, and a new one when there's room. It only comes during the hours you set, 9 to 22 unless you change them, or 20 to 3 if you're up at night, at least half an hour after the last one, and never during a meeting, a video or a full-screen app. Add Ficha's filter to a Focus in System Settings, turn on "Hold back appearances", and it waits while that Focus is on too.
 
 It doesn't catch what you're typing: it waits until you stop for a moment, or until you click it. If now isn't a good time, press Esc, and the cards wait for the next one. Left alone, it closes after ten minutes.
 
@@ -51,7 +51,7 @@ flowchart LR
 
 A new card goes through two learning steps. "Got it" moves it to the next one, "Forgot" sends it back to the first, and "Kind of", Anki's "Hard", waits a little more before it comes back. Once it's past them, it graduates: from every answer you gave it, FSRS works out how many days it can wait while you'd still remember it 85 times out of 100, to start, so a card you know well waits longer each time, and one you find hard comes back sooner. "Forgot" on a graduated card sends it to relearn, back an hour later, and then it waits fewer days than before. "Kind of" still counts as remembered: it stretches the card's wait too, less than "Got it" does. Even a card that waits weeks still comes back now and then, so you keep it.
 
-The steps, how sure you want to be to remember a card, and the longest it may wait can be changed in Settings' Advanced tab.
+The steps, how sure you want to be to remember a card, the longest it may wait, and the hour your day starts at, 4:00 as in Anki, can be changed in Settings' Advanced tab.
 
 ## Your cards
 

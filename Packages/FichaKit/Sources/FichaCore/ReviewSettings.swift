@@ -3,12 +3,12 @@
 /// but for the new cards a day and the desired retention, which start as
 /// ADR 0034 sets them, the hour Ficha's day starts at, as ADR 0045 sets it,
 /// and the reviews a day, as ADR 0046 sets them. Lucas can change each in
-/// Settings, the hour once #565 adds its control and the reviews a day once
-/// #581 adds theirs; the app passes them to the engine as a value. Some of
-/// them decide a card's progress, the scheduler's settings, the new cards a
-/// day, the hour Ficha's day starts at and the forgotten-often count, and
-/// sync, so the engine keeps them (`progress`); the rest stay each device's
-/// own.
+/// Settings, the hour in Advanced's Next day starts at, and the reviews a day
+/// once #581 adds their control; the app passes them to the engine as a
+/// value. Some of them decide a card's progress, the scheduler's settings,
+/// the new cards a day, the hour Ficha's day starts at and the forgotten-often
+/// count, and sync, so the engine keeps them (`progress`); the rest stay each
+/// device's own.
 public struct ReviewSettings: Sendable, Equatable {
     /// The settings FSRS spaces cards with, as Anki does (#404).
     public var scheduler: Scheduler
