@@ -1,20 +1,29 @@
 /// The settings that decide which cards Lucas reviews, and when, and how the
 /// review panel behaves. Each one starts as a default from the MVP spec (#4),
 /// but for the new cards a day and the desired retention, which start as
-/// ADR 0034 sets them, and the hour Ficha's day starts at, as ADR 0045 sets it.
-/// Lucas can change each in Settings, the hour once #565 adds its control; the
-/// app passes them to the engine as a value. Some of them decide a card's
-/// progress, the scheduler's settings, the new cards a day, the hour Ficha's
-/// day starts at and the forgotten-often count, and sync, so the engine keeps
-/// them (`progress`); the rest stay each device's own.
+/// ADR 0034 sets them, the hour Ficha's day starts at, as ADR 0045 sets it,
+/// and the reviews a day, as ADR 0046 sets them. Lucas can change each in
+/// Settings, the hour once #565 adds its control and the reviews a day once
+/// #581 adds theirs; the app passes them to the engine as a value. Some of
+/// them decide a card's progress, the scheduler's settings, the new cards a
+/// day, the hour Ficha's day starts at and the forgotten-often count, and
+/// sync, so the engine keeps them (`progress`); the rest stay each device's
+/// own.
 public struct ReviewSettings: Sendable, Equatable {
     /// The settings FSRS spaces cards with, as Anki does (#404).
     public var scheduler: Scheduler
     /// How many cards an appearance or a review now brings at most, a new one
     /// included.
     public var cardsPerAppearance: Int
-    /// How many reviews of graduated ways a day brings at most, by Ficha's
-    /// day, at least 1, or nil for no limit (ADR 0046).
+    /// How many reviews of graduated ways, out of their learning and
+    /// relearning steps, a day brings at most, by Ficha's day, at least 1, or
+    /// nil for no limit (ADR 0046): the reviews a day. They count every such
+    /// review in the review log, a lapse and one from another device
+    /// included, but for those of cards no longer in Lucas's reviews; a new
+    /// way's first review and the steps don't count. The due ways past them
+    /// stay due, with the due times FSRS set, for the next days or See more,
+    /// and new ways wait while any does. Each device keeps its own, as the
+    /// rest of Interruptions.
     public var reviewsADay: Int?
     /// How many new cards Lucas meets in a day at most, by Ficha's day, for
     /// every deck together: the pace's (`Pace`).

@@ -26,6 +26,10 @@ struct WayReplay {
     /// The reviews that were lapses, agains of the way while it was
     /// graduated, in the order they're replayed.
     private(set) var lapses: [ReviewLogEntry] = []
+    /// The reviews that came while the way stood graduated, its lapses
+    /// included, in the order they're replayed: the reviews a day count
+    /// these (ADR 0046).
+    private(set) var graduatedReviews: [ReviewLogEntry] = []
     /// The interval each review left the way waiting, by its position in the
     /// replay.
     private var intervalsSet: [Int: Duration] = [:]
@@ -137,8 +141,11 @@ struct WayReplay {
             try kept.map { kept throws(SchedulingError) in
                 try stageAndInterval(rating: rating, keeping: kept, workedOut: workedOut, cardID: entry.cardID)
             } ?? workedOut
-        if rating == .again, stage == .graduated {
-            lapses.append(entry)
+        if stage == .graduated {
+            graduatedReviews.append(entry)
+            if rating == .again {
+                lapses.append(entry)
+            }
         }
         stage = moved.stage
         interval = moved.interval

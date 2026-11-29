@@ -214,6 +214,74 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   check('from 20 to 3, today may bring new cards at 23:00 and at 5:00, and not at 3:30; from 9 to 22, at 21:00, and not at 23:00',
     tonight.join() === 'true,false,true' && daytime.join() === 'true,false', [tonight, daytime]);
 }
+// ReviewsADayTests: at most 20 reviews of graduated cards a day (ADR 0046).
+// Cards met easily on the 14th of October at 9, so they graduate, and Lucas
+// back 13 weeks later, on the 13th of January at 9, with all of them due.
+{
+  const deckOf = (id, count) => ({ id, name: id, cards: Array.from({ length: count }, (_, i) => ({ front: `${id} ${i}`, back: '' })) });
+  const dayBack = at(14 + 91, 9);
+  const appWith = (graduated, fresh = 0, reviewsADay = 20) => {
+    const app = new ToyFicha({
+      decks: [deckOf('palabras', graduated), deckOf('nuevas', fresh)], now: at(14, 9), speed: 0,
+      settings: { ...E.SETTINGS, reviewsADay },
+    });
+    app.addDeck('palabras');
+    app.addDeck('nuevas');
+    for (let i = 0; i < graduated; i++) Object.assign(app.card(`palabras-${i}`), rate(app.card(`palabras-${i}`), 4, at(14, 9)));
+    return app;
+  };
+  // Review now until it brings nothing more, as ReviewsADayTests.reviewEverything:
+  // each card rated good, but the very first again when `lapse` says so.
+  const reviewEverything = (app, t, lapse = false) => {
+    app.state.now = t;
+    if (app.state.introduced.day !== E.startOfDay(t)) app.state.introduced = { day: E.startOfDay(t), count: 0 };
+    const brought = [];
+    for (let pass = 0; pass < 100; pass++) {
+      const ids = app.pickCards(t, 0);
+      if (!ids.length) return brought;
+      for (const id of ids) {
+        const card = app.card(id);
+        if (card.state === 'review') app.countReview(t);
+        if (card.state === 'new') app.state.introduced.count++;
+        Object.assign(card, rate(card, lapse && !brought.length ? 1 : 3, t));
+        brought.push(id);
+      }
+    }
+    return brought;
+  };
+  // theDayBackBringsTwenty and theMenuCountsTodaysReviews.
+  const app = appWith(78);
+  app.state.now = dayBack;
+  const before = app.todaysDue(dayBack);
+  const firstDay = reviewEverything(app, dayBack, true);
+  const relearning = reviewEverything(app, dayBack + HOUR);
+  const after = app.todaysDue(dayBack + HOUR);
+  check('after 13 weeks away, 78 graduated cards due bring 20, a lapse included, then its relearning step, and 58 wait',
+    before.cards.length === 20 && before.waiting === 58 && firstDay.length === 20 && relearning.join() === firstDay[0] && after.cards.length === 0 && after.waiting === 58,
+    [before.cards.length, before.waiting, firstDay.length, relearning, after.cards.length, after.waiting]);
+  // theNextDayBringsTwentyMore.
+  const next = appWith(78);
+  const day1 = reviewEverything(next, dayBack);
+  const atThreeFiftyNine = reviewEverything(next, at(14 + 92, 3, 59));
+  const day2 = reviewEverything(next, at(14 + 92, 4));
+  check('the next Ficha day brings 20 more, from 4:00 and not before',
+    day1.length === 20 && atThreeFiftyNine.length === 0 && day2.length === 20 && day2.every((id) => !day1.includes(id)),
+    [day1.length, atThreeFiftyNine.length, day2.length]);
+  // newCardsWaitUntilNoneWaits.
+  const paced = appWith(25, 3);
+  const pacedDay1 = reviewEverything(paced, dayBack);
+  const pacedDay2 = reviewEverything(paced, dayBack + DAY);
+  check('no new card comes while a graduated card due waits, and once none waits, 2 new at Steady',
+    pacedDay1.length === 20 && pacedDay1.every((id) => id.startsWith('palabras')) &&
+      pacedDay2.filter((id) => id.startsWith('palabras')).length === 5 && pacedDay2.filter((id) => id.startsWith('nuevas')).join() === 'nuevas-0,nuevas-1',
+    [pacedDay1, pacedDay2]);
+  // noLimitBringsTheWall.
+  const wall = appWith(78, 0, null);
+  const wallDue = wall.todaysDue(dayBack);
+  const brought = reviewEverything(wall, dayBack);
+  check('with no limit, the day back brings all 78', wallDue.cards.length === 78 && wallDue.waiting === 0 && brought.length === 78,
+    [wallDue.cards.length, wallDue.waiting, brought.length]);
+}
 
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`

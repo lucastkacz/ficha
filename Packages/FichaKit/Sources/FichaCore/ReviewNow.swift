@@ -23,12 +23,12 @@ public struct PanelCardIDs: Sendable, Equatable {
 }
 
 extension ReviewSettings {
-    /// The ways review now brings at `now`, out of `cards`: the due ways, and
-    /// a new way, as `pickCards` picks them. A click on the widget asks it to
-    /// start with `first`, the card the widget showed, the way it showed it:
-    /// then `first` comes first, when review now brings it, and the others
-    /// follow in their order. When it no longer brings it, as when Lucas
-    /// reviewed it meanwhile, review now brings its ways as usual.
+    /// The ways review now brings at `now`, out of `cards`: the due ways
+    /// today brings, and a new way, as `pickCards` picks them. A click on the
+    /// widget asks it to start with `first`, the card the widget showed, the
+    /// way it showed it: then `first` comes first, when review now brings it,
+    /// and the others follow in their order. When it no longer brings it, as
+    /// when Lucas reviewed it meanwhile, review now brings its ways as usual.
     public func reviewNowCards(
         cards: CardsInReviews,
         now: Date,
@@ -46,33 +46,85 @@ extension ReviewSettings {
 
     /// The ways the review panel brings at `now`, out of `cards`, standing as
     /// `standings` says, up to `cardsPerAppearance`: the ways due by
-    /// `horizon`, and then a new way, if there's room (ADR 0003) and Lucas
-    /// hasn't had `newCardsPerDay` first reviews of new ways today, either
-    /// way, by Ficha's day (ADR 0045), by `calendar`. Due ways come shortest
-    /// interval first, and then the longest overdue. A new way comes from the
-    /// deck that goes first in the queue among those with one (ADR 0034): new
-    /// cards and new back-first ways take turns, as the new way goes the other
-    /// way from Lucas's latest first review today, front first when he had
-    /// none, unless none of that deck waits that way; each way's new ones come
-    /// by card in the order they came in. A deck's switch, but Set aside,
-    /// changes none of it (ADR 0041).
+    /// `horizon` that today brings, as `todaysDue` says, and then a new way,
+    /// if there's room (ADR 0003), no due way waits for another day
+    /// (ADR 0046), and Lucas hasn't had `newCardsPerDay` first reviews of new
+    /// ways today, either way, by Ficha's day (ADR 0045), by `calendar`. A
+    /// new way comes from the deck that goes first in the queue among those
+    /// with one (ADR 0034): new cards and new back-first ways take turns, as
+    /// the new way goes the other way from Lucas's latest first review today,
+    /// front first when he had none, unless none of that deck waits that way;
+    /// each way's new ones come by card in the order they came in. A deck's
+    /// switch, but Set aside, changes none of it (ADR 0041).
     func pickCards(
-        after standings: [(way: CardWay, standing: WayStanding)],
+        after standings: Standings,
         of cards: CardsInReviews,
         dueBy horizon: Date,
         now: Date,
         calendar: Calendar
     ) -> PanelCardIDs {
-        let sorted = SortedStandings(standings, dueBy: horizon)
+        let sorted = SortedStandings(standings.ways, dueBy: horizon)
+        let today = todaysDue(of: sorted, after: standings, now: now, calendar: calendar)
         let firstReviewsToday = cards.firstReviews(
             onTheFichasDayOf: now, startingAt: dayStartsAtHour, calendar: calendar)
         let metToday = firstReviewsToday.count
         let turn: Way = firstReviewsToday.last?.way == .frontFirst ? .backFirst : .frontFirst
-        let reviews = Array(sorted.due.prefix(cardsPerAppearance))
+        let reviews = Array(today.due.prefix(cardsPerAppearance))
         let newWay =
-            bringsNewCard(after: reviews.count, metToday: metToday)
+            today.waiting == 0 && bringsNewCard(after: reviews.count, metToday: metToday)
             ? cards.fromTheFirstDeck(sorted.new).first(preferring: turn) : nil
         return PanelCardIDs(reviews: reviews, reviewsAhead: [], newWay: newWay)
+    }
+
+    /// The ways due by `horizon` that today brings, out of those `standings`
+    /// says, in the order review now brings them, shortest interval first and
+    /// then the longest overdue, and how many graduated ways due by then wait
+    /// for another day, as `todaysDue(of:after:now:calendar:)` says at `now`,
+    /// by `calendar`.
+    func todaysDue(after standings: Standings, dueBy horizon: Date, now: Date, calendar: Calendar)
+        -> (due: [CardWay], waiting: Int)
+    {
+        todaysDue(of: SortedStandings(standings.ways, dueBy: horizon), after: standings, now: now, calendar: calendar)
+    }
+
+    /// The due ways in `sorted` that today brings, in their order, and how
+    /// many graduated ones wait for another day (ADR 0046): every way in its
+    /// learning or relearning steps, and the graduated ones up to what's left
+    /// of `reviewsADay` once Lucas had the reviews of graduated ways
+    /// `standings` counts in the Ficha's day `now` is in, by `calendar`, or
+    /// every one with no limit. Those past it stay due, with the due times
+    /// FSRS set, for the next days or See more.
+    private func todaysDue(of sorted: SortedStandings, after standings: Standings, now: Date, calendar: Calendar)
+        -> (due: [CardWay], waiting: Int)
+    {
+        let reviewedToday = standings.graduatedReviews(
+            onTheFichasDayOf: now, startingAt: dayStartsAtHour, calendar: calendar)
+        var left = reviewsADay.map { max(0, $0 - reviewedToday) } ?? Int.max
+        var due: [CardWay] = []
+        var waiting = 0
+        for (way, isGraduated) in sorted.due {
+            if !isGraduated {
+                due.append(way)
+            } else if left > 0 {
+                due.append(way)
+                left -= 1
+            } else {
+                waiting += 1
+            }
+        }
+        return (due, waiting)
+    }
+
+    /// How many due ways review now brings today at `now`, out of `cards`, by
+    /// `calendar`, as `todaysDue` says: those in their steps, and the
+    /// graduated ones within the reviews a day (ADR 0046), which the menu's
+    /// Review now and the menu bar count; and how many graduated due ways
+    /// wait for another day, past them.
+    public func dueToday(cards: CardsInReviews, now: Date, calendar: Calendar) throws(SchedulingError)
+        -> (due: Int, waiting: Int)
+    {
+        let today = todaysDue(after: try cards.standings(with: scheduler), dueBy: now, now: now, calendar: calendar)
+        return (today.due.count, today.waiting)
     }
 
     /// Whether the review panel brings a new way after `reviews` ways to
@@ -85,18 +137,19 @@ extension ReviewSettings {
 
     /// The ways "See more" brings once Lucas went through the review panel's
     /// ways, those in `shown`, out of the other ways in `cards`: the ways due
-    /// by `horizon` that didn't fit, as `pickCards` orders them, and then, if
-    /// there's room, the ways closest to being due, as reviews ahead, up to
-    /// `cardsPerAppearance`. Never a new way, so the day's new cards keep
-    /// Lucas's load in the coming weeks as it was.
+    /// by `horizon` that didn't fit, and those the reviews a day held back
+    /// (ADR 0046), which it brings past them, as `pickCards` orders them, and
+    /// then, if there's room, the ways closest to being due, as reviews
+    /// ahead, up to `cardsPerAppearance`. Never a new way, so the day's new
+    /// cards keep Lucas's load in the coming weeks as it was.
     public func seeMoreCards(
         cards: CardsInReviews,
         leavingOut shown: Set<CardWay>,
         dueBy horizon: Date
     ) throws(SchedulingError) -> PanelCardIDs {
-        let others = try cards.standings(with: scheduler).filter { !shown.contains($0.way) }
+        let others = try cards.standings(with: scheduler).ways.filter { !shown.contains($0.way) }
         let sorted = SortedStandings(others, dueBy: horizon)
-        let reviews = Array(sorted.due.prefix(cardsPerAppearance))
+        let reviews = sorted.due.prefix(cardsPerAppearance).map(\.way)
         let reviewsAhead = Array(sorted.notDue.prefix(cardsPerAppearance - reviews.count))
         return PanelCardIDs(reviews: reviews, reviewsAhead: reviewsAhead, newWay: nil)
     }
@@ -114,8 +167,10 @@ extension [CardWay] {
 /// the order the review panel brings them.
 private struct SortedStandings {
     /// The ways due by then: shortest interval first, as the cards Lucas is
-    /// likeliest to forget, and then the longest overdue.
-    let due: [CardWay]
+    /// likeliest to forget, and then the longest overdue, each with whether
+    /// it's graduated, out of its steps, as the reviews a day count it
+    /// (ADR 0046).
+    let due: [(way: CardWay, isGraduated: Bool)]
     /// The started ways that aren't due by then: the closest to being due
     /// first.
     let notDue: [CardWay]
@@ -127,15 +182,15 @@ private struct SortedStandings {
     /// in, each card's front-first way first, sorted by whether they're due by
     /// `horizon`.
     init(_ standings: [(way: CardWay, standing: WayStanding)], dueBy horizon: Date) {
-        var due: [(way: CardWay, interval: Duration, due: Date, order: Int)] = []
+        var due: [(way: CardWay, interval: Duration, due: Date, order: Int, isGraduated: Bool)] = []
         var notDue: [(way: CardWay, due: Date, order: Int)] = []
         var new: [CardWay] = []
         for (order, (way, standing)) in standings.enumerated() {
             switch standing {
             case .new:
                 new.append(way)
-            case .started(_, let interval, let dueTime, _) where standing.isDue(at: horizon):
-                due.append((way, interval, dueTime, order))
+            case .started(let stage, let interval, let dueTime, _) where standing.isDue(at: horizon):
+                due.append((way, interval, dueTime, order, stage == .graduated))
             case .started(_, _, let dueTime, _):
                 notDue.append((way, dueTime, order))
             }
@@ -143,7 +198,8 @@ private struct SortedStandings {
         // Ways with the same interval and due at the same time keep their
         // order: by card in the order they came in, each card's front-first way
         // first.
-        self.due = due.sorted { ($0.interval, $0.due, $0.order) < ($1.interval, $1.due, $1.order) }.map(\.way)
+        self.due = due.sorted { ($0.interval, $0.due, $0.order) < ($1.interval, $1.due, $1.order) }
+            .map { (way: $0.way, isGraduated: $0.isGraduated) }
         self.notDue = notDue.sorted { ($0.due, $0.order) < ($1.due, $1.order) }.map(\.way)
         self.new = new
     }

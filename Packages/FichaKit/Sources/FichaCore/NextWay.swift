@@ -42,57 +42,78 @@ extension ReviewSettings {
 
     /// What the widget shows from `now` on, out of `cards`, by `calendar`,
     /// as `NextWayTimeline` says: the way review now would start with, as
-    /// `pickCards` picks it, or when the next way comes. What it shows
-    /// changes only as a way comes due, and, while new ways wait for the next
-    /// day's new cards, as Ficha's next day starts (ADR 0045).
+    /// `pickCards` picks it, or when the next way comes, the first time it
+    /// looks at after it that brings one. What it shows changes only as a way
+    /// comes due, and, while new ways wait for the next day's new cards or
+    /// the reviews a day hold due ways back (ADR 0046), as Ficha's next day
+    /// starts (ADR 0045).
     public func nextWayTimeline(
         cards: CardsInReviews,
         from now: Date,
         calendar: Calendar
     ) throws(SchedulingError) -> NextWayTimeline {
         let standings = try cards.standings(with: scheduler)
-        let newWaysWait = standings.contains { $0.standing == .new } && bringsNewCard(after: 0, metToday: 0)
+        let nextDay = calendar.startOfNextFichasDay(after: now, startingAt: dayStartsAtHour)
+        let newWaysWait = standings.ways.contains { $0.standing == .new } && bringsNewCard(after: 0, metToday: 0)
+        let heldBack = todaysDue(after: standings, dueBy: nextDay, now: now, calendar: calendar).waiting > 0
         let changes = WidgetChanges(
-            dueTimes: standings.compactMap(\.standing.due),
-            nextDay: newWaysWait ? calendar.startOfNextFichasDay(after: now, startingAt: dayStartsAtHour) : nil)
-        func nextWay(at time: Date) -> NextWay {
+            dueTimes: standings.ways.compactMap(\.standing.due), nextDay: newWaysWait || heldBack ? nextDay : nil)
+        /// The way review now would start with at `time`, or nil when it
+        /// brings none.
+        func waiting(at time: Date) -> NextWay? {
             let picked = pickCards(after: standings, of: cards, dueBy: time, now: time, calendar: calendar)
             if let due = picked.reviews.first {
                 return .waiting(due, isNew: false)
             }
-            if let new = picked.newWay {
-                return .waiting(new, isNew: true)
-            }
-            return changes.first(after: time).map(NextWay.comesAt) ?? .noneComing
+            return picked.newWay.map { .waiting($0, isNew: true) }
         }
-        var entries = [NextWayTimeline.Entry(date: now, nextWay: nextWay(at: now))]
-        var time = now
-        for _ in 0..<Self.mostWidgetLooks {
-            guard let change = changes.first(after: time) else {
-                return NextWayTimeline(entries: entries, refreshAt: nil)
+        // Review now's way from now on, at now and at each time after it
+        // that may change it, up to the most times the widget looks at.
+        var looks = [(time: now, way: waiting(at: now))]
+        var changesEnd = false
+        while looks.count <= Self.mostWidgetLooks, let last = looks.last {
+            guard let change = changes.first(after: last.time) else {
+                changesEnd = true
+                break
             }
-            time = change
-            let shown = nextWay(at: time)
-            if shown != entries.last?.nextWay {
-                entries.append(NextWayTimeline.Entry(date: time, nextWay: shown))
-                if entries.count == Self.mostWidgetEntries {
-                    break
-                }
+            looks.append((time: change, way: waiting(at: change)))
+        }
+        // What the widget shows at each look: review now's way, or else when
+        // the next look that brings one comes, or that none comes once the
+        // changes end. Past the last look, when the next change comes.
+        let afterTheLooks = changesEnd ? nil : looks.last.flatMap { changes.first(after: $0.time) }
+        var comes = afterTheLooks.map(NextWay.comesAt) ?? .noneComing
+        var shown: [NextWay] = []
+        for look in looks.reversed() {
+            if let way = look.way {
+                shown.append(way)
+                comes = .comesAt(look.time)
+            } else {
+                shown.append(comes)
             }
         }
-        return NextWayTimeline(entries: entries, refreshAt: time)
+        var entries: [NextWayTimeline.Entry] = []
+        for (look, nextWay) in zip(looks, shown.reversed()) where nextWay != entries.last?.nextWay {
+            entries.append(NextWayTimeline.Entry(date: look.time, nextWay: nextWay))
+            if entries.count == Self.mostWidgetEntries {
+                return NextWayTimeline(entries: entries, refreshAt: look.time)
+            }
+        }
+        return NextWayTimeline(entries: entries, refreshAt: changesEnd ? nil : looks.last?.time)
     }
 }
 
 /// The times what the widget shows may change on its own: as a way comes
 /// due, and as Ficha's next day starts, when new ways wait for the next day's
-/// new cards. Only that day's start: from then on Lucas has met no new card
-/// on any day, since the timeline has him rate nothing, so the days after it
-/// change nothing.
+/// new cards, or the reviews a day hold due ways back before it (ADR 0046).
+/// Only that day's start: from then on Lucas has met no new card and had no
+/// review on any day, since the timeline has him rate nothing, so the days
+/// after it change nothing.
 private struct WidgetChanges {
     /// When each started way is due, in order, each time once.
     let dueTimes: [Date]
-    /// When Ficha's next day starts, when new ways wait, or nil.
+    /// When Ficha's next day starts, when new ways or held-back ways wait,
+    /// or nil.
     let nextDay: Date?
 
     init(dueTimes: [Date], nextDay: Date?) {

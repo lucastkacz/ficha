@@ -163,9 +163,28 @@ extension Scheduler {
         return try ways.map { way throws(SchedulingError) in (way, try standing(after: entries[way] ?? [])) }
     }
 
-    /// How many of the ways of `cards` are due at `now`.
-    public func dueCount(of cards: CardsInReviews, at now: Date) throws(SchedulingError) -> Int {
-        try cards.standings(with: self).count { $0.standing.isDue(at: now) }
+    /// Where each of `ways` stands, as `standings(of:after:)` says, with when
+    /// Lucas answered the reviews of `counted` that came while their way stood
+    /// graduated, as the reviews a day count them (ADR 0046), out of one replay
+    /// of each way.
+    func standings(of ways: [CardWay], countingReviewsOf counted: [CardWay], after log: [ReviewLogEntry])
+        throws(SchedulingError) -> Standings
+    {
+        let entries = Dictionary(grouping: log, by: \.cardWay)
+        let counted = Set(counted)
+        var standings: [(way: CardWay, standing: WayStanding)] = []
+        var graduatedReviews: [ReviewLogEntry] = []
+        for way in ways {
+            let replay = try WayReplay(of: entries[way] ?? [], with: self)
+            standings.append((way, replay.standing))
+            if counted.contains(way) {
+                graduatedReviews += replay.graduatedReviews
+            }
+        }
+        for way in counted.subtracting(ways) {
+            graduatedReviews += try WayReplay(of: entries[way] ?? [], with: self).graduatedReviews
+        }
+        return Standings(ways: standings, graduatedReviewTimes: graduatedReviews.map(\.answeredAt))
     }
 
     /// The reviews among one way's `entries`, in any order, that were lapses:

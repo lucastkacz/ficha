@@ -312,8 +312,10 @@ extension Engine {
                 return WidgetTimeline(entries: [WidgetTimeline.Entry(date: now, content: .noCards)], refreshAt: nil)
             }
             // The pick reads the scheduler, the new cards a day, the hour
-            // Ficha's day starts at and the cards per appearance alone:
-            // Ficha's own fill in the rest, which it never reads.
+            // Ficha's day starts at, the cards per appearance and the
+            // reviews a day alone: Ficha's own fill in the rest, which it
+            // never reads. The reviews a day stay Ficha's 20 until the app
+            // hands this Mac's over (#581).
             var settings = ReviewSettings.defaults
             settings.progress = try FichaData.progressSettings(in: db)
             settings.cardsPerAppearance = widgetSettings.cardsPerAppearance
