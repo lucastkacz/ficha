@@ -36,7 +36,8 @@ extension ReviewSettings {
         startingWith first: CardWay? = nil
     ) throws(SchedulingError) -> PanelCardIDs {
         let picked = pickCards(
-            after: try cards.standings(with: scheduler), of: cards, dueBy: now, now: now, calendar: calendar)
+            after: try currentStandings(of: cards, at: now, calendar: calendar), of: cards, dueBy: now, now: now,
+            calendar: calendar)
         guard let first, picked.reviews.contains(first) || picked.newWay == first else {
             return picked
         }
@@ -75,6 +76,16 @@ extension ReviewSettings {
             today.waiting == 0 && bringsNewCard(after: reviews.count, metToday: metToday)
             ? cards.fromTheFirstDeck(sorted.new).first(preferring: turn) : nil
         return PanelCardIDs(reviews: reviews, reviewsAhead: [], newWay: newWay)
+    }
+
+    /// Where the ways of `cards` stand, with what the reviews a day weigh
+    /// from the start of Ficha's day at `now`, by `calendar`, on: the
+    /// planners ask nothing of the days before it.
+    func currentStandings(of cards: CardsInReviews, at now: Date, calendar: Calendar) throws(SchedulingError)
+        -> Standings
+    {
+        try cards.standings(
+            with: scheduler, countingReviewsFrom: calendar.startOfFichasDay(for: now, startingAt: dayStartsAtHour))
     }
 
     /// The ways due by `horizon` that today brings, out of those `standings`
@@ -123,7 +134,8 @@ extension ReviewSettings {
     public func dueToday(cards: CardsInReviews, now: Date, calendar: Calendar) throws(SchedulingError)
         -> (due: Int, waiting: Int)
     {
-        let today = todaysDue(after: try cards.standings(with: scheduler), dueBy: now, now: now, calendar: calendar)
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
+        let today = todaysDue(after: standings, dueBy: now, now: now, calendar: calendar)
         return (today.due.count, today.waiting)
     }
 
@@ -147,7 +159,10 @@ extension ReviewSettings {
         leavingOut shown: Set<CardWay>,
         dueBy horizon: Date
     ) throws(SchedulingError) -> PanelCardIDs {
-        let others = try cards.standings(with: scheduler).ways.filter { !shown.contains($0.way) }
+        // See more counts no reviews: it brings past the reviews a day.
+        let others = try cards.standings(with: scheduler, countingReviewsFrom: .distantFuture).ways.filter {
+            !shown.contains($0.way)
+        }
         let sorted = SortedStandings(others, dueBy: horizon)
         let reviews = sorted.due.prefix(cardsPerAppearance).map(\.way)
         let reviewsAhead = Array(sorted.notDue.prefix(cardsPerAppearance - reviews.count))

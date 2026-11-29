@@ -53,7 +53,7 @@ extension ReviewSettings {
         from now: Date,
         calendar: Calendar
     ) throws(SchedulingError) -> NextWayTimeline {
-        let standings = try cards.standings(with: scheduler)
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
         let nextDay = calendar.startOfNextFichasDay(after: now, startingAt: dayStartsAtHour)
         let newWaysWait = standings.ways.contains { $0.standing == .new } && bringsNewCard(after: 0, metToday: 0)
         let dueWaysWait = todaysDue(after: standings, dueBy: nextDay, now: now, calendar: calendar).waiting > 0

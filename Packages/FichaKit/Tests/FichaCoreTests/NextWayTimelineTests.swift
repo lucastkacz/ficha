@@ -75,7 +75,7 @@ struct NextWayTimelineTests {
     @Test(
         "with the reviews a day met, the widget shows the next card at the start of Ficha's next day, and none as cards past them come due",
         .bug(id: 460))
-    func theReviewsADayHoldTheNextCardUntilTheNextDay() throws {
+    func theNextCardWaitsPastTheReviewsADayForTheNextDay() throws {
         var settings = ReviewSettings.defaults
         settings.reviewsADay = 2
         let placed = (1...3).map { placement(of: Int64($0), interval: .days(10), dueAt: now - 2 * 60 * 60) }

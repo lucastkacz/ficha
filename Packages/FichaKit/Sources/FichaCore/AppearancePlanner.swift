@@ -102,7 +102,7 @@ extension ReviewSettings {
         if let until = signals.lastWake?.adding(waitAfterWaking), now < until {
             return .notNow(.tooSoonAfterWaking(until: until))
         }
-        let standings = try cards.standings(with: scheduler)
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
         let horizon = now.adding(lookAhead)
         let picked = pickCards(after: standings, of: cards, dueBy: horizon, now: now, calendar: calendar)
         // A way due now that today brings, as the look-ahead only brings
@@ -148,7 +148,7 @@ extension ReviewSettings {
         // whose new cards and reviews Lucas hasn't had, if one ever brings
         // them: once a new day brought none, the days after it bring none
         // either, until a way comes due, and when none does, the plan ends.
-        let standings = try cards.standings(with: scheduler)
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
         let dueTimes = standings.ways.compactMap(\.standing.due)
         let mayMeetNewCards = standings.ways.contains { $0.standing == .new } && bringsNewCard(after: 0, metToday: 0)
         var plan: [PlannedAppearance] = []

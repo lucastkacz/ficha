@@ -167,13 +167,16 @@ extension Scheduler {
     /// the reviews a day weigh (ADR 0046): when each graduated way of
     /// `inReviews`, the ways in Lucas's reviews, is due, and when he answered
     /// each review in `log` that came while its way stood graduated, those of
-    /// cards no longer in his reviews too; out of one replay of each way.
-    func standings(of ways: [CardWay], among inReviews: [CardWay], after log: [ReviewLogEntry])
-        throws(SchedulingError) -> Standings
-    {
+    /// cards no longer in his reviews too, from `start` on; out of one replay
+    /// of each way. A way out of his reviews replays only with an entry from
+    /// `start` on, so his cards set aside cost the planners nothing.
+    func standings(
+        of ways: [CardWay], among inReviews: [CardWay], countingReviewsFrom start: Date, after log: [ReviewLogEntry]
+    ) throws(SchedulingError) -> Standings {
         let entries = Dictionary(grouping: log, by: \.cardWay)
+        let answeredSince = entries.filter { $0.value.contains { entry in entry.answeredAt >= start } }.keys
         var replays: [CardWay: WayReplay] = [:]
-        for way in Set(ways).union(inReviews).union(entries.keys) {
+        for way in Set(ways).union(inReviews).union(answeredSince) {
             replays[way] = try WayReplay(of: entries[way] ?? [], with: self)
         }
         let standing = { (way: CardWay) in replays[way]?.standing ?? .new }

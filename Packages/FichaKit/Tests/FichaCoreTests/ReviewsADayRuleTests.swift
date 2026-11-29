@@ -69,7 +69,7 @@ private struct GeneratedCase {
         let dayStart = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 28, hour: 4)))
         var random = SeededGenerator(seed: seed)
         var settings = ReviewSettings.defaults
-        let reviewsADay: [Int?] = [nil, 0, 1, 2, 3, 5, 20]
+        let reviewsADay: [Int?] = [nil, 0, 1, 2, 3, 4, 5, 20]
         settings.reviewsADay = reviewsADay[Int.random(in: 0..<reviewsADay.count, using: &random)]
         if Bool.random(using: &random) {
             settings.activeHours = try #require(ActiveHours(from: 0, to: 24))

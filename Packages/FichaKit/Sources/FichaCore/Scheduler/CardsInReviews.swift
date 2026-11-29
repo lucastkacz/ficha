@@ -94,9 +94,10 @@ public struct CardsInReviews: Sendable, Equatable {
     /// Where each way stands with `scheduler`'s settings, by card in the
     /// order they came in, after the review log, with what the reviews a day
     /// weigh: the graduated ways in Lucas's reviews, `waysInReviews`, and the
-    /// reviews of graduated ways in the whole log (ADR 0046).
-    func standings(with scheduler: Scheduler) throws(SchedulingError) -> Standings {
-        try scheduler.standings(of: ways, among: waysInReviews, after: log)
+    /// reviews of graduated ways in the whole log answered from `start` on,
+    /// the start of the first of Ficha's days the planners count (ADR 0046).
+    func standings(with scheduler: Scheduler, countingReviewsFrom start: Date) throws(SchedulingError) -> Standings {
+        try scheduler.standings(of: ways, among: waysInReviews, countingReviewsFrom: start, after: log)
     }
 
     /// Those of `ways` whose cards live in the deck that goes first in the
