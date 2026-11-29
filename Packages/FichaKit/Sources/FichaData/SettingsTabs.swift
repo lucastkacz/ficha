@@ -4,9 +4,10 @@ import Foundation
 // desktop mock placed it, which Lucas approved on 2026-11-25: General, with
 // About at its foot; Pace, How fast? and the queue new cards come from;
 // Interruptions, when the review panel shows up, with the bar of Ficha's day
-// under the active hours, what holds it back and how it behaves once it's up;
-// Sync; and Advanced, Anki's settings, Next day starts at among them, there but
-// out of sight, the offer to flag a card forgotten often, the backups and
+// under the active hours and the reviews a day under the cards per appearance
+// (ADR 0046), what holds it back and how it behaves once it's up; Sync; and
+// Advanced, Anki's settings, Next day starts at among them, there but out of
+// sight, the offer to flag a card forgotten often, the backups and
 // Diagnostics. Which tab lists which section, and which section which rows,
 // is decided here, and the app draws each tab from it, in its order, so no
 // row is lost on the way.
@@ -111,8 +112,8 @@ public enum SettingsSection: Sendable, CaseIterable {
         case .upNext: [.queue]
         case .whenFichaShowsUp:
             [
-                .activeHoursStart, .activeHoursEnd, .fichasDay, .separation, .cardsPerAppearance, .lookAhead,
-                .waitAfterWaking,
+                .activeHoursStart, .activeHoursEnd, .fichasDay, .separation, .cardsPerAppearance, .reviewsADay,
+                .lookAhead, .waitAfterWaking,
             ]
         case .holdAppearancesBack: [.meetings, .videos, .fullScreenApps, .waitAfterSuppression]
         case .reviewPanel: [.takeTheKeyboard, .idleBeforeTakingTheKeyboard, .closeWhenUntouched]

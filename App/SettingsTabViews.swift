@@ -355,8 +355,7 @@ private struct SettingsRowView: View {
         case .fichasDay: FichasDayBarRow(settings: $model.settings)
         case .separation: InterruptionRow(setting: .separation, model: model)
         case .cardsPerAppearance: InterruptionRow(setting: .cardsPerAppearance, model: model)
-        // A stub, so the tests of #581 compile and fail.
-        case .reviewsADay: EmptyView()
+        case .reviewsADay: InterruptionRow(setting: .reviewsADay, model: model)
         case .lookAhead: InterruptionRow(setting: .lookAhead, model: model)
         case .waitAfterWaking: InterruptionRow(setting: .waitAfterWaking, model: model)
         case .meetings: InterruptionRow(setting: .meetings, model: model)
@@ -722,8 +721,8 @@ private struct InterruptionRow: View {
     /// The rows it draws, each named by its `SettingsRow`, so a row sent
     /// here that it doesn't draw fails to compile, not to show.
     enum Setting {
-        case activeHoursStart, activeHoursEnd, separation, cardsPerAppearance, lookAhead, waitAfterWaking, meetings,
-            videos, fullScreenApps, waitAfterSuppression
+        case activeHoursStart, activeHoursEnd, separation, cardsPerAppearance, reviewsADay, lookAhead,
+            waitAfterWaking, meetings, videos, fullScreenApps, waitAfterSuppression
     }
 
     let setting: Setting
@@ -770,6 +769,27 @@ private struct InterruptionRow: View {
             Picker("Cards per appearance", selection: $model.settings.cardsPerAppearance) {
                 counts(1...10, including: model.settings.cardsPerAppearance)
             }
+        case .reviewsADay:
+            Picker(selection: $model.settings.reviewsADay) {
+                ForEach(reviewsADayCounts, id: \.self) { count in
+                    Text(count, format: .number).tag(Optional(count))
+                }
+                Text(
+                    "No limit",
+                    comment: """
+                        Settings, under Interruptions: the reviews a day with no limit, so every due card comes \
+                        the day it's due.
+                        """
+                )
+                .tag(Int?.none)
+            } label: {
+                Text(
+                    "Reviews a day, at most",
+                    comment: """
+                        Settings, under Interruptions: the reviews a day, how many reviews of graduated cards a day \
+                        brings at most; the due cards past them come in the next days.
+                        """)
+            }
         case .lookAhead:
             Picker(selection: $model.settings.lookAhead) {
                 spans(lookAheads, including: model.settings.lookAhead)
@@ -810,6 +830,13 @@ private struct InterruptionRow: View {
                 )
             }
         }
+    }
+
+    /// The numbers Reviews a day, at most offers before No limit, along with
+    /// the one the settings hold, smallest first (ADR 0046).
+    private var reviewsADayCounts: [Int] {
+        let current = model.settings.reviewsADay.map { [$0] } ?? []
+        return Set([10, 20, 30, 50, 100] + current).sorted()
     }
 
     /// What Start at and End at offer: every hour but the other's, so active
