@@ -282,6 +282,14 @@ public struct ReviewPanelState: Sendable {
         current == nil && !moreCards.isEmpty
     }
 
+    /// What the panel says of the cards waiting for another day, while "See
+    /// more" can bring them, once Lucas had all of today's reviews a day
+    /// (ADR 0046, #580): the reviews a day and how many graduated due ways
+    /// wait past them, as `ReviewSettings.waitingForAnotherDay` says.
+    public var waitingForAnotherDay: WaitingForAnotherDay? {
+        nil
+    }
+
     /// Whether a click on the widget, on `first`, the card it showed, starts
     /// a review now in the open panel's place: once Lucas went through the
     /// panel's cards, at its end, where "See more" brings no new card, so the

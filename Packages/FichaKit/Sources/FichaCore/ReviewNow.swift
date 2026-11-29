@@ -139,6 +139,18 @@ extension ReviewSettings {
         return (today.due.count, today.waiting)
     }
 
+    /// How many graduated ways in Lucas's reviews, either way, due by
+    /// `horizon`, wait for another day at `now`, out of `cards`, once he had
+    /// all of today's reviews a day, by Ficha's day, by `calendar`, with the
+    /// reviews a day, which the review panel says at its end (ADR 0046,
+    /// #580); nil while some of them are left today, with no limit, and
+    /// when none waits.
+    public func waitingForAnotherDay(cards: CardsInReviews, dueBy horizon: Date, now: Date, calendar: Calendar)
+        throws(SchedulingError) -> WaitingForAnotherDay?
+    {
+        nil
+    }
+
     /// Whether the review panel brings a new way after `reviews` ways to
     /// review, once Lucas had `metToday` first reviews of new ways today:
     /// when there's room for it (ADR 0003) and he hasn't had
@@ -168,6 +180,18 @@ extension ReviewSettings {
         let reviewsAhead = Array(sorted.notDue.prefix(cardsPerAppearance - reviews.count))
         return PanelCardIDs(reviews: reviews, reviewsAhead: reviewsAhead, newWay: nil)
     }
+}
+
+/// The graduated due ways that wait for another day once Lucas had all of
+/// today's reviews a day (ADR 0046), which the review panel says at its end:
+/// "That's today's 20. 58 more are waiting.", or, in a review now with none
+/// due, "Today's 20 are done." and "58 more are waiting." (#580).
+public struct WaitingForAnotherDay: Sendable, Equatable {
+    /// The reviews a day, which Lucas had today: "today's 20".
+    public let reviewsADay: Int
+    /// How many graduated due ways, either way, wait past them, which See
+    /// more brings: "58 more".
+    public let waiting: Int
 }
 
 extension [CardWay] {

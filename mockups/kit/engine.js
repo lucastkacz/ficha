@@ -492,6 +492,9 @@
       }
       return { cards, waiting };
     }
+    waitingForAnotherDay() {
+      return null;
+    }
     /** What Review now brings today, as the menu counts it (ProgressCounts.due). */
     dueCount(at = this.state.now) {
       return this.todaysDue(at).cards.length;
@@ -801,6 +804,7 @@
       else this.state.panel = { kind: 'empty', queue: [], index: 0, touchedAt: this.state.now, undo: [], openedAt: this.state.now, metAll: [] };
       this.emit();
     }
+    seeMore() {}
     touch() {
       if (this.state.panel) this.state.panel.touchedAt = this.state.now;
     }

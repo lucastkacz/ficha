@@ -86,6 +86,36 @@ struct StringCatalogsTests {
             """)
     }
 
+    // The words the review panel says of the cards waiting past today's
+    // reviews a day (#580): its end's "That's today's 20. 58 more are
+    // waiting.", whose count of waiting cards varies through a substitution,
+    // and a review now's "Today's 20 are done." and "58 more are waiting.".
+    // Each key is the text as Xcode extracts it from the code, its plural
+    // variations written in.
+    @Test(
+        "the app's String Catalog holds the review panel's words for the cards waiting past today's reviews a day, with plural variations",
+        .bug(id: 580))
+    func theCatalogHoldsTheWaitingWords() throws {
+        let catalog = try StringCatalog.read(at: "App/Localizable.xcstrings")
+        let english = { (key: String) in catalog.strings[key]?.localizations?["en"] }
+        let end = english("That's today's %lld. %lld more are waiting.")?.substitutions?["waiting"]?.variations?.plural
+        let plurals = [
+            "That's today's %lld. %lld more are waiting.": end,
+            "Today's %lld are done.": english("Today's %lld are done.")?.variations?.plural,
+            "%lld more are waiting.": english("%lld more are waiting.")?.variations?.plural,
+        ]
+
+        for (key, plural) in plurals.sorted(by: { $0.key < $1.key }) {
+            #expect(
+                Set(plural?.keys.map { $0 } ?? []).isSuperset(of: ["one", "other"]),
+                """
+                App/Localizable.xcstrings has no “\(key)” with plural variations one and other, which the review \
+                panel says of the cards waiting past today's reviews a day (#580): write it in the panel, run make \
+                strings, give it its variations, and run the test again.
+                """)
+        }
+    }
+
     // The words: "bury", "buries", "buried", "burying", "unbury" and its
     // forms, and "burial", in any case, as a whole word, in a text's key and
     // in its English values, its plural variations too, since Set aside and
@@ -135,21 +165,33 @@ struct StringCatalog: Decodable {
         let extractionState: String?
         let localizations: [String: Localization]?
 
-        /// Its values in English, its own and its plural variations', when it
-        /// has any of its own.
+        /// Its values in English, its own and its plural variations', its
+        /// substitutions' too, when it has any of its own.
         var englishTexts: [String] {
             guard let english = localizations?["en"] else {
                 return []
             }
             let plural = english.variations?.plural?.values.compactMap { $0.stringUnit?.value } ?? []
-            return [english.stringUnit?.value].compactMap { $0 } + plural
+            let substituted =
+                english.substitutions?.values.flatMap {
+                    $0.variations?.plural?.values.compactMap { $0.stringUnit?.value } ?? []
+                } ?? []
+            return [english.stringUnit?.value].compactMap { $0 } + plural + substituted
         }
     }
 
     /// A text's value in a language, when it has one of its own: one, or its
-    /// plural variations, by their case, such as one and other.
+    /// plural variations, by their case, such as one and other, and the
+    /// substitutions its value names, by their names, for a text whose
+    /// plural variations follow one of its values.
     struct Localization: Decodable {
         let stringUnit: StringUnit?
+        let variations: Variations?
+        let substitutions: [String: Substitution]?
+    }
+
+    /// A value a text's value names, as `%#@name@`, with its own variations.
+    struct Substitution: Decodable {
         let variations: Variations?
     }
 
