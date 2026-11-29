@@ -119,10 +119,11 @@ struct StringCatalogsTests {
 
     // The words: "bury", "buries", "buried", "burying", "unbury" and its
     // forms, and "burial", in any case, as a whole word, in a text's key and
-    // in its English values, its plural variations too, since Set aside and
-    // Put back say it now, for a deck and a card alike (#539). Every
-    // catalog, the App Shortcuts', the widget's and the iPhone's too, since
-    // an error the engine words, such as a buried card's, shows up in each.
+    // in its English values, its plural variations and its substitutions'
+    // too, since Set aside and Put back say it now, for a deck and a card
+    // alike (#539). Every catalog, the App Shortcuts', the widget's and the
+    // iPhone's too, since an error the engine words, such as a buried card's,
+    // shows up in each.
     @Test(
         "no String Catalog says Bury, which Set aside and Put back say now", .bug(id: 539),
         arguments: StringCatalog.paths)
