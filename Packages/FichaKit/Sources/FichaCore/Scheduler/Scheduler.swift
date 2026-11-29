@@ -163,9 +163,33 @@ extension Scheduler {
         return try ways.map { way throws(SchedulingError) in (way, try standing(after: entries[way] ?? [])) }
     }
 
-    /// How many of the ways of `cards` are due at `now`.
-    public func dueCount(of cards: CardsInReviews, at now: Date) throws(SchedulingError) -> Int {
-        try cards.standings(with: self).count { $0.standing.isDue(at: now) }
+    /// Where each of `ways` stands, as `standings(of:after:)` says, with what
+    /// the reviews a day weigh (ADR 0046): when each graduated way of
+    /// `inReviews`, the ways in Lucas's reviews, is due, and when he answered
+    /// each review in `log` that came while its way stood graduated, those of
+    /// cards no longer in his reviews too, from `start` on; out of one replay
+    /// of each way. A way out of his reviews replays only with an entry from
+    /// `start` on, so his cards set aside cost the planners nothing.
+    func standings(
+        of ways: [CardWay], among inReviews: [CardWay], countingReviewsFrom start: Date, after log: [ReviewLogEntry]
+    ) throws(SchedulingError) -> Standings {
+        let entries = Dictionary(grouping: log, by: \.cardWay)
+        let answeredSince = entries.filter { $0.value.contains { entry in entry.answeredAt >= start } }.keys
+        var replays: [CardWay: WayReplay] = [:]
+        for way in Set(ways).union(inReviews).union(answeredSince) {
+            replays[way] = try WayReplay(of: entries[way] ?? [], with: self)
+        }
+        let standing = { (way: CardWay) in replays[way]?.standing ?? .new }
+        let graduatedDueTimes = inReviews.compactMap { (way: CardWay) -> Date? in
+            guard case .started(.graduated, _, let due, _) = standing(way) else {
+                return nil
+            }
+            return due
+        }
+        let graduatedReviewTimes = replays.values.flatMap { $0.graduatedReviews.map(\.answeredAt) }
+        return Standings(
+            ways: ways.map { (way: $0, standing: standing($0)) }, graduatedDueTimes: graduatedDueTimes,
+            graduatedReviewTimes: graduatedReviewTimes.filter { $0 >= start })
     }
 
     /// The reviews among one way's `entries`, in any order, that were lapses:

@@ -225,6 +225,33 @@ final class SyncTests {
         #expect(try mac.engine.cardRows(in: .all, with: scheduler).map(\.reviews) == [1])
     }
 
+    // Three cards graduated a month ago, all due, with the reviews a day at
+    // 2: the iPhone's review today leaves the Mac one of today's 2, and the
+    // third card waits for tomorrow.
+    @Test("a review answered today on the iPhone counts toward the Mac's reviews a day, once it syncs", .bug(id: 460))
+    func aSyncedReviewCountsTowardTheReviewsADay() async throws {
+        var settings = ReviewSettings.defaults
+        settings.reviewsADay = 2
+        for front in ["ubuntu", "petricor", "serendipia"] {
+            let made = try mac.engine.create(card(.word, front: front, back: "Lo que quiere decir «\(front)»."))
+            try mac.engine.record(
+                .review(.easy), of: made.id, responseTime: .seconds(8), trigger: .reviewNow, settings: settings)
+        }
+        try await mac.syncNow()
+        try await iPhone.syncNow()
+        time.advance(by: days(30))
+        let first = try #require(try iPhone.engine.reviewNow(settings).first)
+        try iPhone.engine.record(
+            .review(.good), of: first.card.id, responseTime: .seconds(3), trigger: .reviewNow, settings: settings)
+
+        try await iPhone.syncNow()
+        try await mac.syncNow()
+
+        let progress = try mac.engine.progress(settings)
+        #expect(progress.due == 1)
+        #expect(progress.waiting == 1)
+    }
+
     @Test("each review keeps the interval it set, which reaches the other device with it")
     func eachReviewKeepsItsInterval() async throws {
         let ubuntu = try mac.engine.create(card(.concept, front: "ubuntu", back: "Soy porque somos."))

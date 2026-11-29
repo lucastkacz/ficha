@@ -42,7 +42,8 @@ public enum NoAppearance: Sendable, Equatable {
     /// The Mac or its screens woke a moment ago, so an appearance waits until
     /// this time.
     case tooSoonAfterWaking(until: Date)
-    /// No card is due, and no new card may come in.
+    /// No card is due that today brings, as due cards may wait past the
+    /// reviews a day for another day (ADR 0046), and no new card may come in.
     case nothingDue
     /// An appearance would show up, but this suppression holds it back: the
     /// first of those on, in `Suppression`'s order, when there are several.
@@ -77,10 +78,11 @@ extension ReviewSettings {
     /// what `signals` says of the device. While it's awake, within active
     /// hours, by `calendar`'s clock, and once `separation` has passed since
     /// that closing and `waitAfterWaking` since the device woke, it shows up
-    /// once a card is due, or, with nothing due, once a new card may come in,
-    /// unless one of `suppressionsThatApply`, or a Focus, holds it back, or
-    /// one of them ended less than `waitAfterSuppression` ago. It brings the
-    /// cards review now would, along with those due within `lookAhead`.
+    /// once a card review now brings today is due, within the reviews a day
+    /// (ADR 0046), or, with none due, once a new card may come in, unless one
+    /// of `suppressionsThatApply`, or a Focus, holds it back, or one of them
+    /// ended less than `waitAfterSuppression` ago. It brings the cards review
+    /// now would, along with those due within `lookAhead`.
     public func appearance(
         cards: CardsInReviews,
         lastClosing: Date?,
@@ -100,10 +102,12 @@ extension ReviewSettings {
         if let until = signals.lastWake?.adding(waitAfterWaking), now < until {
             return .notNow(.tooSoonAfterWaking(until: until))
         }
-        let standings = try cards.standings(with: scheduler)
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
         let horizon = now.adding(lookAhead)
         let picked = pickCards(after: standings, of: cards, dueBy: horizon, now: now, calendar: calendar)
-        let isAnyCardDue = standings.contains { $0.standing.isDue(at: now) }
+        // A way due now that today brings, as the look-ahead only brings
+        // others along.
+        let isAnyCardDue = !todaysDue(after: standings, dueBy: now, now: now, calendar: calendar).due.isEmpty
         guard isAnyCardDue || picked.newWay != nil else {
             return .notNow(.nothingDue)
         }
@@ -128,8 +132,9 @@ extension ReviewSettings {
     /// it shows up, on a device that never holds one back, with the cards it
     /// says. Left alone, a planned appearance closes as it shows, and its
     /// cards stay as they were, so the next one comes once `separation`
-    /// passed. The plan ends after `count`, or once no appearance would come
-    /// without Lucas doing something.
+    /// passed, and the due cards past the reviews a day wait until Ficha's
+    /// next day (ADR 0046). The plan ends after `count`, or once no appearance
+    /// would come without Lucas doing something.
     public func plannedAppearances(
         cards: CardsInReviews,
         lastClosing: Date?,
@@ -138,15 +143,20 @@ extension ReviewSettings {
         upTo count: Int
     ) throws(SchedulingError) -> [PlannedAppearance] {
         let cards = cards.frontFirstOnly
-        // With nothing rated, the cards keep their due times, and a new card
-        // waits for a day whose new cards Lucas hasn't met, if one ever comes
-        // in: when none may, a new day changes nothing, and the plan ends.
-        let standings = try cards.standings(with: scheduler).map(\.standing)
-        let dueTimes = standings.compactMap(\.due)
-        let mayMeetNewCards = standings.contains(.new) && bringsNewCard(after: 0, metToday: 0)
+        // With nothing rated, the cards keep their due times, and a new card,
+        // and a due card past the reviews a day (ADR 0046), wait for a day
+        // whose new cards and reviews Lucas hasn't had, if one ever brings
+        // them: once a new day brought none, the days after it bring none
+        // either, until a way comes due, and when none does, the plan ends.
+        let standings = try currentStandings(of: cards, at: now, calendar: calendar)
+        let dueTimes = standings.ways.compactMap(\.standing.due)
+        let mayMeetNewCards = standings.ways.contains { $0.standing == .new } && bringsNewCard(after: 0, metToday: 0)
         var plan: [PlannedAppearance] = []
         var lastClosing = lastClosing
         var next: Date? = now
+        // Whether the plan moved on as Ficha's next day started, with no way
+        // due since.
+        var onANewDayAlone = false
         while plan.count < count, let time = next {
             switch try appearance(
                 cards: cards, lastClosing: lastClosing, signals: PhoneSignals(), now: time, calendar: calendar)
@@ -156,14 +166,16 @@ extension ReviewSettings {
                 // Left alone, it closes as it shows.
                 lastClosing = time
                 next = time.adding(separation)
+                onANewDayAlone = false
             case .notNow(.outsideActiveHours):
                 next = startOfActiveHours(after: time, calendar: calendar)
             case .notNow(.nothingDue):
-                var changes = dueTimes.filter { $0 > time }
-                if mayMeetNewCards {
-                    changes.append(calendar.startOfNextFichasDay(after: time, startingAt: dayStartsAtHour))
-                }
-                next = changes.min()
+                let nextDue = dueTimes.filter { $0 > time }.min()
+                let waiting = todaysDue(after: standings, dueBy: time, now: time, calendar: calendar).waiting
+                let nextDay = calendar.startOfNextFichasDay(after: time, startingAt: dayStartsAtHour)
+                let newDayMayBring = !onANewDayAlone && (mayMeetNewCards || waiting > 0)
+                next = [nextDue, newDayMayBring ? nextDay : nil].compactMap(\.self).min()
+                onANewDayAlone = next != nil && next != nextDue
             case .notNow(let reason):
                 next = reason.until
             }

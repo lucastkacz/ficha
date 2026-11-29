@@ -27,9 +27,9 @@ struct FichaApp: App {
     }
 }
 
-/// The app's icon in the menu bar, with how many cards are due when Lucas
-/// turned that on in Settings and some are: off by default, so Ficha doesn't
-/// pressure him.
+/// The app's icon in the menu bar, with how many cards are due today, as
+/// Review now counts them, when Lucas turned that on in Settings and some
+/// are: off by default, so Ficha doesn't pressure him.
 private struct MenuBarIcon: View {
     let variant: AppVariant
     let model: AppModel?

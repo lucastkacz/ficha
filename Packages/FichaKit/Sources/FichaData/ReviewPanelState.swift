@@ -37,8 +37,10 @@ public struct ReviewPanelState: Sendable {
     /// it, the other side, once it shows, with the mark "Back first" back
     /// first.
     public enum Content: Sendable, Equatable {
-        /// Review now brought no cards: none is due, and no new card is
-        /// waiting today. "See more" can bring cards to review ahead.
+        /// Review now brought no cards: none that today brings is due, as the
+        /// reviews a day may leave due cards for another day (ADR 0046), and
+        /// no new card is waiting today. "See more" can bring those due cards,
+        /// and then cards to review ahead.
         case nothingToReview
         /// A way of a card, its upper side alone, for Lucas to remember the
         /// other: a due way, one he reviews ahead, or a new way, in its first
@@ -112,9 +114,10 @@ public struct ReviewPanelState: Sendable {
     /// and those "See more" added.
     public private(set) var cards: [PanelCard]
     /// The cards "See more" would add, once Lucas went through every card, or
-    /// none: the due cards that didn't fit, and then the cards closest to
-    /// being due, as reviews ahead. Review now with nothing due offers them
-    /// from the start. When the panel couldn't look for them, it offers none,
+    /// none: the due cards that didn't fit, and those waiting past the
+    /// reviews a day (ADR 0046), and then the cards closest to being due, as
+    /// reviews ahead. Review now with nothing due today offers them from the
+    /// start. When the panel couldn't look for them, it offers none,
     /// and its failure says why.
     public private(set) var moreCards: [PanelCard] = []
     /// How many cards the panel brought, before "See more" added any: once

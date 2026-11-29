@@ -27,7 +27,7 @@ const scenarios = process.argv[2]
       Chill: { newPerDay: 1 },
       Faster: { newPerDay: 4 },
       'Decks together': { queue: false },
-      'Ficha before': { newPerDay: 5, queue: false, retention: 0.9 },
+      'Ficha before': { newPerDay: 5, queue: false, retention: 0.9, reviewsADay: null },
     };
 
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);

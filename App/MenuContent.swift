@@ -87,7 +87,8 @@ struct MenuContent: View {
         .keyboardShortcut("q")
     }
 
-    /// "Review now", with how many cards are due when some are.
+    /// "Review now", with how many cards it brings today when it brings some:
+    /// the cards due, within the reviews a day (ADR 0046).
     private var reviewNowTitle: String {
         guard let due = model.progress?.due, due > 0 else {
             return String(localized: "Review now")

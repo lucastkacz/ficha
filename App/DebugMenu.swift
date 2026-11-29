@@ -121,7 +121,10 @@ struct DebugMenu: View {
             \(timeLeft(until)).
             """
         case .nothingDue:
-            "No card is due, and no new card can come in today."
+            """
+            No card that today brings is due, as some may wait past the reviews a day for another day, and no new \
+            card can come in today.
+            """
         case .suppressed(let suppression):
             """
             \(heldBackBy(suppression)) holds appearances back: Diagnostics says what each detector and the Focus \

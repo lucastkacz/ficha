@@ -170,17 +170,20 @@
     { key: 'cardsPerAppearance', label: 'Cards each time, at most', options: [3, 5, 8].map((v) => ({ value: v, label: String(v) })) },
     { key: 'separationMinutes', label: 'Apart, at least', options: [[15, '15 min'], [30, '30 min'], [60, '1 h']].map(([v, l]) => ({ value: v, label: l })) },
     { key: 'retention', label: 'Remember', options: [0.85, 0.9, 0.95].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` })) },
+    { key: 'reviewsADay', label: 'Reviews a day, at most', options: [[20, '20'], [50, '50'], [null, 'No limit']].map(([v, l]) => ({ value: v, label: l })) },
   ];
-  // Ficha as ADR 0034 decided it (ReviewSettings.defaults, Scheduler.standard, Steady, the queue, 85%),
-  // and Ficha before the decision: 5 new cards a day, split between the decks, at 90%.
-  const FICHA = { newPerDay: 2, queue: true, newPerAppearance: 1, cardsPerAppearance: 5, separationMinutes: 30, retention: 0.85 };
-  const BEFORE = { ...FICHA, newPerDay: 5, queue: false, retention: 0.9 };
+  // Ficha as ADRs 0034 and 0046 decided it (ReviewSettings.defaults, Scheduler.standard, Steady, the queue, 85%,
+  // 20 reviews a day), and Ficha before the decisions: 5 new cards a day, split between the decks, at 90%, every
+  // review due.
+  const FICHA = { newPerDay: 2, queue: true, newPerAppearance: 1, cardsPerAppearance: 5, separationMinutes: 30, retention: 0.85, reviewsADay: 20 };
+  const BEFORE = { ...FICHA, newPerDay: 5, queue: false, retention: 0.9, reviewsADay: null };
   const TRIES = [
     { label: 'Chill', change: { newPerDay: 1 } },
     { label: 'Faster', change: { newPerDay: 4 } },
     { label: 'Every deck in turn', change: { queue: false } },
     { label: '2 new cards each time', change: { newPerAppearance: 2 } },
     { label: 'Remember 90%', change: { retention: 0.9 } },
+    { label: 'No limit on the reviews a day', change: { reviewsADay: null } },
     { label: 'Ficha before', change: BEFORE, whole: true },
     { label: 'Same as A', change: {} },
   ];
@@ -194,6 +197,7 @@
       newPerDay: column.newPerDay,
       queue: column.queue,
       retention: column.retention,
+      reviewsADay: column.reviewsADay,
       decks: collection.decks,
       days: shared.days,
       life: { ...LIVES[shared.life].life, meetingsPerDay: shared.meetings },
@@ -396,6 +400,7 @@
       const o = s.options.find((x) => x.value === column[s.key]);
       if (s.key === 'newPerDay') return o.label.split(' · ')[0].replace(', as before', ' a day');
       if (s.key === 'queue') return 'every deck in turn';
+      if (s.key === 'reviewsADay') return o.value === null ? 'no limit on the reviews a day' : `${o.label} reviews a day`;
       return s.key === 'retention' ? `remember ${o.label}` : s.key === 'separationMinutes' ? `${o.label} apart` : s.key === 'newPerAppearance' ? `${o.label} new each time` : `${o.label} each time`;
     }).join(', ');
   }
@@ -554,7 +559,7 @@
       <details>
         <summary>How the Lab works</summary>
         <ul>
-          <li>The engine is the mock's toy Ficha: FSRS-6 with fsrs-rs's default weights, learning steps of 1 h and 4 h, relearning 1 h, Anki's fuzz, and FichaCore's rules for when to appear (a card due now, cards due in the next 20 minutes come along, one new card each time unless B says more). tools/check-engine.js checks it against FichaKit's own tests.</li>
+          <li>The engine is the mock's toy Ficha: FSRS-6 with fsrs-rs's default weights, learning steps of 1 h and 4 h, relearning 1 h, Anki's fuzz, and FichaCore's rules for when to appear (a card due now, cards due in the next 20 minutes come along, one new card each time unless B says more), and ADR 0046's reviews a day: at most 20 reviews of graduated cards a day, by Ficha's day from 4:00, the shortest interval first, the rest due the next days, and no new card while one waits. tools/check-engine.js checks it against FichaKit's own tests.</li>
           <li>The person: the Mac is on weekdays from 9 to 6:30, some evenings from 8 to 10, and some weekend mornings; meetings last 30 to 60 minutes; they snooze one appearance in ten and spend 8 seconds a card.</li>
           <li>They answer as FSRS predicts: they forget a review card as often as its memory says. New cards: 15% forgotten, 5% hard, 5% easy.</li>
           <li>The pace and the queue are ADR 0034's, as FichaCore has them since #490: one count of new cards a day for all decks, from the first deck in the queue until its cards are all met. "Every deck in turn" splits them between the decks by turns instead, ADR 0034's "one pace split between them"; Ficha before uses it too, though the app before #490 took new cards in the order they came in. How fast? promises the queue's last deck: the soonest if every day has appearances, the latest if five days in seven do.</li>

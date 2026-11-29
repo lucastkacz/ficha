@@ -33,6 +33,9 @@
     // them between every deck in turn, ADR 0034's "one pace split between them".
     queue: true,
     retention: 0.85,
+    // Reviews of graduated cards a day, at most, ADR 0046's 20; null for no
+    // limit, as Ficha before it.
+    reviewsADay: 20,
     // The decks in use, in the queue's order: a sample deck's id, or a
     // made-up deck with a number of cards.
     decks: [{ id: 'flores-de-buenos-aires' }, { id: 'palabras-lindas' }],
@@ -115,6 +118,7 @@
       lookAhead: config.lookAheadMinutes * MINUTE,
       newPerAppearance: config.newPerAppearance,
       newCardsFrom: config.queue ? 'queue' : 'together',
+      reviewsADay: config.reviewsADay,
     };
     const scheduler = { ...E.SCHEDULER, retention: config.retention };
     const decks = decksFor(config);
@@ -186,6 +190,7 @@
                 s.introduced.count++;
               }
               if (card.state === 'review') {
+                app.countReview(t);
                 stats.graduatedReviews++;
                 if (g > 1) stats.recalls++;
               }

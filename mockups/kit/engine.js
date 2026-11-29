@@ -219,6 +219,10 @@
     // ReviewNow's metToday does, and so do the finish date and the days the
     // mock names (ADR 0045).
     dayStartsAtHour: 4,
+    // The reviews a day (ADR 0046): at most this many reviews of graduated
+    // cards a day, by Ficha's day, or null for no limit, as
+    // ReviewSettings.reviewsADay.
+    reviewsADay: 20,
   };
 
   /**
@@ -372,6 +376,9 @@
         panel: null,
         lastClosedAt: null,
         introduced: { day: dayKey(now, settings), count: 0 },
+        // Today's reviews of graduated cards, which the reviews a day count
+        // (ADR 0046).
+        reviewed: { day: dayKey(now, settings), count: 0 },
         // The cards set aside on their own, by id, with when: out of the
         // reviews until they're put back (GLOSSARY.md, Set aside).
         cardsSetAside: {},
@@ -447,8 +454,47 @@
       const used = today === this.state.introduced.day ? this.state.introduced.count : 0;
       return Math.max(0, this.perDay() - used);
     }
+    /** Reviews of graduated cards today may still bring: Infinity with no limit (ADR 0046). */
+    reviewsLeftToday(at = this.state.now) {
+      const most = this.settings.reviewsADay;
+      if (most == null) return Infinity;
+      const today = dayKey(at, this.settings);
+      const used = today === this.state.reviewed.day ? this.state.reviewed.count : 0;
+      return Math.max(0, most - used);
+    }
+    /** Counts a review of a graduated card at `at` toward its day's reviews a day. */
+    countReview(at = this.state.now) {
+      const today = dayKey(at, this.settings);
+      if (this.state.reviewed.day !== today) this.state.reviewed = { day: today, count: 0 };
+      this.state.reviewed.count++;
+    }
+    /**
+     * The cards due by `by` that today brings, by the day of `at`, as
+     * ReviewNow's todaysDue: shortest interval first, then the longest
+     * overdue; every card in its learning or relearning steps, and the
+     * graduated ones up to what's left of the reviews a day; and how many
+     * graduated cards due wait for another day (ADR 0046).
+     */
+    todaysDue(by = this.state.now, at = by) {
+      let left = this.reviewsLeftToday(at);
+      const due = this.activeCards()
+        .filter((c) => c.state !== 'new' && c.due <= by)
+        .sort((a, b) => a.due - a.last - (b.due - b.last) || a.due - b.due);
+      const cards = [];
+      let waiting = 0;
+      for (const c of due) {
+        if (c.state !== 'review' || left > 0) {
+          if (c.state === 'review') left--;
+          cards.push(c);
+        } else {
+          waiting++;
+        }
+      }
+      return { cards, waiting };
+    }
+    /** What Review now brings today, as the menu counts it (ProgressCounts.due). */
     dueCount(at = this.state.now) {
-      return this.activeCards().filter((c) => c.state !== 'new' && c.due <= at).length;
+      return this.todaysDue(at).cards.length;
     }
     /** Whether a suppression holds appearances back now, as Settings lets it. */
     holding() {
@@ -458,20 +504,18 @@
 
     /**
      * The cards an appearance at `at` would bring, as ReviewNow.pickCards
-     * picks them: the cards due within the look-ahead, soonest first, up to
-     * the cards an appearance brings, and then one new card if there's room
-     * and today's pace allows one. The new card comes from the first deck in
-     * the queue with cards not met (ADR 0034), or, with `newCardsFrom`
-     * 'together', from each deck in turn.
+     * picks them: the cards due within the look-ahead that today brings,
+     * as `todaysDue` says, up to the cards an appearance brings, and then
+     * one new card if there's room, no card due waits for another day
+     * (ADR 0046) and today's pace allows one. The new card comes from the
+     * first deck in the queue with cards not met (ADR 0034), or, with
+     * `newCardsFrom` 'together', from each deck in turn.
      */
     pickCards(at = this.state.now, lookAhead = this.settings.lookAhead) {
       const max = this.settings.cardsPerAppearance;
       const active = this.activeCards();
-      const picked = active
-        .filter((c) => c.state !== 'new' && c.due <= at + lookAhead)
-        .sort((a, b) => a.due - b.due)
-        .slice(0, max)
-        .map((c) => c.id);
+      const today = this.todaysDue(at + lookAhead, at);
+      const picked = today.cards.slice(0, max).map((c) => c.id);
       const byDeck = this.queueDecks().map((d) =>
         active.filter((c) => c.deckId === d.id && c.state === 'new').sort((a, b) => a.order - b.order),
       );
@@ -480,7 +524,7 @@
       const fresh = together
         ? byDeck.flatMap((cards, k) => cards.map((c) => ({ c, rank: c.order * byDeck.length + k }))).sort((a, b) => a.rank - b.rank).map((x) => x.c)
         : byDeck.flat();
-      const room = Math.min(this.settings.newPerAppearance, this.newLeftToday(at), max - picked.length);
+      const room = today.waiting > 0 ? 0 : Math.min(this.settings.newPerAppearance, this.newLeftToday(at), max - picked.length);
       for (const c of fresh.slice(0, Math.max(0, room))) picked.push(c.id);
       return picked;
     }
@@ -497,15 +541,18 @@
       const hasNew = !!this.currentDeck();
       for (let i = 0; i < 30; i++) {
         t = intoActiveHours(t, this.settings);
-        if (hasNew && this.newLeftToday(t) > 0) break;
-        // An appearance comes once a card is due; the look-ahead only brings others along.
+        // An appearance comes once a card today brings is due; the look-ahead only brings others along.
+        const today = this.todaysDue(t);
+        if (today.cards.length) break;
+        // A new card comes along only while no card due within the look-ahead waits for another day.
+        if (hasNew && this.newLeftToday(t) > 0 && !this.todaysDue(t + this.settings.lookAhead, t).waiting) break;
         const dues = this.activeCards()
-          .filter((c) => c.state !== 'new')
+          .filter((c) => c.state !== 'new' && c.due > t)
           .map((c) => c.due);
         const nextDue = dues.length ? Math.min(...dues) : null;
         const nextDay = startOfDay(t, this.settings) + DAY;
-        if (nextDue != null && nextDue <= t) break;
-        const candidates = [nextDue, hasNew ? nextDay : null].filter((x) => x != null);
+        // A new card, and a due card past the reviews a day, wait for Ficha's next day.
+        const candidates = [nextDue, hasNew || today.waiting ? nextDay : null].filter((x) => x != null);
         if (!candidates.length) return null;
         t = Math.min(...candidates);
       }
@@ -524,6 +571,7 @@
       s.now = t;
       const today = dayKey(t, this.settings);
       if (today !== s.introduced.day) s.introduced = { day: today, count: 0 };
+      if (today !== s.reviewed.day) s.reviewed = { day: today, count: 0 };
       if (s.panel) {
         if (t - s.panel.touchedAt > this.settings.autoClose) this.close('auto');
         return;
@@ -786,6 +834,7 @@
         const intro = this.state.introduced;
         intro.count++;
       }
+      if (card.state === 'review') this.countReview(now);
       Object.assign(card, rate(card, g, now, this.scheduler));
       // A new array, so that undo's copy keeps the log as it was.
       card.reviewLog = [...(card.reviewLog || []), { t: now, g, wait: card.due - now }];
@@ -810,6 +859,11 @@
         this.state.introduced.count--;
         this.deck(card.deckId).metAllAt = null;
         p.metAll = p.metAll.filter((id) => id !== card.deckId);
+      }
+      // The rating undone counted toward its day's reviews a day, when it's still today's.
+      const rated = card.reviewLog && card.reviewLog[card.reviewLog.length - 1];
+      if (last.card.state === 'review' && rated && dayKey(rated.t, this.settings) === this.state.reviewed.day) {
+        this.state.reviewed.count = Math.max(0, this.state.reviewed.count - 1);
       }
       Object.assign(card, last.card);
       p.index = last.index;

@@ -11,6 +11,11 @@ public struct CardsInReviews: Sendable, Equatable {
     /// each card's front-first way, and then its back-first way, when it has
     /// one.
     let ways: [CardWay]
+    /// Every way in Lucas's reviews, also when the planners pick from some of
+    /// them alone, as the iPhone's planned appearances pick from the
+    /// front-first ways: no new way comes while one of them waits for
+    /// another day, past the reviews a day, whichever way it goes (ADR 0046).
+    let waysInReviews: [CardWay]
     /// The cards in Lucas's reviews that go both ways and whose back-first
     /// way is still to come, once their front-first way has an entry, by id.
     let backFirstWaysToCome: Set<Int64>
@@ -52,6 +57,7 @@ public struct CardsInReviews: Sendable, Equatable {
             }
             return [frontFirst, CardWay(cardID: card.id, way: .backFirst)]
         }
+        waysInReviews = ways
         backFirstWaysToCome = Set(inReviews.filter { $0.bothWays && !metFrontFirst.contains($0.id) }.map(\.id))
         topDecks = Dictionary(
             inReviews.map { ($0.id, TagPath.top(of: $0.deck)) }, uniquingKeysWith: { first, _ in first })
@@ -72,6 +78,7 @@ public struct CardsInReviews: Sendable, Equatable {
     /// The same cards as `cards`, with only the ways given.
     private init(_ cards: CardsInReviews, ways: [CardWay]) {
         self.ways = ways
+        waysInReviews = cards.waysInReviews
         backFirstWaysToCome = cards.backFirstWaysToCome
         topDecks = cards.topDecks
         queue = cards.queue
@@ -85,9 +92,12 @@ public struct CardsInReviews: Sendable, Equatable {
     }
 
     /// Where each way stands with `scheduler`'s settings, by card in the
-    /// order they came in, after the review log.
-    func standings(with scheduler: Scheduler) throws(SchedulingError) -> [(way: CardWay, standing: WayStanding)] {
-        try scheduler.standings(of: ways, after: log)
+    /// order they came in, after the review log, with what the reviews a day
+    /// weigh: the graduated ways in Lucas's reviews, `waysInReviews`, and the
+    /// reviews of graduated ways in the log answered from `start` on, the
+    /// start of the first of Ficha's days the planners count (ADR 0046).
+    func standings(with scheduler: Scheduler, countingReviewsFrom start: Date) throws(SchedulingError) -> Standings {
+        try scheduler.standings(of: ways, among: waysInReviews, countingReviewsFrom: start, after: log)
     }
 
     /// Those of `ways` whose cards live in the deck that goes first in the
@@ -125,6 +135,67 @@ public struct CardsInReviews: Sendable, Equatable {
         let start = calendar.startOfFichasDay(for: now, startingAt: hour)
         let end = calendar.startOfNextFichasDay(after: now, startingAt: hour)
         return log.filter { $0.isFirstReview && start <= $0.answeredAt && $0.answeredAt < end }
+    }
+}
+
+/// Where the ways the planners pick from stand, as the scheduler works it
+/// out from the review log, with what the reviews a day weigh (ADR 0046):
+/// when each graduated way in Lucas's reviews is due, either way, and when he
+/// answered each review in the log that came while its way stood graduated,
+/// from the start the planners gave on.
+struct Standings {
+    /// Each way and where it stands, by card in the order they came in, each
+    /// card's front-first way first.
+    let ways: [(way: CardWay, standing: WayStanding)]
+    /// When each graduated way in Lucas's reviews is due, in order.
+    private let graduatedDueTimes: [Date]
+    /// When Lucas answered each review in the log that came while its way
+    /// stood graduated, a lapse included, from the start the planners gave
+    /// on, in order.
+    private let graduatedReviewTimes: [Date]
+
+    /// `ways`, standing as each says, with the graduated ways in Lucas's
+    /// reviews due at `graduatedDueTimes` and the reviews of graduated ways
+    /// answered at `graduatedReviewTimes`, each in any order.
+    init(ways: [(way: CardWay, standing: WayStanding)], graduatedDueTimes: [Date], graduatedReviewTimes: [Date]) {
+        self.ways = ways
+        self.graduatedDueTimes = graduatedDueTimes.sorted()
+        self.graduatedReviewTimes = graduatedReviewTimes.sorted()
+    }
+
+    /// How many graduated ways in Lucas's reviews, either way, are due by
+    /// `horizon`.
+    func graduatedDue(by horizon: Date) -> Int {
+        Self.count(of: graduatedDueTimes, while: { $0 <= horizon })
+    }
+
+    /// How many reviews of graduated ways Lucas answered in the Ficha's day
+    /// `now` is in, for a day that starts at the hour `hour`, by `calendar`:
+    /// those the reviews a day count, on every device, once they sync, and
+    /// of cards no longer in his reviews too. A day before the start the
+    /// planners gave counts none.
+    func graduatedReviews(onTheFichasDayOf now: Date, startingAt hour: Int, calendar: Calendar) -> Int {
+        let start = calendar.startOfFichasDay(for: now, startingAt: hour)
+        let end = calendar.startOfNextFichasDay(after: now, startingAt: hour)
+        return Self.count(of: graduatedReviewTimes, while: { $0 < end })
+            - Self.count(of: graduatedReviewTimes, while: { $0 < start })
+    }
+
+    /// How many of `times`, in order, `isEarly` holds for, as it holds for
+    /// those before some time alone: found by halving, so a widget's 200
+    /// looks stay quick however long the log is.
+    private static func count(of times: [Date], while isEarly: (Date) -> Bool) -> Int {
+        var low = 0
+        var high = times.count
+        while low < high {
+            let middle = (low + high) / 2
+            if isEarly(times[middle]) {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        return low
     }
 }
 

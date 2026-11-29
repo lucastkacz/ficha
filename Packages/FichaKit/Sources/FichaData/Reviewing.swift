@@ -4,11 +4,12 @@ internal import GRDB
 
 extension Engine {
     /// The cards review now brings, each the way it shows, in the order the
-    /// review panel shows them: the due ways, shortest interval first and
-    /// then the longest overdue, and then a new way, when there's room and
-    /// Lucas hasn't met the day's new cards yet. A click on the widget starts
-    /// it with `first`, the card the widget showed, while review now brings
-    /// it.
+    /// review panel shows them: the due ways today brings, those in their
+    /// steps and the graduated ones within the reviews a day (ADR 0046),
+    /// shortest interval first and then the longest overdue, and then a new
+    /// way, when there's room, no due way waits for another day, and Lucas
+    /// hasn't met the day's new cards yet. A click on the widget starts it
+    /// with `first`, the card the widget showed, while review now brings it.
     public func reviewNow(_ settings: ReviewSettings, startingWith first: CardWay? = nil) throws(EngineError)
         -> [PanelCard]
     {
@@ -99,19 +100,22 @@ extension Engine {
     }
 
     /// Lucas's progress, as `ProgressCounts` says: how many ways of the cards
-    /// in his reviews are due.
+    /// in his reviews review now brings today, and how many wait for another
+    /// day, by `settings`' reviews a day.
     public func progress(_ settings: ReviewSettings) throws(EngineError) -> ProgressCounts {
         let now = time.now
         return try read { db in
-            try ProgressCounts(due: settings.scheduler.dueCount(of: cardsThatShowUp(in: db).inReviews, at: now))
+            let today = try settings.dueToday(cards: cardsThatShowUp(in: db).inReviews, now: now, calendar: calendar)
+            return ProgressCounts(due: today.due, waiting: today.waiting)
         }
     }
 
     /// The cards "See more" brings once Lucas went through the review panel's
-    /// cards, which `trigger` brought: the due ways that didn't fit, and then
-    /// the ways closest to being due, as reviews ahead, out of the ways in
-    /// his reviews but those in `shown`, the panel's. Never a new way. For an
-    /// appearance, a way due within the look-ahead counts as due.
+    /// cards, which `trigger` brought: the due ways that didn't fit, and those
+    /// waiting past the reviews a day (ADR 0046), and then the ways
+    /// closest to being due, as reviews ahead, out of the ways in his reviews
+    /// but those in `shown`, the panel's. Never a new way. For an appearance,
+    /// a way due within the look-ahead counts as due.
     func seeMoreCards(after shown: Set<CardWay>, from trigger: Trigger, settings: ReviewSettings) throws(EngineError)
         -> [PanelCard]
     {
