@@ -31,8 +31,8 @@ enum Preferences {
         settings.progress = progress
         settings.cardsPerAppearance =
             read(.cardsPerAppearance, as: Int.self) { $0 >= 1 ? $0 : nil } ?? settings.cardsPerAppearance
-        let reviewsADay = read(.reviewsADay, as: Int.self, StoredReviewsADay.init(stored:))
-        settings.reviewsADay = (reviewsADay ?? StoredReviewsADay(settings.reviewsADay)).reviewsADay
+        settings.reviewsADay = StoredReviewsADay.reviewsADay(
+            kept: read(.reviewsADay, as: Int.self, StoredReviewsADay.init(stored:)))
         settings.lookAhead = read(.lookAhead, as: Int.self, minutesFrom: 0) ?? settings.lookAhead
         settings.activeHours = read(.activeHours, as: [Int].self, ActiveHours.init(stored:)) ?? settings.activeHours
         settings.separation = read(.separation, as: Int.self, minutesFrom: 0) ?? settings.separation

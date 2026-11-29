@@ -771,17 +771,20 @@ private struct InterruptionRow: View {
             }
         case .reviewsADay:
             Picker(selection: $model.settings.reviewsADay) {
-                ForEach(reviewsADayCounts, id: \.self) { count in
-                    Text(count, format: .number).tag(Optional(count))
+                ForEach(ReviewsADayMenu(model.settings.reviewsADay).choices, id: \.self) { choice in
+                    if let count = choice {
+                        Text(count, format: .number).tag(choice)
+                    } else {
+                        Text(
+                            "No limit",
+                            comment: """
+                                Settings, under Interruptions: the reviews a day with no limit, so every due card \
+                                comes the day it's due.
+                                """
+                        )
+                        .tag(choice)
+                    }
                 }
-                Text(
-                    "No limit",
-                    comment: """
-                        Settings, under Interruptions: the reviews a day with no limit, so every due card comes \
-                        the day it's due.
-                        """
-                )
-                .tag(Int?.none)
             } label: {
                 Text(
                     "Reviews a day, at most",
@@ -830,13 +833,6 @@ private struct InterruptionRow: View {
                 )
             }
         }
-    }
-
-    /// The numbers Reviews a day, at most offers before No limit, along with
-    /// the one the settings hold, smallest first (ADR 0046).
-    private var reviewsADayCounts: [Int] {
-        let current = model.settings.reviewsADay.map { [$0] } ?? []
-        return Set([10, 20, 30, 50, 100] + current).sorted()
     }
 
     /// What Start at and End at offer: every hour but the other's, so active

@@ -79,7 +79,7 @@ public struct WidgetSettings: Sendable, Equatable {
     public init?(cardsPerAppearance: Int, reviewsADay: StoredReviewsADay?) {
         guard cardsPerAppearance >= 1 else { return nil }
         self.cardsPerAppearance = cardsPerAppearance
-        self.reviewsADay = (reviewsADay ?? StoredReviewsADay(ReviewSettings.defaults.reviewsADay)).reviewsADay
+        self.reviewsADay = StoredReviewsADay.reviewsADay(kept: reviewsADay)
     }
 }
 

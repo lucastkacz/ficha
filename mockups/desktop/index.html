@@ -860,7 +860,7 @@
   const minutes = (list) => list.map((m) => ({ value: m * E.MINUTE, label: m === 0 ? 'None' : m < 60 ? `${m} min` : `${m / 60} h` }));
   const hourLabel = (hh) => (hh === 24 ? '24:00' : `${hh}:00`);
   /**
-   * What Reviews a day, at most offers, as the app's Interruptions does (ADR 0046, #581): 10, 20, 30, 50 and 100,
+   * What Reviews a day, at most offers, as FichaData's `ReviewsADayMenu` (ADR 0046, #581): 10, 20, 30, 50 and 100,
    * with `current` among them, smallest first, then No limit, null, as `ReviewSettings.reviewsADay` holds it.
    */
   const reviewsADayOptions = (current) => [...new Set([10, 20, 30, 50, 100, ...(current === null ? [] : [current])])]

@@ -33,8 +33,8 @@ enum WidgetHandover {
 
     /// What the app handed the widget, or nil before it did, where the two
     /// don't share a group, or when what's there isn't what the app writes,
-    /// which the log says. An app that handed over no reviews a day, as one
-    /// before #581, hands Ficha's 20.
+    /// which the log says. When the app handed over no reviews a day, as an
+    /// app before #581 handed none, they read as Ficha's 20.
     static func handedOver() -> WidgetSettings? {
         let group = AppVariant.current.groupDefaults
         guard let stored = group?.object(forKey: cardsPerAppearanceKey) else {
