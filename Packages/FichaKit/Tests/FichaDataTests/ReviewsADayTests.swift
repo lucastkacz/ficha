@@ -42,7 +42,7 @@ struct ReviewsADayTests {
         let relearning = try reviewEverything(.defaults)
 
         #expect(firstPasses.count == 20)
-        #expect(firstPasses.allSatisfy(\.isReview))
+        #expect(firstPasses.allSatisfy { $0.isReview })
         #expect(relearning == [.review(lapsed.card)])
         let reviewed = Set(firstPasses.map(\.card.id))
         let waiting = cards.filter { !reviewed.contains($0.id) }
@@ -83,7 +83,7 @@ struct ReviewsADayTests {
         let secondDay = try reviewEverything(.defaults)
 
         #expect(firstDay.count == 20)
-        #expect(firstDay.allSatisfy(\.isReview))
+        #expect(firstDay.allSatisfy { $0.isReview })
         #expect(secondDay.filter(\.isReview).count == 5)
         // Steady's two new cards a day, in the order they came in.
         #expect(secondDay.filter(\.isNew) == [.new(new[0]), .new(new[1])])
@@ -111,7 +111,7 @@ struct ReviewsADayTests {
         #expect(panel.cards.isEmpty)
         #expect(Array(panel.moreCards.prefix(4)) == heldBack.map { PanelCard.review($0) } + [.reviewAhead(ubuntu)])
         #expect(panel.moreCards.count == 5)
-        #expect(!panel.moreCards.contains(where: \.isNew))
+        #expect(!panel.moreCards.contains { $0.isNew })
     }
 
     @Test(
