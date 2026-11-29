@@ -73,7 +73,7 @@ struct NextWayTimelineTests {
     // at noon, and card 3 at 4:00, as the longest overdue of the two, with
     // the same interval.
     @Test(
-        "with the reviews a day met, the widget shows the next card at the start of Ficha's next day, and none as cards it holds back come due",
+        "with the reviews a day met, the widget shows the next card at the start of Ficha's next day, and none as cards past them come due",
         .bug(id: 460))
     func theReviewsADayHoldTheNextCardUntilTheNextDay() throws {
         var settings = ReviewSettings.defaults

@@ -112,7 +112,7 @@ extension Engine {
 
     /// The cards "See more" brings once Lucas went through the review panel's
     /// cards, which `trigger` brought: the due ways that didn't fit, and those
-    /// the reviews a day held back, past them (ADR 0046), and then the ways
+    /// waiting past the reviews a day (ADR 0046), and then the ways
     /// closest to being due, as reviews ahead, out of the ways in his reviews
     /// but those in `shown`, the panel's. Never a new way. For an appearance,
     /// a way due within the look-ahead counts as due.

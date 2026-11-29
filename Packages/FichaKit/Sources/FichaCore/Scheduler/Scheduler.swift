@@ -163,28 +163,29 @@ extension Scheduler {
         return try ways.map { way throws(SchedulingError) in (way, try standing(after: entries[way] ?? [])) }
     }
 
-    /// Where each of `ways` stands, as `standings(of:after:)` says, with when
-    /// Lucas answered the reviews of `counted` that came while their way stood
-    /// graduated, as the reviews a day count them (ADR 0046), out of one replay
-    /// of each way.
-    func standings(of ways: [CardWay], countingReviewsOf counted: [CardWay], after log: [ReviewLogEntry])
+    /// Where each of `ways` stands, as `standings(of:after:)` says, with what
+    /// the reviews a day weigh (ADR 0046): when each graduated way of
+    /// `inReviews`, the ways in Lucas's reviews, is due, and when he answered
+    /// each review in `log` that came while its way stood graduated, those of
+    /// cards no longer in his reviews too; out of one replay of each way.
+    func standings(of ways: [CardWay], among inReviews: [CardWay], after log: [ReviewLogEntry])
         throws(SchedulingError) -> Standings
     {
         let entries = Dictionary(grouping: log, by: \.cardWay)
-        let counted = Set(counted)
-        var standings: [(way: CardWay, standing: WayStanding)] = []
-        var graduatedReviews: [ReviewLogEntry] = []
-        for way in ways {
-            let replay = try WayReplay(of: entries[way] ?? [], with: self)
-            standings.append((way, replay.standing))
-            if counted.contains(way) {
-                graduatedReviews += replay.graduatedReviews
+        var replays: [CardWay: WayReplay] = [:]
+        for way in Set(ways).union(inReviews).union(entries.keys) {
+            replays[way] = try WayReplay(of: entries[way] ?? [], with: self)
+        }
+        let standing = { (way: CardWay) in replays[way]?.standing ?? .new }
+        let graduatedDueTimes = inReviews.compactMap { (way: CardWay) -> Date? in
+            guard case .started(.graduated, _, let due, _) = standing(way) else {
+                return nil
             }
+            return due
         }
-        for way in counted.subtracting(ways) {
-            graduatedReviews += try WayReplay(of: entries[way] ?? [], with: self).graduatedReviews
-        }
-        return Standings(ways: standings, graduatedReviewTimes: graduatedReviews.map(\.answeredAt))
+        return Standings(
+            ways: ways.map { (way: $0, standing: standing($0)) }, graduatedDueTimes: graduatedDueTimes,
+            graduatedReviewTimes: replays.values.flatMap { $0.graduatedReviews.map(\.answeredAt) })
     }
 
     /// The reviews among one way's `entries`, in any order, that were lapses:

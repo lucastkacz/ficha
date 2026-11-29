@@ -122,8 +122,8 @@ struct DebugMenu: View {
             """
         case .nothingDue:
             """
-            No card that today brings is due, as the reviews a day may hold some for another day, and no new card \
-            can come in today.
+            No card that today brings is due, as some may wait past the reviews a day for another day, and no new \
+            card can come in today.
             """
         case .suppressed(let suppression):
             """

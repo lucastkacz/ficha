@@ -92,9 +92,9 @@ struct ReviewsADayTests {
     // Ubuntu was met two days before the day back, so it's the way closest
     // to being due, ahead of the 20 just reviewed, which wait weeks now.
     @Test(
-        "See more brings the cards held back past the reviews a day, in today's order, then reviews ahead, and never a new card",
+        "See more brings the cards waiting past the reviews a day, in today's order, then reviews ahead, and never a new card",
         .bug(id: 460))
-    func seeMoreBringsTheHeldBack() throws {
+    func seeMoreBringsThoseWaiting() throws {
         let cards = try graduatedCards(23)
         try newCard("petricor", in: engine)
         time.move(to: dayBack - days(2))
@@ -102,14 +102,14 @@ struct ReviewsADayTests {
         try meetEasily(ubuntu)
         time.move(to: dayBack)
         let reviewed = Set(try reviewEverything(.defaults).filter(\.isReview).map(\.card.id))
-        let heldBack = try inTodaysOrder(cards.filter { !reviewed.contains($0.id) })
+        let waiting = try inTodaysOrder(cards.filter { !reviewed.contains($0.id) })
 
         let panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(.defaults), settings: .defaults)
 
         #expect(reviewed.count == 20)
-        #expect(heldBack.count == 3)
+        #expect(waiting.count == 3)
         #expect(panel.cards.isEmpty)
-        #expect(Array(panel.moreCards.prefix(4)) == heldBack.map { PanelCard.review($0) } + [.reviewAhead(ubuntu)])
+        #expect(Array(panel.moreCards.prefix(4)) == waiting.map { PanelCard.review($0) } + [.reviewAhead(ubuntu)])
         #expect(panel.moreCards.count == 5)
         #expect(!panel.moreCards.contains { $0.isNew })
     }

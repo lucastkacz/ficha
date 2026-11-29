@@ -7,7 +7,7 @@ public struct ProgressCounts: Sendable, Equatable {
     /// ones due within the reviews a day (ADR 0046). A card that goes both
     /// ways counts once for each way.
     public let due: Int
-    /// How many graduated due ways wait for another day, past the reviews a
-    /// day, which See more brings (ADR 0046).
+    /// How many graduated due ways, either way, wait for another day, past
+    /// the reviews a day, which See more brings (ADR 0046).
     public let waiting: Int
 }

@@ -183,7 +183,7 @@
     { label: 'Every deck in turn', change: { queue: false } },
     { label: '2 new cards each time', change: { newPerAppearance: 2 } },
     { label: 'Remember 90%', change: { retention: 0.9 } },
-    { label: 'No limit on reviews', change: { reviewsADay: null } },
+    { label: 'No limit on the reviews a day', change: { reviewsADay: null } },
     { label: 'Ficha before', change: BEFORE, whole: true },
     { label: 'Same as A', change: {} },
   ];
@@ -400,7 +400,7 @@
       const o = s.options.find((x) => x.value === column[s.key]);
       if (s.key === 'newPerDay') return o.label.split(' · ')[0].replace(', as before', ' a day');
       if (s.key === 'queue') return 'every deck in turn';
-      if (s.key === 'reviewsADay') return o.value === null ? 'no limit on reviews' : `${o.label} reviews a day`;
+      if (s.key === 'reviewsADay') return o.value === null ? 'no limit on the reviews a day' : `${o.label} reviews a day`;
       return s.key === 'retention' ? `remember ${o.label}` : s.key === 'separationMinutes' ? `${o.label} apart` : s.key === 'newPerAppearance' ? `${o.label} new each time` : `${o.label} each time`;
     }).join(', ');
   }

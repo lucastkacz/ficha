@@ -281,6 +281,18 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   const brought = reviewEverything(wall, dayBack);
   check('with no limit, the day back brings all 78', wallDue.cards.length === 78 && wallDue.waiting === 0 && brought.length === 78,
     [wallDue.cards.length, wallDue.waiting, brought.length]);
+  // ReviewsADayRuleTests: every review of a graduated card counts, also of a
+  // card set aside after it. Of 2 a day, Arte's review leaves 1 for Palabras.
+  const aside = new ToyFicha({ decks: [deckOf('arte', 1), deckOf('palabras', 2)], now: at(14, 9), speed: 0, settings: { ...E.SETTINGS, reviewsADay: 2 } });
+  ['arte', 'palabras'].forEach((id) => aside.addDeck(id));
+  ['arte-0', 'palabras-0', 'palabras-1'].forEach((id) => Object.assign(aside.card(id), rate(aside.card(id), 4, at(14, 9))));
+  aside.state.now = dayBack;
+  aside.countReview(dayBack);
+  Object.assign(aside.card('arte-0'), rate(aside.card('arte-0'), 3, dayBack));
+  aside.setAside('arte');
+  const afterAside = aside.todaysDue(dayBack);
+  check('a review of a card set aside after it still counts', afterAside.cards.length === 1 && afterAside.waiting === 1,
+    [afterAside.cards.length, afterAside.waiting]);
 }
 
 console.log(failed

@@ -18,12 +18,12 @@ public struct ReviewSettings: Sendable, Equatable {
     /// How many reviews of graduated ways, out of their learning and
     /// relearning steps, a day brings at most, by Ficha's day, at least 1, or
     /// nil for no limit (ADR 0046): the reviews a day. They count every such
-    /// review in the review log, a lapse and one from another device
-    /// included, but for those of cards no longer in Lucas's reviews; a new
-    /// way's first review and the steps don't count. The due ways past them
-    /// stay due, with the due times FSRS set, for the next days or See more,
-    /// and new ways wait while any does. Each device keeps its own, as the
-    /// rest of Interruptions.
+    /// review in the review log, a lapse, one from another device and one of
+    /// a card no longer in Lucas's reviews included; a new way's first review
+    /// and the steps don't count. The due ways past them stay due, with the
+    /// due times FSRS set, for the next days or See more, and new ways wait
+    /// while any does, whichever way it goes. Each device keeps its own, as
+    /// the rest of Interruptions.
     public var reviewsADay: Int?
     /// How many new cards Lucas meets in a day at most, by Ficha's day, for
     /// every deck together: the pace's (`Pace`).

@@ -544,13 +544,14 @@
         // An appearance comes once a card today brings is due; the look-ahead only brings others along.
         const today = this.todaysDue(t);
         if (today.cards.length) break;
-        if (hasNew && this.newLeftToday(t) > 0 && !today.waiting) break;
+        // A new card comes along only while no card due within the look-ahead waits for another day.
+        if (hasNew && this.newLeftToday(t) > 0 && !this.todaysDue(t + this.settings.lookAhead, t).waiting) break;
         const dues = this.activeCards()
           .filter((c) => c.state !== 'new' && c.due > t)
           .map((c) => c.due);
         const nextDue = dues.length ? Math.min(...dues) : null;
         const nextDay = startOfDay(t, this.settings) + DAY;
-        // A new card, and a card the reviews a day held back, wait for Ficha's next day.
+        // A new card, and a due card past the reviews a day, wait for Ficha's next day.
         const candidates = [nextDue, hasNew || today.waiting ? nextDay : null].filter((x) => x != null);
         if (!candidates.length) return null;
         t = Math.min(...candidates);
@@ -859,7 +860,11 @@
         this.deck(card.deckId).metAllAt = null;
         p.metAll = p.metAll.filter((id) => id !== card.deckId);
       }
-      if (last.card.state === 'review') this.state.reviewed.count = Math.max(0, this.state.reviewed.count - 1);
+      // The rating undone counted toward its day's reviews a day, when it's still today's.
+      const rated = card.reviewLog && card.reviewLog[card.reviewLog.length - 1];
+      if (last.card.state === 'review' && rated && dayKey(rated.t, this.settings) === this.state.reviewed.day) {
+        this.state.reviewed.count = Math.max(0, this.state.reviewed.count - 1);
+      }
       Object.assign(card, last.card);
       p.index = last.index;
       p.done = false;
