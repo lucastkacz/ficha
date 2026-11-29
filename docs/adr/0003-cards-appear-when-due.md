@@ -1,6 +1,6 @@
 # Cards appear when they're due, not on a timer
 
-> Changed in part by [ADR 0046](0046-coming-back-after-a-break-brings-at-most-20-reviews-a-day.md), under which a backlog no longer drains in one day: each Ficha's day brings at most 20 reviews of graduated cards, or the number the user sets, and the rest wait for the next days, or for See more (2026-11-28).
+> Changed in part by [ADR 0046](0046-coming-back-after-a-break-brings-at-most-20-reviews-a-day.md), under which a backlog no longer drains in one day: each day, by Ficha's day, brings at most 20 reviews of graduated cards, or the number the user sets, and the rest wait for the next days, or for See more (2026-11-28).
 
 The review panel shows up on its own when cards are due, bringing along those about to be, within active hours, spaced apart, and never during a suppression such as a meeting. The obvious alternative, a timer such as "every two hours", either interrupts with nothing to review or makes due cards wait for the next tick. Instead of a time budget, an appearance holds only a few cards, so a backlog drains over several short appearances instead of one long one.
 

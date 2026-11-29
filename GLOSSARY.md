@@ -92,7 +92,7 @@ Every review, with when the user answered, whether an appearance or a review now
 _Avoid_: history, review history
 
 **Review now**:
-The user reviewing on their own, outside an appearance: from the menu bar, the Shortcuts app or a widget on the Mac, or the Review tab on the iPhone. It brings today's share, within the reviews a day, and the menu counts that share.
+The user reviewing on their own, outside an appearance: from the menu bar, the Shortcuts app or a widget on the Mac, or the Review tab on the iPhone. It brings the due cards within today's reviews a day, and its counts, on the Mac and the iPhone, count those.
 _Avoid_: manual session, study mode
 
 **See more**:
@@ -203,11 +203,11 @@ How many new cards a day the user meets, one pace for all decks: Chill, Steady o
 _Avoid_: speed, rhythm, daily limit
 
 **Reviews a day**:
-How many reviews of graduated cards a day the user has at most, by Ficha's day: 20 unless they set another number, or no limit. The due cards past it stay due, and come in the next days, or now with See more; new cards wait while any does. A new card's first review and the learning and relearning steps don't count.
+How many reviews of graduated cards a day the user has at most, by Ficha's day: 20 unless they set another number, or no limit. The due cards past it stay due, and come in the next days, or now with See more; new cards wait while any is left. A new card's first review and the learning and relearning steps don't count. Each device keeps its own.
 _Avoid_: cap, daily limit, review limit, max reviews
 
 **Ficha's day**:
-The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the next day, so that a night that crosses midnight is one day. How many new cards a day the user meets, the finish date and the days Ficha names, such as "today", count by it. A new card counts toward the day its first review is answered in. A card's due time doesn't follow it.
+The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the next day, so that a night that crosses midnight is one day. How many new cards a day the user meets, the reviews a day, the finish date and the days Ficha names, such as "today", count by it. A new card counts toward the day its first review is answered in. A card's due time doesn't follow it.
 _Avoid_: calendar day, study day, rollover
 
 **Queue**:
