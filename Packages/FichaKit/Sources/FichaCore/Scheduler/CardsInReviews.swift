@@ -94,8 +94,8 @@ public struct CardsInReviews: Sendable, Equatable {
     /// Where each way stands with `scheduler`'s settings, by card in the
     /// order they came in, after the review log, with what the reviews a day
     /// weigh: the graduated ways in Lucas's reviews, `waysInReviews`, and the
-    /// reviews of graduated ways in the whole log answered from `start` on,
-    /// the start of the first of Ficha's days the planners count (ADR 0046).
+    /// reviews of graduated ways in the log answered from `start` on, the
+    /// start of the first of Ficha's days the planners count (ADR 0046).
     func standings(with scheduler: Scheduler, countingReviewsFrom start: Date) throws(SchedulingError) -> Standings {
         try scheduler.standings(of: ways, among: waysInReviews, countingReviewsFrom: start, after: log)
     }
@@ -141,7 +141,8 @@ public struct CardsInReviews: Sendable, Equatable {
 /// Where the ways the planners pick from stand, as the scheduler works it
 /// out from the review log, with what the reviews a day weigh (ADR 0046):
 /// when each graduated way in Lucas's reviews is due, either way, and when he
-/// answered each review in the log that came while its way stood graduated.
+/// answered each review in the log that came while its way stood graduated,
+/// from the start the planners gave on.
 struct Standings {
     /// Each way and where it stands, by card in the order they came in, each
     /// card's front-first way first.
@@ -149,7 +150,8 @@ struct Standings {
     /// When each graduated way in Lucas's reviews is due, in order.
     private let graduatedDueTimes: [Date]
     /// When Lucas answered each review in the log that came while its way
-    /// stood graduated, a lapse included, in order.
+    /// stood graduated, a lapse included, from the start the planners gave
+    /// on, in order.
     private let graduatedReviewTimes: [Date]
 
     /// `ways`, standing as each says, with the graduated ways in Lucas's
@@ -170,7 +172,8 @@ struct Standings {
     /// How many reviews of graduated ways Lucas answered in the Ficha's day
     /// `now` is in, for a day that starts at the hour `hour`, by `calendar`:
     /// those the reviews a day count, on every device, once they sync, and
-    /// of cards no longer in his reviews too.
+    /// of cards no longer in his reviews too. A day before the start the
+    /// planners gave counts none.
     func graduatedReviews(onTheFichasDayOf now: Date, startingAt hour: Int, calendar: Calendar) -> Int {
         let start = calendar.startOfFichasDay(for: now, startingAt: hour)
         let end = calendar.startOfNextFichasDay(after: now, startingAt: hour)

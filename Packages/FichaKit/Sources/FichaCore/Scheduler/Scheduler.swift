@@ -186,9 +186,10 @@ extension Scheduler {
             }
             return due
         }
+        let graduatedReviewTimes = replays.values.flatMap { $0.graduatedReviews.map(\.answeredAt) }
         return Standings(
             ways: ways.map { (way: $0, standing: standing($0)) }, graduatedDueTimes: graduatedDueTimes,
-            graduatedReviewTimes: replays.values.flatMap { $0.graduatedReviews.map(\.answeredAt) })
+            graduatedReviewTimes: graduatedReviewTimes.filter { $0 >= start })
     }
 
     /// The reviews among one way's `entries`, in any order, that were lapses:
