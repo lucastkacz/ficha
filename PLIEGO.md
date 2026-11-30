@@ -110,7 +110,7 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 - ◐ `builder`: Opus 5.5, medium.
 - ◐ `clerk`, and a cloud session's chore agent: Sonnet 5.5 (`sonnet`), medium.
 - ◐ Each model by its alias, so a line's new model comes in with no change; another line or effort, by running `/preparar` again.
-- ◐ Past a command's turn, and in auto mode, where Claude Code may keep the session's model: `/construir` asks Lucas once to set the session to its own, a command goes on when he types it again, and `/entregar` says what the first command after the merge ran with.
+- ◐ Past a command's turn, the session's own: `/construir` asks Lucas once to set the session to its own, and a command goes on when he types it again. `/entregar` says what the first command after the merge ran with, which also shows whether its model took, since in plan mode, in auto mode or under model restrictions Claude Code may keep the session's.
 
 ## What waits for Lucas's OK
 
