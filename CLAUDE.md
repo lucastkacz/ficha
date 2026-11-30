@@ -22,7 +22,7 @@ Six commands take an idea or a bug from Lucas's words to the code and back to wh
 
 | When | Suggest |
 |---|---|
-| Ficha's pliego no longer matches the project, Lucas approved its pliego's change, or Lucas wants another model or effort for a command | `/preparar` |
+| Ficha's pliego no longer matches the project, Lucas approved the pliego `/preparar` showed him, or Lucas wants another model or effort for a command | `/preparar` |
 | Lucas brings an idea or a bug, or issues wait without a type, such as those from his phone | `/idea` |
 | An Idea issue is to be shaped, or Lucas answered a debate's round | `/debate` |
 | A debate is settled, an idea is small enough to need none, Lucas approved a decision, or `/entregar` delivered a probe a piece waited on | `/decision` |
