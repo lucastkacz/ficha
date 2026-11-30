@@ -100,14 +100,17 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## Model and effort
 
-Each command and agent type runs with its own model and effort, named in its frontmatter, each model by its alias, which `/preparar` asks for and, run again, changes (ADR 0049). Until #591 and #594 are built, each runs with its session's.
+✓ Each command and agent type runs with its own model and effort, named in its frontmatter, which `/preparar` asks for (ADR 0049). Until #591 and #594 are built, each runs with its session's.
 
 - ✓ `/preparar`, `/debate` and `/decision`: Fable 5.2 (`fable`), high.
-- ✓ `/idea`: extra high (`xhigh`), ◐ on Opus 5.5 (`opus`).
+- ✓ `/idea`: extra high (`xhigh`).
+- ◐ `/idea` and `/recorrida` on Opus 5.5 (`opus`), `/recorrida` at high.
 - ✓ `/construir` and `/entregar`: Opus 5.5, medium.
-- ◐ `/recorrida`: Opus 5.5, high.
-- ✓ `reviewer`: Opus 5.5, medium. ◐ `builder`: Opus 5.5, medium. ◐ `clerk`: Sonnet 5.5 (`sonnet`), medium, as a cloud session's chore agent is.
-- ◐ Past a command's turn, the session's own: `/construir` asks Lucas once to set the session to its own, and a command goes on when he types it again.
+- ✓ `reviewer`: Opus 5.5, medium.
+- ◐ `builder`: Opus 5.5, medium.
+- ◐ `clerk`, and a cloud session's chore agent: Sonnet 5.5 (`sonnet`), medium.
+- ◐ Each model by its alias, so a line's new model comes in with no change; another line or effort, by running `/preparar` again.
+- ◐ Past a command's turn, and in auto mode, where Claude Code may keep the session's model: `/construir` asks Lucas once to set the session to its own, a command goes on when he types it again, and `/entregar` says what the first command after the merge ran with.
 
 ## What waits for Lucas's OK
 
