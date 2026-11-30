@@ -65,7 +65,7 @@ The user's words, from building works, kept in Spanish where the user sees them.
   3. a review against the plano and the project's standards.
 
   A change the user sees comes with pictures, as the pliego says.
-- **Who merges**: a PR merges itself once its checks pass. Only a change to what limits the agents or the app waits for the user's merge: CI, as its workflows and the file that lists the checks they run, such as a Makefile; hooks; permissions; subagent types; and the app's sandbox. The pliego lists the project's paths for them; a PR that changes one carries the project's label for it and ends with the user's merge command.
+- **Who merges**: a PR merges itself once its checks pass. Only a change to what limits the agents or the app waits for the user's merge: CI, as its workflows and the file that lists the checks they run, such as a Makefile; hooks; permissions; subagent types; and the app's sandbox. The pliego lists the project's paths for them; a PR that changes one carries the project's label for it and ends with the user's merge command. A PR the project's instructions say GitHub can't merge itself ends with that command too.
 - **Versions**: a tag (etiqueta) on the default branch for each build published, named with its version, and no develop branch. Publishing lists what changed the users' data since the last tag, as the pliego says.
 
 ## Bugs
