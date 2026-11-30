@@ -1,6 +1,6 @@
 # Notes for App Review
 
-What Ficha tells Apple's App Review about the entitlements it claims and the command-line tool it ships, in App Store Connect's App Review Information, under Notes. The text under each heading below goes there as it is, in English, pasted by Lucas when he submits a version for review: `make upload` sends builds to TestFlight's internal testers alone, which App Review doesn't see (#310).
+What Ficha tells Apple's App Review about the entitlements it claims and the command-line tool it ships, in App Store Connect's App Review Information, under Notes. The text under each heading below goes there as it is, in English, pasted by Lucas when he submits a version for review, and in TestFlight's test information, as notes for its review, before the first build goes to external testers ([TestFlight test information](https://developer.apple.com/help/glossary/testflight-test-information/), #359): Apple reviews a version's first build for external testers, and sees no build that goes to internal testers alone.
 
 ## The camera entitlement
 

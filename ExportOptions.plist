@@ -3,9 +3,10 @@
 <!--
 How `make upload` exports the real Ficha's archive (#310), with the keys
 `xcodebuild -help` lists: for App Store Connect, uploaded to it, signed
-again with Apple Distribution through the account in Xcode's settings, for
-TestFlight's internal testers alone, so a build never reaches external
-testers or the App Store, and with the build number the Makefile set.
+again with Apple Distribution through the account in Xcode's settings, and
+with the build number the Makefile set. Without testFlightInternalTestingOnly,
+a build can reach TestFlight's external testers too, such as Lucas's friend
+(ADR 0048, #359), and the App Store, but only when Lucas submits a version.
 -->
 <plist version="1.0">
 <dict>
@@ -15,8 +16,6 @@ testers or the App Store, and with the build number the Makefile set.
 	<string>upload</string>
 	<key>signingStyle</key>
 	<string>automatic</string>
-	<key>testFlightInternalTestingOnly</key>
-	<true/>
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
 </dict>

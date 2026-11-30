@@ -283,8 +283,10 @@ on-main: ## Fail unless this checkout is on main, with nothing uncommitted, as G
 # silicon, signed with Apple Development as the other builds are, which the
 # export signs again with Apple Distribution and uploads to App Store Connect,
 # as Xcode's Organizer does, through the account in Xcode's settings, so
-# neither the repo nor CI holds a secret. ExportOptions.plist keeps the build
-# to TestFlight's internal testers, and its number as the Makefile sets it.
+# neither the repo nor CI holds a secret. ExportOptions.plist keeps the build's
+# number as the Makefile sets it, and lets the build reach TestFlight's external
+# testers as well as its internal ones (ADR 0048), but the App Store only once
+# Lucas submits a version there.
 # Archiving and exporting with xcodebuild is Apple's documented way. The archive
 # builds the app and its packages again, with the XCFramework `make fsrs` keeps,
 # in derived data of its own inside $(UPLOAD), which each upload deletes first:
@@ -307,7 +309,7 @@ APP_VERSION = $(or $(shell sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*
 UPLOAD_TAG = v$(APP_VERSION)-$(BUILD_NUMBER)
 
 .PHONY: upload
-upload: on-main team project ## From main: archive the real Ficha in derived data of its own, stop unless it holds English alone, upload it to TestFlight, for its internal testers alone, list what changed the cards' data since the last upload, and tag its commit.
+upload: on-main team project ## From main: archive the real Ficha in derived data of its own, stop unless it holds English alone, upload it to TestFlight, for its internal and external testers, list what changed the cards' data since the last upload, and tag its commit.
 	rm -rf $(UPLOAD)
 	$(XCODEBUILD_MAC) -derivedDataPath $(UPLOAD)/DerivedData -configuration Release \
 		-destination 'generic/platform=macOS' -archivePath $(UPLOAD)/Ficha.xcarchive $(SIGNING) archive
