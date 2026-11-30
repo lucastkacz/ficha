@@ -387,6 +387,12 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   meet(later, 1, start + 3.5 * HOUR);
   meet(muchLater, 1, start + 4 * HOUR);
   app.state.now = start + 4 * HOUR;
+  // With no panel open, See more has nothing to bring, though cards are due.
+  const noPanel = [app.canSeeMore(), app.seeMoreCards().length];
+  app.seeMore();
+  check('with no panel open, See more brings nothing and opens no panel',
+    noPanel.join() === 'false,0' && !app.state.panel,
+    [noPanel, app.state.panel]);
   app.reviewNow();
   const shown = [...app.state.panel.queue];
   // Mid-panel, See more has nothing to bring, though due cards didn't fit.
