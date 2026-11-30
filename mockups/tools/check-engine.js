@@ -367,6 +367,52 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     [few.waitingForAnotherDay(), noLimit.waitingForAnotherDay()]);
 }
 
+// SeeMoreTests.seeMoreBringsTheLeftoversFirst and nothingMoreWithoutOtherCards,
+// with ReviewsADayTests.noneWaitingReadsAsToday's `canSeeMore`: at the panel's
+// end, See more brings the due cards that didn't fit first, then the closest
+// to being due, as reviews ahead, and no new card, so the done panel offers
+// See more (#589); with no other card met, there's nothing more to see, and
+// it offers Done.
+{
+  const deck = { id: 'palabras', name: 'palabras', cards: Array.from({ length: 10 }, (_, i) => ({ front: `palabra ${i}`, back: '' })) };
+  const app = new ToyFicha({ decks: [deck], now: start, speed: 0 });
+  app.addDeck('palabras');
+  const meet = (id, g, t) => Object.assign(app.card(id), rate(app.card(id), g, t, app.scheduler));
+  const due = [0, 1, 2, 3, 4, 5, 6].map((i) => `palabras-${i}`);
+  const [later, muchLater] = ['palabras-7', 'palabras-8'];
+  // Seven cards on their second step, due 4 hours after they were met; "más
+  // tarde" due half an hour after the panel opens, "mucho más tarde" an hour
+  // after, both on their first step; and "nueva", new.
+  due.forEach((id) => meet(id, 3, start));
+  meet(later, 1, start + 3.5 * HOUR);
+  meet(muchLater, 1, start + 4 * HOUR);
+  app.state.now = start + 4 * HOUR;
+  app.reviewNow();
+  const shown = [...app.state.panel.queue];
+  while (app.currentCard()) {
+    app.flip();
+    app.rate(2);
+  }
+  const canSeeMore = (toy) => typeof toy.canSeeMore === 'function' && toy.canSeeMore();
+  const offered = canSeeMore(app);
+  app.seeMore();
+  const more = app.state.panel.queue.slice(shown.length);
+  const leftovers = due.filter((id) => !shown.includes(id));
+  check('at the panel\'s end, See more brings the 2 due cards that didn\'t fit, then the closest to being due, and no new card, so the end offers it',
+    shown.length === 5 && offered && more.join() === [...leftovers, later, muchLater].join(),
+    [shown.length, offered, more]);
+
+  const two = new ToyFicha({ decks: [{ id: 'dos', name: 'dos', cards: [{ front: 'serendipia', back: '' }, { front: 'ubuntu', back: '' }] }], now: start, speed: 0 });
+  two.addDeck('dos');
+  two.reviewNow();
+  const brought = [...two.state.panel.queue];
+  two.flip();
+  two.rate(1);
+  check('with no other card met, the end has nothing more to see, and offers Done',
+    brought.join() === 'dos-0' && two.state.panel.done && typeof two.canSeeMore === 'function' && !two.canSeeMore(),
+    [brought, two.state.panel.done, typeof two.canSeeMore === 'function' && two.canSeeMore()]);
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');
