@@ -313,5 +313,5 @@ The seven days the user has all of Ficha for free before the purchase, counted f
 _Avoid_: demo, free tier
 
 **Paywall**:
-What Ficha shows in place of everything else once the trial is over, until the purchase, such as Buy and Restore Purchases. It deletes nothing, and the purchase brings everything back as it was. It switches off for the builds Lucas gives his friend (ADR 0048).
+What Ficha shows in place of everything else once the trial is over, until the purchase, such as Buy and Restore Purchases. It deletes nothing, and the purchase brings everything back as it was. A build for a tester can leave it out (ADR 0048).
 _Avoid_: lock screen, upgrade page
