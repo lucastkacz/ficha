@@ -100,7 +100,7 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## Model and effort
 
-✓ Each command and agent type runs with its own model and effort, named in its frontmatter, which `/preparar` asks for (ADR 0049). Until #591 and #594 are built, each runs with its session's.
+✓ Each command and agent type runs with its own model and effort, named in its frontmatter, which `/preparar` asks for (ADR 0049). Until #594 is built, each agent type runs with its session's.
 
 - ✓ `/preparar`, `/debate` and `/decision`: Fable 5.2 (`fable`), high.
 - ✓ `/idea`: extra high (`xhigh`).
