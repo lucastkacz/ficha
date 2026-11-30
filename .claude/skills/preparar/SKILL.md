@@ -1,6 +1,6 @@
 ---
 name: preparar
-description: Arma con vos el pliego y el plano del proyecto, y dónde corre cada trabajo, para dejar libre tu computadora; una vez por proyecto, o los repasa cuando ya no coinciden con él.
+description: Arma con vos el pliego y el plano del proyecto, dónde corre cada trabajo, para dejar libre tu computadora, y con qué modelo y esfuerzo corre cada comando y agente; una vez por proyecto, o los repasa cuando ya no coinciden con él o querés cambiarlos.
 disable-model-invocation: true
 model: fable
 effort: high
@@ -43,7 +43,7 @@ Done when every section is filled, and each item is decided, provisional or open
 
 An artifact, as [`../../method/artifacts.md`](../../method/artifacts.md) says, in five tabs of the kit's pieces: the home, with the pliego's items by status and the open ones, as items; the plano as a drawing, and the areas as a tree with a color per top area; how the agents work, with hands-free as three lanes (drives, sees, tests) and where it runs as three lanes (the session, rented machines, the user's computer), each kind of work in its lane with its cost; a question for each provisional item that changes how the agents work, with your recommendation, and one on the model and effort of each command and agent type, showing those in force; and Aprobar. The question on where it runs says the fact it rests on, in the user's terms, such as: the repo is public, so its CI's standard runners cost nothing, and the tests can run there while your computer stays free.
 
-Tell the user in one line, with the link, and end the turn.
+Tell the user in one line, with the link, that they go on by typing `/preparar` again once they approved, so that turn runs with this command's model and effort, not the session's; and end the turn.
 
 Done when the artifact passes the checks of [`../../method/artifacts.md`](../../method/artifacts.md), and the user has its link.
 
