@@ -57,7 +57,7 @@ Done when all three pass with no finding left, each step that needs the user ran
 With no draft yet, the node's first push comes now: look again first, as step 3 says. Then one PR from the node's branch, or the draft its rounds ran on, in the repo's language: a title that names the node and what it does, then each issue it closes (`Closes #<n>`), what was built, the three checks' results, the words searched for stale lines and the hits left on purpose (step 3), each fix sent apart, with its Task or PR (step 4), the pictures, the link to each check by hand the node leaves, for a probe what it found, how each procedure of step 4 ran, or how the node got its step done instead, with the procedure's Task, and what went sideways while building, as [`../../method/method.md`](../../method/method.md) says, or that nothing did. A PR that opens now opens as a draft when the node leaves checks by hand, since each names its PR. Each check by hand the node leaves, the list check 3 read, is then added where the pliego keeps checks by hand and linked from the body, and only then is the PR marked ready.
 
 - **It changes a path the pliego lists under what waits for the user's OK**: the project's label for it, and the user's merge command, last in the message.
-- **Otherwise**: it merges itself once CI passes, as the project's instructions turn that on.
+- **Otherwise**: it merges itself once CI passes, as the project's instructions turn that on, or, where they say GitHub can't, the user's merge command, last in the message.
 
 Tell the user in one line: the PR, linked, and whether it merges itself or waits for them. After the merge, `/entregar`.
 
