@@ -380,21 +380,26 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   const meet = (id, g, t) => Object.assign(app.card(id), rate(app.card(id), g, t, app.scheduler));
   const due = [0, 1, 2, 3, 4, 5, 6].map((i) => `palabras-${i}`);
   const [later, muchLater] = ['palabras-7', 'palabras-8'];
-  // Seven cards on their second step, due 4 hours after they were met; "más
-  // tarde" due half an hour after the panel opens, "mucho más tarde" an hour
-  // after, both on their first step; and "nueva", new.
+  // Seven cards on their second step, due 4 hours after they were met;
+  // `later` due half an hour after the panel opens, `muchLater` an hour
+  // after, both on their first step; and palabras-9, new.
   due.forEach((id) => meet(id, 3, start));
   meet(later, 1, start + 3.5 * HOUR);
   meet(muchLater, 1, start + 4 * HOUR);
   app.state.now = start + 4 * HOUR;
   app.reviewNow();
   const shown = [...app.state.panel.queue];
+  // Mid-panel, See more has nothing to bring, though due cards didn't fit.
+  const midPanel = [app.canSeeMore(), app.seeMoreCards().length];
+  app.seeMore();
+  check('mid-panel, See more brings nothing and leaves the panel as it is',
+    midPanel.join() === 'false,0' && app.state.panel.queue.join() === shown.join() && !app.state.panel.done,
+    [midPanel, app.state.panel.queue]);
   while (app.currentCard()) {
     app.flip();
     app.rate(2);
   }
-  const canSeeMore = (toy) => typeof toy.canSeeMore === 'function' && toy.canSeeMore();
-  const offered = canSeeMore(app);
+  const offered = app.canSeeMore();
   app.seeMore();
   const more = app.state.panel.queue.slice(shown.length);
   const leftovers = due.filter((id) => !shown.includes(id));
@@ -408,9 +413,46 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   const brought = [...two.state.panel.queue];
   two.flip();
   two.rate(1);
-  check('with no other card met, the end has nothing more to see, and offers Done',
-    brought.join() === 'dos-0' && two.state.panel.done && typeof two.canSeeMore === 'function' && !two.canSeeMore(),
-    [brought, two.state.panel.done, typeof two.canSeeMore === 'function' && two.canSeeMore()]);
+  const offeredAtTheEnd = two.canSeeMore();
+  const before = JSON.stringify(two.state.panel);
+  two.seeMore();
+  check('with no other card met, the end has nothing more to see, offers Done, and See more leaves the panel as it is',
+    brought.join() === 'dos-0' && two.state.panel.done && !offeredAtTheEnd && JSON.stringify(two.state.panel) === before,
+    [brought, two.state.panel.done, offeredAtTheEnd, JSON.stringify(two.state.panel) === before]);
+}
+
+// SeeMoreTests.anAppearanceLooksAhead: an appearance's See more takes a card
+// due within the look-ahead as due, and one past it as a review ahead.
+{
+  const MINUTE = 60 * 1000;
+  const app = new ToyFicha({ decks: [{ id: 'pal', name: 'pal', cards: [{ front: 'ubuntu', back: '' }, { front: 'petricor', back: '' }] }], now: start, speed: 0 });
+  app.addDeck('pal');
+  const [ubuntu, petricor] = ['pal-0', 'pal-1'];
+  // Met as Fixtures.meet does: rated again, on the first step, due an hour later.
+  const meet = (id) => Object.assign(app.card(id), rate(app.card(id), 1, app.state.now, app.scheduler));
+  meet(ubuntu);
+  app.state.now += 50 * MINUTE;
+  meet(petricor);
+  app.state.now += 10 * MINUTE;
+  // "petricor" is due in 50 minutes, beyond the 20-minute look-ahead.
+  app.open('appearance', [ubuntu]);
+  app.flip();
+  app.rate(3);
+  const first = app.seeMoreCards();
+  const pastTheLookAhead = app.card(petricor).due > app.panelHorizon();
+  app.close();
+  app.state.now += 35 * MINUTE;
+  // Swift opens this appearance with no card; the toy's panel has no such
+  // state, so this one opens done, where See more is offered.
+  app.open('appearance', []);
+  app.state.panel.done = true;
+  const later = app.seeMoreCards();
+  const withinTheLookAhead = app.card(petricor).due > app.state.now && app.card(petricor).due <= app.panelHorizon();
+  app.seeMore();
+  const brings = app.currentCard() && app.currentCard().id;
+  check("an appearance's See more brings a card past the look-ahead as a review ahead, and, 35 minutes on, the same card first, as due within it",
+    first.join() === petricor && pastTheLookAhead && later.join() === [petricor, ubuntu].join() && withinTheLookAhead && brings === petricor,
+    [first, pastTheLookAhead, later, withinTheLookAhead, brings]);
 }
 
 console.log(failed
