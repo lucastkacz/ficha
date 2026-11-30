@@ -42,7 +42,7 @@ Done when every issue has its commits, and each bug and `Accept (test)` criterio
 
 ## 4. The three checks
 
-Checks 2 and 3 start once step 3 is done. Each reads the node's whole diff once, in one pass, not each issue as it lands; a pass run again after fixes reads what they changed, as below.
+Checks 2 and 3 start once step 3 is done. Each reads the node's whole diff once, in one pass, not each issue as it lands; how a check runs again after fixes is below them.
 
 1. **Tests and CI**: every command the pliego names, passing.
 2. **What each issue asked for**: a fresh reviewer gets the issues, with their comments, step 2's table of a screen's steps, if any, and the diff, and reports for each issue whether `Qué buscamos` and every acceptance criterion hold, and for each row of the table whether the code shows the step and leaves it as the row says, citing file and line. It also lists each way the diff's code branches on an input, such as what opened a window, a setting or a state, with the test that reaches it: a branch no test reaches is a finding.
