@@ -107,7 +107,7 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## When publishing
 
-- ✓ `make upload`, from `main` in the main folder: the real Ficha to TestFlight's internal testers, tagged `v<version>-<build>`, listing the commits since the last tag that changed a path in `scripts/data-changes.sh`, the cards' database and the scheduler ("Upload to TestFlight").
+- ✓ `make upload`, from `main` in the main folder: the real Ficha to TestFlight, for its internal and external testers (ADR 0048), tagged `v<version>-<build>`, listing the commits since the last tag that changed a path in `scripts/data-changes.sh`, the cards' database and the scheduler ("Upload to TestFlight").
 - ✓ A new iCloud record type or field deploys to Production first ("A new record type or field in iCloud").
 - ✓ `site/` publishes itself on GitHub Pages when it changes on `main` (`.github/workflows/pages.yml`).
 
