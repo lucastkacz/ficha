@@ -1030,7 +1030,7 @@
       <${Group} footer="A higher retention means shorter intervals and more reviews a day. A change applies from each card's next review.">
         <${Row} label="Desired retention" sub="From 70% to 99%" from="Scheduling">
           <span className="num">${Math.round(r * 100)}%</span><${Stepper} label="Desired retention" onStep=${step} /></${Row}>
-        <${Row} label="Longest interval" sub="In days, up to 36,500" from="Scheduling"><span className="num">36500</span></${Row}>
+        <${Row} label="Longest interval" sub="In days, or no limit" from="Scheduling"><span className="num">No limit</span></${Row}>
       </${Group}>
       <${Group} footer="Ficha's day runs from this hour to the same hour the next day, and your new cards a day count by it.">
         <${Row} label="Next day starts at" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}

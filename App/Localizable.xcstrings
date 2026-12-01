@@ -1438,8 +1438,8 @@
     "Imported, due on %@" : {
       "comment" : "In the Cards window's review log: an import from Anki brought the card in with its progress, due on this day, as Anki had it, like “Imported, due on Oct 20, 2026”."
     },
-    "In days, up to %@" : {
-      "comment" : "Settings, under Advanced: below the longest interval, its unit and the most it can be."
+    "In days, or no limit" : {
+      "comment" : "Settings, under Advanced: below the longest interval, its unit, and that at its most it has no limit."
     },
     "In use: %@" : {
       "comment" : "What a detector sees in Diagnostics."
@@ -1790,7 +1790,7 @@
       "comment" : "Settings, under Sync: this Mac isn't signed into iCloud."
     },
     "No limit" : {
-      "comment" : "Settings, under Interruptions: the reviews a day with no limit, so every due card comes the day it's due."
+      "comment" : "Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes."
     },
     "No reviews yet" : {
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."

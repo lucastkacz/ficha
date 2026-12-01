@@ -22,7 +22,8 @@ public struct LongestIntervalFormat: ParseableFormatStyle, Sendable {
     }
 
     public func format(_ days: Int) -> String {
-        ""
+        days >= Scheduler.longestIntervalsInDays.upperBound
+            ? noLimit : days.formatted(IntegerFormatStyle<Int>(locale: locale))
     }
 
     public var parseStrategy: Strategy {
@@ -36,7 +37,11 @@ public struct LongestIntervalFormat: ParseableFormatStyle, Sendable {
         let locale: Locale
 
         public func parse(_ value: String) throws -> Int {
-            throw CocoaError(.formatting)
+            let typed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if typed.compare(noLimit, options: .caseInsensitive, locale: locale) == .orderedSame {
+                return Scheduler.longestIntervalsInDays.upperBound
+            }
+            return try IntegerFormatStyle<Int>(locale: locale).parseStrategy.parse(typed)
         }
     }
 }

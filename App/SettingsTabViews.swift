@@ -775,14 +775,7 @@ private struct InterruptionRow: View {
                     if let count = choice {
                         Text(count, format: .number).tag(choice)
                     } else {
-                        Text(
-                            "No limit",
-                            comment: """
-                                Settings, under Interruptions: the reviews a day with no limit, so every due card \
-                                comes the day it's due.
-                                """
-                        )
-                        .tag(choice)
+                        Text(noLimit).tag(choice)
                     }
                 }
             } label: {
@@ -1161,22 +1154,34 @@ private struct DesiredRetentionRow: View {
     }
 }
 
+/// What a setting at its most with no limit says: the reviews a day, under
+/// Interruptions, so every due card comes the day it's due; and the longest
+/// interval, under Advanced (#604).
+private let noLimit = String(
+    localized: "No limit",
+    comment: """
+        Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card \
+        comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes.
+        """)
+
 /// Advanced's longest interval, in days, typed or stepped, which a number
-/// typed past its bounds stops at, as `Scheduler`'s changes decide.
+/// typed past its bounds stops at, as `Scheduler`'s changes decide: at its
+/// most, 36,500 days, the field says No limit, as `LongestIntervalFormat`
+/// writes and reads it (#604).
 private struct LongestIntervalRow: View {
     @Binding var scheduler: Scheduler
 
     var body: some View {
         LabeledContent {
             HStack {
-                TextField(value: longestInterval, format: .number) {
+                TextField(value: longestInterval, format: LongestIntervalFormat(noLimit: noLimit)) {
                     name
                 }
                 .labelsHidden()
                 .focusedValue(\.isEditingLongestInterval, true)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .frame(width: 64)
+                .frame(width: 80)
                 Stepper(value: longestInterval, in: Scheduler.longestIntervalsInDays) {
                     name
                 }
@@ -1185,8 +1190,11 @@ private struct LongestIntervalRow: View {
         } label: {
             name
             Text(
-                "In days, up to \(Scheduler.longestIntervalsInDays.upperBound, format: .number)",
-                comment: "Settings, under Advanced: below the longest interval, its unit and the most it can be.")
+                "In days, or no limit",
+                comment: """
+                    Settings, under Advanced: below the longest interval, its unit, and that at its most it has no \
+                    limit.
+                    """)
         }
     }
 
