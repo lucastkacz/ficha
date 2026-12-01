@@ -43,14 +43,14 @@ struct SettingsTabContent: View {
     }
 
     /// Scrolls to the form's foot when `scroll` asked last for one of the
-    /// tab's sections, unless the tab followed that request already. In
-    /// Advanced, the one tab that scrolls, the foot shows the section only
-    /// when it's one of its last, Backups, the copies or Diagnostics; Settings
-    /// is asked only for Backups and Diagnostics, which Advanced, as tall as
-    /// Interruptions, shows there with Backups' heading. Our own: the foot in place of the section, since a grouped form on
-    /// macOS 26 scrolls to no row's or section's `id`, with
-    /// `ScrollViewReader` or `ScrollPosition`, as `make render`'s pictures
-    /// showed, though it scrolls to an edge.
+    /// tab's sections, unless the tab followed that request already. In a
+    /// tab taller than Settings' cap, which scrolls (#603), the foot shows
+    /// the section only when it's one of its last, Backups, the copies or
+    /// Diagnostics; Settings is asked only for Advanced's Backups and
+    /// Diagnostics, which its foot shows. Our own: the foot in place of the
+    /// section, since a grouped form on macOS 26 scrolls to no row's or
+    /// section's `id`, with `ScrollViewReader` or `ScrollPosition`, as `make
+    /// render`'s pictures showed, though it scrolls to an edge.
     private func follow(_ scroll: SettingsScroll) {
         guard scroll.requests > followedRequests else { return }
         followedRequests = scroll.requests
@@ -346,6 +346,8 @@ private struct SettingsRowView: View {
             VersionRow()
         case .privacyPolicy:
             PrivacyPolicyRow()
+        case .photoCredits:
+            PhotoCreditsRow(model: model)
         case .pace:
             PaceRows(model: model)
         case .queue:
@@ -775,14 +777,7 @@ private struct InterruptionRow: View {
                     if let count = choice {
                         Text(count, format: .number).tag(choice)
                     } else {
-                        Text(
-                            "No limit",
-                            comment: """
-                                Settings, under Interruptions: the reviews a day with no limit, so every due card \
-                                comes the day it's due.
-                                """
-                        )
-                        .tag(choice)
+                        Text(noLimit).tag(choice)
                     }
                 }
             } label: {
@@ -1161,22 +1156,34 @@ private struct DesiredRetentionRow: View {
     }
 }
 
+/// What a setting at its most with no limit says: the reviews a day, under
+/// Interruptions, so every due card comes the day it's due; and the longest
+/// interval, under Advanced (#604).
+private let noLimit = String(
+    localized: "No limit",
+    comment: """
+        Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card \
+        comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes.
+        """)
+
 /// Advanced's longest interval, in days, typed or stepped, which a number
-/// typed past its bounds stops at, as `Scheduler`'s changes decide.
+/// typed past its bounds stops at, as `Scheduler`'s changes decide: at its
+/// most, 36,500 days, the field says No limit, as `LongestIntervalFormat`
+/// writes and reads it (#604).
 private struct LongestIntervalRow: View {
     @Binding var scheduler: Scheduler
 
     var body: some View {
         LabeledContent {
             HStack {
-                TextField(value: longestInterval, format: .number) {
+                TextField(value: longestInterval, format: LongestIntervalFormat(noLimit: noLimit)) {
                     name
                 }
                 .labelsHidden()
                 .focusedValue(\.isEditingLongestInterval, true)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .frame(width: 64)
+                .frame(width: fieldWidth)
                 Stepper(value: longestInterval, in: Scheduler.longestIntervalsInDays) {
                     name
                 }
@@ -1185,9 +1192,22 @@ private struct LongestIntervalRow: View {
         } label: {
             name
             Text(
-                "In days, up to \(Scheduler.longestIntervalsInDays.upperBound, format: .number)",
-                comment: "Settings, under Advanced: below the longest interval, its unit and the most it can be.")
+                "In days, or no limit",
+                comment: """
+                    Settings, under Advanced: below the longest interval, its unit, and that at its most it has no \
+                    limit.
+                    """)
         }
+    }
+
+    /// How wide the field is: as wide as the widest it shows, No limit or
+    /// the most days below it, in its font, so neither is cut, and 12 points
+    /// for its bezel and insets, our own number, which the picture of
+    /// Advanced checks.
+    private var fieldWidth: CGFloat {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let most = (Scheduler.longestIntervalsInDays.upperBound - 1).formatted()
+        return (max(noLimit.width(in: font), most.width(in: font)) + 12).rounded(.up)
     }
 
     /// The longest interval's name.

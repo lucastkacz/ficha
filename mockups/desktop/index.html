@@ -926,6 +926,7 @@
         <div className="frow about"><span className="app-icon">${Icon.book(22)}</span>
           <div className="flabel"><b>Ficha</b><span>Version 1.0 (1)</span><${Origin} from="About" /></div></div>
         <div className="frow"><button type="button" className="linkish">Privacy Policy</button><${Origin} from="About" /></div>
+        <div className="frow"><${Button} title="Photo credits…" /><${Origin} from="new" /></div>
       </${Group}>`;
   }
 
@@ -1030,7 +1031,7 @@
       <${Group} footer="A higher retention means shorter intervals and more reviews a day. A change applies from each card's next review.">
         <${Row} label="Desired retention" sub="From 70% to 99%" from="Scheduling">
           <span className="num">${Math.round(r * 100)}%</span><${Stepper} label="Desired retention" onStep=${step} /></${Row}>
-        <${Row} label="Longest interval" sub="In days, up to 36,500" from="Scheduling"><span className="num">36500</span></${Row}>
+        <${Row} label="Longest interval" sub="In days, or no limit" from="Scheduling"><span className="num">No limit</span></${Row}>
       </${Group}>
       <${Group} footer="Ficha's day runs from this hour to the same hour the next day, and your new cards a day count by it.">
         <${Row} label="Next day starts at" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}
@@ -1131,7 +1132,9 @@
     const centered = (width, height) => ({ x: Math.max(24, Math.round((w - width) / 2)), y: Math.max(menuBar + 16, menuBar + Math.round((free - height) / 2)) });
     const welcomeSize = { width: 540, height: Math.min(500, free - 30) };
     const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
-    const settingsSize = { width: 560, height: Math.min(640, free - 30) };
+    // Settings opens at most three quarters of the screen tall, and its tab
+    // scrolls past that; its corner drags it taller or shorter alone (#603).
+    const settingsSize = { width: 560, height: Math.round(free * 0.75) };
     return html`
       <${MenuBar} appName=${app0.name} menus=${app0.menus} now=${state.now} status=${status} autohide=${full} />
       ${full && notch && html`<div className="notch-band" style=${{ height: menuBar }} />`}
@@ -1155,7 +1158,7 @@
         onClose=${() => close('cards')} />`}
       ${isOpen('settings') &&
       html`<${SettingsWindow} id="settings" app=${app} state=${state} prefs=${prefs} setPrefs=${setPrefs}
-        ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minWidth=${500} minHeight=${360}
+        ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minHeight=${320} resizesWidth=${false}
         z=${z('settings')} active=${front === 'settings'} onFocus=${focus} onClose=${() => close('settings')} />`}
       ${!full && html`<${Dock} running=${running} />`}
       ${menu &&

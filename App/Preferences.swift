@@ -131,6 +131,20 @@ enum Preferences {
         set { write(newValue.rawValue, for: .settingsTab, unless: SettingsTab.general.rawValue) }
     }
 
+    /// The height Lucas dragged Settings to, in points, which caps every
+    /// tab on this Mac (`SettingsHeight`, #603): nil until he drags it, or
+    /// when what's stored can't be read.
+    static var settingsHeight: Int? {
+        get { read(.settingsHeight, as: Int.self) { $0 > 0 ? $0 : nil } }
+        set {
+            if let newValue {
+                write(newValue, for: .settingsHeight, unless: 0)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Key.settingsHeight.rawValue)
+            }
+        }
+    }
+
     /// The deck Lucas last added a card to in the Cards window's card form,
     /// by its whole name, which a new card's form starts in while the
     /// sidebar chose no deck, as Anki's Add window does (ADR 0024): this
@@ -185,6 +199,8 @@ enum Preferences {
         case startsAtLoginIsSetUp = "StartsAtLoginIsSetUp"
         /// The raw value of the tab Settings opens on.
         case settingsTab = "SettingsTab"
+        /// The height Settings was dragged to, in whole points.
+        case settingsHeight = "SettingsHeight"
         /// The whole name of the deck the last card was added to in the
         /// Cards window's card form.
         case lastDeckAddedTo = "LastDeckAddedTo"
