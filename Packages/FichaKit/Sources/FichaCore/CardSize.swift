@@ -66,6 +66,58 @@ public struct CardSize: Sendable, Hashable {
     public func imageWidthLimit(offered: Double) -> Double {
         min(offered, scaled(offered))
     }
+
+    /// The least width of a tile of the Cards window's grid at this size.
+    // Stub for #605's tests first; its code replaces it.
+    public var tileWidth: Double {
+        112
+    }
+
+    /// How many tiles a row of the Cards window's grid fits in `width` at
+    /// this size, at least one.
+    // Stub for #605's tests first; its code replaces it.
+    public func tilesPerRow(width: Double) -> Int {
+        max(1, Int((width + 10) / (112 + 10)))
+    }
+}
+
+/// A window that shows cards at a card size of its own.
+// Stub for #605's tests first; its code replaces it.
+public enum CardSizeWindow: Sendable, CaseIterable {
+    /// The review panel.
+    case reviewPanel
+    /// The Cards window.
+    case cardsWindow
+}
+
+/// The card sizes of this Mac's two windows, the review panel's and the
+/// Cards window's.
+// Stub for #605's tests first; its code replaces it.
+public struct CardSizes: Sendable, Hashable {
+    /// The review panel's size.
+    public var reviewPanel: CardSize
+    /// The Cards window's size.
+    public var cardsWindow: CardSize
+
+    /// The two sizes, each 100% unless given.
+    public init(reviewPanel: CardSize = .normal, cardsWindow: CardSize = .normal) {
+        self.reviewPanel = reviewPanel
+        self.cardsWindow = cardsWindow
+    }
+
+    /// The size of `window`.
+    public subscript(window: CardSizeWindow) -> CardSize {
+        get { reviewPanel }
+        set {
+            reviewPanel = newValue
+            cardsWindow = newValue
+        }
+    }
+
+    /// Applies `key`, pressed in `window`.
+    public mutating func apply(_ key: CardSizeKey, in window: CardSizeWindow) {
+        self[window] = key.applied(to: self[window])
+    }
 }
 
 /// A key that changes the card size, held with ⌘: + and = make a card larger,

@@ -1,3 +1,4 @@
+import FichaCore
 import Foundation
 
 // Settings' five tabs (ADR 0033, ADR 0034, ADR 0041, #492), each row where the
@@ -214,4 +215,13 @@ public enum SettingsRow: Sendable, CaseIterable {
     case copies
     /// The button that opens the Diagnostics window.
     case diagnostics
+}
+
+extension SettingsRow {
+    /// The window whose card size the row reads and sets, or nil for a row
+    /// that sets none.
+    // Stub for #605's tests first; its code replaces it.
+    public var cardSizeWindow: CardSizeWindow? {
+        nil
+    }
 }

@@ -73,6 +73,62 @@ struct CardSizeTests {
     }
 }
 
+/// Tests on the two windows' card sizes (#605): the Cards window's is its
+/// own, apart from the review panel's, and its grid fits fewer tiles a row
+/// as it grows.
+struct CardSizesTests {
+    @Test(
+        "the Cards window's size steps up, down and back to 100% at its limits, and changing it leaves the panel's as it was",
+        .bug(id: 605))
+    func theCardsWindowsSizeIsItsOwn() throws {
+        let panel = try #require(CardSize(percent: 150))
+        var sizes = CardSizes(reviewPanel: panel)
+
+        sizes.apply(.plus, in: .cardsWindow)
+        #expect(sizes.cardsWindow.percent == 110)
+        sizes.apply(.minus, in: .cardsWindow)
+        sizes.apply(.minus, in: .cardsWindow)
+        #expect(sizes.cardsWindow.percent == 90)
+        for _ in 0..<5 {
+            sizes.apply(.minus, in: .cardsWindow)
+        }
+        #expect(sizes.cardsWindow.percent == 80)
+        for _ in 0..<15 {
+            sizes.apply(.equals, in: .cardsWindow)
+        }
+        #expect(sizes.cardsWindow.percent == 200)
+        sizes.apply(.zero, in: .cardsWindow)
+        #expect(sizes.cardsWindow == .normal)
+        #expect(sizes.reviewPanel == panel)
+    }
+
+    @Test("a key pressed in the review panel changes the panel's size alone", .bug(id: 605))
+    func thePanelsSizeIsItsOwn() throws {
+        let cardsWindow = try #require(CardSize(percent: 90))
+        var sizes = CardSizes(cardsWindow: cardsWindow)
+
+        sizes.apply(.plus, in: .reviewPanel)
+
+        #expect(sizes.reviewPanel.percent == 110)
+        #expect(sizes.cardsWindow == cardsWindow)
+    }
+
+    // 600 pt is the grid's width in a Cards window of about 1,000 pt.
+    @Test("at a given width, fewer tiles fit a row as the size grows", .bug(id: 605))
+    func fewerTilesFitARowAsTheSizeGrows() throws {
+        let perRow = CardSize.steps.map { $0.tilesPerRow(width: 600) }
+
+        #expect(zip(perRow, perRow.dropFirst()).allSatisfy { $0 >= $1 })
+        #expect(try #require(CardSize(percent: 80)).tilesPerRow(width: 600) == 6)
+        #expect(CardSize.normal.tilesPerRow(width: 600) == 5)
+        #expect(try #require(CardSize(percent: 150)).tilesPerRow(width: 600) == 3)
+        #expect(try #require(CardSize(percent: 200)).tilesPerRow(width: 600) == 2)
+        #expect(CardSize.normal.tileWidth == 112)
+        #expect(try #require(CardSize(percent: 150)).tileWidth == 168)
+        #expect(try #require(CardSize(percent: 200)).tilesPerRow(width: 100) == 1)
+    }
+}
+
 struct CardSizeKeyTests {
     @Test("⌘+ and ⌘= make a card larger, ⌘− smaller, and ⌘0 returns it to normal")
     func eachKeyChangesTheSize() throws {
