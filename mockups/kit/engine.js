@@ -13,7 +13,8 @@
 (function (root) {
   'use strict';
 
-  const MINUTE = 60 * 1000;
+  const SECOND = 1000;
+  const MINUTE = 60 * SECOND;
   const HOUR = 60 * MINUTE;
   const DAY = 24 * HOUR;
 
@@ -600,7 +601,13 @@
       if (today !== s.introduced.day) s.introduced = { day: today, count: 0 };
       if (today !== s.reviewed.day) s.reviewed = { day: today, count: 0 };
       if (s.panel) {
-        if (t - s.panel.touchedAt > this.settings.autoClose) this.close('auto');
+        const p = s.panel;
+        // The end closes on its own a few seconds after it shows, unless the
+        // pointer is over it (ADR 0050, ReviewPanelState.endClosesAfter).
+        const end = this.endClosesAfter();
+        if (end != null && !p.pointerOver && t - Math.max(p.touchedAt, p.pointerLeftAt ?? p.touchedAt) >= end) {
+          this.close('auto');
+        } else if (t - p.touchedAt > this.settings.autoClose) this.close('auto');
         return;
       }
       this.maybeAppear();
@@ -874,6 +881,24 @@
     }
     touch() {
       if (this.state.panel) this.state.panel.touchedAt = this.state.now;
+    }
+    /**
+     * How long the panel's end waits before it closes on its own, as the
+     * app's ReviewPanelState.endClosesAfter: 5 seconds when it says only its
+     * title, 10 when it says more, See more? or You've met them all; null
+     * while a card shows, and in a review now with nothing to bring.
+     */
+    endClosesAfter() {
+      const p = this.state.panel;
+      if (!p || !p.done) return null;
+      return this.canSeeMore() || p.metAll.length ? 10 * SECOND : 5 * SECOND;
+    }
+    /** The pointer going over the panel, or leaving it, which counts its end again. */
+    pointerOver(isOver) {
+      const p = this.state.panel;
+      if (!p) return;
+      p.pointerOver = isOver;
+      if (!isOver) p.pointerLeftAt = this.state.now;
     }
     currentCard() {
       const p = this.state.panel;

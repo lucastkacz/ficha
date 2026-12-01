@@ -355,6 +355,50 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     dueNow === 0 && dueWithinTheLookAhead >= 9 && appearanceSays === `1,${dueWithinTheLookAhead}` &&
       reviewNowPanel === 'empty' && reviewNowSays === null,
     [dueNow, dueWithinTheLookAhead, appearanceSays, reviewNowPanel, reviewNowSays]);
+  // ReviewPanelTests' #602 cases: the end closes on its own, 5 seconds after
+  // it shows when it says only its title, 10 when it says how many wait,
+  // and the pointer over it holds it until 5 seconds after it leaves.
+  const atTheEndOf = (passes) => {
+    const toy = appWith(78);
+    toy.state.now = dayBack;
+    for (let pass = 0; pass < passes; pass++) {
+      if (toy.state.panel) toy.close();
+      toy.reviewNow();
+      goThrough(toy);
+    }
+    return toy;
+  };
+  const isOpenAfter = (toy, seconds) => {
+    toy.advanceTo(toy.state.now + seconds * 1000);
+    return !!toy.state.panel;
+  };
+  // As panelAtThePlainEnd: an appearance brought both of Arte's cards, met
+  // an hour before, so nothing's met in full and See more has none.
+  const plainEnd = () => {
+    const toy = new ToyFicha({ decks: [deckOf('arte', 2)], now: at(14, 9), speed: 0 });
+    toy.addDeck('arte');
+    ['arte-0', 'arte-1'].forEach((id) => Object.assign(toy.card(id), rate(toy.card(id), 1, at(14, 9))));
+    toy.state.now = at(14, 10);
+    toy.open('appearance', ['arte-0', 'arte-1']);
+    goThrough(toy);
+    return toy;
+  };
+  const plain = plainEnd();
+  const plainAtFour = isOpenAfter(plain, 4);
+  const plainAtFive = isOpenAfter(plain, 1);
+  const saysMore = atTheEndOf(4);
+  const saysHowMany = says(saysMore.waitingForAnotherDay());
+  const moreAtNine = isOpenAfter(saysMore, 9);
+  const moreAtTen = isOpenAfter(saysMore, 1);
+  const hovered = plainEnd();
+  hovered.pointerOver(true);
+  const overAtSixty = isOpenAfter(hovered, 60);
+  hovered.pointerOver(false);
+  const leftAtFour = isOpenAfter(hovered, 4);
+  const leftAtFive = isOpenAfter(hovered, 1);
+  check("the panel's plain end closes at 5 seconds, one that says how many wait at 10, and the pointer over it holds it until 5 seconds after it leaves",
+    plainAtFour && !plainAtFive && saysHowMany === '20,58' && moreAtNine && !moreAtTen && overAtSixty && leftAtFour && !leftAtFive,
+    [plainAtFour, plainAtFive, saysHowMany, moreAtNine, moreAtTen, overAtSixty, leftAtFour, leftAtFive]);
   // noneWaitingReadsAsToday.
   const few = appWith(15);
   reviewEverything(few, dayBack);
