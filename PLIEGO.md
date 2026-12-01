@@ -98,6 +98,20 @@ Each kind of work, as a cloud session does it by `CLAUDE.md`'s Shipping:
 
 What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign with his team and reach App Store Connect and his iPhone; and the checks by hand, which need his hands, his meetings and his accounts.
 
+## Model and effort
+
+✓ Each command and agent type runs with its own model and effort, named in its frontmatter, which `/preparar` asks for (ADR 0049). Until #591 and #594 are built, each runs with its session's.
+
+- ✓ `/preparar`, `/debate` and `/decision`: Fable 5.2 (`fable`), high.
+- ✓ `/idea`: extra high (`xhigh`).
+- ◐ `/idea` and `/recorrida` on Opus 5.5 (`opus`), `/recorrida` at high.
+- ✓ `/construir` and `/entregar`: Opus 5.5, medium.
+- ✓ `reviewer`: Opus 5.5, medium.
+- ◐ `builder`: Opus 5.5, medium.
+- ◐ `clerk`, and a cloud session's chore agent: Sonnet 5.5 (`sonnet`), medium.
+- ◐ Each model by its alias, so a line's new model comes in with no change; another line or effort, by running `/preparar` again.
+- ◐ Past a command's turn, the session's own: `/construir` asks Lucas once to set the session to its own, and a command goes on when he types it again. `/entregar` says what the first command after the merge ran with, which also shows whether its model took, since in plan mode, in auto mode or under model restrictions Claude Code may keep the session's.
+
 ## What waits for Lucas's OK
 
 - ✓ A PR that changes a path `.claude/hooks/merge-gate.sh` lists carries `risk:high`, and Lucas merges it: `.claude/hooks/`, `.claude/settings.json`, `.claude/agents/`, `.github/workflows/`, `Makefile`, `*.entitlements`, `CLI/Info.plist`, `project.yml`, `scripts/data-changes.sh`. Where this list and the hook differ, the hook holds.
@@ -206,4 +220,5 @@ Rules that don't break:
 - ○ The Idea issue type: Lucas creates it in his account's settings; then, as a chore handed out as `CLAUDE.md`'s Shipping says, the open issues get their types and areas, and lose the old triage labels (ADR 0030).
 - ○ `.out-of-scope/`: whether it stays, moves into the issues or goes.
 - ○ What the paywall leaves the user in place of Export, so their cards are never hostage, whether Share Deck… stays once the free days are over, and how it switches off for the builds Lucas gives his friend (ADR 0029, ADR 0041, ADR 0044, ADR 0048): #459's own `/debate`.
+- ○ Where a project's model and effort live once the method's skills move to a repository of their own, such as a plugin, whose files `/preparar` can't write for one project (ADR 0049): decided at the move.
 - ○ The app's new look, tried as many options in the web mock; and the codebase's structure once ADR 0041's nodes are built, a `/debate` of its own (ADR 0041).
