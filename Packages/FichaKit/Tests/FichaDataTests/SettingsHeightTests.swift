@@ -34,5 +34,7 @@ struct SettingsHeightTests {
         // Kept on a taller screen, read on a smaller one.
         #expect(SettingsHeight(stored: 1_200, screen: 800).cap == 800)
         #expect(SettingsHeight(stored: 40, screen: screen).cap == SettingsHeight.floor)
+        #expect(SettingsHeight.tallest(screen: screen) == 1_000)
+        #expect(SettingsHeight.tallest(screen: 200) == SettingsHeight.floor)
     }
 }

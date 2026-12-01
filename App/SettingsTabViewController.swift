@@ -81,9 +81,9 @@ final class SettingsScroll {
 final class SettingsTabViewController: NSTabViewController {
     /// How wide every tab is, and so the window.
     private var width: CGFloat = 500
-    /// How tall the tabs show, on the screen the window is on, or, before it
-    /// shows, the main screen.
-    private var height = SettingsHeight(stored: nil, screen: 800)
+    /// How tall the tabs show, on the screen the window is on: nil until the
+    /// window shows, when it measures its screen.
+    private var height: SettingsHeight?
     /// Where a tab scrolls to, as Settings is asked to show a section.
     private let scroll = SettingsScroll()
 
@@ -102,8 +102,6 @@ final class SettingsTabViewController: NSTabViewController {
         // Read before adding the tabs, since adding the first one selects it.
         let firstTab = tab ?? Preferences.settingsTab
         tabStyle = .toolbar
-        height = SettingsHeight(
-            stored: Preferences.settingsHeight, screen: Double(NSScreen.main?.visibleFrame.height ?? 800))
         let tabs = SettingsTab.shown(syncing: model.sync != nil)
         width = Self.width(showing: tabs)
         for shown in tabs {
@@ -167,27 +165,58 @@ final class SettingsTabViewController: NSTabViewController {
         keepTheKeyboardOutOfTheAdvancedTab()
     }
 
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        keepTheKeyboardOutOfTheAdvancedTab()
-        guard let window = view.window, resizeEnds == nil else { return }
+    /// Sizes the tabs for the screen the window opens on, in the middle of
+    /// it, before it shows, and follows the window's resizes and moves to
+    /// another screen while it shows.
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        guard let window = view.window else { return }
         follow(window)
-        resizeEnds = NotificationCenter.default.addObserver(
+        window.center()
+        let center = NotificationCenter.default
+        let resizes = center.addObserver(
             forName: NSWindow.didEndLiveResizeNotification, object: window, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.keepTheDraggedHeight() }
         }
+        let moves = center.addObserver(
+            forName: NSWindow.didChangeScreenNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followTheWindow() }
+        }
+        observers = [resizes, moves]
     }
 
-    /// What tells the window's resizes to end, while the window has shown.
-    private var resizeEnds: (any NSObjectProtocol)?
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        keepTheKeyboardOutOfTheAdvancedTab()
+    }
+
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers = []
+    }
+
+    /// What tells the window's resizes to end and its moves to another
+    /// screen, while it shows.
+    private var observers: [any NSObjectProtocol] = []
+
+    /// Sizes the tabs for the screen the window is on now, while it shows.
+    private func followTheWindow() {
+        if let window = view.window {
+            follow(window)
+        }
+    }
 
     /// Sizes the tabs for the screen `window` is on, and lets Lucas drag it
-    /// taller or shorter alone, from the floor up to the screen.
+    /// taller or shorter alone, within what `SettingsHeight` lets him.
     private func follow(_ window: NSWindow) {
         let screen = screenHeight(of: window)
         window.contentMinSize = NSSize(width: width, height: SettingsHeight.floor)
-        window.contentMaxSize = NSSize(width: width, height: max(SettingsHeight.floor, screen))
+        window.contentMaxSize = NSSize(width: width, height: SettingsHeight.tallest(screen: screen))
         show(SettingsHeight(stored: Preferences.settingsHeight, screen: screen))
     }
 
@@ -201,16 +230,22 @@ final class SettingsTabViewController: NSTabViewController {
         show(SettingsHeight(stored: kept, screen: screen))
     }
 
-    /// Shows each tab as `height` decides.
+    /// Shows each tab as `height` decides, and the window as tall as the
+    /// selected one, its top where it was.
     private func show(_ height: SettingsHeight) {
         self.height = height
         for tab in tabViewItems.compactMap({ $0.viewController as? any CappedHosting }) {
             tab.show(height)
         }
+        guard let window = view.window, let selected = tabView.selectedTabViewItem?.viewController else { return }
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: selected.preferredContentSize))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        window.setFrame(frame, display: true)
     }
 
     /// How tall a tab can be on the screen `window` is on: its visible
-    /// height, less the window's title bar and toolbar.
+    /// height, less the window's title bar and toolbar; or, on no screen, as
+    /// tall as the tab is now.
     private func screenHeight(of window: NSWindow) -> Double {
         guard let screen = window.screen ?? NSScreen.main else { return Double(view.frame.height) }
         return Double(window.contentRect(forFrameRect: screen.visibleFrame).height)
@@ -236,13 +271,14 @@ private protocol CappedHosting {
 
 /// A tab's hosting controller, whose preferred size, which the tabs' window
 /// takes as the tab shows, is its content's, but no taller than the cap,
-/// past which the tab's form scrolls (#603).
+/// past which the tab's form scrolls (#603), once the window has measured
+/// its screen.
 private final class CappedHostingController<Content: View>: NSHostingController<Content>, CappedHosting {
-    /// How tall the tab shows.
-    private var height: SettingsHeight
+    /// How tall the tab shows: as tall as its content while it's nil.
+    private var height: SettingsHeight?
 
     /// A tab that shows `rootView`, as tall as `height` says.
-    init(rootView: Content, height: SettingsHeight) {
+    init(rootView: Content, height: SettingsHeight?) {
         self.height = height
         super.init(rootView: rootView)
     }
@@ -255,6 +291,7 @@ private final class CappedHostingController<Content: View>: NSHostingController<
     override var preferredContentSize: NSSize {
         get {
             let content = super.preferredContentSize
+            guard let height else { return content }
             return NSSize(width: content.width, height: height.height(ofContent: Double(content.height)))
         }
         set { super.preferredContentSize = newValue }

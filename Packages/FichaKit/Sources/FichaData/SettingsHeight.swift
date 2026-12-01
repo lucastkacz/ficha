@@ -42,9 +42,15 @@ public struct SettingsHeight: Sendable, Equatable {
         Int(within(dragged, screen: screen).rounded())
     }
 
-    /// `height` within `floor` and a screen whose visible height is
-    /// `screen`, or the floor on a screen shorter than it.
+    /// The tallest the user can drag Settings to on a screen whose visible
+    /// height is `screen`: the screen, or the floor on a screen shorter than
+    /// it.
+    public static func tallest(screen: Double) -> Double {
+        max(floor, screen)
+    }
+
+    /// `height` within `floor` and `tallest(screen:)`.
     private static func within(_ height: Double, screen: Double) -> Double {
-        max(floor, min(height, screen))
+        max(floor, min(height, tallest(screen: screen)))
     }
 }
