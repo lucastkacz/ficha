@@ -16,7 +16,7 @@ What the method's commands read about Ficha (`.claude/method/method.md`), approv
   - `Mac › Review`: the review panel, appearances and what holds them back, Review now.
   - `Mac › Cards`: the Cards window: decks, with their descriptions, and their cards, shown as cards, the card form, flagged cards in their decks, with their flags, and cards set aside, on their own or with their decks; a card's tags, type and source stay in the database, and show nowhere (#538, ADR 0050).
     - `Mac › Cards › Import`: a deck's `.ficha` file, coming in and going out: Ficha's own decks, Open Deck…, a double-click in Finder, and the file Share Deck… sends (ADR 0044). Text files, zips and Anki's packages neither come in nor go out (ADR 0041).
-  - `Mac › Menu`: the menu bar item and its menu, with the deck in progress (#541), the Welcome page.
+  - `Mac › Menu`: the menu bar item, with Ficha's own glyph, and its menu, with the deck in progress (#541), the Welcome page, and the apps' icons, Ficha's and Ficha Dev's (ADR 0051).
   - `Mac › Settings`: the Settings window's tabs, and the rows each holds, as FichaData's `SettingsTabs.swift` decides (ADR 0033, ADR 0041).
   - `Mac › Widget`: the Next Card widget.
   - `Mac › CLI`: the `ficha` command.
