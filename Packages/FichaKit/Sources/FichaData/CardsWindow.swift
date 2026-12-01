@@ -178,9 +178,9 @@ public enum CardGroup: Sendable, Hashable {
 }
 
 extension Engine {
-    /// The cards in `group` that mention `search` in their front, back or
-    /// source, as the Cards window lists them, in the order they came in, each
-    /// standing as `scheduler` replays its log. A blank search narrows nothing.
+    /// The cards in `group` that mention `search` in their front or back, as
+    /// the Cards window lists them, in the order they came in, each standing
+    /// as `scheduler` replays its log. A blank search narrows nothing.
     public func cardRows(in group: CardGroup, matching search: String = "", with scheduler: Scheduler)
         throws(EngineError) -> [CardRow]
     {
@@ -216,8 +216,8 @@ extension Engine {
     }
 }
 
-/// The cards in `group` that mention `search` in their front, back or source,
-/// in the order they came in, each standing as `scheduler` replays its log at
+/// The cards in `group` that mention `search` in their front or back, in the
+/// order they came in, each standing as `scheduler` replays its log at
 /// `now`.
 func cardRows(
     in group: CardGroup,
@@ -229,7 +229,7 @@ func cardRows(
     try everyCardRow(matching: search, with: scheduler, at: now, in: db).filter { group.holds($0) }
 }
 
-/// Every card that mentions `search` in its front, back or source, wherever it
+/// Every card that mentions `search` in its front or back, wherever it
 /// stands, in the order they came in, each standing as `scheduler` replays its
 /// log at `now`. A blank search narrows nothing.
 func everyCardRow(
@@ -245,9 +245,10 @@ func everyCardRow(
 }
 
 extension Card {
-    /// Whether the card's front, back or source mentions `search`.
+    /// Whether the card's front or back mentions `search`: not its source,
+    /// which shows nowhere (#607), nor its tags (ADR 0041).
     fileprivate func matches(_ search: String) -> Bool {
-        [front, back, source].compactMap(\.self).contains { mentions($0, search) }
+        mentions(front, search) || mentions(back, search)
     }
 }
 

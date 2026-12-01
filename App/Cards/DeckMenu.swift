@@ -1,9 +1,9 @@
 import FichaData
 import SwiftUI
 
-/// New Deck…, in a deck's menu and the menu of the sidebar's Your Decks title:
-/// it asks for a new deck's name, in the New Deck sheet, and OK makes the
-/// deck.
+/// New Deck…, in the menu of the sidebar's Your Decks title: it asks for a
+/// new deck's name, in the New Deck sheet, and OK makes the deck, as the
+/// sidebar's New Deck… button (`NewDeckButton`) and ⇧⌘N do.
 struct NewDeckItem: View {
     @Binding var state: CardsWindowState
 
@@ -14,18 +14,58 @@ struct NewDeckItem: View {
             Text(
                 "New Deck…",
                 comment: """
-                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid, and of the menu of the Your Decks title in the sidebar: it asks for a new \
+                    An item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new \
                     deck's name, and OK makes the deck.
                     """)
         }
     }
 }
 
-/// Open Deck…, beside New Deck… in a deck's menu and the menu of the
-/// sidebar's Your Decks title, on ⌘O, and beside New Card while the user has
-/// no cards: it opens an open panel for a deck's `.ficha`, and the deck it
-/// holds comes in after How fast? (ADR 0044, `CardsWindowOpenDeck.swift`).
+/// The New Deck… button at the foot of the Cards window's sidebar, always in
+/// sight below its sections, whatever they list, no deck too: a plus and its
+/// name, as at the foot of Finder's and Mail's sidebars (#606). It does what
+/// New Deck… in the Your Decks title's menu does, and ⇧⌘N presses it, as it
+/// does Finder's New Folder.
+struct NewDeckButton: View {
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        // A line above it and the bar's material behind it, so the decks
+        // the list scrolls under it don't show through.
+        VStack(spacing: 0) {
+            Divider()
+            button
+        }
+        .background(.bar)
+    }
+
+    private var button: some View {
+        Button {
+            state.askToMakeDeck()
+        } label: {
+            Label {
+                Text(
+                    "New Deck…",
+                    comment: """
+                        A button at the foot of the Cards window's sidebar, always in sight, on ⇧⌘N: it asks for a \
+                        new deck's name, and OK makes the deck.
+                        """)
+            } icon: {
+                Image(systemName: "plus")
+            }
+        }
+        .buttonStyle(.borderless)
+        .keyboardShortcut("n", modifiers: [.command, .shift])
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+}
+
+/// Open Deck…, beside New Deck… in the menu of the sidebar's Your Decks
+/// title, on ⌘O, and beside New Card while the user has no cards: it opens an
+/// open panel for a deck's `.ficha`, and the deck it holds comes in after How
+/// fast? (ADR 0044, `CardsWindowOpenDeck.swift`).
 struct OpenDeckItem: View {
     @Binding var state: CardsWindowState
 
@@ -42,49 +82,73 @@ struct OpenDeckItem: View {
         Text(
             "Open Deck…",
             comment: """
-                An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above \
-                the grid, and of the menu of the Your Decks title in the sidebar, and a button of the window while \
-                the user has no cards: it opens an open panel for a deck's .ficha file, and asks how fast new \
-                cards come before the deck comes in.
+                An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, and a button of \
+                the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks \
+                how fast new cards come before the deck comes in.
                 """)
+    }
+}
+
+/// The items of the menu of the sidebar's Your Decks title, as the state
+/// lists them (`CardsWindowState.yourDecksTitleMenu`): New Deck… and Open
+/// Deck…, which act on no deck, so no deck's menu holds them.
+struct YourDecksTitleMenuItems: View {
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        ForEach(CardsWindowState.yourDecksTitleMenu, id: \.self) { item in
+            switch item {
+            case .newDeck: NewDeckItem(state: $state)
+            case .openDeck: OpenDeckItem(state: $state)
+            }
+        }
     }
 }
 
 /// The items of a deck's menu, the same in the context menu of its row in
 /// the sidebar's Your Decks section and in the Actions menu above the grid
-/// while the sidebar chose it, as the state offers them: New Deck…
-/// (`NewDeckItem`) and Open Deck… (`OpenDeckItem`), which act on no deck;
-/// Set Aside, ticked while the deck is set aside on its own (ADR 0024);
-/// Rename…, which opens
-/// the rename sheet on the deck's whole name; Color, with None and Finder's
-/// seven colors, each with a swatch, the deck's own ticked; Emoji…, which
-/// opens the emoji sheet; Description…, which edits the deck's description
-/// in place above its cards (`DeckBar`); Share Deck…, off while the deck holds
-/// no card, which opens macOS's Share menu on its `.ficha` (`ShareDeck.swift`);
-/// and Delete…, which asks first. Default's has neither Rename… nor
-/// Delete…. Each calls the state, which reads the decks as they are when
-/// Lucas chooses it.
+/// while the sidebar chose it, as the state lists them (`DeckMenu.items`):
+/// only what acts on that deck (#606). Set Aside, ticked while the deck is
+/// set aside on its own (ADR 0024); Rename…, which opens the rename sheet on
+/// the deck's whole name; Color, with None and Finder's seven colors, each
+/// with a swatch, the deck's own ticked; Emoji…, which opens the emoji sheet;
+/// Description…, which edits the deck's description in place above its cards
+/// (`DeckBar`); Share Deck…, off while the deck holds no card, which opens
+/// macOS's Share menu on its `.ficha` (`ShareDeck.swift`); and Delete…, which
+/// asks first. Default's has neither Rename… nor Delete…. Dividers part Set
+/// Aside, the deck's name and looks, Share Deck… and Delete…. Each calls the
+/// state, which reads the decks as they are when Lucas chooses it.
 struct DeckMenuItems: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
 
     var body: some View {
-        NewDeckItem(state: $state)
-        OpenDeckItem(state: $state)
-        Divider()
-        Toggle(
-            isOn: Binding(get: { menu.isSetAsideTicked }, set: { _ in state.chooseSetAside(onDeck: menu.deck.name) })
-        ) {
-            Text(
-                "Set Aside",
-                comment: """
-                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid, ticked while the deck is set aside: its cards, and those of the decks \
-                    inside it, are out of Lucas's reviews for now.
-                    """)
+        ForEach(Array(menu.items.enumerated()), id: \.element) { index, item in
+            if index > 0, menu.items[index - 1].group != item.group {
+                Divider()
+            }
+            control(for: item)
         }
-        Divider()
-        if menu.offersRenameAndDelete {
+    }
+
+    /// The item `item` of the menu.
+    @ViewBuilder
+    private func control(for item: CardsWindowState.DeckMenuItem) -> some View {
+        switch item {
+        case .setAside:
+            Toggle(
+                isOn: Binding(
+                    get: { menu.isSetAsideTicked }, set: { _ in state.chooseSetAside(onDeck: menu.deck.name) })
+            ) {
+                Text(
+                    "Set Aside",
+                    comment: """
+                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                        above the grid, ticked while the deck is set aside: its cards, and those of the decks \
+                        inside it, are out of Lucas's reviews for now.
+                        """)
+            }
+        case .rename:
             Button {
                 state.askToRenameDeck(menu.deck.name)
             } label: {
@@ -95,60 +159,58 @@ struct DeckMenuItems: View {
                         above the grid: it asks for the deck's whole name, which moves it too.
                         """)
             }
-        }
-        Menu {
-            ForEach(menu.colorItems, id: \.color) { item in
-                Toggle(
-                    isOn: Binding(
-                        get: { item.isTicked }, set: { _ in state.chooseColor(item.color, onDeck: menu.deck.name) })
-                ) {
-                    ColorItemLabel(color: item.color)
+        case .color:
+            Menu {
+                ForEach(menu.colorItems, id: \.color) { item in
+                    Toggle(isOn: ticked(item)) {
+                        ColorItemLabel(color: item.color)
+                    }
                 }
+            } label: {
+                Text(
+                    "Color",
+                    comment: """
+                        A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions \
+                        menu above the grid: the deck's color, which the decks inside it show while they have none.
+                        """)
             }
-        } label: {
-            Text(
-                "Color",
-                comment: """
-                    A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid: the deck's color, which the decks inside it show while they have none.
-                    """)
-        }
-        Button {
-            state.askForEmoji(onDeck: menu.deck.name)
-        } label: {
-            Text(
-                "Emoji…",
-                comment: """
-                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid: it asks for the deck's emoji.
-                    """)
-        }
-        Button {
-            state.askForDescription(onDeck: menu.deck.name)
-        } label: {
-            Text(
-                "Description…",
-                comment: """
-                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid: it edits the deck's description, one or two lines on what it holds, in place \
-                    above its cards.
-                    """)
-        }
-        Divider()
-        Button {
-            _ = state.shareDeck(menu.deck.name)
-        } label: {
-            Text(
-                "Share Deck…",
-                comment: """
-                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                    above the grid: it opens macOS's Share menu with the deck's .ficha file, which ends in Save to \
-                    File….
-                    """)
-        }
-        .disabled(!menu.canShare)
-        if menu.offersRenameAndDelete {
-            Divider()
+        case .emoji:
+            Button {
+                state.askForEmoji(onDeck: menu.deck.name)
+            } label: {
+                Text(
+                    "Emoji…",
+                    comment: """
+                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                        above the grid: it asks for the deck's emoji.
+                        """)
+            }
+        case .description:
+            Button {
+                state.askForDescription(onDeck: menu.deck.name)
+            } label: {
+                Text(
+                    "Description…",
+                    comment: """
+                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                        above the grid: it edits the deck's description, one or two lines on what it holds, in place \
+                        above its cards.
+                        """)
+            }
+        case .shareDeck:
+            Button {
+                _ = state.shareDeck(menu.deck.name)
+            } label: {
+                Text(
+                    "Share Deck…",
+                    comment: """
+                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                        above the grid: it opens macOS's Share menu with the deck's .ficha file, which ends in Save to \
+                        File….
+                        """)
+            }
+            .disabled(!menu.canShare)
+        case .delete:
             Button {
                 state.askToDeleteDeck(menu.deck.name)
             } label: {
@@ -160,6 +222,25 @@ struct DeckMenuItems: View {
                         cards.
                         """)
             }
+        }
+    }
+
+    /// Whether the Color submenu's item `item` is ticked, and choosing it
+    /// gives the deck its color.
+    private func ticked(_ item: CardsWindowState.ColorItem) -> Binding<Bool> {
+        Binding(get: { item.isTicked }, set: { _ in state.chooseColor(item.color, onDeck: menu.deck.name) })
+    }
+}
+
+extension CardsWindowState.DeckMenuItem {
+    /// The group of a deck's menu the item is in, which dividers part: Set
+    /// Aside; Rename… and the deck's looks; Share Deck…; Delete….
+    fileprivate var group: Int {
+        switch self {
+        case .setAside: 0
+        case .rename, .color, .emoji, .description: 1
+        case .shareDeck: 2
+        case .delete: 3
         }
     }
 }

@@ -7,8 +7,10 @@ import SwiftUI
 /// The Cards window's grid, in the middle pane, as the desktop mock draws it
 /// (#536): the cards the sidebar chose, narrowed by the search, as tiles in
 /// the order the state lists them, under a legend of their dots, as many a
-/// row as fit the pane. A tile shows its front's picture, filling it, or
-/// else its front's text, centered, with a dot for where its card stands:
+/// row as fit the pane at the Cards window's card size, which grows the tiles
+/// with their text and pictures, so fewer fit a row (#605). A tile shows its
+/// front's picture, filling it, or else its front's text, centered, with a
+/// dot for where its card stands:
 /// green once Lucas met it, orange while it's due, and none while it's new,
 /// whose tile is dimmed; and a card he set aside on its own is dimmed
 /// further, with an eye crossed out in the dot's place (#539)
@@ -26,19 +28,21 @@ struct CardGrid: View {
     @Binding var state: CardsWindowState
     /// Whether the grid has the keyboard, for the arrow keys and Select All.
     let isFocused: FocusState<Bool>.Binding
-    /// How many tiles a row the grid lays out, which the arrow keys go up
-    /// and down by.
-    @State private var tilesPerRow = 1
+    /// The width the grid lays its tiles out in.
+    @State private var width: CGFloat = 0
     /// The thumbnails of the tiles' pictures, which the tiles make as they
     /// appear, and keep while there's room.
     @State private var thumbnails = TileThumbnails()
     @Environment(\.layoutDirection) private var layoutDirection
+    /// The Cards window's card size, which the window sets.
+    @Environment(\.cardSize) private var cardSize
 
-    /// The least width of a tile, as the mock's: the grid fits as many as it
-    /// can in a row, and shares out what's left among them.
-    private static let tileWidth: CGFloat = 112
-    /// The room between two tiles, and between two rows.
-    private static let spacing: CGFloat = 10
+    /// How many tiles a row the grid lays out, which the arrow keys go up
+    /// and down by: as many of their least width, as the mock's, at the card
+    /// size, as fit, as SwiftUI lays out an adaptive grid's columns.
+    private var tilesPerRow: Int {
+        cardSize.tilesPerRow(width: width)
+    }
 
     var body: some View {
         let tiles = state.tiles
@@ -50,8 +54,10 @@ struct CardGrid: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: Self.tileWidth), spacing: Self.spacing)],
-                        spacing: Self.spacing
+                        // The grid shares out what's left of a row among
+                        // its tiles.
+                        columns: [GridItem(.adaptive(minimum: cardSize.tileWidth), spacing: CardSize.tileSpacing)],
+                        spacing: CardSize.tileSpacing
                     ) {
                         ForEach(tiles) { tile in
                             tileView(tile)
@@ -60,8 +66,7 @@ struct CardGrid: View {
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.size.width
                     } action: { width in
-                        // As SwiftUI lays out an adaptive grid's columns.
-                        tilesPerRow = max(1, Int((width + Self.spacing) / (Self.tileWidth + Self.spacing)))
+                        self.width = width
                     }
                     .padding(16)
                     // VoiceOver goes into the tiles as a group, named for
@@ -127,16 +132,19 @@ struct CardGrid: View {
     private func tileView(_ tile: CardsWindowState.Tile) -> some View {
         let isSelected = state.selection.contains(tile.id)
         let images = state.tileImages
-        return CardTile(tile: tile, isSelected: isSelected, thumbnails: thumbnails, images: images, readAt: state.now)
-            .id(tile.id)
-            .onTapGesture {
-                click(tile.id)
-            }
-            .accessibilityAction {
-                isFocused.wrappedValue = true
-                state.clickTile(tile.id, .alone)
-            }
-            .draggable(SidebarDrag(dragged: state.draggedCards(from: tile.id)))
+        return CardTile(
+            tile: tile, isSelected: isSelected, thumbnails: thumbnails, images: images, readAt: state.now,
+            thumbnailSide: thumbnailLongestSide(at: cardSize)
+        )
+        .id(tile.id)
+        .onTapGesture {
+            click(tile.id)
+        }
+        .accessibilityAction {
+            isFocused.wrappedValue = true
+            state.clickTile(tile.id, .alone)
+        }
+        .draggable(SidebarDrag(dragged: state.draggedCards(from: tile.id)))
     }
 
     /// Selects the tile of the card `id` as a click with the keys Lucas
@@ -217,11 +225,13 @@ private struct CardTile: View {
         case unreadable
     }
 
-    /// What a tile reads its picture again for: its image, and when the
-    /// window last read the cards.
+    /// What a tile reads its picture again for: its image, when the window
+    /// last read the cards, and the longest side of its thumbnail, in
+    /// pixels, which the card size changes.
     nonisolated struct PictureRead: Equatable {
         let name: ImageName
         let readAt: Date
+        let side: Int
     }
 
     let tile: CardsWindowState.Tile
@@ -233,9 +243,12 @@ private struct CardTile: View {
     let images: CardsWindowState.TileImages
     /// When the window last read the cards.
     let readAt: Date
-    /// The picture the tile made of its image, by the image's name, while
-    /// it's in sight.
-    @State private var made: (name: ImageName, picture: Picture)? = nil
+    /// The longest side of the tile's thumbnail at the card size, in pixels.
+    let thumbnailSide: Int
+    /// The picture the tile made of its image, by the image's name and its
+    /// thumbnail's longest side, while it's in sight. It shows while the tile
+    /// makes another at a new card size.
+    @State private var made: (name: ImageName, side: Int, picture: Picture)? = nil
 
     private var isNew: Bool {
         tile.mark == .new
@@ -303,7 +316,7 @@ private struct CardTile: View {
     /// What the tile reads its picture for, while its face is one.
     private var pictureRead: PictureRead? {
         guard case .picture(let name) = tile.face else { return nil }
-        return PictureRead(name: name, readAt: readAt)
+        return PictureRead(name: name, readAt: readAt, side: thumbnailSide)
     }
 
     /// The picture of the image `name`: the one the tile made, or else the
@@ -312,7 +325,7 @@ private struct CardTile: View {
         if let made, made.name == name {
             return made.picture
         }
-        return thumbnails.thumbnail(name).map(Picture.shown) ?? .unread
+        return thumbnails.thumbnail(name, side: thumbnailSide).map(Picture.shown) ?? .unread
     }
 
     /// Makes the tile's picture for `read`, unless the tile shows that image
@@ -320,26 +333,26 @@ private struct CardTile: View {
     /// one made of the image, which the grid keeps; or that it can't be
     /// shown, or not yet.
     private func makePicture(_ read: PictureRead) async {
-        if let made, made.name == read.name, case .shown = made.picture {
+        if let made, made.name == read.name, made.side == read.side, case .shown = made.picture {
             return
         }
-        if let thumbnail = thumbnails.thumbnail(read.name) {
-            made = (name: read.name, picture: .shown(thumbnail))
+        if let thumbnail = thumbnails.thumbnail(read.name, side: read.side) {
+            made = (name: read.name, side: read.side, picture: .shown(thumbnail))
             return
         }
-        let thumbnail = await madeThumbnail(of: read.name, readingWith: images)
+        let thumbnail = await madeThumbnail(of: read.name, longestSide: read.side, readingWith: images)
         if case .made(let image, let cost) = thumbnail {
-            thumbnails.keep(image, costing: cost, as: read.name)
+            thumbnails.keep(image, costing: cost, as: read.name, side: read.side)
         }
         // Out of sight, or read again, meanwhile.
         guard !Task.isCancelled else { return }
         switch thumbnail {
         case .made(let image, _):
-            made = (name: read.name, picture: .shown(image))
+            made = (name: read.name, side: read.side, picture: .shown(image))
         case .unreadable:
-            made = (name: read.name, picture: .unreadable)
+            made = (name: read.name, side: read.side, picture: .unreadable)
         case .onItsWay:
-            made = (name: read.name, picture: .unread)
+            made = (name: read.name, side: read.side, picture: .unread)
         }
     }
 
@@ -364,8 +377,7 @@ private struct CardTile: View {
             // to start from, and SwiftUI gives each its text's own direction,
             // so an Arabic front reads from the right there too.
             Text(text)
-                .font(.title3)
-                .fontWeight(.semibold)
+                .cardFont(.title3)
                 .foregroundStyle(textStyle)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -530,8 +542,9 @@ private struct FlaggedMark: View {
     }
 }
 
-/// The thumbnails of the grid's tiles, by their images' names, which the
-/// tiles make as they appear (`madeThumbnail(of:readingWith:)`), kept in an
+/// The thumbnails of the grid's tiles, by their images' names and their
+/// longest sides, which grow with the card size, which the tiles make as they
+/// appear (`madeThumbnail(of:longestSide:readingWith:)`), kept in an
 /// `NSCache`, which lets go of some once they pass a hundred or 48 MB, a few
 /// screens of tiles, and when the Mac runs short of memory, as Apple's
 /// documentation of `NSCache` says. An image never changes once it's in,
@@ -547,22 +560,32 @@ private final class TileThumbnails {
         cache.totalCostLimit = 48 * 1024 * 1024
     }
 
-    /// The thumbnail of the image `name`, while the cache keeps it.
-    func thumbnail(_ name: ImageName) -> CGImage? {
-        cache.object(forKey: name.rawValue as NSString)
+    /// The thumbnail of the image `name` whose longest side is `side`
+    /// pixels, while the cache keeps it.
+    func thumbnail(_ name: ImageName, side: Int) -> CGImage? {
+        cache.object(forKey: Self.key(name, side: side))
     }
 
-    /// Keeps `thumbnail`, of the image `name`, whose pixels take `cost`
-    /// bytes.
-    func keep(_ thumbnail: CGImage, costing cost: Int, as name: ImageName) {
-        cache.setObject(thumbnail, forKey: name.rawValue as NSString, cost: cost)
+    /// Keeps `thumbnail`, of the image `name`, whose longest side is `side`
+    /// pixels and whose pixels take `cost` bytes.
+    func keep(_ thumbnail: CGImage, costing cost: Int, as name: ImageName, side: Int) {
+        cache.setObject(thumbnail, forKey: Self.key(name, side: side), cost: cost)
+    }
+
+    /// The cache's key for the thumbnail of `name` whose longest side is
+    /// `side` pixels.
+    private static func key(_ name: ImageName, side: Int) -> NSString {
+        "\(side)/\(name.rawValue)" as NSString
     }
 }
 
-/// The longest side of a tile's thumbnail, in pixels: a tile is narrower than
-/// two of the least ones and the room between them, some 234 points, which a
-/// Retina display draws with twice the pixels.
-private nonisolated let thumbnailLongestSide = 480
+/// The longest side of a tile's thumbnail at `size`, in pixels: a tile is
+/// narrower than two of the least ones and the room between them, some 234
+/// points at 100%, which a Retina display draws with twice the pixels, so 480
+/// pixels times the size.
+private func thumbnailLongestSide(at size: CardSize) -> Int {
+    Int(size.scaled(480))
+}
 
 /// What making a tile's thumbnail came to.
 private nonisolated enum TileThumbnail {
@@ -574,21 +597,22 @@ private nonisolated enum TileThumbnail {
     case onItsWay
 }
 
-/// The thumbnail of the image `name`, read with `images`, away from the main
-/// actor: reading and decoding a photo takes a while, while the window goes
-/// on answering. ImageIO makes it no larger than a tile can be, decoding
+/// The thumbnail of the image `name`, no longer than `longestSide` pixels,
+/// read with `images`, away from the main actor: reading and decoding a photo
+/// takes a while, while the window goes on answering. ImageIO makes it no
+/// larger than a tile can be at the card size, decoding
 /// only what it needs, as Apple's "Image and Graphics Best Practices" (WWDC
 /// 2018) advises for downsampling.
 @concurrent
 private func madeThumbnail(
-    of name: ImageName, readingWith images: CardsWindowState.TileImages
+    of name: ImageName, longestSide: Int, readingWith images: CardsWindowState.TileImages
 ) async -> sending TileThumbnail {
     switch images.image(name) {
     case .success(let data):
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: thumbnailLongestSide,
+            kCGImageSourceThumbnailMaxPixelSize: longestSide,
             kCGImageSourceShouldCacheImmediately: true,
         ]
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),

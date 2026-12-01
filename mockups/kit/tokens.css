@@ -23,7 +23,7 @@
   --text-callout: 12px; /* .callout */
   --text-subheadline: 11px; /* .subheadline */
   --text-footnote: 10px; /* .footnote */
-  --text-caption: 10px; /* .caption - intervals, a card's source */
+  --text-caption: 10px; /* .caption - intervals */
 
   /* Shapes. */
   --radius-panel: 24px; /* ReviewPanelView.cornerRadius */

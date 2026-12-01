@@ -135,8 +135,10 @@ extension CardsWindowState {
     /// in both places, which acts on the one deck: Set Aside, Color, Emoji…
     /// and Description… (`CardsWindowDeckDescription.swift`), Share Deck…
     /// (`CardsWindowShareDeck.swift`), and Rename… and Delete… while it
-    /// offers them (`offersRenameAndDelete`). New Deck…, always above them,
-    /// acts on no deck (`askToMakeDeck()`).
+    /// offers them (`offersRenameAndDelete`), in the order `items` lists.
+    /// New Deck… and Open Deck… act on no deck, so neither is in it (#606):
+    /// they're the Your Decks title's menu (`yourDecksTitleMenu`), the
+    /// sidebar's New Deck… button and ⇧⌘N, and ⌘O.
     public struct DeckMenu: Sendable, Equatable {
         /// The deck it acts on, with what it has of its own and takes from
         /// the decks it sits inside.
@@ -399,9 +401,9 @@ extension CardsWindowState {
     }
 
     /// Asks for a new deck's name, in the New Deck sheet, after New Deck… in
-    /// the sidebar: in the menu of any deck, Default's too, or of the Your
-    /// Decks title. The deck goes where its name says, not inside the one
-    /// Lucas right-clicked.
+    /// the sidebar: its button at the sidebar's foot, ⇧⌘N, or the menu of the
+    /// Your Decks title. The deck goes where its name says, not inside the
+    /// one the sidebar chose.
     public mutating func askToMakeDeck() {
         question = .makeDeck
     }

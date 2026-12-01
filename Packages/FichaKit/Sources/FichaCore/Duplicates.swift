@@ -11,7 +11,7 @@ public func duplicateKey(_ text: String) -> String {
     comparable(text)
 }
 
-/// Whether `text`, a card's front, back or source, mentions `search`, what
+/// Whether `text`, a card's front or back, mentions `search`, what
 /// Lucas looks for in the Cards window: it contains it once both are compared
 /// as duplicates are, trimmed, ignoring case, accents, superscripts and
 /// subscripts, but not the ñ, so “fertil” is in “Muy fértil”, “h2o” in “H₂O”,

@@ -40,6 +40,26 @@ struct CardsWindowDeckEditsTests {
         #expect(window.deckRows.last?.children.map(\.isDraggable) == [true])
     }
 
+    // New Deck… is the sidebar's button and ⇧⌘N, and Open Deck… is ⌘O: a
+    // deck's menu holds only what acts on that deck.
+    @Test(
+        "a deck's menu, in the sidebar and in the Actions menu, holds neither New Deck… nor Open Deck…, and the Your Decks title's holds both",
+        .bug(id: 606))
+    func aDecksMenuHoldsOnlyWhatActsOnIt() throws {
+        try newCardInDeck("petricor", in: engine)
+        try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        var window = openWindow()
+
+        window.choose(.cards(.deck("Arte")))
+        let onArte = try #require(window.chosenDeckMenu)
+        let onDefault = try #require(window.menu(forDeck: Deck.defaultName))
+
+        #expect(onArte.items == [.setAside, .rename, .color, .emoji, .description, .shareDeck, .delete])
+        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .shareDeck])
+        #expect(CardsWindowState.yourDecksTitleMenu.contains(.newDeck))
+        #expect(CardsWindowState.yourDecksTitleMenu.contains(.openDeck))
+    }
+
     // Arte is closed, and the sidebar chose Arte::Pintura.
     @Test(
         "Rename… asks for the deck's whole name, refuses a blank one, Default's or one inside itself, and OK renames it, with the sidebar following it"

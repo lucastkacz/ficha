@@ -114,11 +114,20 @@ enum Preferences {
         set { write(newValue, for: .showsDueCount, unless: false) }
     }
 
-    /// How large a card's text and images show: 100% by default, and stored
-    /// as its percent.
-    static var cardSize: CardSize {
-        get { read(.cardSize, as: Int.self, CardSize.init(percent:)) ?? .normal }
-        set { write(newValue.percent, for: .cardSize, unless: CardSize.normal.percent) }
+    /// How large a card's text and images show in each window: 100% by
+    /// default, each stored as its percent. The review panel's keeps the key
+    /// both windows shared before #605, so the size Lucas chose carries over
+    /// to it, and the Cards window's starts at 100%.
+    static var cardSizes: CardSizes {
+        get {
+            CardSizes(
+                reviewPanel: read(.cardSize, as: Int.self, CardSize.init(percent:)) ?? .normal,
+                cardsWindow: read(.cardsWindowCardSize, as: Int.self, CardSize.init(percent:)) ?? .normal)
+        }
+        set {
+            write(newValue.reviewPanel.percent, for: .cardSize, unless: CardSize.normal.percent)
+            write(newValue.cardsWindow.percent, for: .cardsWindowCardSize, unless: CardSize.normal.percent)
+        }
     }
 
     /// The tab Settings opens on: the one Lucas left it on last, or, for one
@@ -195,7 +204,9 @@ enum Preferences {
         case backupFrequency = "BackupFrequency"
         case backupsKept = "BackupsKept"
         case showsDueCount = "ShowsDueCount"
+        /// The review panel's card size.
         case cardSize = "CardSizePercent"
+        case cardsWindowCardSize = "CardsWindowCardSizePercent"
         case startsAtLoginIsSetUp = "StartsAtLoginIsSetUp"
         /// The raw value of the tab Settings opens on.
         case settingsTab = "SettingsTab"

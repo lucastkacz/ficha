@@ -368,7 +368,9 @@
         heldBack: false,
         // No appearance before this time, as after the Welcome page.
         notBefore: null,
+        // The review panel's card size, and the Cards window's own (#605).
         cardSize: 100,
+        cardsWindowCardSize: 100,
         // ADR 0034: one pace for all decks, and the queue new cards come from.
         pace,
         queue: [],
@@ -662,12 +664,16 @@
       this.setSuppression(on ? 'meeting' : null);
     }
 
-    /** ⌘+, ⌘− and ⌘0, or a percent from Settings: the card's size, from 80% to 200% by tens (CardSize). */
-    setCardSize(key) {
-      const p = this.state.cardSize;
+    /**
+     * ⌘+, ⌘− and ⌘0, or a percent from Settings: a window's card size, from 80% to 200% by tens (CardSize),
+     * the review panel's, or with 'cards' the Cards window's own, which leaves the panel's as it was (CardSizes, #605).
+     */
+    setCardSize(key, inWindow = 'panel') {
+      const field = inWindow === 'cards' ? 'cardsWindowCardSize' : 'cardSize';
+      const p = this.state[field];
       const step = key === '0' ? 100 : key === '-' ? Math.max(80, p - 10) : Math.min(200, p + 10);
       const next = typeof key === 'number' ? key : step;
-      this.state.cardSize = next;
+      this.state[field] = next;
       this.emit();
     }
 
