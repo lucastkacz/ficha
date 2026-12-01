@@ -18,6 +18,9 @@
 // tool; and the preview, whose rounded square only stands in for macOS's mask: the real mask, the
 // group's shadow, the glass and the Dark, Clear and Tinted icon styles are macOS's, which only the
 // icon in the Dock and in Finder shows.
+//
+// The drawings keep their physical sides in every language, the bolt at the brain's left and the DEV
+// band across the top right, since macOS never mirrors an app icon (CODING_STANDARDS.md's UI).
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');

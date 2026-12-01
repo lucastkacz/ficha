@@ -14,7 +14,7 @@ struct AppIconsTests {
         .bug(id: 596), arguments: AppIconDocument.paths)
     func everyLayerIsAPNGWithItsSource(documentPath: String) throws {
         let document = try AppIconDocument.read(at: documentPath)
-        let assets = StringCatalog.repo.appending(path: "\(documentPath)/Assets")
+        let assets = RepoText.repo.appending(path: "\(documentPath)/Assets")
         #expect(
             !document.layers.isEmpty,
             """
@@ -31,7 +31,7 @@ struct AppIconsTests {
                 \(documentPath)/icon.json names \(name), and each layer is a PNG that scripts/icons/build.js renders \
                 from its SVG source (#596): name it <name>.png, run node scripts/icons/build.js, and run the test again.
                 """)
-            let sourceFile = StringCatalog.repo.appending(path: source)
+            let sourceFile = RepoText.repo.appending(path: source)
             #expect(
                 FileManager.default.fileExists(atPath: sourceFile.path(percentEncoded: false)),
                 """
@@ -93,7 +93,7 @@ struct AppIconsTests {
             """
         ).imageName
         let fichaNames = ficha.layers.map { $0.imageName }
-        let fichaBand = StringCatalog.repo.appending(path: "App/AppIcon.icon/Assets/dev-band.png")
+        let fichaBand = RepoText.repo.appending(path: "App/AppIcon.icon/Assets/dev-band.png")
 
         #expect(
             top == "dev-band.png",
@@ -146,7 +146,7 @@ struct AppIconDocument: Decodable {
 
     /// The document at `path`, from the repo's folder.
     static func read(at path: String) throws -> AppIconDocument {
-        let file = StringCatalog.repo.appending(path: "\(path)/icon.json")
+        let file = RepoText.repo.appending(path: "\(path)/icon.json")
         do {
             return try JSONDecoder().decode(AppIconDocument.self, from: bytes(at: file))
         } catch let error as UnreadableFile {
