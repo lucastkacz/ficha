@@ -38,7 +38,7 @@ settings:
     ENABLE_HARDENED_RUNTIME: NO
   # Two Mac apps that run side by side, each with its own `ficha` CLI. Each
   # configuration sets the flag that `AppVariant` reads, in the app and in its
-  # CLI alike, for the menu-bar icon and the data folder.
+  # CLI alike, for the app's name, its menu-bar icon and its data folder.
   configs:
     # Ficha Dev, for development: `make run` builds and opens it, and
     # `make install-iphone` puts the iPhone app on Lucas's iPhone. On the Mac,
@@ -157,7 +157,8 @@ targets:
       # Each configuration names its app and gives it a bundle identifier of
       # its own, and so preferences of its own. It also picks the app's icon,
       # an Icon Composer document in App/, named without its `.icon`: Ficha
-      # Dev's is Ficha's drawing in another color, to tell the two apart.
+      # Dev's is Ficha's drawing on an amber storm, with a band that says DEV,
+      # to tell the two apart (ADR 0051).
       configs:
         Debug:
           PRODUCT_NAME: Ficha Dev
@@ -258,13 +259,15 @@ targets:
   # The widget with the next card to review (#171): a WidgetKit extension
   # inside each app, which macOS runs in its sandbox, in an App Group, where
   # it reads the cards alone, beside the app and the CLI, which write them.
-  # It compiles `AppVariant` too, for its app's name, data folder and group's
-  # defaults, and `WidgetHandover`, for what the app hands it there, its link
-  # scheme and its log. Its bundle identifier is its app's with `.widget`. Its
-  # Info.plist holds the link scheme, as the app's does. Each signs as its
-  # app's CLI does, with Apple Development and no provisioning profile, which
-  # a group named after the team needs none of on the Mac, and shares its
-  # app's group.
+  # It compiles `AppVariant` too, for its app's name, menu-bar icon, data
+  # folder and group's defaults; `MenuBarSymbolImage`, which draws that icon
+  # in its header, and takes `Symbols.xcassets`, which holds the real Ficha's
+  # (ADR 0051); and `WidgetHandover`, for what the app hands it there, its
+  # link scheme and its log. Its bundle identifier is its app's with
+  # `.widget`. Its Info.plist holds the link scheme, as the app's does. Each
+  # signs as its app's CLI does, with Apple Development and no provisioning
+  # profile, which a group named after the team needs none of on the Mac, and
+  # shares its app's group.
   Widget:
     type: app-extension
     platform: macOS
@@ -275,6 +278,8 @@ targets:
           - Info.plist
           - "*.entitlements"
       - path: App/AppVariant.swift
+      - path: App/MenuBarSymbolImage.swift
+      - path: App/Symbols.xcassets
       - path: App/WidgetHandover.swift
     dependencies:
       - package: FichaKit

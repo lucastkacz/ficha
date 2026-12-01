@@ -158,7 +158,7 @@ The executables:
 - ✓ **FichaWidget** (`Widget/`): the Next Card widget, inside the app.
 - ✓ **SVGDrawer** (`SVGDrawer/`): an XPC service inside the app, the only part with the network entitlement WebKit needs in the sandbox (ADR 0018).
 - ✓ **iPhone** (`iPhone/`): the iPhone app, for now only Ficha Dev (#97). Ficha Dev, on the Mac and the iPhone, and the real Ficha on the Mac sign with Lucas's paid team, whose ID is in `iPhone/Local.xcconfig`, which git ignores.
-- ✓ What they share from `App/`: the CLI, the widget and the iPhone app compile `App/AppVariant.swift` too; the widget also `App/WidgetHandover.swift`; the iPhone app takes `App/AppIcon-Dev.icon`.
+- ✓ What they share from `App/`: the CLI, the widget and the iPhone app compile `App/AppVariant.swift` too; the widget also `App/WidgetHandover.swift` and `App/MenuBarSymbolImage.swift`, and takes `App/Symbols.xcassets`, with the real Ficha's menu-bar icon (ADR 0051); the iPhone app takes `App/AppIcon-Dev.icon`.
 
 The libraries, in `Packages/FichaKit/`, a Swift package for macOS and iOS:
 

@@ -2136,6 +2136,81 @@ func useTheAppsTexts() throws(RenderError) {
     UserDefaults.standard.setVolatileDomain(defaults, forName: UserDefaults.argumentDomain)
 }
 
+/// The app's asset catalog, with the real Ficha's menu-bar icon, through the
+/// tool's link to `App/`.
+let renderSymbols = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "App/Symbols.xcassets")
+
+/// Gives the tool the app's images, such as the real Ficha's menu-bar icon,
+/// which the Welcome page draws in its sentence. Run it before any window
+/// draws.
+///
+/// SwiftUI's `Image(_:bundle:)` looks for them in the tool's main bundle, the
+/// folder its executable is in, as in the app's: the tool compiles the app's
+/// asset catalog there, as Xcode compiles it into the app, with `actool`,
+/// Xcode's own tool, into an `Assets.car`. SwiftPM's command-line build
+/// compiles no asset catalog, so `Package.swift` leaves it out. Our own: the
+/// compiled catalog beside the executable, as `useTheAppsTexts()` does with
+/// the texts.
+func useTheAppsSymbols() throws(RenderError) {
+    // SwiftPM's `.build/debug` is a link to the folder.
+    let bundle = Bundle.main.bundleURL.resolvingSymlinksInPath()
+    let compiled = bundle.appending(path: "Assets.car")
+    // The one an earlier run compiled goes first, so a catalog that doesn't
+    // compile now never leaves the tool drawing the last one.
+    do {
+        if FileManager.default.fileExists(atPath: compiled.path(percentEncoded: false)) {
+            try FileManager.default.removeItem(at: compiled)
+        }
+    } catch {
+        throw RenderError(
+            description: """
+                Couldn't remove the images an earlier run compiled, \(compiled.path(percentEncoded: false)): \
+                \(error.localizedDescription) Remove it yourself, and render again.
+                """)
+    }
+    // actool writes what the catalog adds to the app's Info.plist, which the
+    // tool has none of, so it goes to a scratch file, which goes as it ends.
+    let partialInfoPlist = URL.temporaryDirectory.appending(path: "RenderSymbols-\(UUID().uuidString).plist")
+    defer { try? FileManager.default.removeItem(at: partialInfoPlist) }
+    let actool = Process()
+    actool.executableURL = URL(filePath: "/usr/bin/xcrun")
+    actool.arguments = [
+        "actool", renderSymbols.path(percentEncoded: false),
+        "--compile", bundle.path(percentEncoded: false),
+        "--platform", "macosx", "--target-device", "mac", "--minimum-deployment-target", "26.0",
+        "--output-partial-info-plist", partialInfoPlist.path(percentEncoded: false),
+        "--output-format", "human-readable-text", "--warnings",
+    ]
+    do {
+        try actool.run()
+    } catch {
+        throw RenderError(
+            description: """
+                Couldn't run xcrun, which runs actool to compile App/Symbols.xcassets: \
+                \(error.localizedDescription) Check that Xcode's command line tools are installed, with \
+                xcode-select -p, and render again.
+                """)
+    }
+    actool.waitUntilExit()
+    guard actool.terminationStatus == 0 else {
+        throw RenderError(
+            description: """
+                actool couldn't compile App/Symbols.xcassets (exit \(actool.terminationStatus)), as it says above: \
+                fix the catalog, such as a symbol's SVG, which Xcode's asset catalog editor and the SF Symbols \
+                app's File › Validate Templates check, and render again.
+                """)
+    }
+    // actool may say what's wrong with a catalog and still exit with 0.
+    guard FileManager.default.fileExists(atPath: compiled.path(percentEncoded: false)) else {
+        throw RenderError(
+            description: """
+                actool left no Assets.car in \(bundle.path(percentEncoded: false)) from App/Symbols.xcassets, \
+                for what it says above: fix the catalog, such as a symbol's SVG, which Xcode's asset catalog editor and \
+                the SF Symbols app's File › Validate Templates check, and render again.
+                """)
+    }
+}
+
 do {
     // The app's files go to a scratch home, never to Lucas's.
     guard ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] != nil else {
@@ -2154,6 +2229,7 @@ do {
         throw RenderError(description: "Which window? Name one.\n\(usage)")
     }
     try useTheAppsTexts()
+    try useTheAppsSymbols()
     let pasteboard = try usePasteboardOfItsOwn()
     defer { pasteboard.releaseGlobally() }
     NSApplication.shared.setActivationPolicy(.accessory)
