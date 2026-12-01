@@ -70,6 +70,22 @@ struct CardFormTests {
         #expect(window.listedCardIDs == [added.id])
     }
 
+    // The form asks for no source: its draft holds none, so the card it adds
+    // has none.
+    @Test("a card made with the form has no source", .bug(id: 607))
+    func aCardMadeWithTheFormHasNoSource() throws {
+        var window = openWindow()
+        window.openNewCardForm()
+        window.type(front: "Clavel", back: "Dianthus caryophyllus.")
+
+        window.addCard()
+
+        let added = try #require(try engine.cards().first)
+        let draftFields = Mirror(reflecting: CardsWindowState.CardForm.Draft()).children.compactMap { $0.label }
+        #expect(added.source == nil)
+        #expect(!draftFields.contains("source"))
+    }
+
     // Add stays on, to keep a duplicate on purpose, like the same word with
     // another meaning.
     @Test("the warning names the card a front repeats and goes when the front changes")

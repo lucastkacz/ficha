@@ -201,8 +201,10 @@ struct CardsWindowTests {
         #expect(try engine.cardRows(in: .all, matching: "x²", with: scheduler).map(\.card.id) == [square.id])
     }
 
-    @Test("a search finds text in a card's source")
-    func aSearchFindsTextInTheSource() throws {
+    // A card's source shows nowhere, so a search doesn't look in it, as it
+    // doesn't in its tags (ADR 0041).
+    @Test("a search for text only a card's source holds finds no card", .bug(id: 607))
+    func aSearchDoesNotLookInTheSource() throws {
         let scheduler = ReviewSettings.defaults.scheduler
         let borges = try newCard(
             card(
@@ -211,7 +213,8 @@ struct CardsWindowTests {
             in: engine)
         try newCard("efímero", in: engine)
 
-        #expect(try engine.cardRows(in: .all, matching: "refutacion", with: scheduler).map(\.card.id) == [borges.id])
+        #expect(try engine.cardRows(in: .all, matching: "refutacion", with: scheduler).isEmpty)
+        #expect(try engine.cardRows(in: .all, matching: "sustancia", with: scheduler).map(\.card.id) == [borges.id])
     }
 
     @Test("searching \"ano\" doesn't find \"año\", since the ñ isn't an n with an accent")
