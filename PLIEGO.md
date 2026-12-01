@@ -87,7 +87,7 @@ Each kind of work, as a cloud session does it by `CLAUDE.md`'s Shipping:
 - ✓ The tests while building, in two rounds per node (ADR 0031): from the cloud, GitHub's Macs; on Lucas's Mac, `make test`.
   - ◐ From the cloud, each push to the node's draft PR with no conflict runs a round, CI's `tests` job, `make test` alone, which the session reads as `CLAUDE.md`'s Shipping says; marking the PR ready runs the full `check`.
 - ✓ The three checks' tests and CI: from the cloud, the last round on the draft PR, then CI's `check` once it's ready; on Lucas's Mac, `make check`, then CI.
-- ✓ The web mocks' pictures, with `mockups/tools/shoot.js`, the inspection of the method's pages, with `.claude/method/kit/inspect.js`, and the kit's test, `.claude/method/kit/test.js`, which a change to the kit passes: the cloud.
+- ✓ The web mocks' pictures, with `mockups/tools/shoot.js`, the mocks' engine test, `mockups/tools/check-engine.js`, the inspection of the method's pages, with `.claude/method/kit/inspect.js`, and the kit's test, `.claude/method/kit/test.js`, which a change to the kit passes: the cloud.
 - ✓ Fetching the images of Ficha's decks from Wikimedia Commons: the cloud, in Lucas's environment `ficha`, which reaches `commons.wikimedia.org` and `upload.wikimedia.org`; the built-in one refuses both (ADR 0040).
 - ○ The pictures of Ficha: GitHub's Macs, if the probe shows they draw Ficha's windows (#480); until then, Lucas's Mac, through Remote Control.
 - ✓ The hand checks an agent can run (#473): Lucas's Mac, through Remote Control.
@@ -100,7 +100,7 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## Model and effort
 
-✓ Each command and agent type runs with its own model and effort, named in its frontmatter, which `/preparar` asks for (ADR 0049). Until #591 and #594 are built, each runs with its session's.
+✓ Each command and agent type runs with its own model and effort, named in its frontmatter, which `/preparar` asks for (ADR 0049). Until #594 is built, each agent type runs with its session's, or within a command's typed turn, that command's.
 
 - ✓ `/preparar`, `/debate` and `/decision`: Fable 5.2 (`fable`), high.
 - ✓ `/idea`: extra high (`xhigh`).
@@ -204,7 +204,7 @@ Rules that don't break:
 - ✓ Decisions: `docs/adr/`, one per decision, never rewritten: a later one says which it replaces, changes in part or makes obsolete, and, for records from ADR 0032 on, the older one gets a line under its title that says so, "Replaced by", "Changed in part by" or "Obsolete since", with the link.
 - ✓ The default branch is `main`. On Lucas's Mac, a node's branch is named after its path, such as `mac-cards-import`, in a worktree of its own (`CLAUDE.md`, Shipping); in the cloud, Where it runs.
 - ✓ The standards: `CODING_STANDARDS.md`.
-- ✓ A PR merges itself after the three checks, with auto-merge; a `risk:high` PR waits for Lucas (`CLAUDE.md`, Shipping).
+- ✓ A PR merges itself after the three checks, with auto-merge; a `risk:high` PR, and a Markdown-only one that waited as a draft, wait for Lucas (`CLAUDE.md`, Shipping).
 - ✓ After a merge: `/entregar`, then `make clean-merged` from the main folder ("Cleaning up after a merge").
 - ✓ The order of the work: the issue "Roadmap: the Mac app in the new direction, then the iPhone" (#160), node by node.
 - ✓ A mechanical chore goes to a `clerk`, or in a cloud session to a `general-purpose` agent (`CLAUDE.md`, Shipping); building to `builder`s; the reviews to `reviewer`s (`.claude/agents/`).

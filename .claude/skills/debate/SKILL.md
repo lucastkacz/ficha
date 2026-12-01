@@ -2,6 +2,8 @@
 name: debate
 description: Debate una idea con vos en un artifact, ronda por ronda: preguntas con opciones, maquetas y una recomendación, hasta que se pueda decidir.
 disable-model-invocation: true
+model: fable
+effort: high
 ---
 
 # Debate
@@ -24,7 +26,7 @@ Up to five questions, those the others depend on first, written as [`../../metho
 
 The debate is one artifact: its home, with the idea's issue linked; a tab of rounds, a deck each, the earlier ones with their answers; and its close, once it comes.
 
-Tell the user in one line, with the link, and end the turn.
+Tell the user in one line, with the link, that they go on by typing `/debate` again once they answered, so that turn runs with this command's model and effort, not the session's; and end the turn.
 
 Done when the page, with the round's deck, passes the checks of [`../../method/artifacts.md`](../../method/artifacts.md), and the user has its link.
 

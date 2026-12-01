@@ -583,8 +583,10 @@
         if (e.key === 'Escape' && moreOpen.current) return handled(), setMore(false);
         if (e.key === 'Escape') return handled(), p.mode ? app.setMode(null) : app.close();
         if (p.kind === 'empty' || p.done) {
-          // Enter brings the cards waiting for another day, once today's are done (#580), and closes otherwise.
-          if (e.key === 'Enter') handled(), app.waitingForAnotherDay() ? app.seeMore() : app.close();
+          // Enter is the panel's See more where it shows one: at the end while See more has cards to
+          // bring (#589), and in an empty review now once today's are done (#580); it closes otherwise.
+          const offersSeeMore = p.done ? app.canSeeMore() : app.waitingForAnotherDay();
+          if (e.key === 'Enter') handled(), offersSeeMore ? app.seeMore() : app.close();
           // Space presses Done at the end (ADR 0050).
           if (e.key === ' ' && p.done) handled(), app.close();
           return;
@@ -645,17 +647,23 @@
         <div className="header"><div className="lead"><span className="done-title">No cards to review right now.</span></div>
           <div className="icons">${close}</div></div>${toast}</div>`;
     }
+    // At the end, the panel offers See more while it has cards to bring, as
+    // the app's `.done` state does where ReviewPanelState.canSeeMore holds
+    // (#589), and Done otherwise.
     if (panel.done) {
+      const canSeeMore = app.canSeeMore();
       // Done on Space, and on Return too where See more isn't offered (ADR 0050).
-      const done = html`<${Button} prominent=${!waiting} title="Done" k=${waiting ? 'space' : 'space ↩'} onClick=${() => app.close()} />`;
+      const done = html`<${Button} prominent=${!canSeeMore} title="Done" k=${canSeeMore ? 'space' : 'space ↩'} onClick=${() => app.close()} />`;
       return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
-        <div className="header"><div className="lead">${waiting
+        <div className="header"><div className="lead">${canSeeMore
           ? html`<span className="done-title">See more?</span>
-            <div className="muted">That's today's ${waiting.reviewsADay}. ${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.</div>`
+            <div className="muted">${waiting
+              ? `That's today's ${waiting.reviewsADay}. ${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.`
+              : 'You went through every card. More can come: the ones that didn\'t fit, then the closest to being due.'}</div>`
           : html`<span className="done-title">You went through every card.</span>`}</div>
           <div className="icons">${face === 'new' ? moreButton : html`${undo}${close}`}</div></div>
         ${panel.metAll && panel.metAll.length ? html`<${MetThemAll} app=${app} state=${state} onOfferDeck=${onOfferDeck} />` : null}
-        <div className="flip-row end-buttons">${done}${waiting ? html`<${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} />` : null}</div>
+        <div className="flip-row end-buttons">${done}${canSeeMore ? html`<${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} />` : null}</div>
         ${moreMenu}${toast}</div>`;
     }
 
