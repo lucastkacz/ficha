@@ -210,6 +210,11 @@ enum Window: String, CaseIterable {
     /// Ficha's decks?", with a button for Palabras lindas, the first of them,
     /// which the panel reads from the repo's `App/FichaDecks/`.
     case panelMetThemAllOffer = "panel-met-them-all-offer"
+    /// The review panel at its plain end, as `panel-card` draws it, on a Mac
+    /// whose only card, met just before, it brought and was answered:
+    /// "You went through every card.", with Done on Space and Return alone,
+    /// with no See more and no "You've met them all" (#602).
+    case panelDone = "panel-done"
     /// The review panel done, as `panel-card` draws it, on a Mac back from
     /// thirteen weeks away, with 78 cards due, once an appearance brought
     /// the last of the day's 20 reviews: "See more?", with "That's today's
@@ -1189,7 +1194,7 @@ func model(for name: Window) throws -> AppModel {
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
-    case .cardsEmpty, .panelMetThemAllOffer:
+    case .cardsEmpty, .panelMetThemAllOffer, .panelDone:
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
     case .welcome, .welcomeOneButton, .welcomeHowFast:
         return try AppModel(engine: try newUsersEngine())
@@ -1431,6 +1436,7 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         }
     case .panelMetThemAll: return try metThemAllPanelWindow(model: model)
     case .panelMetThemAllOffer: return try metThemAllPanelWindow(model: model, offersFichaDeck: true)
+    case .panelDone: return try donePanelWindow(model: model)
     case .panelWaiting: return try waitingPanelWindow(model: model)
     case .panelReviewNowWaiting:
         let panel = model.startReviewNow()
@@ -1662,6 +1668,33 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
                 """)
     }
     return panelWindow(showing: panel, readingFichaDecks: try fichaDecksInTheRepo(readBy: model.engine))
+}
+
+/// The review panel at its plain end, on `model`, a Mac with no cards: the
+/// tool adds one, met as review now meets it, which the panel brings, ahead,
+/// since it isn't due yet, and answers, so it says "You went through every
+/// card." with Done alone (#602).
+func donePanelWindow(model: AppModel) throws -> NSWindow {
+    guard
+        let content = CardContent(type: nil, front: "ubuntu", back: "Soy porque somos.", tags: [], source: nil)
+    else {
+        throw RenderError(
+            description: "The card the tool adds has a blank front or back: fix donePanelWindow(model:).")
+    }
+    let card = try model.engine.create(content)
+    try model.engine.record(
+        .review(.again), of: card.id, responseTime: .seconds(8), trigger: .reviewNow, settings: .defaults)
+    let panel = model.startAppearance(with: [.reviewAhead(card)])
+    guard case .success(let opened) = panel else {
+        throw RenderError(
+            description: "The review panel didn't open on the tool's card: \(panel). Fix donePanelWindow(model:).")
+    }
+    try opened.state.answer(.review(.good), responseTime: .seconds(4))
+    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.metThemAll == nil else {
+        throw RenderError(
+            description: "Answering the tool's one card didn't reach the plain end: fix donePanelWindow(model:).")
+    }
+    return panelWindow(showing: panel)
 }
 
 /// The app's model on a Mac back from thirteen weeks away, as FichaKit's

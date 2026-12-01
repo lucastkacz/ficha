@@ -422,6 +422,7 @@
 }
 .card-picture.real { display: block; object-fit: contain; aspect-ratio: auto; max-height: calc(200px * var(--card-scale, 1)); width: auto; background: none; }
 .panel .flip-row { display: flex; justify-content: flex-end; }
+.panel .end-buttons { gap: 8px; }
 .panel .ratings { display: grid; grid-template-columns: repeat(var(--count, 4), 1fr); gap: 8px; }
 .panel .rating { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .panel .rating .ivl {

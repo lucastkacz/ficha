@@ -2,6 +2,8 @@
 
 > Changed in part by [ADR 0047](0047-the-sync-tab-says-when-its-up-to-date-and-ficha-sends-what-waits-as-it-quits.md), whose Decks to sync says "Not in iCloud" beside an unticked deck, in place of its weight, and "< 0.1 MB" beside a ticked deck whose images and sounds weigh less than 0.1 MB (2026-11-28).
 
+> Changed in part by [ADR 0052](0052-a-welcome-page-that-shows-ficha-working-fichas-decks-seen-before-theyre-added-folders-formatting-a-card-in-several-decks-and-done-for-today.md), whose card in several decks syncs when any of its decks is chosen, and whose decks no longer sit inside one another (2026-12-01).
+
 ADR 0017 syncs every card. Lucas has many tags, most from Anki decks he imported, some heavy with images and sounds, and wants only the ones he's using in his iCloud and on his iPhone, where he might review only the world maps (the grilling of selective sync before #318, 2026-10-28). So sync can now carry only the cards with the tags the user chooses: every card syncs by default, as before, and in the Sync tab the user can switch to selective sync, so only the cards with the tags they tick go up to iCloud and reach their other devices. The choice is by tags, since subjects are tags (ADR 0011) and an Anki deck comes in as a tag for each level of its name.
 
 It changes three parts of ADR 0017, which now hold for the cards that sync alone: what syncs, a deletion reaching every device, and the other devices taking a restored copy in place of theirs. It also reverses #317's decision not to build cards or files that stay on one device.

@@ -6,9 +6,9 @@ import Testing
 /// Tests on the review panel while it's open: how it closes, when an
 /// appearance's panel takes the keyboard, how long Lucas takes on a card, and
 /// what its buttons, its keys and its ⋯ menu do, with the default settings.
-/// Left untouched for 10 minutes, the panel closes on its own, and an
-/// appearance's panel takes the keyboard once Lucas has been idle for 5
-/// seconds.
+/// Left untouched for 10 minutes, the panel closes on its own, and its end
+/// 5 or 10 seconds after it shows (ADR 0050); an appearance's panel takes
+/// the keyboard once Lucas has been idle for 5 seconds.
 struct ReviewPanelTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -71,9 +71,118 @@ struct ReviewPanelTests {
         #expect(panel.outcome == .autoClosed)
     }
 
+    @Test(
+        "the panel's end that says only “You went through every card.” closes on its own 5 seconds after it shows, as finished, and not at 4",
+        .bug(id: 602))
+    func thePlainEndClosesAfterFiveSeconds() throws {
+        var panel = try panelAtThePlainEnd()
+
+        time.advance(by: 4)
+        panel.closeIfUntouched()
+        let atFour = panel.outcome
+        time.advance(by: 1)
+        panel.closeIfUntouched()
+
+        #expect(atFour == nil)
+        #expect(panel.outcome == .finished)
+        #expect(try engine.appearanceLog().map(\.outcome) == [.finished])
+    }
+
+    @Test(
+        "the panel's end that says more, See more? or You've met them all, closes on its own at 10 seconds, not at 9",
+        .bug(id: 602), arguments: [EndThatSaysMore.seeMore, .metThemAll])
+    func anEndThatSaysMoreClosesAfterTenSeconds(_ end: EndThatSaysMore) throws {
+        var panel: ReviewPanelState
+        switch end {
+        case .seeMore:
+            panel = try panelAtTheEndWithSeeMore()
+            try #require(panel.canSeeMore)
+        case .metThemAll:
+            let meninas = try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+            panel = try engine.openPanel(.appearance, with: [.new(meninas)], settings: settings)
+            try panel.answer(.review(.good), responseTime: .seconds(3))
+            try #require(panel.metThemAll != nil)
+        }
+        try #require(panel.content == .done)
+
+        time.advance(by: 9)
+        panel.closeIfUntouched()
+        let atNine = panel.outcome
+        time.advance(by: 1)
+        panel.closeIfUntouched()
+
+        #expect(atNine == nil)
+        #expect(panel.outcome == .finished)
+    }
+
+    @Test(
+        "with the pointer over the panel's end, it stays past its seconds, and closes 5 seconds after the pointer leaves",
+        .bug(id: 602))
+    func thePointerOverTheEndKeepsItOpen() throws {
+        var panel = try panelAtThePlainEnd()
+
+        panel.pointerEntered()
+        time.advance(by: 60)
+        panel.closeIfUntouched()
+        let withThePointerOver = panel.outcome
+        panel.pointerLeft()
+        time.advance(by: 4)
+        panel.closeIfUntouched()
+        let fourSecondsAfter = panel.outcome
+        time.advance(by: 1)
+        panel.closeIfUntouched()
+
+        #expect(withThePointerOver == nil)
+        #expect(fourSecondsAfter == nil)
+        #expect(panel.outcome == .finished)
+    }
+
+    // ⌘Z can't undo the answer to a card deleted meanwhile, so the end says
+    // so, and waits for Lucas.
+    @Test(
+        "the panel's end that says something failed doesn't close before the usual 10 minutes untouched",
+        .bug(id: 602))
+    func anEndShowingAFailureWaits() throws {
+        let ubuntu = try newCard("ubuntu", in: engine)
+        try engine.meet(ubuntu)
+        time.advance(by: hours(1))
+        var panel = try engine.openPanel(.appearance, with: [.review(ubuntu)], settings: settings)
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+        try engine.delete([ubuntu.id])
+        panel.undoLastCard()
+        try #require(panel.failure != nil)
+        try #require(panel.content == .done)
+
+        time.advance(by: minutes(10) - 1)
+        panel.closeIfUntouched()
+        let beforeTheAutoClose = panel.outcome
+        time.advance(by: 1)
+        panel.closeIfUntouched()
+
+        #expect(beforeTheAutoClose == nil)
+        #expect(panel.outcome == .finished)
+    }
+
+    @Test(
+        "review now with nothing to bring doesn't close at 10 seconds, only after the usual 10 minutes untouched",
+        .bug(id: 602))
+    func reviewNowWithNothingWaits() throws {
+        var panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
+        try #require(panel.content == .nothingToReview)
+
+        time.advance(by: 10)
+        panel.closeIfUntouched()
+        let atTen = panel.outcome
+        time.advance(by: minutes(10) - 10)
+        panel.closeIfUntouched()
+
+        #expect(atTen == nil)
+        #expect(panel.outcome != nil)
+    }
+
     // So Lucas can ask for more cards, or undo the last one.
-    @Test("once Lucas answered every card, the panel stays open, and closing it then finishes it")
-    func thePanelStaysOpenOnceEveryCardIsAnswered() throws {
+    @Test("once Lucas answered every card, the panel shows its end, and closing it then finishes it")
+    func thePanelShowsItsEndOnceEveryCardIsAnswered() throws {
         let serendipia = try newCard("serendipia", in: engine)
         let start = time.now
         var panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
@@ -853,6 +962,43 @@ struct ReviewPanelTests {
         #expect(afterTheFrontEnded == back)
         #expect(panel.playingSound == nil)
         #expect(!panel.isPlaying(on: .back))
+    }
+
+    /// The ends of the panel that say more than their title.
+    enum EndThatSaysMore: Sendable {
+        case seeMore, metThemAll
+    }
+
+    /// An appearance's panel at its plain end, "You went through every
+    /// card.": it brought ubuntu and petricor, met an hour before, so no
+    /// deck is met in full, and there's no other card for See more.
+    private func panelAtThePlainEnd() throws -> ReviewPanelState {
+        let ubuntu = try newCard("ubuntu", in: engine)
+        let petricor = try newCard("petricor", in: engine)
+        try engine.meet(ubuntu)
+        try engine.meet(petricor)
+        time.advance(by: hours(1))
+        var panel = try engine.openPanel(.appearance, with: [.review(ubuntu), .review(petricor)], settings: settings)
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+        try #require(panel.content == .done)
+        try #require(!panel.canSeeMore)
+        try #require(panel.metThemAll == nil)
+        return panel
+    }
+
+    /// An appearance's panel at its end with See more?: as the plain end,
+    /// with sobremesa graduated meanwhile and not due, which See more
+    /// offers to review ahead.
+    private func panelAtTheEndWithSeeMore() throws -> ReviewPanelState {
+        let sobremesa = try newCard("sobremesa", in: engine)
+        try engine.climb(sobremesa, goods: 3, movingForward: time)
+        let ubuntu = try newCard("ubuntu", in: engine)
+        try engine.meet(ubuntu)
+        time.advance(by: hours(1))
+        var panel = try engine.openPanel(.appearance, with: [.review(ubuntu)], settings: settings)
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+        return panel
     }
 
     /// Creates a word card with `front` and the sounds `frontSound` and

@@ -217,6 +217,11 @@ CHECKS += english-alone-test
 english-alone-test: ## Test the check make upload runs that the archive's app holds English alone, on apps made by hand, and that make upload runs it before the export.
 	scripts/test-english-alone.sh
 
+.PHONY: unregister-other-copies-test
+CHECKS += unregister-other-copies-test
+unregister-other-copies-test: ## Test what make run and make upload run to unregister an app's other copies, with a fake lsregister that refuses as Spotlight's race made the real one.
+	scripts/test-unregister-other-copies.sh
+
 .PHONY: last-crash-test
 CHECKS += last-crash-test
 last-crash-test: ## Test make last-crash on a crash report written by hand.
