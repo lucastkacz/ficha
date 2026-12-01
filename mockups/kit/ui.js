@@ -587,6 +587,8 @@
           // bring (#589), and in an empty review now once today's are done (#580); it closes otherwise.
           const offersSeeMore = p.done ? app.canSeeMore() : app.waitingForAnotherDay();
           if (e.key === 'Enter') handled(), offersSeeMore ? app.seeMore() : app.close();
+          // Space presses Done at the end (ADR 0050).
+          if (e.key === ' ' && p.done) handled(), app.close();
           return;
         }
         if (e.key === ' ') return handled(), p.flipped ? app.rate(3) : app.flip();
@@ -618,6 +620,8 @@
       '--card-scale': state.cardSize / 100,
     };
     const cls = `panel glass${leaving ? ' leaving' : ''}`;
+    // The end waits while the pointer is over the panel (ADR 0050).
+    const hover = { onMouseEnter: () => app.pointerOver(true), onMouseLeave: () => app.pointerOver(false) };
     const toast = state.toast && html`<div className="toast glass">${state.toast.text}</div>`;
     const close = html`<${IconButton} icon=${Icon.close} label="Close (esc)" onClick=${() => app.close()} />`;
     const undo = html`<${IconButton} icon=${Icon.undo} label="Undo (⌘Z)" disabled=${!panel.undo.length}
@@ -633,13 +637,13 @@
     const seeMore = html`<div className="flip-row"><${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} /></div>`;
     if (panel.kind === 'empty') {
       if (waiting) {
-        return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
+        return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
           <div className="header"><div className="lead"><span className="done-title">Today's ${waiting.reviewsADay} ${waiting.reviewsADay === 1 ? 'is' : 'are'} done.</span>
             <div className="muted">${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.</div></div>
             <div className="icons">${close}</div></div>
           ${seeMore}${toast}</div>`;
       }
-      return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
+      return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
         <div className="header"><div className="lead"><span className="done-title">No cards to review right now.</span></div>
           <div className="icons">${close}</div></div>${toast}</div>`;
     }
@@ -648,7 +652,9 @@
     // (#589), and Done otherwise.
     if (panel.done) {
       const canSeeMore = app.canSeeMore();
-      return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
+      // Done on Space, and on Return too where See more isn't offered (ADR 0050).
+      const done = html`<${Button} prominent=${!canSeeMore} title="Done" k=${canSeeMore ? 'space' : 'space ↩'} onClick=${() => app.close()} />`;
+      return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
         <div className="header"><div className="lead">${canSeeMore
           ? html`<span className="done-title">See more?</span>
             <div className="muted">${waiting
@@ -657,7 +663,7 @@
           : html`<span className="done-title">You went through every card.</span>`}</div>
           <div className="icons">${face === 'new' ? moreButton : html`${undo}${close}`}</div></div>
         ${panel.metAll && panel.metAll.length ? html`<${MetThemAll} app=${app} state=${state} onOfferDeck=${onOfferDeck} />` : null}
-        ${canSeeMore ? seeMore : html`<div className="flip-row"><${Button} prominent title="Done" k="↩" onClick=${() => app.close()} /></div>`}
+        <div className="flip-row end-buttons">${done}${canSeeMore ? html`<${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} />` : null}</div>
         ${moreMenu}${toast}</div>`;
     }
 
@@ -705,7 +711,7 @@
           </div>`,
         )}</div>`;
     }
-    return html`<div className=${cls} style=${style} role="dialog" aria-label="Review"
+    return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}
       onPointerDown=${() => app.touch()}>
       <div className="sides">
       <div className="header">
