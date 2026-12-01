@@ -43,14 +43,14 @@ struct SettingsTabContent: View {
     }
 
     /// Scrolls to the form's foot when `scroll` asked last for one of the
-    /// tab's sections, unless the tab followed that request already. In
-    /// Advanced, the one tab that scrolls, the foot shows the section only
-    /// when it's one of its last, Backups, the copies or Diagnostics; Settings
-    /// is asked only for Backups and Diagnostics, which Advanced, as tall as
-    /// Interruptions, shows there with Backups' heading. Our own: the foot in place of the section, since a grouped form on
-    /// macOS 26 scrolls to no row's or section's `id`, with
-    /// `ScrollViewReader` or `ScrollPosition`, as `make render`'s pictures
-    /// showed, though it scrolls to an edge.
+    /// tab's sections, unless the tab followed that request already. In a
+    /// tab taller than Settings' cap, which scrolls (#603), the foot shows
+    /// the section only when it's one of its last, Backups, the copies or
+    /// Diagnostics; Settings is asked only for Advanced's Backups and
+    /// Diagnostics, which its foot shows. Our own: the foot in place of the
+    /// section, since a grouped form on macOS 26 scrolls to no row's or
+    /// section's `id`, with `ScrollViewReader` or `ScrollPosition`, as `make
+    /// render`'s pictures showed, though it scrolls to an edge.
     private func follow(_ scroll: SettingsScroll) {
         guard scroll.requests > followedRequests else { return }
         followedRequests = scroll.requests

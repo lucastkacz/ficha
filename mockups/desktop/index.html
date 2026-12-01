@@ -1131,7 +1131,9 @@
     const centered = (width, height) => ({ x: Math.max(24, Math.round((w - width) / 2)), y: Math.max(menuBar + 16, menuBar + Math.round((free - height) / 2)) });
     const welcomeSize = { width: 540, height: Math.min(500, free - 30) };
     const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
-    const settingsSize = { width: 560, height: Math.min(640, free - 30) };
+    // Settings opens at most three quarters of the screen tall, and its tab
+    // scrolls past that; its corner drags it taller or shorter alone (#603).
+    const settingsSize = { width: 560, height: Math.round(free * 0.75) };
     return html`
       <${MenuBar} appName=${app0.name} menus=${app0.menus} now=${state.now} status=${status} autohide=${full} />
       ${full && notch && html`<div className="notch-band" style=${{ height: menuBar }} />`}
@@ -1155,7 +1157,7 @@
         onClose=${() => close('cards')} />`}
       ${isOpen('settings') &&
       html`<${SettingsWindow} id="settings" app=${app} state=${state} prefs=${prefs} setPrefs=${setPrefs}
-        ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minWidth=${500} minHeight=${360}
+        ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minHeight=${320} resizesWidth=${false}
         z=${z('settings')} active=${front === 'settings'} onFocus=${focus} onClose=${() => close('settings')} />`}
       ${!full && html`<${Dock} running=${running} />`}
       ${menu &&

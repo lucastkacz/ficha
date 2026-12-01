@@ -22,19 +22,29 @@ public struct SettingsHeight: Sendable, Equatable {
     /// user dragged Settings to, `stored`, within `floor` and the screen, or
     /// three quarters of the screen while none is stored.
     public init(stored: Int?, screen: Double) {
-        cap = 0
+        guard let stored else {
+            cap = (screen * Self.partOfTheScreen).rounded(.down)
+            return
+        }
+        cap = Self.within(Double(stored), screen: screen)
     }
 
     /// How tall a tab whose rows are `content` tall shows: as tall as them,
     /// up to the cap.
     public func height(ofContent content: Double) -> Double {
-        0
+        min(content, cap)
     }
 
     /// What Settings keeps of a height the user dragged it to, `dragged`, on
     /// a screen whose visible height is `screen`: within `floor` and the
     /// screen, in whole points.
     public static func kept(dragged: Double, screen: Double) -> Int {
-        0
+        Int(within(dragged, screen: screen).rounded())
+    }
+
+    /// `height` within `floor` and a screen whose visible height is
+    /// `screen`, or the floor on a screen shorter than it.
+    private static func within(_ height: Double, screen: Double) -> Double {
+        max(floor, min(height, screen))
     }
 }

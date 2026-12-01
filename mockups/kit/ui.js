@@ -328,7 +328,8 @@
    * placed in it do in a window with a unified toolbar.
    */
   function Window({
-    id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, full = false, active = true,
+    id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, resizesWidth = true, full = false,
+    active = true,
     centeredTitle, toolbar, onClose, onZoom, onFocus, z = 10, children,
   }) {
     const { scale, w: sw, h: sh, menuBar, notch } = useScreen();
@@ -347,7 +348,7 @@
       const dx = (e.clientX - d.sx) / scale;
       const dy = (e.clientY - d.sy) / scale;
       if (d.mode === 'move') setFrame({ ...d.f, x: d.f.x + dx, y: Math.max(menuBar, d.f.y + dy) });
-      else setFrame({ ...d.f, w: Math.max(minWidth, d.f.w + dx), h: Math.max(minHeight, d.f.h + dy) });
+      else setFrame({ ...d.f, w: resizesWidth ? Math.max(minWidth, d.f.w + dx) : d.f.w, h: Math.max(minHeight, d.f.h + dy) });
     };
     const end = () => (drag.current = null);
     const top = notch ? menuBar : 0;
