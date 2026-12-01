@@ -26,24 +26,21 @@ extension CardsWindowState.DeckMenu {
         !deck.isDefault
     }
 
-    /// The menu's items, in its order.
-    // Stub for #606's tests first; its code replaces it.
+    /// The menu's items, in its order: only what acts on its deck. New
+    /// Deck… and Open Deck… act on no deck, so they're the sidebar's
+    /// button, ⇧⌘N and ⌘O, and the Your Decks title's menu
+    /// (`CardsWindowState.yourDecksTitleMenu`), never a deck's (#606).
     public var items: [CardsWindowState.DeckMenuItem] {
         let rename: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.rename] : []
         let delete: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.delete] : []
-        return [.newDeck, .openDeck, .setAside] + rename + [.color, .emoji, .description, .shareDeck] + delete
+        return [.setAside] + rename + [.color, .emoji, .description, .shareDeck] + delete
     }
 }
 
 extension CardsWindowState {
-    /// An item of a deck's menu, or of the menu of the sidebar's Your Decks
-    /// title.
-    // Stub for #606's tests first; its code replaces it.
-    public enum DeckMenuItem: Sendable, Equatable, CaseIterable {
-        /// New Deck….
-        case newDeck
-        /// Open Deck….
-        case openDeck
+    /// An item of a deck's menu, which acts on that deck: on its row in the
+    /// sidebar and in the Actions menu above the grid (`DeckMenu.items`).
+    public enum DeckMenuItem: Sendable, Hashable, CaseIterable {
         /// Set Aside.
         case setAside
         /// Rename….
@@ -60,10 +57,18 @@ extension CardsWindowState {
         case delete
     }
 
+    /// An item of the menu of the sidebar's Your Decks title, which acts on
+    /// no deck.
+    public enum YourDecksTitleItem: Sendable, Hashable, CaseIterable {
+        /// New Deck…, as the sidebar's New Deck… button and ⇧⌘N do.
+        case newDeck
+        /// Open Deck…, as ⌘O does.
+        case openDeck
+    }
+
     /// The items of the menu of the sidebar's Your Decks title, in its
     /// order.
-    // Stub for #606's tests first; its code replaces it.
-    public static let yourDecksTitleMenu: [DeckMenuItem] = [.newDeck, .openDeck]
+    public static let yourDecksTitleMenu: [YourDecksTitleItem] = [.newDeck, .openDeck]
 }
 
 extension CardsWindowState.DeckRow {

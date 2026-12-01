@@ -146,6 +146,8 @@
     setAside: (s) =>
       svg(html`<path d="M1.8 8S4 3.6 8 3.6 14.2 8 14.2 8 12 12.4 8 12.4 1.8 8 1.8 8z" /><circle cx="8" cy="8" r="2" /><path d="m2.6 2.6 10.8 10.8" />`, s),
     close: (s) => svg(html`<path d="m4 4 8 8M12 4l-8 8" />`, s),
+    // plus: the Cards window's New Deck… button, at the sidebar's foot (#606).
+    plus: (s) => svg(html`<path d="M8 3v10M3 8h10" />`, s),
     // magnifyingglass: a search field's.
     search: (s) => svg(html`<circle cx="7" cy="7" r="4.4" /><path d="m10.3 10.3 3.4 3.4" />`, s),
     // ellipsis.circle: the review panel's ⋯ menu.

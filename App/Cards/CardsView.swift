@@ -30,16 +30,17 @@ import SwiftUI
 /// onto another goes inside it, or onto the Your Decks title to the top
 /// (`SidebarDrops.swift`). The card form and the editor have a Deck field,
 /// whose New Deck… names a deck in the New Deck sheet (`NewDeckSheet.swift`),
-/// which New Deck… in a deck's menu or the Your Decks title's opens too, to
-/// make the deck. As a deck comes in, made there or from a file, How fast?
-/// asks for the pace and where the deck goes in the queue new cards come from
-/// (`HowFastSheet.swift`). The sidebar's Ficha's Decks section, after Your
+/// which the New Deck… button at the sidebar's foot, ⇧⌘N, and New Deck… in
+/// the Your Decks title's menu open too, to make the deck; a deck's menu
+/// holds only what acts on that deck (#606). As a deck comes in, made there
+/// or from a file, How fast? asks for the pace and where the deck goes in
+/// the queue new cards come from (`HowFastSheet.swift`). The sidebar's Ficha's Decks section, after Your
 /// Decks, lists the decks that come with Ficha that Lucas hasn't added, each
 /// with how many cards it brings, which the window reads from the app as it
 /// opens: one chosen shows in the grid's place, with Add Deck…, which asks
 /// How fast? before Start adds it, and its first card, front and back, in the
-/// detail's (#458). Open Deck…, in a deck's menu or the Your Decks title's,
-/// on ⌘O, and beside New Card while Lucas has no cards, opens an open panel
+/// detail's (#458). Open Deck…, in the Your Decks title's menu, on ⌘O,
+/// and beside New Card while Lucas has no cards, opens an open panel
 /// for a deck's `.ficha`, and one opened in Finder opens the window on it:
 /// the deck it holds comes in, with its emoji and description, after How
 /// fast?, and a deck Lucas has takes only the cards it lacks (ADR 0044,
@@ -576,12 +577,18 @@ struct CardsView: View {
 
     /// What Lucas chooses from, in the sections the state lists, in its
     /// order. One is chosen at a time: the deck the state opens on as the
-    /// window opens, and none while Your Decks lists none.
+    /// window opens, and none while Your Decks lists none. The New Deck…
+    /// button sits at its foot, in sight however far the list scrolls and
+    /// whatever it lists, no deck too, and its New Deck sheet hangs here,
+    /// with the sidebar's other sheets.
     private var sidebar: some View {
         List(selection: chosenItem) {
             ForEach(state.sidebarSections) { section in
                 sidebarSection(section)
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            NewDeckButton(state: $state)
         }
         .sheet(isPresented: Binding(get: { deckForEmoji != nil }, set: { if !$0 { state.cancelQuestion() } })) {
             if let deck = deckForEmoji {
@@ -621,8 +628,7 @@ struct CardsView: View {
                     // A deck dropped here goes to the top.
                     .takingSidebarDrops { state.dropOnDecksTitle($0) }
                     .contextMenu {
-                        NewDeckItem(state: $state)
-                        OpenDeckItem(state: $state)
+                        YourDecksTitleMenuItems(state: $state)
                     }
             }
         case .fichaDecks(let files):

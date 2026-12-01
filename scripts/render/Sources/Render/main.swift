@@ -85,9 +85,9 @@ enum Window: String, CaseIterable {
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
     /// A deck's menu in the Cards window, Idiomas's, as its row's context
     /// menu in the sidebar and the Actions menu above the grid hold it, its
-    /// content drawn in a window, since the tool can't open the menu: New
-    /// Deck… and Open Deck… first, then the deck's own actions, Description…
-    /// and Share Deck… among them.
+    /// content drawn in a window, since the tool can't open the menu: only
+    /// the deck's own actions, Description… and Share Deck… among them, with
+    /// neither New Deck… nor Open Deck… (#606).
     case cardsDeckMenu = "cards-deck-menu"
     /// The Cards window on Arte argentino, one of Ficha's decks, which the
     /// tool adds to the sample cards from the repo's `App/FichaDecks/`: its
