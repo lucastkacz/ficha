@@ -1201,8 +1201,9 @@ private struct LongestIntervalRow: View {
     }
 
     /// How wide the field is: as wide as the widest it shows, No limit or
-    /// the most days below it, in its font, with room for its edges, so
-    /// neither is cut.
+    /// the most days below it, in its font, so neither is cut, and 12 points
+    /// for its bezel and insets, our own number, which the picture of
+    /// Advanced checks.
     private var fieldWidth: CGFloat {
         let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         let most = (Scheduler.longestIntervalsInDays.upperBound - 1).formatted()
