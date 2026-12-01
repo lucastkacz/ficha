@@ -495,6 +495,12 @@ public struct ReviewPanelState: Sendable {
         touchedAt = engine.now
     }
 
+    /// Stub for #602's tests: does nothing yet.
+    public mutating func pointerEntered() {}
+
+    /// Stub for #602's tests: does nothing yet.
+    public mutating func pointerLeft() {}
+
     /// Notes that Lucas pressed a key that changes the card size, which the
     /// app keeps, so the panel doesn't close on its own while he adjusts it,
     /// at a limit too, where the press changes nothing.
