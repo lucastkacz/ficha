@@ -34,7 +34,7 @@ What the user hears on one side of a card, from a file they added or imported, s
 _Avoid_: audio, clip, recording
 
 **Card size**:
-How large the user chooses to see a card's text and images, with ⌘+, ⌘− and ⌘0: in the review panel, and in the Cards window, the grid's cards and the card selected. Each window has its own, so growing the grid leaves the panel's card as it was (ADR 0050). Each Mac keeps its own, and the iPhone follows the system's text size.
+How large the user chooses to see a card's text and images, in Settings or with ⌘+, ⌘− and ⌘0: in the review panel, and in the Cards window, the grid's cards and the card selected. The review panel and the Cards window each have their own, so growing the grid leaves the panel's card as it was, and Settings sets the panel's (ADR 0050). Each Mac keeps its own, and the iPhone follows the system's text size.
 _Avoid_: zoom, text size, scale
 
 **Deck**:
@@ -245,7 +245,7 @@ Putting off an appearance, or what's left of a review now, without rating its ca
 _Avoid_: dismiss, skip, postpone
 
 **Auto-close**:
-The Mac's review panel closing on its own: once it's been untouched for a while, or as the Mac or its screens go to sleep. It counts as a snooze, unless the user had gone through every card it brought.
+The Mac's review panel closing on its own: once it's been untouched for a while, a few seconds after its end shows once the user went through every card (ADR 0050), or as the Mac or its screens go to sleep. It counts as a snooze, unless the user had gone through every card it brought.
 _Avoid_: timeout, expiry
 
 **Suppression**:
