@@ -81,9 +81,8 @@ final class SettingsScroll {
 final class SettingsTabViewController: NSTabViewController {
     /// How wide every tab is, and so the window.
     private var width: CGFloat = 500
-    /// How tall the tabs show, on the screen the window is on: nil until the
-    /// window shows, when it measures its screen.
-    private var height: SettingsHeight?
+    /// Whether the window has shown, and so been centered once.
+    private var hasShown = false
     /// Where a tab scrolls to, as Settings is asked to show a section.
     private let scroll = SettingsScroll()
 
@@ -146,7 +145,7 @@ final class SettingsTabViewController: NSTabViewController {
     /// changes, as Sync does when Lucas picks to sync only the cards in
     /// chosen decks.
     private func add(_ tab: SettingsTab, content: some View) {
-        let controller = CappedHostingController(rootView: content.frame(width: width), height: height)
+        let controller = CappedHostingController(rootView: content.frame(width: width))
         controller.sizingOptions = .preferredContentSize
         controller.title = tab.name
         let item = NSTabViewItem(viewController: controller)
@@ -165,14 +164,17 @@ final class SettingsTabViewController: NSTabViewController {
         keepTheKeyboardOutOfTheAdvancedTab()
     }
 
-    /// Sizes the tabs for the screen the window opens on, in the middle of
-    /// it, before it shows, and follows the window's resizes and moves to
-    /// another screen while it shows.
+    /// Sizes the tabs for the screen the window is on before it shows, in the
+    /// middle of it the first time, and follows the window's resizes and
+    /// moves to another screen while it shows.
     override func viewWillAppear() {
         super.viewWillAppear()
         guard let window = view.window else { return }
         follow(window)
-        window.center()
+        if !hasShown {
+            hasShown = true
+            window.center()
+        }
         let center = NotificationCenter.default
         let resizes = center.addObserver(
             forName: NSWindow.didEndLiveResizeNotification, object: window, queue: .main
@@ -233,7 +235,6 @@ final class SettingsTabViewController: NSTabViewController {
     /// Shows each tab as `height` decides, and the window as tall as the
     /// selected one, its top where it was.
     private func show(_ height: SettingsHeight) {
-        self.height = height
         for tab in tabViewItems.compactMap({ $0.viewController as? any CappedHosting }) {
             tab.show(height)
         }
@@ -274,12 +275,13 @@ private protocol CappedHosting {
 /// past which the tab's form scrolls (#603), once the window has measured
 /// its screen.
 private final class CappedHostingController<Content: View>: NSHostingController<Content>, CappedHosting {
-    /// How tall the tab shows: as tall as its content while it's nil.
+    /// How tall the tab shows: as tall as its content until the window
+    /// measures its screen.
     private var height: SettingsHeight?
 
-    /// A tab that shows `rootView`, as tall as `height` says.
-    init(rootView: Content, height: SettingsHeight?) {
-        self.height = height
+    /// A tab that shows `rootView`, as tall as its content until the window
+    /// measures its screen.
+    override init(rootView: Content) {
         super.init(rootView: rootView)
     }
 
