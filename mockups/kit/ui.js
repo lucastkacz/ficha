@@ -330,7 +330,8 @@
    * placed in it do in a window with a unified toolbar.
    */
   function Window({
-    id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, full = false, active = true,
+    id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, resizesWidth = true, full = false,
+    active = true,
     centeredTitle, toolbar, onClose, onZoom, onFocus, z = 10, children,
   }) {
     const { scale, w: sw, h: sh, menuBar, notch } = useScreen();
@@ -349,7 +350,7 @@
       const dx = (e.clientX - d.sx) / scale;
       const dy = (e.clientY - d.sy) / scale;
       if (d.mode === 'move') setFrame({ ...d.f, x: d.f.x + dx, y: Math.max(menuBar, d.f.y + dy) });
-      else setFrame({ ...d.f, w: Math.max(minWidth, d.f.w + dx), h: Math.max(minHeight, d.f.h + dy) });
+      else setFrame({ ...d.f, w: resizesWidth ? Math.max(minWidth, d.f.w + dx) : d.f.w, h: Math.max(minHeight, d.f.h + dy) });
     };
     const end = () => (drag.current = null);
     const top = notch ? menuBar : 0;
@@ -584,8 +585,10 @@
         if (e.key === 'Escape' && moreOpen.current) return handled(), setMore(false);
         if (e.key === 'Escape') return handled(), p.mode ? app.setMode(null) : app.close();
         if (p.kind === 'empty' || p.done) {
-          // Enter brings the cards waiting for another day, once today's are done (#580), and closes otherwise.
-          if (e.key === 'Enter') handled(), app.waitingForAnotherDay() ? app.seeMore() : app.close();
+          // Enter is the panel's See more where it shows one: at the end while See more has cards to
+          // bring (#589), and in an empty review now once today's are done (#580); it closes otherwise.
+          const offersSeeMore = p.done ? app.canSeeMore() : app.waitingForAnotherDay();
+          if (e.key === 'Enter') handled(), offersSeeMore ? app.seeMore() : app.close();
           return;
         }
         if (e.key === ' ') return handled(), p.flipped ? app.rate(3) : app.flip();
@@ -642,15 +645,21 @@
         <div className="header"><div className="lead"><span className="done-title">No cards to review right now.</span></div>
           <div className="icons">${close}</div></div>${toast}</div>`;
     }
+    // At the end, the panel offers See more while it has cards to bring, as
+    // the app's `.done` state does where ReviewPanelState.canSeeMore holds
+    // (#589), and Done otherwise.
     if (panel.done) {
+      const canSeeMore = app.canSeeMore();
       return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
-        <div className="header"><div className="lead">${waiting
+        <div className="header"><div className="lead">${canSeeMore
           ? html`<span className="done-title">See more?</span>
-            <div className="muted">That's today's ${waiting.reviewsADay}. ${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.</div>`
+            <div className="muted">${waiting
+              ? `That's today's ${waiting.reviewsADay}. ${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.`
+              : 'You went through every card. More can come: the ones that didn\'t fit, then the closest to being due.'}</div>`
           : html`<span className="done-title">You went through every card.</span>`}</div>
           <div className="icons">${face === 'new' ? moreButton : html`${undo}${close}`}</div></div>
         ${panel.metAll && panel.metAll.length ? html`<${MetThemAll} app=${app} state=${state} onOfferDeck=${onOfferDeck} />` : null}
-        ${waiting ? seeMore : html`<div className="flip-row"><${Button} prominent title="Done" k="↩" onClick=${() => app.close()} /></div>`}
+        ${canSeeMore ? seeMore : html`<div className="flip-row"><${Button} prominent title="Done" k="↩" onClick=${() => app.close()} /></div>`}
         ${moreMenu}${toast}</div>`;
     }
 

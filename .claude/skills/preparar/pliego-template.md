@@ -32,6 +32,10 @@ Cloud first (`.claude/method/method.md`): the project's machines, each with what
 
 Then each kind of work and its machine: writing issues, debates and decisions, the reviews, the recorridas, building, the tests while building, the tests and CI of the three checks, the pictures, the inspection of the method's pages, running the product, publishing. What stays on the user's computer, each with why no other machine can do it yet.
 
+## Model and effort
+
+The model and the effort each command and agent type runs with, as their frontmatter names them, each model by its alias, such as `opus`, and which `/preparar` asks for and changes.
+
 ## What waits for the user's OK
 
 The paths that hold CI, as its workflows and the file that lists the checks they run, the hooks, the permissions, the subagent types and the app's sandbox, as the guard that enforces them lists them, and the label a PR that changes one carries.

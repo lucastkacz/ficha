@@ -367,6 +367,100 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     [few.waitingForAnotherDay(), noLimit.waitingForAnotherDay()]);
 }
 
+// SeeMoreTests.seeMoreBringsTheLeftoversFirst and nothingMoreWithoutOtherCards,
+// with ReviewsADayTests.noneWaitingReadsAsToday's `canSeeMore`: at the panel's
+// end, See more brings the due cards that didn't fit first, then the closest
+// to being due, as reviews ahead, and no new card, so the done panel offers
+// See more (#589); with no other card met, there's nothing more to see, and
+// it offers Done.
+{
+  const deck = { id: 'palabras', name: 'palabras', cards: Array.from({ length: 10 }, (_, i) => ({ front: `palabra ${i}`, back: '' })) };
+  const app = new ToyFicha({ decks: [deck], now: start, speed: 0 });
+  app.addDeck('palabras');
+  const meet = (id, g, t) => Object.assign(app.card(id), rate(app.card(id), g, t, app.scheduler));
+  const due = [0, 1, 2, 3, 4, 5, 6].map((i) => `palabras-${i}`);
+  const [later, muchLater] = ['palabras-7', 'palabras-8'];
+  // Seven cards on their second step, due 4 hours after they were met;
+  // `later` due half an hour after the panel opens, `muchLater` an hour
+  // after, both on their first step; and palabras-9, new.
+  due.forEach((id) => meet(id, 3, start));
+  meet(later, 1, start + 3.5 * HOUR);
+  meet(muchLater, 1, start + 4 * HOUR);
+  app.state.now = start + 4 * HOUR;
+  // With no panel open, See more has nothing to bring, though cards are due.
+  const noPanel = [app.canSeeMore(), app.seeMoreCards().length];
+  app.seeMore();
+  check('with no panel open, See more brings nothing and opens no panel',
+    noPanel.join() === 'false,0' && !app.state.panel,
+    [noPanel, app.state.panel]);
+  app.reviewNow();
+  const shown = [...app.state.panel.queue];
+  // Mid-panel, See more has nothing to bring, though due cards didn't fit.
+  const midPanel = [app.canSeeMore(), app.seeMoreCards().length];
+  app.seeMore();
+  check('mid-panel, See more brings nothing and leaves the panel as it is',
+    midPanel.join() === 'false,0' && app.state.panel.queue.join() === shown.join() && !app.state.panel.done,
+    [midPanel, app.state.panel.queue]);
+  while (app.currentCard()) {
+    app.flip();
+    app.rate(2);
+  }
+  const offered = app.canSeeMore();
+  app.seeMore();
+  const more = app.state.panel.queue.slice(shown.length);
+  const leftovers = due.filter((id) => !shown.includes(id));
+  check('at the panel\'s end, See more brings the 2 due cards that didn\'t fit, then the closest to being due, and no new card, so the end offers it',
+    shown.length === 5 && offered && more.join() === [...leftovers, later, muchLater].join(),
+    [shown.length, offered, more]);
+
+  const two = new ToyFicha({ decks: [{ id: 'dos', name: 'dos', cards: [{ front: 'serendipia', back: '' }, { front: 'ubuntu', back: '' }] }], now: start, speed: 0 });
+  two.addDeck('dos');
+  two.reviewNow();
+  const brought = [...two.state.panel.queue];
+  two.flip();
+  two.rate(1);
+  const offeredAtTheEnd = two.canSeeMore();
+  const before = JSON.stringify(two.state.panel);
+  two.seeMore();
+  check('with no other card met, the end has nothing more to see, offers Done, and See more leaves the panel as it is',
+    brought.join() === 'dos-0' && two.state.panel.done && !offeredAtTheEnd && JSON.stringify(two.state.panel) === before,
+    [brought, two.state.panel.done, offeredAtTheEnd, JSON.stringify(two.state.panel) === before]);
+}
+
+// SeeMoreTests.anAppearanceLooksAhead: an appearance's See more takes a card
+// due within the look-ahead as due, and one past it as a review ahead.
+{
+  const MINUTE = 60 * 1000;
+  const app = new ToyFicha({ decks: [{ id: 'pal', name: 'pal', cards: [{ front: 'ubuntu', back: '' }, { front: 'petricor', back: '' }] }], now: start, speed: 0 });
+  app.addDeck('pal');
+  const [ubuntu, petricor] = ['pal-0', 'pal-1'];
+  // Met as Fixtures.meet does: rated again, on the first step, due an hour later.
+  const meet = (id) => Object.assign(app.card(id), rate(app.card(id), 1, app.state.now, app.scheduler));
+  meet(ubuntu);
+  app.state.now += 50 * MINUTE;
+  meet(petricor);
+  app.state.now += 10 * MINUTE;
+  // "petricor" is due in 50 minutes, beyond the 20-minute look-ahead.
+  app.open('appearance', [ubuntu]);
+  app.flip();
+  app.rate(3);
+  const first = app.seeMoreCards();
+  const pastTheLookAhead = app.card(petricor).due > app.panelHorizon();
+  app.close();
+  app.state.now += 35 * MINUTE;
+  // Swift opens this appearance with no card; the toy's panel has no such
+  // state, so this one opens done, where See more is offered.
+  app.open('appearance', []);
+  app.state.panel.done = true;
+  const later = app.seeMoreCards();
+  const withinTheLookAhead = app.card(petricor).due > app.state.now && app.card(petricor).due <= app.panelHorizon();
+  app.seeMore();
+  const brings = app.currentCard() && app.currentCard().id;
+  check("an appearance's See more brings a card past the look-ahead as a review ahead, and, 35 minutes on, the same card first, as due within it",
+    first.join() === petricor && pastTheLookAhead && later.join() === [petricor, ubuntu].join() && withinTheLookAhead && brings === petricor,
+    [first, pastTheLookAhead, later, withinTheLookAhead, brings]);
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');

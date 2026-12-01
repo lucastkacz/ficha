@@ -1435,8 +1435,8 @@
     "Imported, due on %@" : {
       "comment" : "In the Cards window's review log: an import from Anki brought the card in with its progress, due on this day, as Anki had it, like “Imported, due on Oct 20, 2026”."
     },
-    "In days, up to %@" : {
-      "comment" : "Settings, under Advanced: below the longest interval, its unit and the most it can be."
+    "In days, or no limit" : {
+      "comment" : "Settings, under Advanced: below the longest interval, its unit, and that at its most it has no limit."
     },
     "In the review panel, ⌘+ and ⌘− make a card larger or smaller, and ⌘0 returns it to its normal size. In the Cards window, the same keys change the size of its cards alone." : {
       "comment" : "Under the Card size row of Settings, which sets the review panel's size: the keys that change it, and that the same keys change the Cards window's own size. ⌘+, ⌘− and ⌘0 stay as they are."
@@ -1790,7 +1790,7 @@
       "comment" : "Settings, under Sync: this Mac isn't signed into iCloud."
     },
     "No limit" : {
-      "comment" : "Settings, under Interruptions: the reviews a day with no limit, so every due card comes the day it's due."
+      "comment" : "Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes."
     },
     "No reviews yet" : {
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."
@@ -1961,6 +1961,12 @@
     "Paste" : {
       "comment" : "A hidden button of the Cards window: ⌘V in a side's text, which takes a copied image too."
     },
+    "Photo credits" : {
+      "comment" : "The title of the sheet that lists the photos of Ficha's decks."
+    },
+    "Photo credits…" : {
+      "comment" : "Settings, under General's About: the button that lists the photos of Ficha's decks, each with its author, its license and links to its page and its license."
+    },
     "Play Sound" : {
       "comment" : "The button that plays the sound on a side of a card.\nThe tooltip of the button that plays the sound on a card's side."
     },
@@ -1975,6 +1981,9 @@
     },
     "Process %d" : {
       "comment" : "A process with no name, by its id, in Diagnostics: a noun."
+    },
+    "Public domain" : {
+      "comment" : "In Settings' Photo credits, a photo's license: in the public domain."
     },
     "Purple" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
@@ -2409,6 +2418,9 @@
     },
     "When it shows up on its own. Opened with Review now, it takes the keyboard at once." : {
 
+    },
+    "Wikimedia Commons" : {
+      "comment" : "In Settings' Photo credits, the link to a photo's page on Wikimedia Commons, where it comes from."
     },
     "With review now" : {
       "comment" : "In Diagnostics: Lucas opened the review panel with Review now, from the menu or the Shortcuts app."

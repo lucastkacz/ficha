@@ -12,9 +12,11 @@ final class AppWindow: NSWindow {
     }
 
     /// A window that shows `tabs` as a Mac's settings window does: the tabs
-    /// in its toolbar, and the selected tab's name as its title.
+    /// in its toolbar, and the selected tab's name as its title. It resizes,
+    /// within what `tabs` lets it, as Settings does in height alone (#603).
     convenience init(tabs: NSTabViewController) {
         self.init()
+        styleMask.insert(.resizable)
         toolbarStyle = .preference
         contentViewController = tabs
         // As NSWindow's documentation suggests, since the content doesn't

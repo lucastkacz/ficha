@@ -163,8 +163,13 @@ enum Window: String, CaseIterable {
     /// a window, since the tool can't open the menu offscreen.
     case menuICloudFull = "menu-icloud-full"
     /// Settings, on its General tab, in Ficha Dev, which never starts at
-    /// login, with About at its foot.
+    /// login, with About at its foot, and Photo credits… there.
     case general
+    /// The list Photo credits… opens over Settings, in a window of its own,
+    /// since the tool can't open the sheet: every photo of Ficha's decks,
+    /// read from the repo's `App/FichaDecks/`, by deck, with its card, its
+    /// author, its license and its links (#610).
+    case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step: that Ficha lives in the menu bar, and "What
     /// do you want to remember?", with Ficha's decks as tiles, read from the
@@ -1180,7 +1185,7 @@ func model(for name: Window) throws -> AppModel {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
         .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsDeckMenu, .cardsFichaDeckWords,
         .cardsFichaDeckPicture, .cardsFichaDeckFlower,
-        .general, .pace, .interruptions, .panelCard, .panelMetThemAll:
+        .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -1399,6 +1404,13 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         return settingsTabWindow(model: model, openingOn: .sync)
     case .menuICloudFull: return menuWindow(model: model)
     case .general: return settingsTabWindow(model: model, openingOn: .general)
+    case .photoCredits:
+        let credits = PhotoCredits(try fichaDecksInTheRepo(readBy: model.engine))
+        let window = AppWindow(title: "Photo credits", content: PhotoCreditsView(credits: credits))
+        if let content = window.contentView {
+            window.setContentSize(content.fittingSize)
+        }
+        return window
     case .pace: return settingsTabWindow(model: model, openingOn: .pace)
     case .interruptions, .interruptionsNight, .interruptionsPastTheDay:
         return settingsTabWindow(model: model, openingOn: .interruptions)

@@ -2,6 +2,8 @@
 name: decision
 description: Arma la decisión para que la apruebes, con su antes y su después; aprobada, la escribe y la parte en issues listos para construir.
 disable-model-invocation: true
+model: fable
+effort: high
 ---
 
 # Decision
@@ -24,7 +26,7 @@ Done when every answer of the debate is in a piece, and every item of what gets 
 
 ## 2. Show it
 
-The decision's artifact, as [`../../method/artifacts.md`](../../method/artifacts.md) says, linked from the idea's issue. Tell the user in one line, with the link, and end the turn.
+The decision's artifact, as [`../../method/artifacts.md`](../../method/artifacts.md) says, linked from the idea's issue. Tell the user in one line, with the link, that they go on by typing `/decision` again once they approved, so that turn runs with this command's model and effort, not the session's; and end the turn.
 
 Done when the artifact passes the checks of [`../../method/artifacts.md`](../../method/artifacts.md), the idea's issue links it, and the user has its link.
 
