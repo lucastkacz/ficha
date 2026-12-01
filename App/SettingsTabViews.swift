@@ -343,7 +343,9 @@ private struct SettingsRowView: View {
         case .dueCountInMenuBar:
             Toggle("Show how many cards are due in the menu bar", isOn: $model.showsDueCount)
         case .cardSize:
-            cardSize
+            if let window = row.cardSizeWindow {
+                cardSize(in: window)
+            }
         case .version:
             VersionRow()
         case .privacyPolicy:
@@ -400,20 +402,19 @@ private struct SettingsRowView: View {
         }
     }
 
-    /// How large a card's text and images show in the review panel, as the
-    /// Mac's locale writes a percent, which follows the keys while Settings is
-    /// open, as `SettingsRow.cardSizeWindow` says; the Cards window's size is
-    /// set with the keys alone, in it (#605).
+    /// How large a card's text and images show in `window`, the one
+    /// `SettingsRow.cardSizeWindow` names for the row, as the Mac's locale
+    /// writes a percent, which follows the keys while Settings is open (#605).
     /// Ficha has no View menu, so this is what says the size can change, and
     /// the footer which keys change it in each window.
-    private var cardSize: some View {
+    private func cardSize(in window: CardSizeWindow) -> some View {
         Picker(
             String(
                 localized: "Card size",
                 comment:
                     "A row of Settings that picks how large a card's text and images show in the review panel, from 80% to 200%."
             ),
-            selection: $model.cardSizes.reviewPanel
+            selection: $model.cardSizes[window]
         ) {
             ForEach(CardSize.steps, id: \.percent) { size in
                 Text(size.percent.formatted(.percent)).tag(size)
