@@ -346,6 +346,8 @@ private struct SettingsRowView: View {
             VersionRow()
         case .privacyPolicy:
             PrivacyPolicyRow()
+        case .photoCredits:
+            PhotoCreditsRow(model: model)
         case .pace:
             PaceRows(model: model)
         case .queue:

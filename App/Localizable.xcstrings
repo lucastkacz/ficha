@@ -1961,6 +1961,12 @@
     "Paste" : {
       "comment" : "A hidden button of the Cards window: ⌘V in a side's text, which takes a copied image too."
     },
+    "Photo credits" : {
+      "comment" : "The title of the sheet that lists the photos of Ficha's decks."
+    },
+    "Photo credits…" : {
+      "comment" : "Settings, under General's About: the button that lists the photos of Ficha's decks, each with its author, its license and links to its page and its license."
+    },
     "Play Sound" : {
       "comment" : "The button that plays the sound on a side of a card.\nThe tooltip of the button that plays the sound on a card's side."
     },
@@ -1975,6 +1981,9 @@
     },
     "Process %d" : {
       "comment" : "A process with no name, by its id, in Diagnostics: a noun."
+    },
+    "Public domain" : {
+      "comment" : "In Settings' Photo credits, a photo's license: in the public domain."
     },
     "Purple" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
@@ -2412,6 +2421,9 @@
     },
     "When it shows up on its own. Opened with Review now, it takes the keyboard at once." : {
 
+    },
+    "Wikimedia Commons" : {
+      "comment" : "In Settings' Photo credits, the link to a photo's page on Wikimedia Commons, where it comes from."
     },
     "With review now" : {
       "comment" : "In Diagnostics: Lucas opened the review panel with Review now, from the menu or the Shortcuts app."
