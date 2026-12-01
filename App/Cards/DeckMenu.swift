@@ -30,6 +30,15 @@ struct NewDeckButton: View {
     @Binding var state: CardsWindowState
 
     var body: some View {
+        // A line above it, so the last deck the sidebar shows doesn't run
+        // into it as the list scrolls under it.
+        VStack(spacing: 0) {
+            Divider()
+            button
+        }
+    }
+
+    private var button: some View {
         Button {
             state.askToMakeDeck()
         } label: {
