@@ -1659,8 +1659,8 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
 
 /// The review panel at its plain end, on `model`, a Mac with no cards: the
 /// tool adds one, met as review now meets it, which the panel brings, ahead,
-/// since it isn't due yet, and answers, so it says "You went through every card." with Done alone
-/// (#602).
+/// since it isn't due yet, and answers, so it says "You went through every
+/// card." with Done alone (#602).
 func donePanelWindow(model: AppModel) throws -> NSWindow {
     guard
         let content = CardContent(type: nil, front: "ubuntu", back: "Soy porque somos.", tags: [], source: nil)

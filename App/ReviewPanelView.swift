@@ -26,8 +26,8 @@ import SwiftUI
 /// are done; review now with nothing due offers to review ahead the same
 /// way, or, once today's are done, says so, with how many wait and See more.
 /// Done, on Space and, at an end without more cards, on Enter, closes the
-/// end, which also closes on its own a few seconds after it shows, unless
-/// the pointer is over it (ADR 0050, `ReviewPanelState.endClosesAfter`). A
+/// panel, and the end also closes on its own a few seconds after it shows,
+/// unless the pointer is over it (ADR 0050, `ReviewPanelState.endClosesAfter`). A
 /// card taller than the panel's maximum height scrolls between the line at
 /// its top and what's under it, which stay in view. A card's text
 /// and images show at the card size, which ⌘+, ⌘− and ⌘0 change
