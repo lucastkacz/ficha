@@ -7,7 +7,7 @@ An app that shows its user small cards to remember, every so often, on the Mac, 
 ### Cards
 
 **Card**:
-One small thing the user wants to remember, with a front and a back. Each side holds text, an image, a sound, or any of them together, with one image and one sound at most.
+One small thing the user wants to remember, with a front and a back. Each side holds text, with its formatting if it has one, an image, a sound, or any of them together, with one image and one sound at most.
 _Avoid_: flashcard, note, item
 
 **Card type**:
@@ -33,20 +33,28 @@ _Avoid_: reverse
 What the user hears on one side of a card, from a file they added or imported, such as an excerpt of an aria or a word's pronunciation. It plays only when they ask for it.
 _Avoid_: audio, clip, recording
 
+**Formatting**:
+How a side's text looks, as in Notes: bold, italics, a color, a list, one of four fonts, System, Serif, Rounded and Mono, and one of three sizes, Title, Body and Small, which grow with card size. Every Mac and iPhone has those fonts, so a card looks the same on another Mac; at night a color lightens, the same hue, until it reads on the dark card. A side keeps its formatting as HTML beside its text, which search and duplicates read, and an agent writes it in HTML through `ficha add` (ADR 0052).
+_Avoid_: style, styling, rich text, markup
+
 **Card size**:
 How large the user chooses to see a card's text and images, with ⌘+, ⌘− and ⌘0: in the review panel, also set in Settings, and in the Cards window, the grid's cards and the card selected. The review panel and the Cards window each have their own, so growing the grid leaves the panel's card as it was (ADR 0050). Each Mac keeps its own, and the iPhone follows the system's text size.
 _Avoid_: zoom, text size, scale
 
 **Deck**:
-The subject a card lives in, like "historia" or "Great Works of Art"; each card lives in exactly one. A deck can sit inside another, its parent, for a finer subject under a broad one, as "Artists" does in "Great Works of Art › Artists", and a parent holds the cards of every deck inside it.
-_Avoid_: folder, collection, category, nested deck
+The subject a card lives in, like "historia" or "Great Works of Art". Each card lives in one, its home, and can show in others too, as a song sits in several playlists, with one progress and one review. A deck sits in one folder or in none, and no deck sits inside another (ADR 0052).
+_Avoid_: collection, category, nested deck, subdeck, parent
+
+**Folder**:
+What sorts the user's decks in the Cards window, as "Flores" holds Flores de Buenos Aires and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards (ADR 0052).
+_Avoid_: collection, group, parent deck
 
 **Default**:
 The deck a card lives in when it has no other: a card the user didn't put in a deck, or one that came in with none. It can't be renamed or deleted.
 _Avoid_: no deck, unsorted, inbox
 
 **Ficha's decks**:
-The three small decks Ficha comes with, in Spanish for now, which the user picks at the Welcome page or later, in the Cards window. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
+The three small decks Ficha comes with, in Spanish for now, which the user picks at the Welcome page or later, in the Cards window; they see all of a deck's cards before adding it, there or with Preview at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
 _Avoid_: sample cards, starter deck, preset
 
 **Description**:
@@ -62,7 +70,7 @@ A label a card carries, which can cross decks, like "Renaissance" or "inflación
 _Avoid_: topic, category, deck
 
 **Set aside**:
-Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, and of every deck inside it, also those that move in later, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or its deck, still is.
+Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, also those that move in later, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or each deck it's in, still is.
 _Avoid_: bury, pause, suspend, archive, hide, inactive
 
 **Source**:
@@ -130,7 +138,7 @@ Changing the content of a card. It keeps its progress and its review log.
 _Avoid_: modify, update
 
 **Delete**:
-Taking a card out of Ficha for good, with its review log, which setting it aside keeps. Deleting a deck deletes every card in it and in the decks inside it, as Anki does. Deleting a tag, or a card type, which the `ficha` CLI does, deletes no card: it only comes off the cards that carry it, a tag with every tag inside it.
+Taking a card out of Ficha for good, with its review log, which setting it aside keeps. Deleting a deck deletes every card in it, except one that's in another deck too, which stays there. Deleting a tag, or a card type, which the `ficha` CLI does, deletes no card: it only comes off the cards that carry it, a tag with every tag inside it.
 _Avoid_: remove, erase
 
 **Import**:
@@ -141,7 +149,7 @@ _Avoid_: load, refine
 A card created or imported whose front matches another card's, or a card added with `ficha add` whose front matches another card's or that of a card before it in its list, ignoring case, accents, superscripts and subscripts: "H₂O" matches "H2O", and a minus sign, "−", matches "-". The ñ isn't an accent: "año" doesn't match "ano". An imported card's front counts its image too: two fronts that each have an image match only when it's the same image, so a front with only an image matches one with only that image. Otherwise a front without text, with only an image or a sound, matches none.
 
 **Export**:
-Writing a deck's cards to its `.ficha` file, with those of the decks inside it, as Share Deck… does: what the cards say, their tags, and which go both ways, with their images and sounds and the deck's emoji and description, never the user's progress. Cards don't go out as text files or zips (ADR 0041).
+Writing a deck's cards to its `.ficha` file, those that show in it from another deck too, as Share Deck… does: what the cards say, with their formatting, their tags, and which go both ways, with their images and sounds and the deck's emoji and description, never the user's progress. Cards don't go out as text files or zips (ADR 0041).
 _Avoid_: backup, share
 
 **Share**:
@@ -211,7 +219,7 @@ The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the
 _Avoid_: calendar day, study day, rollover
 
 **Queue**:
-The decks waiting their turn for new cards: new cards come from the first alone until the user has met all of its cards, then from the next. Cards already met keep coming from every deck.
+The decks waiting their turn for new cards, each on its own, also two in one folder: new cards come from the first alone until the user has met all of its cards, then from the next. Cards already met keep coming from every deck.
 _Avoid_: playlist, order, schedule
 
 **Finish date**:
@@ -289,7 +297,7 @@ Keeping the user's cards and their progress, every card or those in the decks th
 _Avoid_: cloud, mirror, upload
 
 **Selective sync**:
-Syncing only the cards in a deck the user chose, or in a deck inside one, instead of all of them, so the rest never go up to iCloud. Which decks sync is one choice for all their devices, and changing it deletes no card: one that stops syncing leaves iCloud, and each device keeps its copy.
+Syncing only the cards in the decks the user chose, a card in several when any of them is, instead of all of them, so the rest never go up to iCloud. Which decks sync is one choice for all their devices, and changing it deletes no card: one that stops syncing leaves iCloud, and each device keeps its copy.
 _Avoid_: partial sync, local cards, offline decks
 
 **Up to date**:
@@ -299,7 +307,7 @@ _Avoid_: in sync, all synced
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which says it lives in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login; Skip passes it with no deck, straight to that question.
+The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, Shall we begin?, which brings its first card (ADR 0052); Skip passes it with no deck, straight to the question on login.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha

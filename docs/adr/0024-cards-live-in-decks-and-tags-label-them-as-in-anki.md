@@ -6,6 +6,8 @@
 
 > Changed in part by [ADR 0047](0047-the-sync-tab-says-when-its-up-to-date-and-ficha-sends-what-waits-as-it-quits.md), whose Sync tab shows the weight of a ticked deck alone, "< 0.1 MB" when its images and sounds weigh less than 0.1 MB, and "Not in iCloud" beside an unticked deck (2026-11-28).
 
+> Changed in part by [ADR 0052](0052-a-welcome-that-shows-ficha-working-decks-seen-before-theyre-added-folders-formatting-and-a-card-in-several-decks.md), whose folders hold decks, one level, in place of decks inside decks, and whose card can be in several decks, with one progress (2026-12-01).
+
 ADR 0011 made tags Ficha's subjects instead of decks, and ADRs 0020 to 0022 built on them: tags inside tags, selective sync and pinned tags. On 2026-10-29 Lucas imported an Anki package, Great Works of Art, into the real Ficha's build 144. In Anki it's a deck with two decks inside it, Artists and Titles, and its notes carry Anki's tags, such as Renaissance and Sculpture. The Import sheet listed them all as tags: `Great Works of Art::Artists` beside `Renaissance`. Ficha's tags did two jobs, where a card lives and a label that crosses subjects, and both took the same switches. So in the grilling of 2026-10-30 Lucas decided that Ficha has both, as Anki does, and copies Anki wherever it can, so that switching from Anki is seamless. Each card lives in exactly one deck. Decks sit inside decks by their names, `Great Works of Art::Artists`, and Default holds the cards with no other deck. Set aside, priority and selective sync move to decks, and tags become labels with no switches. Tags keep their tree, color, emoji, pins and All Tags.
 
 ## Considered options
