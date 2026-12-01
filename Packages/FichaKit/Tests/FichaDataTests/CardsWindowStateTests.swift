@@ -441,14 +441,10 @@ struct CardsWindowStateTests {
         window.saveCard(try card(.word, front: "ubuntu", back: "Soy porque somos."))
         window.select([serendipia.id])
         window.startEditing()
-        window.saveCard(
-            try card(
-                .word, front: "serendipia", back: "Un hallazgo valioso que se da por accidente.",
-                source: "Un ensayo de Borges"))
+        window.saveCard(try card(.word, front: "serendipia", back: "Un hallazgo valioso que se da por accidente."))
 
         let rows = try #require(window.listedCardRows)
         #expect(rows.map(\.card.front) == ["serendipia", "ubuntu", "petricor"])
-        #expect(rows.map(\.card.source) == ["Un ensayo de Borges", nil, nil])
         #expect(rows.map(\.card.editedAt) == [serendipiaEditedAt, time.now, nil])
     }
 

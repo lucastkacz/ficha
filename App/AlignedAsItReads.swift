@@ -1,7 +1,7 @@
 import FichaCore
 import SwiftUI
 
-/// A text the user wrote, a card's side, source or flag's note, on as many
+/// A text the user wrote, a card's side or a flag's note, on as many
 /// lines as it needs, unless a line limit says otherwise, and aligned at the
 /// side it starts reading from, as `alignedAsItReads(_:)` says. It takes the
 /// width it's offered.

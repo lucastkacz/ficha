@@ -388,9 +388,6 @@
         }
       }
     },
-    "A book, a podcast…" : {
-      "comment" : "In the Cards window's card form, in the empty source.\nIn the Cards window, in a card's empty source, while Lucas edits it."
-    },
     "A camera" : {
       "comment" : "A camera whose name the OS doesn't give, in Diagnostics."
     },
@@ -2171,9 +2168,6 @@
     },
     "Sounds they share: %@" : {
       "comment" : "Settings, under Backups, below how many copies there are: what the sounds on their cards weigh, each kept once for all the copies."
-    },
-    "Source" : {
-      "comment" : "In the Cards window's card form, the label of the card's source.\nIn the Cards window, the label of a card's source, while Lucas edits it."
     },
     "Stability" : {
       "comment" : "In the Cards window's detail, as Anki's Card Info says it: FSRS's stability, how many days it takes the chance of remembering the card to fall to 90%."

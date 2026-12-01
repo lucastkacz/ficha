@@ -40,7 +40,7 @@ No build step: React 18.3.1 from cdnjs and htm 3.1.1 from jsDelivr, pinned, so c
 | `--accent` | `.tint` |
 | `--selection` | `.tint.opacity(0.16)`, and `0.3` in dark mode, as How fast?'s chosen pace is |
 | `.glass` with `--radius-panel` (24) | `.glassEffect(.regular, in: .rect(cornerRadius: 24, style: .continuous))` |
-| `--text-title2` semibold, `--text-title3` semibold, `--text-body`, `--text-caption` | `.title2.weight(.semibold)`, `.title3.weight(.semibold)`, `.body`, `.caption` (`CardTextStyle`) |
+| `--text-title2` semibold, `--text-title3` semibold, `--text-body`, `--text-caption` | `.title2.weight(.semibold)`, `.title3.weight(.semibold)`, `.body` (`CardTextStyle`), `.caption` |
 | `Button` / `Button prominent` / `Button yellow` | `.buttonStyle(.bordered)` / `.borderedProminent` / `.borderedProminent` with `.tint(.yellow)` and a black title while the panel has the keyboard |
 | `IconButton` | `.labelStyle(.iconOnly)`, `.buttonStyle(.borderless)` |
 | `KeyLabel`, `Capsule` | `KeyLabel`, a badge's `.background(.secondary.opacity(0.15), in: .capsule)`, as `AheadBadge`'s (`App/ReviewPanelView.swift`) |

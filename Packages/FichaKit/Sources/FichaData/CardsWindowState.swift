@@ -634,10 +634,11 @@ public struct CardsWindowState: Sendable {
     /// `editedBothWays` says, in the deck `editedDeck` says, and ends the
     /// edit, while Save is on, or records why it couldn't and goes on with
     /// it. The card keeps its progress and its review log; and Save writes
-    /// its sides and its source alone of `content`, never its type or its
-    /// tags, since the editor shows neither (#538), so the card keeps both as
-    /// the database holds them, a user type this device doesn't hold yet
-    /// included, which the card reads as no type until it comes. A flagged
+    /// its sides alone of `content`, never its type, its tags or its source,
+    /// since the editor shows none of them (#538, #607), so the card keeps
+    /// the three as the database holds them, a user type this device doesn't
+    /// hold yet included, which the card reads as no type until it comes,
+    /// and a photo's page in one of Ficha's decks. A flagged
     /// card is fixed, back in the reviews unless it's set aside. The detail
     /// shows it as saved at once, without waiting for the engine to say it
     /// changed.

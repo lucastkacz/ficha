@@ -816,8 +816,8 @@ struct ReviewPanelView: View {
 
     /// The other side, under a line, once Lucas flips the card: its image,
     /// fitted to the panel's width, above its text, and its sound's ▶ under
-    /// them, each when it has one, and the card's source, small, when it has
-    /// one, at the card's foot whichever way it shows.
+    /// them, each when it has one. Not the card's source, which shows nowhere
+    /// (#607).
     private func lowerSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
         let side = way.lowerSide
         return VStack(alignment: .leading, spacing: 8) {
@@ -831,11 +831,6 @@ struct ReviewPanelView: View {
             }
             if let sound = card.sound(on: side) {
                 soundControls(sound, on: side, in: panel)
-            }
-            if let source = card.source {
-                TextAsItReads(source)
-                    .cardFont(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }

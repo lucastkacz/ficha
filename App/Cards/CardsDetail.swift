@@ -37,14 +37,14 @@ private struct SetAsideIcon: View {
 /// The selected card, whole: Lucas's note on top when it's flagged, when he
 /// set it aside when it's set aside on its own, and its set-aside decks when
 /// it's set aside with its deck, whether it goes both ways, its front and
-/// back, each side's image above its text and its sound below it, and its
-/// source; then, in words, that it's new, or when it's back and how many
-/// times he saw it (`CardWords`); and under Details, closed until he opens
-/// it, where it stands as Anki's Card Info says it, and its review log, in a
-/// chart and in full (#537). Details is a disclosure triangle, which Tab
-/// reaches while macOS's Keyboard navigation is on and Space opens, and
-/// VoiceOver reads and opens as one. Its front, back, source and images show
-/// at the card size, and the rest stays its size.
+/// back, each side's image above its text and its sound below it, but not
+/// its source, which shows nowhere (#607); then, in words, that it's new, or
+/// when it's back and how many times he saw it (`CardWords`); and under
+/// Details, closed until he opens it, where it stands as Anki's Card Info
+/// says it, and its review log, in a chart and in full (#537). Details is a
+/// disclosure triangle, which Tab reaches while macOS's Keyboard navigation
+/// is on and Space opens, and VoiceOver reads and opens as one. Its front, back and images show at the
+/// card size, and the rest stays its size.
 struct CardDetail: View {
     let row: CardRow
     /// Where the card is, in words, as the window says it.
@@ -93,11 +93,6 @@ struct CardDetail: View {
                 }
                 if row.card.backSound != nil {
                     soundControls(.back)
-                }
-                if let source = row.card.source {
-                    TextAsItReads(source)
-                        .cardFont(.callout)
-                        .foregroundStyle(.secondary)
                 }
                 Divider()
                 CardWords(wording: wording)

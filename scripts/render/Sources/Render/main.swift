@@ -57,8 +57,8 @@ enum Window: String, CaseIterable {
     case cardsDeleteDeck = "cards-delete-deck"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, the focus in its front: its Deck
-    /// field, front and back, source and Both ways, with no type and no tags
-    /// (#538).
+    /// field, front and back and Both ways, with no type, no tags and no
+    /// source (#538, #607).
     case cardsNewCard = "cards-new-card"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, and the New Deck sheet that New Deck…

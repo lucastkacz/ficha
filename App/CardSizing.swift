@@ -21,10 +21,6 @@ enum CardTextStyle {
     case title3
     /// A card's lower side.
     case body
-    /// A card's source in the Cards window.
-    case callout
-    /// A card's source in the review panel.
-    case caption
 
     /// The font at 100%. The body has none: a text with `.body` takes taller
     /// lines than one without a font in Arabic.
@@ -33,8 +29,6 @@ enum CardTextStyle {
         case .title: .title2.weight(.semibold)
         case .title3: .title3.weight(.semibold)
         case .body: nil
-        case .callout: .callout
-        case .caption: .caption
         }
     }
 
@@ -45,8 +39,6 @@ enum CardTextStyle {
             case .title: .title2
             case .title3: .title3
             case .body: .body
-            case .callout: .callout
-            case .caption: .caption1
             }
         return .system(
             size: size.scaled(NSFont.preferredFont(forTextStyle: style).pointSize),

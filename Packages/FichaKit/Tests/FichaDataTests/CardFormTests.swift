@@ -45,13 +45,11 @@ struct CardFormTests {
 
     // So that the next card on the same subject is quick, as in Anki. The
     // form shows no tags and no type, so the card it adds has neither (#538).
-    @Test(
-        "after Add, the front and back are empty and the source stays, and the card has no tags and no type",
-        .bug(id: 538))
+    @Test("after Add, the front and back are empty, and the card has no tags and no type", .bug(id: 538))
     func afterAddTheSidesAreEmptyAndTheRestStays() throws {
         var window = openWindow()
         window.openNewCardForm()
-        window.type(front: "petricor", back: "El olor de la lluvia.", source: "Un podcast")
+        window.type(front: "petricor", back: "El olor de la lluvia.")
 
         window.addCard()
 
@@ -59,12 +57,10 @@ struct CardFormTests {
         #expect(added.type == nil)
         #expect(added.front == "petricor")
         #expect(added.tags == [])
-        #expect(added.source == "Un podcast")
         #expect(try engine.reviewNow(.defaults) == [.new(added)])
         let draft = try #require(window.cardForm?.draft)
         #expect(draft.front.text == "")
         #expect(draft.back.text == "")
-        #expect(draft.source == "Un podcast")
         #expect(window.cardForm?.addedCards == [added])
         #expect(window.cardForm?.canAdd == false)
         #expect(window.listedCardIDs == [added.id])
@@ -128,7 +124,7 @@ struct CardFormTests {
         #expect(window.cardForm?.frontWarning == .repeats(petricor))
     }
 
-    // As the source does, so that several words in a row go both ways.
+    // As the deck does, so that several words in a row go both ways.
     @Test("Both ways is off for a new card, Add saves the card going the way it says, and it stays for the next card")
     func bothWaysIsOffForANewCardAndStaysAfterAdd() throws {
         var window = openWindow()
@@ -247,11 +243,10 @@ struct CardFormTests {
 extension CardsWindowState {
     /// Types into the form's fields, in place of what they held, as the user
     /// would, leaving alone each field whose text is nil.
-    fileprivate mutating func type(front: String? = nil, back: String? = nil, source: String? = nil) {
+    fileprivate mutating func type(front: String? = nil, back: String? = nil) {
         guard var draft = cardForm?.draft else { return }
         draft.front.text = front ?? draft.front.text
         draft.back.text = back ?? draft.back.text
-        draft.source = source ?? draft.source
         changeDraft(draft)
     }
 

@@ -17,7 +17,7 @@ extension Engine {
     /// it as it was. Returns the card. Only the engine's tests edit a card
     /// so: the Cards window saves through
     /// `editFromTheCardsWindow(_:with:deck:bothWays:)`, which leaves the
-    /// card's type and tags as they are.
+    /// card's type, tags and source as they are.
     @discardableResult
     func edit(_ cardID: Int64, with content: CardContent, deck: String? = nil, bothWays: Bool? = nil)
         throws(EngineError) -> Card
@@ -28,17 +28,18 @@ extension Engine {
     }
 
     /// Edits a card as the Cards window saves it, as
-    /// `edit(_:with:deck:bothWays:)` does, but with `content`'s sides and
-    /// source alone: the write leaves out the card's type and tags columns,
-    /// whatever `content` holds, since the window shows neither, and the
-    /// database keeps both as they are (#538), a user type this device
-    /// doesn't hold yet included, which the card reads as no type.
+    /// `edit(_:with:deck:bothWays:)` does, but with `content`'s sides alone:
+    /// the write leaves out the card's type, tags and source columns,
+    /// whatever `content` holds, since the window shows none of them, and
+    /// the database keeps the three as they are (#538, #607), a user type
+    /// this device doesn't hold yet included, which the card reads as no
+    /// type.
     @discardableResult
     func editFromTheCardsWindow(_ cardID: Int64, with content: CardContent, deck: String, bothWays: Bool)
         throws(EngineError) -> Card
     {
         try edit(cardID) { card, editedAt, db in
-            _ = try replaceSidesAndSource(of: card.id, with: content, at: editedAt, in: db)
+            _ = try replaceSides(of: card.id, with: content, at: editedAt, in: db)
             return try setDeckAndBothWays(of: card, deck: deck, bothWays: bothWays, in: db)
         }
     }

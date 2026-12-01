@@ -5,12 +5,12 @@ import SwiftUI
 /// The fields the user edits a card in, in place of its detail: its deck, which
 /// Save moves it to, front and back, each with its text, its image and its
 /// sound, dragged or pasted under it, an image also with ⌘V in its text while
-/// the clipboard holds no text, source and Both ways, under the flag's note
-/// when it's flagged. No type and no tags: Save keeps the card's own, which the
-/// database holds (#538). Return saves, Option-Return starts a new line, and
-/// Escape cancels, unless the search field has the focus. Save is off while a
-/// sound converts. Saving with a side that has neither text, an image nor a
-/// sound says, under it, what's missing. When the card can't be saved, the
+/// the clipboard holds no text, and Both ways, under the flag's note when it's
+/// flagged. No type, no tags and no source: Save keeps the card's own, which
+/// the database holds (#538, #607). Return saves, Option-Return starts a new
+/// line, and Escape cancels, unless the search field has the focus. Save is
+/// off while a sound converts. Saving with a side that has neither text, an
+/// image nor a sound says, under it, what's missing. When the card can't be saved, the
 /// window's alert says why, and the fields stay as the user left them.
 struct CardEditor: View {
     /// The card as it was when Lucas started editing it.
@@ -53,7 +53,6 @@ struct CardEditor: View {
     let cancel: () -> Void
     @State private var front: String
     @State private var back: String
-    @State private var source: String
     /// Whether Lucas tried to save with the front or the back blank, so that
     /// the blank one says it's missing.
     @State private var showsMissingSides = false
@@ -98,7 +97,6 @@ struct CardEditor: View {
         self.cancel = cancel
         _front = State(initialValue: card.front)
         _back = State(initialValue: card.back)
-        _source = State(initialValue: card.source ?? "")
     }
 
     var body: some View {
@@ -169,19 +167,6 @@ struct CardEditor: View {
                 }
             }
             GridRow {
-                gridLabel(
-                    Text("Source", comment: "In the Cards window, the label of a card's source, while Lucas edits it."))
-                TextField(
-                    "Source", text: $source,
-                    prompt: Text(
-                        "A book, a podcast…",
-                        comment: "In the Cards window, in a card's empty source, while Lucas edits it."),
-                    axis: .vertical
-                )
-                .lineLimit(1...3)
-                .alignedAsItReads(source)
-            }
-            GridRow {
                 gridLabel(BothWaysToggle.label)
                 BothWaysToggle(
                     bothWays: Binding {
@@ -207,13 +192,13 @@ struct CardEditor: View {
 
     /// Saves the card with what the fields hold and the images and sounds on
     /// its sides, while Save is on, unless a side has neither text, an image
-    /// nor a sound. The content has no type and no tags, and the card keeps
-    /// its own (`CardsWindowState.saveCard(_:)`).
+    /// nor a sound. The content has no type, no tags and no source, and the
+    /// card keeps its own (`CardsWindowState.saveCard(_:)`).
     private func submit() {
         guard canSave else { return }
         guard
             let content = CardContent(
-                type: nil, front: front, back: back, tags: [], source: source, frontImage: images.front,
+                type: nil, front: front, back: back, tags: [], source: nil, frontImage: images.front,
                 backImage: images.back, frontSound: sounds.front, backSound: sounds.back)
         else {
             showsMissingSides = true

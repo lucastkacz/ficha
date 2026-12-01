@@ -714,8 +714,7 @@
         <div className="icons">${icons}</div>
       </div>
       ${panel.flipped &&
-      html`<div className="lower"><${Divider} /><div className="text">${card.back}</div>
-        ${card.source && html`<div className="source">${card.source}</div>`}</div>`}
+      html`<div className="lower"><${Divider} /><div className="text">${card.back}</div></div>`}
       </div>
       ${controls}
       ${moreMenu}${toast}

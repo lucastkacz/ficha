@@ -265,15 +265,13 @@ struct CardsWindowTests {
 
     // A flagged card waits in its deck, where a search finds it as it finds
     // any card.
-    @Test("a search in a deck finds its flagged cards by their front, back or source", .bug(id: 540))
+    @Test("a search in a deck finds its flagged cards by their front or back", .bug(id: 540))
     func aSearchFindsAFlaggedCardInItsDeck() throws {
         let scheduler = ReviewSettings.defaults.scheduler
         let deck = CardGroup.deck(Deck.defaultName)
         let uberrimo = try newCard(card(.word, front: "Ubérrimo", back: "Muy fértil y abundante."), in: engine)
         let estoicismo = try newCard(
-            card(
-                .concept, front: "Estoicismo", back: "Aceptar lo que no depende de uno.", source: "Meditaciones"),
-            in: engine)
+            card(.concept, front: "Estoicismo", back: "Aceptar lo que no depende de uno."), in: engine)
         try newCard("ubuntu", in: engine)
         try engine.flag(uberrimo.id, note: note("Falta un ejemplo"))
         try engine.flag(estoicismo.id, note: note("El dorso es confuso"))
@@ -281,6 +279,6 @@ struct CardsWindowTests {
         #expect(try engine.cardRows(in: deck, matching: "uberrimo", with: scheduler).map(\.card.id) == [uberrimo.id])
         #expect(try engine.cardRows(in: deck, matching: "fertil", with: scheduler).map(\.card.id) == [uberrimo.id])
         #expect(
-            try engine.cardRows(in: deck, matching: "meditaciones", with: scheduler).map(\.card.id) == [estoicismo.id])
+            try engine.cardRows(in: deck, matching: "depende", with: scheduler).map(\.card.id) == [estoicismo.id])
     }
 }
