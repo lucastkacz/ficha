@@ -634,13 +634,13 @@
     const seeMore = html`<div className="flip-row"><${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} /></div>`;
     if (panel.kind === 'empty') {
       if (waiting) {
-        return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
+        return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
           <div className="header"><div className="lead"><span className="done-title">Today's ${waiting.reviewsADay} ${waiting.reviewsADay === 1 ? 'is' : 'are'} done.</span>
             <div className="muted">${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.</div></div>
             <div className="icons">${close}</div></div>
           ${seeMore}${toast}</div>`;
       }
-      return html`<div className=${cls} style=${style} role="dialog" aria-label="Review">
+      return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
         <div className="header"><div className="lead"><span className="done-title">No cards to review right now.</span></div>
           <div className="icons">${close}</div></div>${toast}</div>`;
     }
@@ -702,7 +702,7 @@
           </div>`,
         )}</div>`;
     }
-    return html`<div className=${cls} style=${style} role="dialog" aria-label="Review"
+    return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}
       onPointerDown=${() => app.touch()}>
       <div className="sides">
       <div className="header">

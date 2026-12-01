@@ -23,12 +23,13 @@ import SwiftUI
 /// waits there, a button for one of Ficha's decks, which opens the Cards
 /// window to add it, and offers more cards if there are any, which Enter
 /// brings, saying how many wait for another day once today's reviews a day
-/// are done; Done, on Space and, without more cards, on Enter, closes it,
-/// and it closes on its own a few seconds after it shows, unless the pointer
-/// is over it (ADR 0050, `ReviewPanelState.endClosesAfter`); review now with nothing due offers to review ahead
-/// the same way, or, once today's are done, says so, with how many wait and
-/// See more. A card taller than the panel's maximum height scrolls between
-/// the line at its top and what's under it, which stay in view. A card's text
+/// are done; review now with nothing due offers to review ahead the same
+/// way, or, once today's are done, says so, with how many wait and See more.
+/// Done, on Space and, at an end without more cards, on Enter, closes the
+/// end, which also closes on its own a few seconds after it shows, unless
+/// the pointer is over it (ADR 0050, `ReviewPanelState.endClosesAfter`). A
+/// card taller than the panel's maximum height scrolls between the line at
+/// its top and what's under it, which stay in view. A card's text
 /// and images show at the card size, which ⌘+, ⌘− and ⌘0 change
 /// (`ReviewPanelWindow`), and above 100% the panel widens with them; its
 /// buttons, a sound's ▶, the note's field and its messages stay their size, as

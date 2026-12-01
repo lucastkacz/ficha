@@ -6,9 +6,9 @@ import Testing
 /// Tests on the review panel while it's open: how it closes, when an
 /// appearance's panel takes the keyboard, how long Lucas takes on a card, and
 /// what its buttons, its keys and its ⋯ menu do, with the default settings.
-/// Left untouched for 10 minutes, the panel closes on its own, and an
-/// appearance's panel takes the keyboard once Lucas has been idle for 5
-/// seconds.
+/// Left untouched for 10 minutes, the panel closes on its own, and its end
+/// 5 or 10 seconds after it shows (ADR 0050); an appearance's panel takes
+/// the keyboard once Lucas has been idle for 5 seconds.
 struct ReviewPanelTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -182,7 +182,7 @@ struct ReviewPanelTests {
 
     // So Lucas can ask for more cards, or undo the last one.
     @Test("once Lucas answered every card, the panel shows its end, and closing it then finishes it")
-    func thePanelStaysOpenOnceEveryCardIsAnswered() throws {
+    func thePanelShowsItsEndOnceEveryCardIsAnswered() throws {
         let serendipia = try newCard("serendipia", in: engine)
         let start = time.now
         var panel = try engine.openPanel(.reviewNow, with: engine.reviewNow(settings), settings: settings)
