@@ -1,6 +1,6 @@
 # The friend's beta has no paywall, which comes after it and switches off for her
 
-> Changed in part by [ADR 0050](0050-six-small-fixes-from-the-first-try-of-the-friends-beta.md), whose invitation also waits for the eleven issues from Lucas's try of build 217, #597 to #607 (2026-12-01).
+> Changed in part by [ADR 0050](0050-six-small-fixes-from-the-first-try-of-the-friends-beta.md), under which the friend's invitation also waits for the eleven issues from Lucas's try of build 217, #597 to #607, not for the five hand checks alone (2026-12-01).
 
 On 2026-11-28 Lucas set his goal as giving the Mac app to a friend first (ADR 0047), with #459's debate of the paywall after that, as #459 says. On 2026-11-30, in the project chat, he said the beta is very informal: he gives Ficha to his friend, and meanwhile the paywall after the seven free days and the polishing for the App Store go ahead in parallel; and that the paywall must be easy to switch off, so he can keep giving her new versions. ADR 0029 had put the paywall in the friends' beta (#359), as in production, to learn whether they reach the seventh day, so #459 came before it; and #359 also waited for every open hand check in #400, 41 of them that day, 281 steps. He approved the decision that evening, in the artifact "La beta para tu amiga: decisión", with no notes on its pieces. It changes ADR 0029 in part.
 

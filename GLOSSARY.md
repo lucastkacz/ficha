@@ -34,7 +34,7 @@ What the user hears on one side of a card, from a file they added or imported, s
 _Avoid_: audio, clip, recording
 
 **Card size**:
-How large the user chooses to see a card's text and images, in Settings or with ⌘+, ⌘− and ⌘0: in the review panel, and in the Cards window, the grid's cards and the card selected. The review panel and the Cards window each have their own, so growing the grid leaves the panel's card as it was, and Settings sets the panel's (ADR 0050). Each Mac keeps its own, and the iPhone follows the system's text size.
+How large the user chooses to see a card's text and images, with ⌘+, ⌘− and ⌘0: in the review panel, also set in Settings, and in the Cards window, the grid's cards and the card selected. The review panel and the Cards window each have their own, so growing the grid leaves the panel's card as it was (ADR 0050). Each Mac keeps its own, and the iPhone follows the system's text size.
 _Avoid_: zoom, text size, scale
 
 **Deck**:
