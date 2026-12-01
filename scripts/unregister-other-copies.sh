@@ -21,7 +21,9 @@ if (($# != 2)); then
 fi
 name=$1
 keep=$2
-lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+# The tests set UNREGISTER_LSREGISTER and UNREGISTER_SLEEP to fakes of their own
+# (scripts/test-unregister-other-copies.sh).
+lsregister=${UNREGISTER_LSREGISTER:-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister}
 
 dump=$("$lsregister" -dump) || {
   echo "lsregister couldn't list the copies of $name that LaunchServices has registered, as it says above, so what opens the app by its bundle ID may open another copy: check that macOS still has $lsregister, and try again." >&2
