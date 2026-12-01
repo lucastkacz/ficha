@@ -25,6 +25,45 @@ extension CardsWindowState.DeckMenu {
     public var offersRenameAndDelete: Bool {
         !deck.isDefault
     }
+
+    /// The menu's items, in its order.
+    // Stub for #606's tests first; its code replaces it.
+    public var items: [CardsWindowState.DeckMenuItem] {
+        let rename: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.rename] : []
+        let delete: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.delete] : []
+        return [.newDeck, .openDeck, .setAside] + rename + [.color, .emoji, .description, .shareDeck] + delete
+    }
+}
+
+extension CardsWindowState {
+    /// An item of a deck's menu, or of the menu of the sidebar's Your Decks
+    /// title.
+    // Stub for #606's tests first; its code replaces it.
+    public enum DeckMenuItem: Sendable, Equatable, CaseIterable {
+        /// New Deck….
+        case newDeck
+        /// Open Deck….
+        case openDeck
+        /// Set Aside.
+        case setAside
+        /// Rename….
+        case rename
+        /// Color.
+        case color
+        /// Emoji….
+        case emoji
+        /// Description….
+        case description
+        /// Share Deck….
+        case shareDeck
+        /// Delete….
+        case delete
+    }
+
+    /// The items of the menu of the sidebar's Your Decks title, in its
+    /// order.
+    // Stub for #606's tests first; its code replaces it.
+    public static let yourDecksTitleMenu: [DeckMenuItem] = [.newDeck, .openDeck]
 }
 
 extension CardsWindowState.DeckRow {
