@@ -71,19 +71,18 @@ final class SettingsScroll {
 }
 
 /// The Settings window's content, as a Mac's usual settings window: its five
-/// tabs in the toolbar (#492), each as tall as its settings, so none scrolls,
-/// but Advanced, taller than a screen, which scrolls at the height of
-/// Interruptions, the next tallest; and the window as tall as the selected
-/// tab and as wide as its toolbar's tabs need, 500 points at least. It opens
-/// on the tab Lucas left it on last, unless it's asked to open on another.
+/// tabs in the toolbar (#492), each as tall as its settings up to a cap,
+/// past which it scrolls, three quarters of the screen until Lucas drags
+/// the window's corner, and then the height he dragged it to, for every tab,
+/// as `SettingsHeight` decides (#603); and the window as tall as the
+/// selected tab and as wide as its toolbar's tabs need, 500 points at least.
+/// It opens on the tab Lucas left it on last, unless it's asked to open on
+/// another.
 final class SettingsTabViewController: NSTabViewController {
-    /// How tall Advanced is, past which it scrolls: Interruptions' height at
-    /// its tallest, with the bar of Ficha's day and the warning that active
-    /// hours pass its start, as `make render`'s picture of
-    /// `interruptions-past-the-day` measured it.
-    private static let advancedHeight: CGFloat = 853
     /// How wide every tab is, and so the window.
     private var width: CGFloat = 500
+    /// Whether the window has shown, and so been centered once.
+    private var hasShown = false
     /// Where a tab scrolls to, as Settings is asked to show a section.
     private let scroll = SettingsScroll()
 
@@ -141,13 +140,12 @@ final class SettingsTabViewController: NSTabViewController {
         }
     }
 
-    /// Adds `tab`, which shows `content`, as wide as every tab, and, for
-    /// Advanced, `advancedHeight` tall. Each other tab follows its content's
-    /// height as it changes, as Sync does when Lucas picks to sync only the
-    /// cards in chosen decks.
+    /// Adds `tab`, which shows `content`, as wide as every tab, and as tall
+    /// as its content up to the cap. It follows its content's height as it
+    /// changes, as Sync does when Lucas picks to sync only the cards in
+    /// chosen decks.
     private func add(_ tab: SettingsTab, content: some View) {
-        let sized = content.frame(width: width).frame(idealHeight: tab == .advanced ? Self.advancedHeight : nil)
-        let controller = NSHostingController(rootView: sized)
+        let controller = CappedHostingController(rootView: content.frame(width: width))
         controller.sizingOptions = .preferredContentSize
         controller.title = tab.name
         let item = NSTabViewItem(viewController: controller)
@@ -166,9 +164,92 @@ final class SettingsTabViewController: NSTabViewController {
         keepTheKeyboardOutOfTheAdvancedTab()
     }
 
+    /// Sizes the tabs for the screen the window is on before it shows, in the
+    /// middle of it the first time, and follows the window's resizes and
+    /// moves to another screen while it shows.
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        guard let window = view.window else { return }
+        follow(window)
+        if !hasShown {
+            hasShown = true
+            window.center()
+        }
+        let center = NotificationCenter.default
+        let resizes = center.addObserver(
+            forName: NSWindow.didEndLiveResizeNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keepTheDraggedHeight() }
+        }
+        let moves = center.addObserver(
+            forName: NSWindow.didChangeScreenNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followTheWindow() }
+        }
+        observers = [resizes, moves]
+    }
+
     override func viewDidAppear() {
         super.viewDidAppear()
         keepTheKeyboardOutOfTheAdvancedTab()
+    }
+
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers = []
+    }
+
+    /// What tells the window's resizes to end and its moves to another
+    /// screen, while it shows.
+    private var observers: [any NSObjectProtocol] = []
+
+    /// Sizes the tabs for the screen the window is on now, while it shows.
+    private func followTheWindow() {
+        if let window = view.window {
+            follow(window)
+        }
+    }
+
+    /// Sizes the tabs for the screen `window` is on, and lets Lucas drag it
+    /// taller or shorter alone, within what `SettingsHeight` lets him.
+    private func follow(_ window: NSWindow) {
+        let screen = screenHeight(of: window)
+        window.contentMinSize = NSSize(width: width, height: SettingsHeight.floor)
+        window.contentMaxSize = NSSize(width: width, height: SettingsHeight.tallest(screen: screen))
+        show(SettingsHeight(stored: Preferences.settingsHeight, screen: screen))
+    }
+
+    /// Keeps the height Lucas dragged Settings to as the cap of every tab,
+    /// on this Mac: a tab shorter than it goes back to its own height.
+    private func keepTheDraggedHeight() {
+        guard let window = view.window else { return }
+        let screen = screenHeight(of: window)
+        let kept = SettingsHeight.kept(dragged: Double(view.frame.height), screen: screen)
+        Preferences.settingsHeight = kept
+        show(SettingsHeight(stored: kept, screen: screen))
+    }
+
+    /// Shows each tab as `height` decides, and the window as tall as the
+    /// selected one, its top where it was.
+    private func show(_ height: SettingsHeight) {
+        for tab in tabViewItems.compactMap({ $0.viewController as? any CappedHosting }) {
+            tab.show(height)
+        }
+        guard let window = view.window, let selected = tabView.selectedTabViewItem?.viewController else { return }
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: selected.preferredContentSize))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        window.setFrame(frame, display: true)
+    }
+
+    /// How tall a tab can be on the screen `window` is on: its visible
+    /// height, less the window's title bar and toolbar; or, on no screen, as
+    /// tall as the tab is now.
+    private func screenHeight(of window: NSWindow) -> Double {
+        guard let screen = window.screen ?? NSScreen.main else { return Double(view.frame.height) }
+        return Double(window.contentRect(forFrameRect: screen.visibleFrame).height)
     }
 
     /// Leaves the keyboard with the window when the Advanced tab shows, as
@@ -179,5 +260,49 @@ final class SettingsTabViewController: NSTabViewController {
     private func keepTheKeyboardOutOfTheAdvancedTab() {
         guard SettingsTab(of: tabView.selectedTabViewItem) == .advanced else { return }
         view.window?.makeFirstResponder(nil)
+    }
+}
+
+/// A tab of Settings that shows as tall as `SettingsHeight` says.
+@MainActor
+private protocol CappedHosting {
+    /// Shows the tab as tall as `height` says.
+    func show(_ height: SettingsHeight)
+}
+
+/// A tab's hosting controller, whose preferred size, which the tabs' window
+/// takes as the tab shows, is its content's, but no taller than the cap,
+/// past which the tab's form scrolls (#603), once the window has measured
+/// its screen.
+private final class CappedHostingController<Content: View>: NSHostingController<Content>, CappedHosting {
+    /// How tall the tab shows: as tall as its content until the window
+    /// measures its screen.
+    private var height: SettingsHeight?
+
+    /// A tab that shows `rootView`, as tall as its content until the window
+    /// measures its screen.
+    override init(rootView: Content) {
+        super.init(rootView: rootView)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override var preferredContentSize: NSSize {
+        get {
+            let content = super.preferredContentSize
+            guard let height else { return content }
+            return NSSize(width: content.width, height: height.height(ofContent: Double(content.height)))
+        }
+        set { super.preferredContentSize = newValue }
+    }
+
+    func show(_ height: SettingsHeight) {
+        self.height = height
+        // Sets its content's size again, so the tabs' window takes the
+        // tab's new height.
+        preferredContentSize = super.preferredContentSize
     }
 }

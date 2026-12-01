@@ -54,7 +54,7 @@ No build step: React 18.3.1 from cdnjs and htm 3.1.1 from jsDelivr, pinned, so c
 | `CardsWindow`'s grid of tiles, its legend and `dotOf`, in `desktop/` | `App/Cards/CardGrid.swift`, with FichaData's `CardsWindowState.Tile` deciding each tile's face and dot, since #536, and a flagged card's flag in its dot's place, since #540 |
 | `CardsWindow`'s card pane, its flag's note, `backWords`, `seenWords` and `CardNumbers`, in `desktop/` | `App/Cards/CardsDetail.swift`'s `CardDetail`, with `FlagAndSetAside` for the note, with FichaData's `CardsWindowState.wording(of:)` deciding its words, and Details' numbers and review log, `App/ReviewLogView.swift`, since #537 |
 | `formatFinish` and `metBy`, a finish date's words | FichaData's `FinishDate.wording(now:dayStartsAtHour:calendar:)`, as `App/Cards/HowFastSheet.swift` writes it, since #491 |
-| `SettingsWindow`, in `desktop/` | `App/SettingsTabViewController.swift`, `App/SettingsTabViews.swift`, `App/BackupsSettings.swift` and `App/SyncSettings.swift`, in #492's five tabs, each row where FichaData's `SettingsTabs.swift` places it; the Pace tab's paces and queue, FichaData's `PaceTab.swift` |
+| `SettingsWindow`, in `desktop/` | `App/SettingsTabViewController.swift`, `App/SettingsTabViews.swift`, `App/BackupsSettings.swift`, `App/SyncSettings.swift` and `App/PhotoCreditsView.swift`, in #492's five tabs, each row where FichaData's `SettingsTabs.swift` places it; the Pace tab's paces and queue, FichaData's `PaceTab.swift`; how tall a tab shows, FichaData's `SettingsHeight.swift`, since #603; the Longest interval field, `LongestIntervalFormat.swift`, since #604; and Photo credits…, `PhotoCredits.swift`, since #610 |
 
 ### What the toy engine copies
 
@@ -85,7 +85,7 @@ What `desktop/` shows that the app doesn't yet, or not where the mock has it, an
 
 - **Screen** in the mock's bar picks a Mac at macOS's default "looks like" size, with the notch and the menu bar its model has (`SCREENS` in `kit/ui.js`). A page smaller than that Mac shows it scaled down, and the bar says by how much. "Fit the window" fills the page instead, at 1:1 once the page is as large as `Stage` in `kit/ui.js` needs.
 - **Full screen** gives the mock the whole display and hides the bar (the Mock tab brings it back). On Lucas's own Mac, full screen with "Fit the window" is the closest to the real thing.
-- Windows resize from their lower right corner; the green button takes Writer to full screen, which holds Ficha back as a full-screen app does.
+- Windows resize from their lower right corner, Settings in height alone, as the app's does (#603); the green button takes Writer to full screen, which holds Ficha back as a full-screen app does.
 
 What it makes up: the learner who rates the cards in a fast-forward and in the Lab (they remember as FSRS predicts), and the seconds a card takes.
 
