@@ -4,7 +4,7 @@ import Foundation
 import Testing
 import ZIPFoundation
 
-/// Tests on Open Deck…, in the Cards window's sidebar beside New Deck…, and
+/// Tests on Open Deck…, in the Your Decks title's menu beside New Deck…, and
 /// on a file opened from Finder, which the app opens through the same Open
 /// Deck… (ADR 0044, #554): Ficha opens a deck's `.ficha` file alone. They
 /// start at 9 in the morning in Buenos Aires, with an engine in memory, and

@@ -95,7 +95,11 @@
 
   /* ---------- CardsWindow: the decks and their queue (#491, #458) ---------- */
   .cards { position: absolute; inset: 0; display: grid; grid-template-columns: 250px 1fr; }
-  .cards .sidebar { margin: 0 0 10px 10px; padding: 6px; border-radius: 12px; background: var(--sidebar-bg); display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+  .cards .sidebar { margin: 0 0 10px 10px; padding: 6px; border-radius: 12px; background: var(--sidebar-bg); display: flex; flex-direction: column; min-height: 0; }
+  .cards .side-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+  /* New Deck…, at the sidebar's foot, always in sight, a plus and its name, as the app's (#606). */
+  .cards .side-foot { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px; border: 0; background: transparent; color: var(--secondary-label); text-align: left; cursor: default; }
+  .cards .side-foot:hover, .cards .side-foot[aria-pressed='true'] { color: var(--label); }
   .cards .side-title { padding: 8px 8px 4px; font-size: var(--text-subheadline); font-weight: 600; color: var(--secondary-label); }
   .cards .side-row {
     display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; align-items: center;
@@ -116,9 +120,11 @@
   .cards .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-label); font-size: var(--text-footnote); }
   .cards .legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
   .cards .gridwrap { flex: 1; min-height: 0; overflow: auto; margin: 0 -6px; padding: 2px 6px 6px; }
-  .cards .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  /* The grid's tiles, their text and pictures, and the card's detail grow with the Cards window's own card size,
+     --card-scale, which ⌘+, ⌘− and ⌘0 change in it, fewer tiles to a row as they grow (#605, CardSize.tilesPerRow). */
+  .cards .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--card-scale, 1)), 1fr)); gap: 10px; }
   .cards .tile {
-    position: relative; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; padding: 10px; cursor: default; overflow: hidden;
+    position: relative; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; padding: calc(10px * var(--card-scale, 1)); cursor: default; overflow: hidden;
     background: var(--window-bg); color: var(--label); box-shadow: 0 0 0 1px var(--separator), 0 1px 3px rgba(0, 0, 0, 0.08);
     display: flex; align-items: center; justify-content: center; text-align: center;
   }
@@ -126,7 +132,7 @@
   /* A card set aside on its own (#539): dimmed, with an eye crossed out where the dot goes. */
   .cards .tile.aside { background: var(--fill); box-shadow: none; color: var(--tertiary-label); }
   .cards .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.12); }
-  .cards .tile .f { font-weight: 600; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+  .cards .tile .f { font-weight: 600; font-size: calc(15px * var(--card-scale, 1)); line-height: 1.25; overflow-wrap: anywhere; }
   .cards .tile.picture { padding: 0; }
   .cards .tile .tile-picture {
     width: 100%; height: 100%; display: grid; place-items: center; object-fit: cover;
@@ -163,10 +169,10 @@
   .cards .review-log .ivl { color: var(--secondary-label); font-variant-numeric: tabular-nums; text-align: right; }
   .cards .card-pane .disclosure-content > .sub { margin-top: 8px; font-size: var(--text-callout); }
   .cards .sides { display: flex; flex-direction: column; gap: 8px; }
-  .cards .side { min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--fill); white-space: pre-line; }
+  .cards .side { min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--fill); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
   .cards .side small { display: block; color: var(--secondary-label); font-size: var(--text-footnote); }
-  .cards .side .card-picture { margin-top: 4px; width: 128px; }
-  .cards .side .card-picture.real { width: auto; max-width: 100%; max-height: 88px; }
+  .cards .side .card-picture { margin-top: 4px; width: min(100%, calc(128px * var(--card-scale, 1))); }
+  .cards .side .card-picture.real { width: auto; max-width: 100%; max-height: calc(88px * var(--card-scale, 1)); }
   /* A deck's description (#557): above its cards, and in Ficha's Decks; Description… edits it in place. */
   .cards .description { color: var(--label); font-size: var(--text-callout); max-width: 470px; text-wrap: pretty; }
   .cards .description-edit { display: flex; flex-direction: column; gap: 6px; max-width: 470px; }
@@ -188,8 +194,8 @@
   .share-menu button:hover { background: var(--selection); }
   .share-menu button.save { border-top: 1px solid var(--separator); border-radius: 0 0 6px 6px; margin-top: 2px; padding-top: 6px; }
   .cards .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
-  .cards .one-card .front { font-size: var(--text-title3); font-weight: 600; }
-  .cards .one-card .back { color: var(--secondary-label); white-space: pre-line; }
+  .cards .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
+  .cards .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
   .sheet-cover { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); z-index: 5; display: flex; justify-content: center; }
   .sheet {
     width: min(440px, calc(100% - 40px)); align-self: flex-start; padding: 18px 20px; border-radius: 0 0 14px 14px;
@@ -306,9 +312,10 @@
    * Ahead of the app, in CardsWindow: a deck's bar, with Put it first and
    * Set aside, where the app has Set Aside in the deck's menu and Put it
    * first in How fast? and Settings' Pace tab; and the sidebar's "Your Own"
-   * section, with New Deck… and Open Deck…, which the app keeps elsewhere:
-   * both in a deck's menu and the Your Decks title's, Open Deck… on ⌘O too,
-   * and beside New Card while the user has no cards. The mock's Open Deck…
+   * section, with Open Deck…, which the app keeps elsewhere: in the Your
+   * Decks title's menu, on ⌘O, and beside New Card while the user has no
+   * cards; no deck's menu holds it (#606). The sidebar's New Deck… button,
+   * at its foot, and ⇧⌘N, are the app's. The mock's Open Deck…
    * shows the deck its made-up .ficha holds, as the app's open panel would
    * choose it, with Add Deck… for How fast?. mockups/README.md lists where
    * the mock and the app differ.
@@ -600,9 +607,9 @@
   /**
    * The card form, a sheet over the window, as New Card opens it (#538): the
    * deck, which starts at the one the sidebar chose; a front and a back, each
-   * with a place for its picture and one for its sound; the source; and Both
-   * ways. No tags and no type: ADR 0041 takes both off the app's face, and
-   * the database keeps a card's own. Add puts the card in its deck, new,
+   * with a place for its picture and one for its sound; and Both ways. No
+   * tags, no type and no source: ADR 0041 and ADR 0050 take them off the
+   * app's face, and the database keeps a card's own. Add puts the card in its deck, new,
    * clears the front and the back for the next one and stays open, as Anki's
    * Add window does; Return adds too, and Escape closes it.
    */
@@ -610,7 +617,6 @@
     const [deck, setDeck] = useState(deckId);
     const [front, setFront] = useState('');
     const [back, setBack] = useState('');
-    const [source, setSource] = useState('');
     const [bothWays, setBothWays] = useState(false);
     const [added, setAdded] = useState(null);
     const first = useRef(null);
@@ -618,7 +624,7 @@
     const canAdd = front.trim() !== '' && back.trim() !== '';
     const add = () => {
       if (!canAdd) return;
-      app.addCard(deck, { front: front.trim(), back: back.trim(), source: source.trim() || null, bothWays });
+      app.addCard(deck, { front: front.trim(), back: back.trim(), bothWays });
       setAdded(front.trim());
       setFront('');
       setBack('');
@@ -642,9 +648,6 @@
           options=${decks.map((d) => ({ value: d.id, label: `${d.emoji} ${d.name}` }))} />
         ${side('form-front', 'Front', front, setFront, 1)}
         ${side('form-back', 'Back', back, setBack, 3)}
-        <label htmlFor="form-source">Source</label>
-        <input id="form-source" className="field" placeholder="A book, a podcast…" value=${source}
-          onChange=${(e) => setSource(e.target.value)} />
         <label>Review</label>
         <div className="side-fields">
           <label className="check"><input type="checkbox" checked=${bothWays} onChange=${(e) => setBothWays(e.target.checked)} />Both ways</label>
@@ -674,6 +677,19 @@
     const [form, setForm] = useState(false);
     const [cardId, setCardId] = useState(null);
     useEffect(() => setCardId(null), [selected]);
+    // ⌘+, ⌘= and ⌘− grow and shrink the Cards window's own card size, and ⌘0
+    // brings it back to 100%, while the window is in front, leaving the review
+    // panel's as it was (#605); the panel's keys take them while it's open.
+    useEffect(() => {
+      if (!win.active) return undefined;
+      const onKey = (e) => {
+        if (app.state.panel || !(e.metaKey || e.ctrlKey) || !['+', '=', '-', '0'].includes(e.key)) return;
+        e.preventDefault();
+        app.setCardSize(e.key === '=' ? '+' : e.key, 'cards');
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, [win.active]);
     // Whether the card's Details are open: closed as the window opens, and
     // kept from card to card, as the app's window keeps it (#537).
     const [detailsOpen, setDetailsOpen] = useState(false);
@@ -689,6 +705,18 @@
     useEffect(() => (setDescribing(null), setSharing(null)), [selected]);
     const openSheet = (id) => (setSheet(id), setPace(app.state.pace), setFirst(false));
     const NEW = 'new-deck';
+    // ⇧⌘N presses the sidebar's New Deck… button, while the window is in
+    // front, as Finder's New Folder is ⇧⌘N (#606).
+    useEffect(() => {
+      if (!win.active) return undefined;
+      const onKey = (e) => {
+        if (app.state.panel || !(e.metaKey || e.ctrlKey) || !e.shiftKey || e.key.toLowerCase() !== 'n') return;
+        e.preventDefault();
+        setSelected(NEW);
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, [win.active]);
     useEffect(() => {
       if (!request) return;
       setSelected(request.deckId);
@@ -736,15 +764,17 @@
     const toolbar = html`<${Button} title="New Card" onClick=${() => setForm(true)} />
       <span className="toolbar-search" role="search">${Icon.search(12)}Search</span>`;
     return html`<${Window} title="Cards" toolbar=${toolbar} onClose=${win.onClose} ...${win}>
-      <div className=${browsing ? 'cards with-detail' : 'cards'}>
+      <div className=${browsing ? 'cards with-detail' : 'cards'} style=${{ '--card-scale': state.cardsWindowCardSize / 100 }}>
         <nav className="sidebar" aria-label="Decks">
-          ${yours.length ? html`<div className="side-title">Your Decks</div>${yours.map(row)}` : null}
-          ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${toAdd.map(row)}` : null}
-          <div className="side-title">Your Own</div>
-          <button type="button" className="side-row" aria-selected=${making} onClick=${() => setSelected(NEW)}>
-            <span>🗂️</span><span className="name">New Deck…</span><small>Empty, for your own cards</small></button>
-          ${sent && html`<button type="button" className="side-row" aria-selected=${selected === sent.id} onClick=${() => setSelected(sent.id)}>
-              <span>📂</span><span className="name">Open Deck…</span><small>Mock: ${sent.file}, a deck someone sent you</small></button>`}
+          <div className="side-list">
+            ${yours.length ? html`<div className="side-title">Your Decks</div>${yours.map(row)}` : null}
+            ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${toAdd.map(row)}` : null}
+            ${sent && html`<div className="side-title">Your Own</div>
+              <button type="button" className="side-row" aria-selected=${selected === sent.id} onClick=${() => setSelected(sent.id)}>
+                <span>📂</span><span className="name">Open Deck…</span><small>Mock: ${sent.file}, a deck someone sent you</small></button>`}
+          </div>
+          <button type="button" className="side-foot" aria-pressed=${making} title="New Deck… (⇧⌘N)" onClick=${() => setSelected(NEW)}>
+            ${Icon.plus(12)}<span>New Deck…</span></button>
         </nav>
         <div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
@@ -919,7 +949,7 @@
         <${Row} label="Show how many cards are due in the menu bar" from="General">
           <${Toggle} label="Show how many cards are due" on=${prefs.showsDueCount} onChange=${(showsDueCount) => setPrefs({ ...prefs, showsDueCount })} /></${Row}>
       </${Group}>
-      <${Group} footer="⌘+ and ⌘− make a card larger or smaller in the review panel and the Cards window, and ⌘0 returns it to its normal size.">
+      <${Group} footer="In the review panel, ⌘+ and ⌘− make a card larger or smaller, and ⌘0 returns it to its normal size. In the Cards window, the same keys change the size of its cards alone.">
         <${Row} label="Card size" from="General"><${Popup} label="Card size" value=${state.cardSize}
           options=${[80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200].map((v) => ({ value: v, label: `${v}%` }))}
           onChange=${(v) => app.setCardSize(v)} /></${Row}>
@@ -1190,10 +1220,11 @@
         Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
         .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips.</li>
       <li>The Cards window, ADR 0041's: the decks alone in the sidebar, each with its row, and the chosen deck's cards
-        as a grid, each its front's picture or its text, a dot for met or due. Click one for its front and back, in the detail beside the grid,
+        as a grid, each its front's picture or its text, a dot for met or due. ⌘+, ⌘− and ⌘0 grow and shrink its cards, fewer
+        to a row as they grow, apart from the review panel's size. Click one for its front and back, in the detail beside the grid,
         with Set Aside, which takes it out of your reviews: it stays in its deck, dimmed, with Put Back.
-        New Card opens the card form: the deck, a front and a back, each with its picture and its sound, the source
-        and Both ways, with no tags and no type. No Capture and no inbox: a card flagged in the panel leaves the
+        New Card opens the card form: the deck, a front and a back, each with its picture and its sound, and Both
+        ways, with no tags, no type and no source. No Capture and no inbox: a card flagged in the panel leaves the
         reviews and waits in its deck, its flag in its dot's place and its note in the detail, until it's fixed; 25
         days in opens with one in Palabras lindas.</li>
       <li>Settings in five tabs, as Lucas approved them. "Settings: Show where from" marks each row with the tab it
@@ -1210,7 +1241,7 @@
         seconds after it shows, or 10 when it says more, unless the pointer is over it; Done takes Space
         too. After a meeting,
         a video or a full-screen app, Ficha waits 2 minutes.</li>
-      <li>The card's size: ⌘+, ⌘− and ⌘0 while the panel is open, from 80% to 200%.</li>
+      <li>The card's size: ⌘+, ⌘− and ⌘0 while the panel is open, from 80% to 200%, and Settings' Card size.</li>
     </ul>
     <h4>Sizes</h4>
     <p>Screen picks a Mac at macOS's default size, with the notch on MacBooks; a page smaller than that Mac shows it

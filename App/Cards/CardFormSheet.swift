@@ -59,10 +59,10 @@ private struct CreatingCards: ViewModifier {
 /// which starts as `CardsWindowState` says, with New Deck… to name one in the
 /// New Deck sheet (`NewDeckSheet.swift`), a front and a back, each with its
 /// text, an image and a sound, dragged or pasted under it, an image also with
-/// ⌘V in its text while the clipboard holds no text, a source and Both ways. No
-/// type and no tags: the card it adds has neither (#538). Add saves the card
-/// and keeps the form open, with the front and the back cleared for the next
-/// one, as Anki's Add window does; Return adds too, Option-Return starts a new
+/// ⌘V in its text while the clipboard holds no text, and Both ways. No type, no
+/// tags and no source: the card it adds has none of them (#538, #607). Add
+/// saves the card and keeps the form open, with the front and the back
+/// cleared for the next one, as Anki's Add window does; Return adds too, Option-Return starts a new
 /// line, and Escape closes, as Close does. While the front repeats another
 /// card's, the form says so under it, with Show Card (⌘R), which sets the form
 /// aside, as it is, until it's opened the same way again, and selects that card
@@ -177,18 +177,6 @@ private struct CardFormSheet: View {
                 }
             }
             GridRow {
-                gridLabel(Text("Source", comment: "In the Cards window's card form, the label of the card's source."))
-                TextField(
-                    "Source", text: draft(\.source),
-                    prompt: Text(
-                        "A book, a podcast…", comment: "In the Cards window's card form, in the empty source."),
-                    axis: .vertical
-                )
-                .lineLimit(1...3)
-                .alignedAsItReads(form.draft.source)
-                .cardFormPart(.source)
-            }
-            GridRow {
                 gridLabel(BothWaysToggle.label)
                 BothWaysToggle(bothWays: draft(\.bothWays))
                     .cardFormPart(.bothWays)
@@ -281,7 +269,6 @@ private enum CardFormPart: Hashable {
     case text(CardSide)
     case image(CardSide)
     case sound(CardSide)
-    case source
     case bothWays
 }
 

@@ -1,7 +1,7 @@
 import FichaCore
 import Foundation
 
-// Open Deck…, in the Cards window's sidebar beside New Deck…, and a file
+// Open Deck…, in the Your Decks title's menu beside New Deck…, and a file
 // opened from Finder, which the app opens the same way (ADR 0044, #554): the
 // window opens a deck's `.ficha` alone (`DeckFile.swift`), reading it away
 // from the main actor, and asks How fast? for the deck before it comes in, as
@@ -18,8 +18,8 @@ extension CardsWindowState {
         question == .deckFileToOpen
     }
 
-    /// Asks which deck's `.ficha` to open, after Open Deck…, in the
-    /// sidebar's menus, on ⌘O, or beside New Card while the user has no
+    /// Asks which deck's `.ficha` to open, after Open Deck…, in the Your
+    /// Decks title's menu, on ⌘O, or beside New Card while the user has no
     /// cards: the app's open panel answers it, with `openDeck(_:)` once the
     /// user chose a file, or `cancelQuestion()`.
     public mutating func askToOpenDeck() {

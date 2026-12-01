@@ -153,9 +153,11 @@ private struct SettingsSectionView: View {
                 rows
             } footer: {
                 Text(
-                    "⌘+ and ⌘− make a card larger or smaller in the review panel and the Cards window, and ⌘0 returns it to its normal size.",
-                    comment:
-                        "Under the Card size row of Settings: the keys that change it. ⌘+, ⌘− and ⌘0 stay as they are."
+                    "In the review panel, ⌘+ and ⌘− make a card larger or smaller, and ⌘0 returns it to its normal size. In the Cards window, the same keys change the size of its cards alone.",
+                    comment: """
+                        Under the Card size row of Settings, which sets the review panel's size: the keys that change \
+                        it, and that the same keys change the Cards window's own size. ⌘+, ⌘− and ⌘0 stay as they are.
+                        """
                 )
             }
         case .general, .about, .diagnostics:
@@ -341,7 +343,9 @@ private struct SettingsRowView: View {
         case .dueCountInMenuBar:
             Toggle("Show how many cards are due in the menu bar", isOn: $model.showsDueCount)
         case .cardSize:
-            cardSize
+            if let window = row.cardSizeWindow {
+                cardSize(in: window)
+            }
         case .version:
             VersionRow()
         case .privacyPolicy:
@@ -400,16 +404,19 @@ private struct SettingsRowView: View {
         }
     }
 
-    /// How large a card's text and images show, as the Mac's locale writes a
-    /// percent, which follows the keys while Settings is open. Ficha has no
-    /// View menu, so this is what says the size can change, and the footer
-    /// which keys change it.
-    private var cardSize: some View {
+    /// How large a card's text and images show in `window`, the one
+    /// `SettingsRow.cardSizeWindow` names for the row, as the Mac's locale
+    /// writes a percent, which follows the keys while Settings is open (#605).
+    /// Ficha has no View menu, so this is what says the size can change, and
+    /// the footer which keys change it in each window.
+    private func cardSize(in window: CardSizeWindow) -> some View {
         Picker(
             String(
                 localized: "Card size",
-                comment: "A row of Settings that picks how large a card's text and images show, from 80% to 200%."),
-            selection: $model.cardSize
+                comment:
+                    "A row of Settings that picks how large a card's text and images show in the review panel, from 80% to 200%."
+            ),
+            selection: $model.cardSizes[window]
         ) {
             ForEach(CardSize.steps, id: \.percent) { size in
                 Text(size.percent.formatted(.percent)).tag(size)

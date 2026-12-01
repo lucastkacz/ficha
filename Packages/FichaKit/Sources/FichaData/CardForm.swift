@@ -18,10 +18,11 @@ extension CardsWindowState {
 
         /// What Add saves, checked as every card is, or nil while a side is
         /// blank: it has neither text, an image nor a sound. A card the form
-        /// adds has no tags and no type, which the form doesn't show (#538).
+        /// adds has no tags, no type and no source, which the form doesn't
+        /// show (#538, #607).
         var content: CardContent? {
             CardContent(
-                type: nil, front: draft.front.text, back: draft.back.text, tags: [], source: draft.source,
+                type: nil, front: draft.front.text, back: draft.back.text, tags: [], source: nil,
                 frontImage: draft.front.image, backImage: draft.back.image, frontSound: draft.front.sound,
                 backSound: draft.back.sound)
         }
@@ -52,7 +53,6 @@ extension CardsWindowState.CardForm {
     public struct Draft: Sendable, Equatable {
         public var front = Side()
         public var back = Side()
-        public var source = ""
         /// Whether the card goes both ways, which the form starts off.
         public var bothWays = false
         /// The deck the Deck field holds, by its whole name, or Default's,
@@ -154,7 +154,7 @@ extension CardsWindowState {
     /// says so, in the deck the Deck field holds, made if it isn't there,
     /// which becomes the deck the last card was added to. Then it clears the
     /// front and the back, their
-    /// images and sounds too, and keeps the deck, the source and Both ways,
+    /// images and sounds too, and keeps the deck and Both ways,
     /// for the next card. While the grid lists the card, at its end, as it
     /// lists cards in the order they came in, the window selects it and
     /// scrolls to it, unless Lucas is editing a card meanwhile; a card that

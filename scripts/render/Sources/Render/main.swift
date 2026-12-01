@@ -57,8 +57,8 @@ enum Window: String, CaseIterable {
     case cardsDeleteDeck = "cards-delete-deck"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, the focus in its front: its Deck
-    /// field, front and back, source and Both ways, with no type and no tags
-    /// (#538).
+    /// field, front and back and Both ways, with no type, no tags and no
+    /// source (#538, #607).
     case cardsNewCard = "cards-new-card"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, and the New Deck sheet that New Deck…
@@ -85,9 +85,9 @@ enum Window: String, CaseIterable {
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
     /// A deck's menu in the Cards window, Idiomas's, as its row's context
     /// menu in the sidebar and the Actions menu above the grid hold it, its
-    /// content drawn in a window, since the tool can't open the menu: New
-    /// Deck… and Open Deck… first, then the deck's own actions, Description…
-    /// and Share Deck… among them.
+    /// content drawn in a window, since the tool can't open the menu: only
+    /// the deck's own actions, Description… and Share Deck… among them, with
+    /// neither New Deck… nor Open Deck… (#606).
     case cardsDeckMenu = "cards-deck-menu"
     /// The Cards window on Arte argentino, one of Ficha's decks, which the
     /// tool adds to the sample cards from the repo's `App/FichaDecks/`: its
@@ -431,14 +431,14 @@ struct KeyPress {
     let modifiers: NSEvent.ModifierFlags
     /// The key's code on a US keyboard, one of Carbon's `kVK_` constants.
     let code: Int
-    /// The letter or digit the key types on a US keyboard, which the Mac's
+    /// The letter, digit, = or - the key types on a US keyboard, which the Mac's
     /// keyboard layout must type too, or nil for a key that types the same in
     /// every layout, like Return.
     let character: String?
 }
 
-/// The letters and digits the tool presses, with their keys' codes on a US
-/// keyboard.
+/// The letters, digits, = and - the tool presses, with their keys' codes on a
+/// US keyboard: ⌘= and ⌘- change a window's card size.
 let characterKeyCodes = [
     "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E, "f": kVK_ANSI_F,
     "g": kVK_ANSI_G, "h": kVK_ANSI_H, "i": kVK_ANSI_I, "j": kVK_ANSI_J, "k": kVK_ANSI_K, "l": kVK_ANSI_L,
@@ -446,6 +446,7 @@ let characterKeyCodes = [
     "s": kVK_ANSI_S, "t": kVK_ANSI_T, "u": kVK_ANSI_U, "v": kVK_ANSI_V, "w": kVK_ANSI_W, "x": kVK_ANSI_X,
     "y": kVK_ANSI_Y, "z": kVK_ANSI_Z, "0": kVK_ANSI_0, "1": kVK_ANSI_1, "2": kVK_ANSI_2, "3": kVK_ANSI_3,
     "4": kVK_ANSI_4, "5": kVK_ANSI_5, "6": kVK_ANSI_6, "7": kVK_ANSI_7, "8": kVK_ANSI_8, "9": kVK_ANSI_9,
+    "=": kVK_ANSI_Equal, "-": kVK_ANSI_Minus,
 ]
 
 /// The other keys the tool presses, by name, with their keys' codes. Each one
@@ -491,7 +492,7 @@ let usage = """
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
       --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab
-                 keys: a-z, 0-9, return, escape, tab, space, delete; modifiers: cmd, shift
+                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift
       --type     text typed into what holds the focus, like a text field
       --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v

@@ -381,6 +381,25 @@ struct CardsWindowStateTests {
         #expect(window.failure == nil)
     }
 
+    // The editor shows no source, and the database keeps it, unread: whatever
+    // the content Save gets, the card keeps its own, as a photo's page in one
+    // of Ficha's decks.
+    @Test("an edit saved to a card with a source keeps it", .bug(id: 607))
+    func savingAnEditKeepsTheCardsSource() throws {
+        let page = "https://commons.wikimedia.org/wiki/File:Dianthus_caryophyllus.jpg"
+        let clavel = try newCard(card(nil, front: "Clavel", back: "Dianthus caryophyllus.", source: page), in: engine)
+        var window = openWindow()
+        window.select([clavel.id])
+
+        window.startEditing()
+        window.saveCard(try card(nil, front: "Clavel", back: "Dianthus caryophyllus, de flores perfumadas."))
+
+        let saved = try #require(try engine.cards().first { $0.id == clavel.id })
+        #expect(saved.back == "Dianthus caryophyllus, de flores perfumadas.")
+        #expect(saved.source == page)
+        #expect(window.failure == nil)
+    }
+
     @Test("editing a card starts with its Both ways, and saving turns it on or off as the editor says")
     func editingACardKeepsOrSwitchesBothWays() throws {
         let serendipia = try newCard("serendipia", in: engine)
@@ -422,14 +441,10 @@ struct CardsWindowStateTests {
         window.saveCard(try card(.word, front: "ubuntu", back: "Soy porque somos."))
         window.select([serendipia.id])
         window.startEditing()
-        window.saveCard(
-            try card(
-                .word, front: "serendipia", back: "Un hallazgo valioso que se da por accidente.",
-                source: "Un ensayo de Borges"))
+        window.saveCard(try card(.word, front: "serendipia", back: "Un hallazgo valioso que se da por accidente."))
 
         let rows = try #require(window.listedCardRows)
         #expect(rows.map(\.card.front) == ["serendipia", "ubuntu", "petricor"])
-        #expect(rows.map(\.card.source) == ["Un ensayo de Borges", nil, nil])
         #expect(rows.map(\.card.editedAt) == [serendipiaEditedAt, time.now, nil])
     }
 

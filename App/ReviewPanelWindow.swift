@@ -308,8 +308,8 @@ extension ReviewPanelWindow: NSWindowDelegate {
     }
 }
 
-/// The review panel's view at the card size `appModel` keeps, which an open
-/// panel follows at once, with the keys that change it, which also do
+/// The review panel's view at the review panel's card size, which `appModel`
+/// keeps and an open panel follows at once, with the keys that change it, which also do
 /// `pressed`. The view stays apart from these, so `make render` draws it alone.
 private struct SizedReviewPanel: View {
     var panel: ReviewPanelView
@@ -318,9 +318,9 @@ private struct SizedReviewPanel: View {
 
     var body: some View {
         panel
-            .environment(\.cardSize, appModel.cardSize)
+            .environment(\.cardSize, appModel.cardSizes.reviewPanel)
             .background {
-                CardSizeKeys(model: appModel, pressed: pressed)
+                CardSizeKeys(model: appModel, window: .reviewPanel, pressed: pressed)
             }
     }
 }

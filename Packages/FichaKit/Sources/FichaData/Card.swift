@@ -226,8 +226,8 @@ func updateCard(
 /// leaves that time as it was. Returns the card as it is then. Every change
 /// to a card's content made on this device goes through here, with content
 /// `CardContent` checked, as every new card goes through `insertCard`, but
-/// four. An edit saved in the Cards window writes its sides and its source
-/// alone (`replaceSidesAndSource(of:with:at:in:)`). Three write a column or
+/// four. An edit saved in the Cards window writes its sides alone
+/// (`replaceSides(of:with:at:in:)`). Three write a column or
 /// two of many cards at once: renaming a tag writes their tags
 /// (`RenamingTags.swift`), turning tags into decks writes their decks and
 /// their tags (`TagsIntoDecks.swift`), and deleting a user type clears their
@@ -240,29 +240,29 @@ func updateCard(
 func replaceContent(of cardID: Int64, with content: CardContent, at now: Date, in db: Database) throws -> Card {
     try checkExists(content.type, in: db)
     try db.execute(
-        sql: "UPDATE card SET type = ?, tags = ? WHERE id = ?",
-        arguments: [content.type?.column, try tagsJSON(content.tags), cardID])
-    return try replaceSidesAndSource(of: cardID, with: content, at: now, in: db)
+        sql: "UPDATE card SET type = ?, tags = ?, source = ? WHERE id = ?",
+        arguments: [content.type?.column, try tagsJSON(content.tags), content.source, cardID])
+    return try replaceSides(of: cardID, with: content, at: now, in: db)
 }
 
-/// Replaces a card's sides and source with `content`'s, as
-/// `replaceContent(of:with:at:in:)` does, at `now`, but leaves its type and
-/// its tags as the database holds them, whatever `content` says: the update
-/// leaves both columns out, so a user type this device doesn't hold yet,
-/// which the card reads as no type until the type's record comes, stays
-/// too. How an edit saved in the Cards window changes a card, since the
-/// window shows neither (#538). Returns the card as it is then.
-func replaceSidesAndSource(of cardID: Int64, with content: CardContent, at now: Date, in db: Database) throws -> Card {
+/// Replaces a card's sides with `content`'s, as
+/// `replaceContent(of:with:at:in:)` does, at `now`, but leaves its type, its
+/// tags and its source as the database holds them, whatever `content` says:
+/// the update leaves those columns out, so a user type this device doesn't
+/// hold yet, which the card reads as no type until the type's record comes,
+/// stays too. How an edit saved in the Cards window changes a card, since
+/// the window shows none of the three (#538, #607). Returns the card as it
+/// is then.
+func replaceSides(of cardID: Int64, with content: CardContent, at now: Date, in db: Database) throws -> Card {
     let before = try existingCard(cardID, in: db)
     return try updateCard(
         cardID,
         setting: """
-            front = ?, back = ?, frontImage = ?, backImage = ?, frontSound = ?, backSound = ?, source = ?, \
-            editedAt = ?
+            front = ?, back = ?, frontImage = ?, backImage = ?, frontSound = ?, backSound = ?, editedAt = ?
             """,
         to: [
             content.front, content.back, content.frontImage?.rawValue, content.backImage?.rawValue,
-            content.frontSound?.rawValue, content.backSound?.rawValue, content.source,
+            content.frontSound?.rawValue, content.backSound?.rawValue,
             before.hasSides(of: content) ? before.editedAt : now,
         ],
         in: db
