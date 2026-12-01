@@ -1183,7 +1183,7 @@ private struct LongestIntervalRow: View {
                 .focusedValue(\.isEditingLongestInterval, true)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .frame(width: 80)
+                .frame(width: fieldWidth)
                 Stepper(value: longestInterval, in: Scheduler.longestIntervalsInDays) {
                     name
                 }
@@ -1198,6 +1198,15 @@ private struct LongestIntervalRow: View {
                     limit.
                     """)
         }
+    }
+
+    /// How wide the field is: as wide as the widest it shows, No limit or
+    /// the most days below it, in its font, with room for its edges, so
+    /// neither is cut.
+    private var fieldWidth: CGFloat {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let most = (Scheduler.longestIntervalsInDays.upperBound - 1).formatted()
+        return (max(noLimit.width(in: font), most.width(in: font)) + 12).rounded(.up)
     }
 
     /// The longest interval's name.
