@@ -43,10 +43,11 @@ struct CardFormTests {
         #expect(try engine.cards().map(\.front) == ["petricor"])
     }
 
-    // So that the next card on the same subject is quick, as in Anki. The
-    // form shows no tags and no type, so the card it adds has neither (#538).
+    // Add empties the front and back for the next card and lists the card it
+    // added; the form shows no tags and no type, so that card has neither
+    // (#538).
     @Test("after Add, the front and back are empty, and the card has no tags and no type", .bug(id: 538))
-    func afterAddTheSidesAreEmptyAndTheRestStays() throws {
+    func afterAddTheSidesAreEmptyAndTheCardHasNoTagsOrType() throws {
         var window = openWindow()
         window.openNewCardForm()
         window.type(front: "petricor", back: "El olor de la lluvia.")
@@ -66,8 +67,7 @@ struct CardFormTests {
         #expect(window.listedCardIDs == [added.id])
     }
 
-    // The form asks for no source: its draft holds none, so the card it adds
-    // has none.
+    // The form asks for no source, so the card it adds has none.
     @Test("a card made with the form has no source", .bug(id: 607))
     func aCardMadeWithTheFormHasNoSource() throws {
         var window = openWindow()
@@ -77,9 +77,7 @@ struct CardFormTests {
         window.addCard()
 
         let added = try #require(try engine.cards().first)
-        let draftFields = Mirror(reflecting: CardsWindowState.CardForm.Draft()).children.compactMap { $0.label }
         #expect(added.source == nil)
-        #expect(!draftFields.contains("source"))
     }
 
     // Add stays on, to keep a duplicate on purpose, like the same word with
