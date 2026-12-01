@@ -2181,9 +2181,9 @@ let renderSymbols = URL(filePath: #filePath).deletingLastPathComponent().appendi
 /// folder its executable is in, as in the app's: the tool compiles the app's
 /// asset catalog there, as Xcode compiles it into the app, with `actool`,
 /// Xcode's own tool, into an `Assets.car`. SwiftPM's command-line build
-/// compiles no asset catalog, so `Package.swift` leaves it out. Then it loads
+/// compiles no asset catalog, so `Package.swift` leaves it out. Then it draws
 /// the real Ficha's symbol from there, as the views do, and stops when it
-/// doesn't load. Our own: the compiled catalog beside the executable, as
+/// draws nothing. Our own: the compiled catalog beside the executable, as
 /// `useTheAppsTexts()` does with the texts.
 func useTheAppsSymbols() throws(RenderError) {
     // SwiftPM's `.build/debug` is a link to the folder.
@@ -2243,18 +2243,20 @@ func useTheAppsSymbols() throws(RenderError) {
                 and the SF Symbols app's File › Validate Templates check, and render again.
                 """)
     }
-    // `Image(menuBarSymbol:)` loads the real Ficha's symbol from the main
-    // bundle, so the tool loads it there too, through AppKit's initializer
-    // for a symbol in a bundle's asset catalog: an Assets.car the main bundle
-    // doesn't read would leave the Welcome page's sentence with no icon, and
-    // no error.
+    // `Image(menuBarSymbol:)` draws the real Ficha's symbol from the main
+    // bundle, so the tool draws it there too, the same way, with SwiftUI's
+    // `Image(_:bundle:)`: an Assets.car the main bundle doesn't read would
+    // leave the Welcome page's sentence with no icon, and no error. AppKit's
+    // `NSImage(symbolName:bundle:variableValue:)` finds nothing in a bundle
+    // with no identifier, as the tool's executable has no Info.plist, though
+    // SwiftUI draws it, as a run on a Mac showed.
     if case .ownSymbol(let name) = AppVariant.real.menuBarSymbol,
-        NSImage(symbolName: name, bundle: .main, variableValue: 1) == nil
+        (ImageRenderer(content: Image(name, bundle: .main)).cgImage?.width ?? 0) == 0
     {
         throw RenderError(
             description: """
                 App/Symbols.xcassets compiled into \(compiled.path(percentEncoded: false)), but the symbol \(name) \
-                didn't load from the tool's main bundle, \(bundle.path(percentEncoded: false)), where the views look \
+                drew nothing from the tool's main bundle, \(bundle.path(percentEncoded: false)), where the views look \
                 for it: check that the catalog has a symbol set named \(name), as AppVariant.menuBarSymbol names it. \
                 If it has, actool likely skipped the set because it rejected its SVG with only a warning: look above \
                 for what actool said about \(name)'s SVG, which the SF Symbols app's File › Validate Templates also \
