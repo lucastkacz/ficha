@@ -1,12 +1,17 @@
-/// How large a card's text and images show in the review panel and the Cards
-/// window, from 80% to 200% by 10%, as Anki's zoom goes by 10% a step. It's one
-/// size for both windows, this Mac's own. The limits and the panel widening
-/// with the card are our own. The app keeps it and draws with it; its
-/// arithmetic is here so it's tested.
+/// How large a card's text and images show in the review panel or the Cards
+/// window, from 80% to 200% by 10%, as Anki's zoom goes by 10% a step. Each
+/// window has a size of its own, this Mac's own (`CardSizes`). The limits, the
+/// panel widening with the card and the grid's tiles growing with it are our
+/// own. The app keeps it and draws with it; its arithmetic is here so it's
+/// tested.
 public struct CardSize: Sendable, Hashable {
     private static let smallest = 80
     private static let largest = 200
     private static let gap = 10
+    /// The least width of a tile of the Cards window's grid at 100%.
+    private static let normalTileWidth = 112.0
+    /// The space between two tiles of the grid, at every size.
+    public static let tileSpacing = 10.0
 
     /// The size a card shows at until the user changes it.
     public static let normal = CardSize(step: 100)
@@ -67,22 +72,20 @@ public struct CardSize: Sendable, Hashable {
         min(offered, scaled(offered))
     }
 
-    /// The least width of a tile of the Cards window's grid at this size.
-    // Stub for #605's tests first; its code replaces it.
+    /// The least width of a tile of the Cards window's grid at this size:
+    /// 112 pt times the size, so fewer tiles fit a row as it grows.
     public var tileWidth: Double {
-        112
+        scaled(Self.normalTileWidth)
     }
 
     /// How many tiles a row of the Cards window's grid fits in `width` at
-    /// this size, at least one.
-    // Stub for #605's tests first; its code replaces it.
+    /// this size, `tileSpacing` apart, at least one.
     public func tilesPerRow(width: Double) -> Int {
-        max(1, Int((width + 10) / (112 + 10)))
+        max(1, Int((width + Self.tileSpacing) / (tileWidth + Self.tileSpacing)))
     }
 }
 
 /// A window that shows cards at a card size of its own.
-// Stub for #605's tests first; its code replaces it.
 public enum CardSizeWindow: Sendable, CaseIterable {
     /// The review panel.
     case reviewPanel
@@ -91,8 +94,7 @@ public enum CardSizeWindow: Sendable, CaseIterable {
 }
 
 /// The card sizes of this Mac's two windows, the review panel's and the
-/// Cards window's.
-// Stub for #605's tests first; its code replaces it.
+/// Cards window's: a key pressed in one window changes that window's alone.
 public struct CardSizes: Sendable, Hashable {
     /// The review panel's size.
     public var reviewPanel: CardSize
@@ -107,14 +109,21 @@ public struct CardSizes: Sendable, Hashable {
 
     /// The size of `window`.
     public subscript(window: CardSizeWindow) -> CardSize {
-        get { reviewPanel }
+        get {
+            switch window {
+            case .reviewPanel: reviewPanel
+            case .cardsWindow: cardsWindow
+            }
+        }
         set {
-            reviewPanel = newValue
-            cardsWindow = newValue
+            switch window {
+            case .reviewPanel: reviewPanel = newValue
+            case .cardsWindow: cardsWindow = newValue
+            }
         }
     }
 
-    /// Applies `key`, pressed in `window`.
+    /// Applies `key`, pressed in `window`, to that window's size alone.
     public mutating func apply(_ key: CardSizeKey, in window: CardSizeWindow) {
         self[window] = key.applied(to: self[window])
     }

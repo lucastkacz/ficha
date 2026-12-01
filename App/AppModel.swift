@@ -43,12 +43,13 @@ final class AppModel {
             Preferences.showsDueCount = showsDueCount
         }
     }
-    /// How large a card's text and images show in the review panel and the
-    /// Cards window, as Lucas left it, this Mac's own, since it decides no
-    /// progress (ADR 0017). A change applies at once, in an open panel too.
-    var cardSize = Preferences.cardSize {
+    /// How large a card's text and images show in the review panel and in the
+    /// Cards window, each window's as Lucas left it (#605), this Mac's own,
+    /// since it decides no progress (ADR 0017). A change applies at once, in
+    /// an open window too.
+    var cardSizes = Preferences.cardSizes {
         didSet {
-            Preferences.cardSize = cardSize
+            Preferences.cardSizes = cardSizes
         }
     }
     /// How often Ficha backs up on its own, and how many backups it keeps, as

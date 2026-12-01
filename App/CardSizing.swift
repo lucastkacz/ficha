@@ -4,8 +4,9 @@ import SwiftUI
 
 extension EnvironmentValues {
     /// The size a card's text and images show at, which the review panel's
-    /// window and the Cards window's detail set as the user chose it, and 100%
-    /// everywhere else, as in the editor and the card form.
+    /// window, and the Cards window's grid and detail, set as the user chose
+    /// each window's, and 100% everywhere else, as in the editor and the card
+    /// form.
     @Entry var cardSize = CardSize.normal
 }
 
@@ -13,9 +14,10 @@ extension EnvironmentValues {
 enum CardTextStyle {
     /// A card's upper side: its largest.
     case title
-    /// The upper side of the first card of one of Ficha's decks, which the
-    /// Cards window shows before the deck comes in: a size below a card's,
-    /// as the mock's `.one-card .front` is.
+    /// A front on a tile of the Cards window's grid, and the upper side of the
+    /// first card of one of Ficha's decks, which the Cards window shows before
+    /// the deck comes in: a size below a card's, as the mock's `.one-card
+    /// .front` is.
     case title3
     /// A card's lower side.
     case body
@@ -72,20 +74,23 @@ private struct CardFont: ViewModifier {
 }
 
 /// The keys that change the card size, ⌘+, ⌘=, ⌘− and ⌘0, as hidden buttons in
-/// a window's background, as ⌘F is in the Cards window. Each changes `model`'s
-/// size, which every window shows at once, and at a limit nothing happens. The
-/// window's `performKeyEquivalent(with:)` passes them what a press stands for
+/// a window's background, as ⌘F is in the Cards window. Each changes the card
+/// size `model` keeps for `window`, the window they're in, alone (#605), which
+/// it shows at once, and at a limit nothing happens. The window's
+/// `performKeyEquivalent(with:)` passes them what a press stands for
 /// (`asCardSizeShortcut`), so they turn off SwiftUI's own remapping, which moves
 /// a shortcut to another key on some layouts.
 struct CardSizeKeys: View {
     let model: AppModel
+    /// The window the keys are in, whose card size they change.
+    let window: CardSizeWindow
     /// What else a press does in this window, at a limit too.
     var pressed: () -> Void = {}
 
     var body: some View {
         ForEach(CardSizeKey.allCases, id: \.self) { key in
             Button {
-                model.cardSize = key.applied(to: model.cardSize)
+                model.cardSizes.apply(key, in: window)
                 pressed()
             } label: {
                 title(of: key)

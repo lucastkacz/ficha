@@ -219,9 +219,12 @@ public enum SettingsRow: Sendable, CaseIterable {
 
 extension SettingsRow {
     /// The window whose card size the row reads and sets, or nil for a row
-    /// that sets none.
-    // Stub for #605's tests first; its code replaces it.
+    /// that sets none: the Card size row sets the review panel's, since the
+    /// Cards window's is set with ⌘+, ⌘− and ⌘0 in it (#605).
     public var cardSizeWindow: CardSizeWindow? {
-        nil
+        switch self {
+        case .cardSize: .reviewPanel
+        default: nil
+        }
     }
 }

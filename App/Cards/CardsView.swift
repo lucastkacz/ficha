@@ -211,7 +211,7 @@ struct CardsView: View {
             }
             .keyboardShortcut("f")
             .hidden()
-            CardSizeKeys(model: model)
+            CardSizeKeys(model: model, window: .cardsWindow)
         }
     }
 
@@ -783,7 +783,10 @@ struct CardsView: View {
                     DeckBar(menu: menu, state: $state)
                 }
                 if !rows.isEmpty {
+                    // The grid's tiles at the Cards window's card size,
+                    // and the deck's bar above them at the system's (#605).
                     CardGrid(state: $state, isFocused: $isListingFocused)
+                        .environment(\.cardSize, model.cardSizes.cardsWindow)
                 } else if case .cards(let group)? = state.sidebarItem {
                     noCards(in: group)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -868,7 +871,7 @@ struct CardsView: View {
                     }
                 }
             }
-            .environment(\.cardSize, model.cardSize)
+            .environment(\.cardSize, model.cardSizes.cardsWindow)
         }
     }
 
