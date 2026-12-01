@@ -88,7 +88,10 @@ struct PhotoCreditsView: View {
             }
             .padding()
         }
-        .frame(width: 460, height: 520)
+        // As tall as Settings at its shortest, at least, and 520 points
+        // while it fits.
+        .frame(width: 460)
+        .frame(minHeight: SettingsHeight.floor, idealHeight: 520)
     }
 }
 
