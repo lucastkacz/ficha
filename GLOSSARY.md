@@ -34,7 +34,7 @@ What the user hears on one side of a card, from a file they added or imported, s
 _Avoid_: audio, clip, recording
 
 **Card size**:
-How large the user chooses to see a card's text and images in the review panel, and the card selected in the Cards window, one size for both. Each Mac keeps its own, and the iPhone follows the system's text size.
+How large the user chooses to see a card's text and images, with ⌘+, ⌘− and ⌘0: in the review panel, and in the Cards window, the grid's cards and the card selected. Each window has its own, so growing the grid leaves the panel's card as it was (ADR 0050). Each Mac keeps its own, and the iPhone follows the system's text size.
 _Avoid_: zoom, text size, scale
 
 **Deck**:
@@ -66,7 +66,7 @@ Taking a card out of the user's reviews for now, flagged or not, as when they no
 _Avoid_: bury, pause, suspend, archive, hide, inactive
 
 **Source**:
-Where the user came across what a card holds, like a book or a podcast.
+Where what a card holds comes from, like a book, a podcast, or a photo's page on Wikimedia Commons in Ficha's decks. The database keeps a card's source, which a file or the `ficha` CLI gives it, and the app no longer asks for it or shows it anywhere (ADR 0050).
 _Avoid_: origin, reference, citation
 
 ### Reviewing
