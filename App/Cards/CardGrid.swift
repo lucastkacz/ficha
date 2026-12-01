@@ -134,16 +134,17 @@ struct CardGrid: View {
         let images = state.tileImages
         return CardTile(
             tile: tile, isSelected: isSelected, thumbnails: thumbnails, images: images, readAt: state.now,
-            thumbnailSide: thumbnailLongestSide(at: cardSize))
-            .id(tile.id)
-            .onTapGesture {
-                click(tile.id)
-            }
-            .accessibilityAction {
-                isFocused.wrappedValue = true
-                state.clickTile(tile.id, .alone)
-            }
-            .draggable(SidebarDrag(dragged: state.draggedCards(from: tile.id)))
+            thumbnailSide: thumbnailLongestSide(at: cardSize)
+        )
+        .id(tile.id)
+        .onTapGesture {
+            click(tile.id)
+        }
+        .accessibilityAction {
+            isFocused.wrappedValue = true
+            state.clickTile(tile.id, .alone)
+        }
+        .draggable(SidebarDrag(dragged: state.draggedCards(from: tile.id)))
     }
 
     /// Selects the tile of the card `id` as a click with the keys Lucas
