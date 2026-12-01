@@ -181,7 +181,7 @@ struct ReviewPanelTests {
     }
 
     // So Lucas can ask for more cards, or undo the last one.
-    @Test("once Lucas answered every card, the panel stays open, and closing it then finishes it")
+    @Test("once Lucas answered every card, the panel shows its end, and closing it then finishes it")
     func thePanelStaysOpenOnceEveryCardIsAnswered() throws {
         let serendipia = try newCard("serendipia", in: engine)
         let start = time.now

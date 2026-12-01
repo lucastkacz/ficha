@@ -18,12 +18,14 @@ import SwiftUI
 /// lower side's sound once it shows, or else the upper side's. When 1 makes a
 /// card forgotten often, the panel offers to flag it, its note written: Enter
 /// flags it, and Esc leaves it in his reviews. Once Lucas went through every
-/// card, the panel stays open until he closes it, says "You've met them all"
-/// for each deck whose last new card he met in it, with the next deck in the
-/// queue, or, while nothing waits there, a button for one of Ficha's decks,
-/// which opens the Cards window to add it, and offers more cards if there are
-/// any, which Enter brings, saying how many wait for another day once today's
-/// reviews a day are done; review now with nothing due offers to review ahead
+/// card, the panel's end says "You've met them all" for each deck whose last
+/// new card he met in it, with the next deck in the queue, or, while nothing
+/// waits there, a button for one of Ficha's decks, which opens the Cards
+/// window to add it, and offers more cards if there are any, which Enter
+/// brings, saying how many wait for another day once today's reviews a day
+/// are done; Done, on Space and, without more cards, on Enter, closes it,
+/// and it closes on its own a few seconds after it shows, unless the pointer
+/// is over it (ADR 0050, `ReviewPanelState.endClosesAfter`); review now with nothing due offers to review ahead
 /// the same way, or, once today's are done, says so, with how many wait and
 /// See more. A card taller than the panel's maximum height scrolls between
 /// the line at its top and what's under it, which stay in view. A card's text
@@ -146,6 +148,16 @@ struct ReviewPanelView: View {
             .frame(width: cardSize.panelWidth, alignment: .leading)
         }
         .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius, style: .continuous))
+        // Over the whole panel, so its end waits while the pointer is on it
+        // (ADR 0050).
+        .onHover { isOver in
+            guard case .success(let panel) = model else { return }
+            if isOver {
+                panel.state.pointerEntered()
+            } else {
+                panel.state.pointerLeft()
+            }
+        }
     }
 
     /// The sound the panel says plays, if any.
@@ -295,8 +307,16 @@ struct ReviewPanelView: View {
                 menuKeys(of: panel)
             }
             metThemAll(of: panel)
-            enterButton(Text("See more")) {
-                panel.state.seeMore()
+            HStack {
+                Spacer()
+                doneButton(alsoOnReturn: false, action: closeByLucas)
+                Button {
+                    panel.state.seeMore()
+                } label: {
+                    KeyLabel(title: Text("See more"), key: "↩")
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
             }
         case .done:
             header {
@@ -309,9 +329,41 @@ struct ReviewPanelView: View {
                 menuKeys(of: panel)
             }
             metThemAll(of: panel)
-            enterButton(
-                Text("Done", comment: "A button that closes the review panel once every card was gone through."),
-                action: closeByLucas)
+            HStack {
+                Spacer()
+                doneButton(alsoOnReturn: true, action: closeByLucas)
+            }
+        }
+    }
+
+    /// Done, which closes the panel once every card was gone through, on
+    /// Space, as Got it is, so a Space after Got it on the last card closes
+    /// it (ADR 0050). Where Done is the end's main button, `alsoOnReturn`, it
+    /// is prominent and Return presses it too, and Space presses it through
+    /// a hidden button, since a button takes one key, as `menuKeys(of:)`
+    /// keeps the ⋯ menu's; beside See more, which keeps Return, it's
+    /// bordered, on Space alone. Its label shows each key it takes.
+    @ViewBuilder
+    private func doneButton(alsoOnReturn: Bool, action: @escaping () -> Void) -> some View {
+        let title = Text("Done", comment: "A button that closes the review panel once every card was gone through.")
+        let space = keyName(of: .space)
+        if alsoOnReturn {
+            Button(action: action) {
+                KeyLabel(title: title, key: "\(space) ↩")
+            }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
+            .background {
+                Button(action: action) { title }
+                    .keyboardShortcut(.space, modifiers: [])
+                    .hidden()
+            }
+        } else {
+            Button(action: action) {
+                KeyLabel(title: title, key: space)
+            }
+            .buttonStyle(.bordered)
+            .keyboardShortcut(.space, modifiers: [])
         }
     }
 

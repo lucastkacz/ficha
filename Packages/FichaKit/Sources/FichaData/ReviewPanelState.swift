@@ -14,12 +14,14 @@ import Foundation
 /// it, with a note that says how many times he forgot it, and back first when
 /// it was that way. Each is saved as he does it, and ⌘Z undoes it, the last
 /// first, while the panel is open, and shows the card again as he left it.
-/// Once he went through every card, the panel stays open and offers more
-/// cards, if there are any, until he closes it, says how many wait for
-/// another day once he had all of today's reviews a day
-/// (`waitingForAnotherDay`), and says which decks his answers met in full,
-/// with what comes next in the queue new cards come from (`metThemAll`). The
-/// panel goes into the appearance log as it closes. It runs on the engine's
+/// Once he went through every card, the panel offers more cards, if there
+/// are any, says how many wait for another day once he had all of today's
+/// reviews a day (`waitingForAnotherDay`), and says which decks his answers
+/// met in full, with what comes next in the queue new cards come from
+/// (`metThemAll`), and closes on its own a few seconds later, as finished,
+/// unless the pointer is over it or it says something failed
+/// (`endClosesAfter`, ADR 0050). The panel goes into the appearance log as
+/// it closes. It runs on the engine's
 /// time, which Ficha Dev's debug menu moves forward, and times Lucas on a
 /// steady clock, which it doesn't.
 public struct ReviewPanelState: Sendable {
@@ -28,8 +30,9 @@ public struct ReviewPanelState: Sendable {
         /// Lucas: with Esc, the ⋯ menu's Close, or the close button of a
         /// panel with no card, or by quitting Ficha.
         case byLucas
-        /// The panel itself: left untouched for a while, or as the Mac or its
-        /// screens go to sleep.
+        /// The panel itself: left untouched for a while, a few seconds after
+        /// its end shows (`endClosesAfter`), or as the Mac or its screens go
+        /// to sleep.
         case onItsOwn
     }
 
@@ -156,6 +159,10 @@ public struct ReviewPanelState: Sendable {
     private let shownAt: Date
     /// When Lucas last did something in the panel, or when it showed.
     private var touchedAt: Date
+    /// Whether the pointer is over the panel, which holds its end open.
+    private var pointerIsOver = false
+    /// When the pointer last left the panel, from which its end counts again.
+    private var pointerLeftAt: Date?
     /// How long the panel has been open, on the steady clock it opened with.
     private let sinceOpening: @Sendable () -> Duration
     /// When the card Lucas is on showed, as `sinceOpening` measured it: his
@@ -466,9 +473,11 @@ public struct ReviewPanelState: Sendable {
         perform(.undo) { panel throws(EngineError) in try panel.undo() }
     }
 
-    /// Clears what failed, once the panel said so and Lucas closed it.
+    /// Clears what failed, once the panel said so and Lucas closed it, which
+    /// counts as touching the panel: its end counts its seconds from then.
     public mutating func dismissFailure() {
         failure = nil
+        touch()
     }
 
     /// Does what Lucas asked with `work`, or records why it couldn't, as a
@@ -495,11 +504,18 @@ public struct ReviewPanelState: Sendable {
         touchedAt = engine.now
     }
 
-    /// Stub for #602's tests: does nothing yet.
-    public mutating func pointerEntered() {}
+    /// Notes that the pointer went over the panel: its end waits while it's
+    /// there (ADR 0050).
+    public mutating func pointerEntered() {
+        pointerIsOver = true
+    }
 
-    /// Stub for #602's tests: does nothing yet.
-    public mutating func pointerLeft() {}
+    /// Notes that the pointer left the panel: its end counts its seconds
+    /// again from now (ADR 0050).
+    public mutating func pointerLeft() {
+        pointerIsOver = false
+        pointerLeftAt = engine.now
+    }
 
     /// Notes that Lucas pressed a key that changes the card size, which the
     /// app keeps, so the panel doesn't close on its own while he adjusts it,
@@ -733,9 +749,29 @@ public struct ReviewPanelState: Sendable {
         }
     }
 
+    /// How long the panel's end waits, untouched, before it closes on its
+    /// own (ADR 0050, provisional numbers): 5 seconds when it says only its
+    /// title, "You went through every card.", and 10 when it says more, See
+    /// more? or You've met them all. Nil while Lucas is on a card, while
+    /// review now brought nothing, and while the panel says something
+    /// failed: then it waits for the auto-close alone.
+    public var endClosesAfter: Duration? {
+        guard content == .done, failure == nil else { return nil }
+        return canSeeMore || metThemAll != nil ? .seconds(10) : .seconds(5)
+    }
+
     /// Closes the panel on its own once it's been untouched for the
-    /// auto-close.
+    /// auto-close, or, at its end, for `endClosesAfter`, counted from when
+    /// Lucas last touched it or the pointer last left it, while the pointer
+    /// isn't over it.
     public mutating func closeIfUntouched() {
+        if let endClosesAfter, !pointerIsOver {
+            let countsFrom = max(touchedAt, pointerLeftAt ?? touchedAt)
+            if engine.now >= countsFrom.adding(endClosesAfter) {
+                close(.onItsOwn)
+                return
+            }
+        }
         guard engine.now >= touchedAt.adding(settings.autoClose) else { return }
         close(.onItsOwn)
     }
