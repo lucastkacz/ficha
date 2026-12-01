@@ -2,6 +2,8 @@
 name: recorrida
 description: Recorre el proyecto como una obra antes de retomarla: qué se hizo y por qué, dónde estás y qué sigue. No cambia nada.
 disable-model-invocation: true
+model: opus
+effort: high
 ---
 
 # Recorrida

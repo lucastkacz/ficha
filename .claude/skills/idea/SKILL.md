@@ -2,6 +2,8 @@
 name: idea
 description: Anota una idea o un bug como issue, con su tipo y su área; sin nada más, ordena los issues que llegaron sin tipo, como los del teléfono.
 disable-model-invocation: true
+model: opus
+effort: xhigh
 ---
 
 # Idea

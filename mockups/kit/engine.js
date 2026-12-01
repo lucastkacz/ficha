@@ -829,20 +829,38 @@
       this.emit();
     }
     /**
-     * See more, at the panel's end or in a review now with no card: the
-     * cards due that the panel didn't show, within the look-ahead for an
-     * appearance, those waiting past the reviews a day too, in today's
-     * order, up to an appearance's cards, and never a new card
-     * (Engine.seeMoreCards). The toy brings no reviews ahead.
+     * The cards See more would bring now, at the panel's end or in a review
+     * now with no card, as Engine.seeMoreCards picks them: the cards due
+     * that the panel didn't show, within the look-ahead for an appearance,
+     * those waiting past the reviews a day too, in today's order; then, if
+     * there's room, the started cards closest to being due, as reviews
+     * ahead; up to an appearance's cards, and never a new card.
      */
+    seeMoreCards() {
+      const p = this.state.panel;
+      if (!p || !(p.done || p.kind === 'empty')) return [];
+      const shown = new Set(p.queue);
+      const max = this.settings.cardsPerAppearance;
+      const horizon = this.panelHorizon();
+      const due = this.dueInTodaysOrder(horizon).filter((c) => !shown.has(c.id)).slice(0, max);
+      const ahead = this.activeCards()
+        .filter((c) => c.state !== 'new' && c.due > horizon && !shown.has(c.id))
+        .sort((a, b) => a.due - b.due)
+        .slice(0, max - due.length);
+      return [...due, ...ahead].map((c) => c.id);
+    }
+    /**
+     * Whether See more has cards to bring, as ReviewPanelState.canSeeMore:
+     * the done panel then says "See more?" with See more, and otherwise
+     * "You went through every card." with Done.
+     */
+    canSeeMore() {
+      return this.seeMoreCards().length > 0;
+    }
+    /** See more: brings `seeMoreCards` into the panel. */
     seeMore() {
       const p = this.state.panel;
-      if (!p || !(p.done || p.kind === 'empty')) return;
-      const shown = new Set(p.queue);
-      const more = this.dueInTodaysOrder(this.panelHorizon())
-        .filter((c) => !shown.has(c.id))
-        .slice(0, this.settings.cardsPerAppearance)
-        .map((c) => c.id);
+      const more = this.seeMoreCards();
       if (!more.length) return;
       if (p.kind === 'empty') {
         this.open('reviewNow', more);

@@ -109,7 +109,7 @@ struct ForgottenOftenTests {
             try reviewAhead(ubuntu, .good)
         }
 
-        #expect(try engine.reviewLog().suffix(8).allSatisfy(\.isAhead))
+        #expect(try engine.reviewLog().suffix(8).allSatisfy { $0.isAhead })
         #expect(ahead.map { $0?.times } == [nil, nil, nil, 8])
     }
 
