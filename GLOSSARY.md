@@ -11,7 +11,7 @@ One small thing the user wants to remember, with a front and a back. Each side h
 _Avoid_: flashcard, note, item
 
 **Card type**:
-What a card holds, if it has one: a word, a concept, a quote or a question, the four Ficha comes with, or one the user makes, with a name and an emoji of their choice. The database keeps a card's type, which a file or the `ficha` CLI gives it, and the app no longer shows it anywhere: a card shows its deck alone.
+What a card holds, if it has one: a word, a concept, a quote or a question, the four Ficha comes with, or one the user makes, with a name and an emoji of their choice. The database keeps a card's type, which a file or the `ficha` CLI gives it, and the app no longer shows it anywhere: a card shows its decks alone.
 _Avoid_: kind, category, note type
 
 **Front**:
@@ -34,7 +34,7 @@ What the user hears on one side of a card, from a file they added or imported, s
 _Avoid_: audio, clip, recording
 
 **Formatting**:
-How a side's text looks, as in Notes: bold, italics, a color, a list, one of four fonts, System, Serif, Rounded and Mono, and one of three sizes, Title, Body and Small, which grow with card size. Every Mac and iPhone has those fonts, so a card looks the same on another Mac; at night a color lightens, the same hue, until it reads on the dark card. A side keeps its formatting as HTML beside its text, which search and duplicates read, and an agent writes it in HTML through `ficha add` (ADR 0052).
+How a side's text looks, as in Notes: bold, italics, a color, a list, one of four fonts, System, Serif, Rounded and Mono, the system's own designs, and one of three sizes, Title, Body and Small, which grow with card size. Every Mac and iPhone has those fonts, so a card looks the same on another Mac; in dark mode a color lightens, the same hue, until it reads on the dark card. A side keeps its formatting as HTML beside its plain text, which search and duplicates read, and an agent writes it in HTML through `ficha add` (ADR 0052).
 _Avoid_: style, styling, rich text, markup
 
 **Card size**:
@@ -42,19 +42,19 @@ How large the user chooses to see a card's text and images, with ⌘+, ⌘− an
 _Avoid_: zoom, text size, scale
 
 **Deck**:
-The subject a card lives in, like "historia" or "Great Works of Art". Each card lives in one, its home, and can show in others too, as a song sits in several playlists, with one progress and one review. A deck sits in one folder or in none, and no deck sits inside another (ADR 0052).
+The subject a card lives in, like "historia" or "Great Works of Art". Each card lives in one, its home deck, and can show in others too, as a song sits in several playlists, with one progress and one review. A deck sits in one folder or in none, and no deck sits inside another (ADR 0052).
 _Avoid_: collection, category, nested deck, subdeck, parent
 
 **Folder**:
-What sorts the user's decks in the Cards window, as "Flores" holds Flores de Buenos Aires and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards (ADR 0052).
+What sorts the user's decks in the Cards window, as "Flores" holds Flores de Buenos Aires and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052).
 _Avoid_: collection, group, parent deck
 
 **Default**:
-The deck a card lives in when it has no other: a card the user didn't put in a deck, or one that came in with none. It can't be renamed or deleted.
+The home deck of a card the user didn't put in a deck, or of one that came in with none. It can't be renamed or deleted.
 _Avoid_: no deck, unsorted, inbox
 
 **Ficha's decks**:
-The three small decks Ficha comes with, in Spanish for now, which the user picks at the Welcome page or later, in the Cards window; they see all of a deck's cards before adding it, there or with Preview at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
+The three small decks Ficha comes with, in Spanish for now, which the user picks at the Welcome page or later, in the Cards window; they see all of a deck's cards before adding it, there or with Preview… at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
 _Avoid_: sample cards, starter deck, preset
 
 **Description**:
@@ -66,11 +66,11 @@ A deck as one file, named after it with `.ficha`: its cards, their images and so
 _Avoid_: package, zip, bundle
 
 **Tag**:
-A label a card carries, which can cross decks, like "Renaissance" or "inflación"; a card can have several, or none. The database keeps a card's tags, which a file or the `ficha` CLI gives it, and the app no longer shows them anywhere: a card shows its deck alone.
+A label a card carries, which can cross decks, like "Renaissance" or "inflación"; a card can have several, or none. The database keeps a card's tags, which a file or the `ficha` CLI gives it, and the app no longer shows them anywhere: a card shows its decks alone.
 _Avoid_: topic, category, deck
 
 **Set aside**:
-Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, also those that move in later, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or each deck it's in, still is.
+Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, also those that move in later, except one still in a deck that isn't set aside, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or each deck it's in, still is.
 _Avoid_: bury, pause, suspend, archive, hide, inactive
 
 **Source**:
@@ -124,7 +124,7 @@ A card with eight lapses, or as many as the user set, since its front or back la
 _Avoid_: leech, hard card
 
 **Standing**:
-Where a card stands, the first of these that holds: set aside on its own; flagged, waiting to be fixed; set aside with its deck; or in the user's reviews: new, in its learning or relearning steps, or graduated, until it's due. Out of their reviews, a card keeps its progress, or stays new, and returns to them that way.
+Where a card stands, the first of these that holds: set aside on its own; flagged, waiting to be fixed; set aside with every deck it's in; or in the user's reviews: new, in its learning or relearning steps, or graduated, until it's due. Out of their reviews, a card keeps its progress, or stays new, and returns to them that way.
 _Avoid_: status, state
 
 ### Managing cards
@@ -307,7 +307,7 @@ _Avoid_: in sync, all synced
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, Shall we begin?, which brings its first card (ADR 0052); Skip passes it with no deck, straight to the question on login.
+The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says it lives in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, Shall we begin?, which brings its first card (ADR 0052); Skip passes it with no deck, straight to the question on login.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha
