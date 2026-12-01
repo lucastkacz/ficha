@@ -683,7 +683,7 @@ struct CardsView: View {
     /// What the middle pane says while the sidebar chose nothing, since Your
     /// Decks lists no deck: that the cards show up here, with New Card,
     /// and Open Deck… in plain sight, which do what the toolbar's,
-    /// ⌘O and the sidebar's menus do, while the state offers them.
+    /// ⌘O and the Your Decks title's menu do, while the state offers them.
     @ViewBuilder
     private var nothingChosen: some View {
         if state.hasSearch {
