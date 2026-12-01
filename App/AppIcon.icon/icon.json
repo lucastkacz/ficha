@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "srgb:0.30980,0.55686,0.96863,1.00000",
-      "srgb:0.12157,0.35686,0.83922,1.00000"
+      "srgb:0.47843,0.14118,0.20000,1.00000",
+      "srgb:0.10196,0.02353,0.04314,1.00000"
     ],
     "orientation" : {
       "start" : {
@@ -11,7 +11,7 @@
       },
       "stop" : {
         "x" : 0.5,
-        "y" : 0.7
+        "y" : 1
       }
     }
   },
@@ -20,13 +20,18 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "lines.svg",
-          "name" : "lines"
+          "image-name" : "brain.png",
+          "name" : "brain"
         },
         {
-          "glass" : true,
-          "image-name" : "card.svg",
-          "name" : "card"
+          "glass" : false,
+          "image-name" : "card-bordeaux.png",
+          "name" : "card-bordeaux"
+        },
+        {
+          "glass" : false,
+          "image-name" : "storm-bordeaux.png",
+          "name" : "storm-bordeaux"
         }
       ],
       "shadow" : {
@@ -34,7 +39,7 @@
         "opacity" : 0.5
       },
       "translucency" : {
-        "enabled" : true,
+        "enabled" : false,
         "value" : 0.25
       }
     }

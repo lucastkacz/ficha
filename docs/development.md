@@ -169,6 +169,18 @@ The texts each app shows are in English alone (ADR 0036), and live in its String
 - When a text with plural variations changes, the export brings the new text in plain: move its variations over from the stale entry by hand, change them to say what the new text says, delete the stale entry, and run `make strings` again, which should change nothing. `StringCatalogsTests` fails while a stale entry is left.
 - The engine's messages (`EngineError`) are manual keys, which the export keeps as they are, in the catalogs `CODING_STANDARDS.md` names for them: a new or changed message is added, or changed, by hand in each, with the comment the other messages have, and FichaKit's `EngineMessagesTests` fails until it is. So is `“%@”`, one name in quotes (`EngineError.quotedName`), which quotes each name of a list a message takes as one value, such as two decks', so that the list's quotes are the catalog's.
 
+## The app icons
+
+Ficha's app icon and Ficha Dev's are Icon Composer documents, `App/AppIcon.icon` and `App/AppIcon-Dev.icon`, which `project.yml` picks for each configuration and the iPhone app. Each holds the drawing as PNG layers, with no glass, in its `Assets` folder, and its `icon.json` lists them, top first (ADR 0051). The layers' sources are SVG files, one a layer, each 1024 × 1024, in `scripts/icons/layers/`. Node and Playwright's Chromium, which the cloud session has, rebuild both documents' layers, from the repo's folder:
+
+```bash
+node scripts/icons/build.js
+```
+
+It renders each layer `icon.json` names, `<name>.png`, from `scripts/icons/layers/<name>.svg`, and deletes any other file in that `Assets`. So a drawing changes in its SVG, never in its PNG, and a layer is added, taken out or moved in `icon.json`, by hand or in Icon Composer, with its image named `<name>.png`; then run the command and commit the PNGs. FichaKit's `AppIconsTests` fails while a layer has no source, isn't a PNG of 1024 × 1024 or is glass, or an `Assets` holds a file its `icon.json` doesn't name.
+
+To see them, `node scripts/icons/build.js --preview <dir>` writes `<dir>/icons.png`: each document's layers over its fill, at 1024, 128, 32 and 16 px, Ficha's beside Ficha Dev's. Its rounded square only stands in for macOS's mask, and the group's shadow, the glass and the Dark, Clear and Tinted icon styles are macOS's, so how the icons look in the Dock and in Finder waits in the Hand checks issue. The tool and its preview are our own; the documents are Icon Composer's.
+
 ## The `ficha` command
 
 Ficha ships with a command-line tool inside the app. Claude, or any agent that runs commands on your Mac, uses it to read or change your cards in a session where you ask, or to make you a deck with `ficha add`, and you can add a card from a terminal with it:
