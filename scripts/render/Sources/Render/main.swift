@@ -2255,8 +2255,10 @@ func useTheAppsSymbols() throws(RenderError) {
             description: """
                 App/Symbols.xcassets compiled into \(compiled.path(percentEncoded: false)), but the symbol \(name) \
                 didn't load from the tool's main bundle, \(bundle.path(percentEncoded: false)), where the views look \
-                for it: check that the catalog has a symbol set named \(name), as AppVariant.menuBarSymbol names it, \
-                and that the tool's executable is in that folder, and render again.
+                for it: check that the catalog has a symbol set named \(name), as AppVariant.menuBarSymbol names it. \
+                If it has, actool likely skipped the set because it rejected its SVG with only a warning: look above \
+                for what actool said about \(name)'s SVG, which the SF Symbols app's File › Validate Templates also \
+                checks, fix it, and render again.
                 """)
     }
 }
