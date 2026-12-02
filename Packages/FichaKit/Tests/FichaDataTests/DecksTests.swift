@@ -188,7 +188,8 @@ struct DecksTests {
 
         #expect(try engine.cards().map(\.decks) == [["Lenguaje", "Historia"], ["Historia"]])
         #expect(try engine.cards().map(\.deck) == ["Lenguaje", "Historia"])
-        #expect(try Set(engine.cardRows(in: .deck("Historia"), with: scheduler).map(\.id)) == [petricor.id, coliseo.id])
+        #expect(
+            try Set(engine.cardRows(in: .deck("Historia"), with: scheduler).map(\.id)) == [petricor.id, coliseo.id])
         #expect(try engine.cardRows(in: .deck("Lenguaje"), with: scheduler).map(\.id) == [petricor.id])
         #expect(counted.map(\.deck.name) == ["Historia", "Lenguaje"])
         #expect(counted.map(\.counts.cards) == [2, 1])
