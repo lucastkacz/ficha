@@ -38,8 +38,9 @@ import SwiftUI
 /// Decks, lists the decks that come with Ficha that Lucas hasn't added, each
 /// with how many cards it brings, which the window reads from the app as it
 /// opens: one chosen shows in the grid's place, with Add Deck…, which asks
-/// How fast? before Start adds it, and its first card, front and back, in the
-/// detail's (#458). Open Deck…, in the Your Decks title's menu, on ⌘O,
+/// How fast? before Start adds it, and all its cards as tiles under it,
+/// whose chosen one shows whole, front and back, in the detail's (#458,
+/// #598, `FichaDeckPreviewViews.swift`). Open Deck…, in the Your Decks title's menu, on ⌘O,
 /// and beside New Card while Lucas has no cards, opens an open panel
 /// for a deck's `.ficha`, and one opened in Finder opens the window on it:
 /// the deck it holds comes in, with its emoji and description, after How
@@ -717,19 +718,37 @@ struct CardsView: View {
     /// Ficha's decks the sidebar chose, in its place.
     @ViewBuilder
     private var middlePane: some View {
-        if let file = state.shownFichaDeck {
-            fichaDeckHead(file)
+        if let file = state.shownFichaDeck, let preview = state.fichaDeckPreview {
+            fichaDeck(file, preview)
         } else {
             listing
         }
     }
 
     /// One of Ficha's decks, in the grid's place while the sidebar chose it,
-    /// as the mock draws it: its emoji and name, with "40 cards · one of
-    /// Ficha's decks" under them, its description, as its `deck.json` holds
-    /// it (ADR 0044), and Add Deck…, on Return while the search
-    /// field doesn't have it, which asks How fast? for the deck before it
-    /// comes in. The detail shows its first card.
+    /// as the mock draws it (#598): its head, and under it all its cards, as
+    /// tiles at the Cards window's card size, which a click chooses for the
+    /// detail to show whole, scrolling together.
+    private func fichaDeck(_ file: FichaDeckFile, _ preview: FichaDeckPreview) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                fichaDeckHead(file)
+                FichaDeckGrid(preview: preview) { index in
+                    state.chooseFichaDeckCard(index)
+                } move: { move, tilesPerRow in
+                    state.moveFichaDeckChoice(move, tilesPerRow: tilesPerRow)
+                }
+                .padding([.horizontal, .bottom], 16)
+                .environment(\.cardSize, model.cardSizes.cardsWindow)
+            }
+        }
+    }
+
+    /// The head of one of Ficha's decks, above its cards: its emoji and
+    /// name, with "40 cards · one of Ficha's decks" under them, its
+    /// description, as its `deck.json` holds it (ADR 0044), and Add Deck…,
+    /// on Return while the search field doesn't have it, which asks How
+    /// fast? for the deck before it comes in.
     private func fichaDeckHead(_ file: FichaDeckFile) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -775,7 +794,7 @@ struct CardsView: View {
                     comment: "The tooltip of the Cards window's button that adds one of Ficha's decks."))
         }
         .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     /// What the middle pane lists, as the state lists it: the cards of the
@@ -870,8 +889,10 @@ struct CardsView: View {
                         actionBar
                     }
                 case .noCardSelected:
-                    if let card = state.shownFichaDeck?.firstCard {
-                        FichaDeckCard(card: card, images: state.images)
+                    if let card = state.fichaDeckPreview?.chosenCard {
+                        FichaDeckCardView(card: card) { name in
+                            state.images[name]
+                        }
                     } else {
                         ContentUnavailableView("No card selected", systemImage: "rectangle.on.rectangle")
                     }
@@ -1254,44 +1275,6 @@ private struct FichaDeckRow: View {
             }
         } icon: {
             Image(systemName: CardGroup.deck(file.deck.name).symbol)
-        }
-    }
-}
-
-/// The first card of one of Ficha's decks, in the detail's place while the
-/// window shows the deck, as the mock draws it, in a box of its own: its
-/// front, its image above its text when it has both, then a line, and its
-/// back the same way, at the card size.
-private struct FichaDeckCard: View {
-    let card: CardContent
-    /// The images the window shows, the card's among them.
-    let images: ShownImages
-    @Environment(\.cardSize) private var cardSize
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                if let image = card.frontImage {
-                    SideImage(image: images[image], maximumHeight: cardSize.scaled(320))
-                }
-                if !card.front.isEmpty {
-                    TextAsItReads(card.front)
-                        .cardFont(.title3)
-                }
-                Divider()
-                if let image = card.backImage {
-                    SideImage(image: images[image], maximumHeight: cardSize.scaled(320))
-                }
-                TextAsItReads(card.back)
-                    .cardFont(.body)
-                    .foregroundStyle(.secondary)
-            }
-            .textSelection(.enabled)
-            .padding(.vertical, 14)
-            .padding(.horizontal, 16)
-            .background(.fill.quaternary, in: .rect(cornerRadius: 12))
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

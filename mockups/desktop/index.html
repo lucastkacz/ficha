@@ -122,24 +122,24 @@
   .cards .gridwrap { flex: 1; min-height: 0; overflow: auto; margin: 0 -6px; padding: 2px 6px 6px; }
   /* The grid's tiles, their text and pictures, and the card's detail grow with the Cards window's own card size,
      --card-scale, which ⌘+, ⌘− and ⌘0 change in it, fewer tiles to a row as they grow (#605, CardSize.tilesPerRow). */
-  .cards .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--card-scale, 1)), 1fr)); gap: 10px; }
-  .cards .tile {
+  :is(.cards, .preview-sheet) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--card-scale, 1)), 1fr)); gap: 10px; }
+  :is(.cards, .preview-sheet) .tile {
     position: relative; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; padding: calc(10px * var(--card-scale, 1)); cursor: default; overflow: hidden;
     background: var(--window-bg); color: var(--label); box-shadow: 0 0 0 1px var(--separator), 0 1px 3px rgba(0, 0, 0, 0.08);
     display: flex; align-items: center; justify-content: center; text-align: center;
   }
-  .cards .tile.new { background: var(--fill); box-shadow: none; color: var(--secondary-label); }
+  :is(.cards, .preview-sheet) .tile.new { background: var(--fill); box-shadow: none; color: var(--secondary-label); }
   /* A card set aside on its own (#539): dimmed, with an eye crossed out where the dot goes. */
-  .cards .tile.aside { background: var(--fill); box-shadow: none; color: var(--tertiary-label); }
-  .cards .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.12); }
-  .cards .tile .f { font-weight: 600; font-size: calc(15px * var(--card-scale, 1)); line-height: 1.25; overflow-wrap: anywhere; }
-  .cards .tile.picture { padding: 0; }
-  .cards .tile .tile-picture {
+  :is(.cards, .preview-sheet) .tile.aside { background: var(--fill); box-shadow: none; color: var(--tertiary-label); }
+  :is(.cards, .preview-sheet) .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.12); }
+  :is(.cards, .preview-sheet) .tile .f { font-weight: 600; font-size: calc(15px * var(--card-scale, 1)); line-height: 1.25; overflow-wrap: anywhere; }
+  :is(.cards, .preview-sheet) .tile.picture { padding: 0; }
+  :is(.cards, .preview-sheet) .tile .tile-picture {
     width: 100%; height: 100%; display: grid; place-items: center; object-fit: cover;
     background: var(--fill); color: var(--tertiary-label); font-size: var(--text-caption); letter-spacing: 0.04em;
   }
-  .cards .tile.new .tile-picture { opacity: 0.7; }
-  .cards .tile.aside .tile-picture { opacity: 0.4; }
+  :is(.cards, .preview-sheet) .tile.new .tile-picture { opacity: 0.7; }
+  :is(.cards, .preview-sheet) .tile.aside .tile-picture { opacity: 0.4; }
   .cards .tile .dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--window-bg); }
   .cards .dot.met, .cards .legend i.met { background: var(--green); }
   .cards .dot.due, .cards .legend i.due { background: var(--orange); }
@@ -193,9 +193,19 @@
   .share-menu button { text-align: left; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--label); cursor: default; }
   .share-menu button:hover { background: var(--selection); }
   .share-menu button.save { border-top: 1px solid var(--separator); border-radius: 0 0 6px 6px; margin-top: 2px; padding-top: 6px; }
-  .cards .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
-  .cards .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
-  .cards .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
+  /* One of Ficha's decks not added, seen whole (#598): its card chosen, in a box of its own, read-only. */
+  .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
+  .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
+  .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
+  /* The Welcome page's Preview sheet: the same grid, the chosen card beside it, and Done (#598). */
+  .preview-sheet { width: min(760px, calc(100% - 40px)); }
+  .preview-sheet h3 { font-size: var(--text-headline); font-weight: 600; }
+  .preview-sheet .preview-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; min-height: 0; height: 360px; }
+  .preview-sheet .gridwrap { overflow: auto; padding: 3px; }
+  .preview-sheet .none { color: var(--secondary-label); text-align: center; margin-top: 40%; }
+  .deck-tile-wrap { position: relative; display: flex; }
+  .deck-tile-wrap .deck-tile { flex: 1; padding-bottom: 30px; }
+  .deck-tile-wrap .preview-link { position: absolute; left: 12px; bottom: 10px; font-size: var(--text-caption); }
   .sheet-cover { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); z-index: 5; display: flex; justify-content: center; }
   .sheet {
     width: min(440px, calc(100% - 40px)); align-self: flex-start; padding: 18px 20px; border-radius: 0 0 14px 14px;
@@ -412,9 +422,33 @@
   }
 
   // ---------------------------------------------------------------------
+  // One of Ficha's decks not added, seen whole (#598), in the Cards window
+  // and the Welcome page's Preview sheet: its cards as tiles, in its file's
+  // order, with no dot, since they aren't the user's yet, and the card
+  // chosen, front and back, with nothing to edit.
+  // ---------------------------------------------------------------------
+  function PreviewGrid({ deck, cards, cardId, setCardId }) {
+    return html`<div className="gridwrap"><div className="grid" role="list" aria-label=${`Cards in ${deck.name}, one of Ficha's decks`}>
+      ${cards.map((c) => html`<button type="button" role="listitem" key=${c.id} aria-pressed=${c.id === cardId}
+        className=${['tile', c.picture && 'picture'].filter(Boolean).join(' ')} onClick=${() => setCardId(c.id)}>
+        ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<span className="f">${c.front}</span>`}</button>`)}
+    </div></div>`;
+  }
+
+  function PreviewCard({ card }) {
+    return card
+      ? html`<div className="one-card">${card.picture ? html`<${CardPicture} card=${card} />` : null}
+          ${card.front ? html`<div className="front">${card.front}</div>` : null}
+          <${Divider} /><div className="back">${card.back}</div></div>`
+      : html`<p className="none">No card selected</p>`;
+  }
+
+  // ---------------------------------------------------------------------
   // WelcomePage: Ficha's decks, each with its emoji, name and description,
   // or a deck of one's own, named here, or Skip, with no deck; How fast?;
-  // then whether it opens at login (#467). A deck's .ficha comes in through
+  // then whether it opens at login (#467). Each of Ficha's decks has
+  // Preview…, which opens a sheet with all its cards, the chosen one beside
+  // them, and Done, picking nothing (#598). A deck's .ficha comes in through
   // the Cards window's Open Deck… or a double-click, not here (ADR 0044).
   // Once it ends, one of Ficha's decks comes in at the pace chosen, or the
   // user's own deck is made empty and the Cards window opens on it; after
@@ -425,7 +459,12 @@
     const [choice, setChoice] = useState(null);
     const [ownName, setOwnName] = useState('');
     const [pace, setPace] = useState(state.pace);
+    const [previewing, setPreviewing] = useState(null);
+    const [previewCardId, setPreviewCardId] = useState(null);
+    const openPreview = (id) => (setPreviewing(id), setPreviewCardId(null));
     const fichaDecks = state.decks.filter((d) => d.ficha);
+    const previewDeck = previewing ? app.deck(previewing) : null;
+    const previewCards = previewDeck ? app.deckCards(previewDeck.id) : [];
     const own = choice === 'own';
     const chosen = choice && !own ? app.deck(choice) : null;
     const canGoOn = !!chosen || (own && ownName.trim() !== '');
@@ -452,6 +491,10 @@
     useEffect(() => {
       const onKey = (e) => {
         if (app.state.panel || e.target.tagName === 'INPUT') return;
+        if (previewing) {
+          if (e.key === 'Enter' || e.key === 'Escape') (e.preventDefault(), setPreviewing(null));
+          return;
+        }
         if (e.key === 'Enter') (e.preventDefault(), next());
       };
       window.addEventListener('keydown', onKey);
@@ -468,11 +511,14 @@
           <${Divider} />
           <h3>What do you want to remember?</h3>
           <div className="deck-grid" role="radiogroup" aria-label="Ficha's decks">
-            ${fichaDecks.map((d) => html`<button type="button" key=${d.id} role="radio" aria-checked=${choice === d.id}
-              className="deck-tile" onClick=${() => setChoice(d.id)}>
-              <span className="emoji">${d.emoji}</span><span className="name">${d.name}</span>
-              <span className="description">${d.description}</span>
-              <span className="count">${cardsIn(app, d.id)} cards</span></button>`)}
+            ${fichaDecks.map((d) => html`<div className="deck-tile-wrap" key=${d.id}>
+              <button type="button" role="radio" aria-checked=${choice === d.id}
+                className="deck-tile" onClick=${() => setChoice(d.id)}>
+                <span className="emoji">${d.emoji}</span><span className="name">${d.name}</span>
+                <span className="description">${d.description}</span>
+                <span className="count">${cardsIn(app, d.id)} cards</span></button>
+              <button type="button" className="linkish preview-link" aria-label=${`Preview ${d.name}`}
+                onClick=${() => openPreview(d.id)}>Preview…</button></div>`)}
           </div>
           <div className="own-deck">
             <button type="button" className="linkish" aria-pressed=${own} onClick=${() => setChoice(own ? null : 'own')}>
@@ -502,6 +548,13 @@
           <div className="actions"><${Button} title="Not Now" onClick=${() => finish(false)} />
             <${Button} prominent title="Open at Login" k="↩" onClick=${() => finish(true)} /></div>`}
       </div>
+      ${previewDeck && html`<div className="sheet-cover"><div className="sheet preview-sheet" role="dialog" aria-label="Preview">
+        <h3>${previewDeck.emoji} ${previewDeck.name}</h3>
+        <div className="preview-body">
+          <${PreviewGrid} deck=${previewDeck} cards=${previewCards} cardId=${previewCardId} setCardId=${setPreviewCardId} />
+          <div><${PreviewCard} card=${previewCards.find((c) => c.id === previewCardId)} /></div></div>
+        <div className="actions"><${Button} prominent title="Done" k="↩" onClick=${() => setPreviewing(null)} /></div>
+      </div></div>`}
     </${Window}>`;
   }
 
@@ -755,7 +808,10 @@
         aria-selected=${d.id === selected} onClick=${() => setSelected(d.id)}>
         <span>${d.emoji}</span><span className="name">${d.name}</span><small>${st.line}</small></button>`;
     };
-    const browsing = deck.added && !status.empty;
+    // One of Ficha's decks not added shows all its cards, and the one chosen
+    // whole, read-only, in the card pane (#598).
+    const previewing = !deck.added && Boolean(deck.ficha);
+    const browsing = (deck.added && !status.empty) || previewing;
     // New Card and the search field sit in the window's toolbar, alone, as
     // the app's, which offers no Import… or Export… (#542). New Card opens
     // the card form (#538).
@@ -821,9 +877,8 @@
                       : mark && html`<span className=${`dot ${mark}`} aria-label=${mark === 'met' ? 'Met' : 'Due'} />`}</button>`;
               })}</div></div>`}`
             : deck.ficha
-              ? html`<div className="one-card">${cards[0].picture ? html`<${CardPicture} card=${cards[0]} />` : html`<div className="front">${cards[0].front}</div>`}
-                  <${Divider} /><div className="back">${cards[0].back}</div></div>
-                <div className="row-actions"><${Button} prominent title="Add Deck…" onClick=${() => openSheet(deck.id)} /></div>`
+              ? html`<div className="row-actions"><${Button} prominent title="Add Deck…" onClick=${() => openSheet(deck.id)} /></div>
+                <${PreviewGrid} deck=${deck} cards=${cards} cardId=${cardId} setCardId=${setCardId} />`
               : html`${deck.blurb ? html`<p className="sub">${deck.blurb}</p>` : null}
               <div className="peek">${cards.slice(0, 5).map((c) => html`<${Capsule} key=${c.id}>${c.front}</${Capsule}>`)}
                 ${cards.length > 5 && html`<${Capsule}>+${cards.length - 5} more</${Capsule}>`}</div>
@@ -831,7 +886,7 @@
                 onClick=${() => openSheet(deck.id)} /></div>`}
         </div>
         ${browsing && html`<aside className="card-pane" aria-label="The card's detail">
-          ${chosenCard ? html`${chosenFlag && html`<div className="flag-note">${Icon.flag(13)}<span>${chosenFlag.note}</span></div>`}
+          ${previewing ? html`<${PreviewCard} card=${chosenCard} />` : chosenCard ? html`${chosenFlag && html`<div className="flag-note">${Icon.flag(13)}<span>${chosenFlag.note}</span></div>`}
             ${chosenSetAsideAt != null
               ? html`<p className="aside-note">${Icon.setAside(13)}Set aside on ${formatDay(chosenSetAsideAt)}, ${formatTime(chosenSetAsideAt)}</p>`
               : deck.setAside && html`<p className="aside-note">${Icon.setAside(13)}Set aside with ${deck.name}</p>`}

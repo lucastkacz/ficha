@@ -666,6 +666,9 @@
     "Cards in %@" : {
       "comment" : "What VoiceOver names the Cards window's grid while it lists a deck's cards, those of the decks inside it too, with the deck's whole name, like “Idiomas › Inglés”."
     },
+    "Cards in %@, one of Ficha's decks" : {
+      "comment" : "What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards window and the Welcome page's Preview sheet, with the deck's name."
+    },
     "Cards in Default" : {
       "comment" : "What VoiceOver names the Cards window's grid while it lists Default's cards, the deck of cards with no other."
     },
@@ -1976,6 +1979,12 @@
     "Play or Stop Sound" : {
       "comment" : "A hidden button of the review panel: R, which plays the sound of the side that shows, or stops the one that plays."
     },
+    "Preview %@" : {
+      "comment" : "What VoiceOver reads for the Preview… button on a tile of one of Ficha's decks on the Welcome page, with the deck's name."
+    },
+    "Preview…" : {
+      "comment" : "A button on a tile of one of Ficha's decks on the Welcome page: opens a sheet with all the deck's cards, without picking or adding it."
+    },
     "Privacy Policy" : {
 
     },
@@ -2571,6 +2580,18 @@
     },
     "now" : {
       "comment" : "In the Cards window's detail's Due and Back-first due rows: the card is due, front first or back first."
+    },
+    "preview.done" : {
+      "comment" : "The button that closes the Welcome page's Preview sheet of one of Ficha's decks, back to the decks to pick from.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done"
+          }
+        }
+      }
     },
     "set aside" : {
       "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its deck, or a deck it sits inside. Lowercase, like “now”."

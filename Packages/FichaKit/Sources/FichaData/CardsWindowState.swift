@@ -31,7 +31,7 @@ import Foundation
 /// come, and where the deck goes in the queue new cards come from
 /// (`HowFast.swift`), and each deck at the top of the tree says under its
 /// title how far it is and when it's all met (`CardsWindowDecks.swift`). It
-/// offers Ficha's decks the user hasn't added, each with its first card, which
+/// offers Ficha's decks the user hasn't added, each with all its cards, which
 /// Add Deck… adds after How fast? (`CardsWindowFichaDecks.swift`). A deck's
 /// description shows above its cards, and Description… edits it in place
 /// (`CardsWindowDeckDescription.swift`); Share Deck… writes its `.ficha` for
@@ -440,6 +440,10 @@ public struct CardsWindowState: Sendable {
     /// decks, and until what's open closes
     /// (`askForTheFichaDeckAskedToAdd()`).
     var fichaDeckAskedToAdd: FichaDeck?
+    /// The card chosen in the grid of one of Ficha's decks, by the deck and
+    /// its place in the deck's file, which the detail shows while the sidebar
+    /// chooses the deck (`fichaDeckPreview`).
+    var fichaDeckCardChosen: (deck: FichaDeck, index: Int)?
     /// The work reading the `.ficha` Open Deck… or Finder opened last, while
     /// the window waits for it (`CardsWindowOpenDeck.swift`).
     var deckFileAwaited: UUID?

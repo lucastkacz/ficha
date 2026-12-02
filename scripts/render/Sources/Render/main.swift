@@ -101,16 +101,19 @@ enum Window: String, CaseIterable {
     /// two, all three read from the repo's `App/FichaDecks/`, its sidebar
     /// scrolled to the deck's row: its emoji, its name and how many cards it
     /// brings in the grid's place, with Add Deck…, which `--key return` asks
-    /// How fast? for, and its first card, a word, front and back, in the
-    /// detail's.
+    /// How fast? for, and under them all its cards as tiles, in its file's
+    /// order, with no dot (#598), the first chosen, and shown whole, a word,
+    /// front and back, in the detail's.
     case cardsFichaDeckWords = "cards-ficha-deck-words"
     /// The same on Arte argentino, with its description under its name,
-    /// whose first card's front is a painting, and its back the painting's
-    /// title, painter, year and museum, and its credit.
+    /// whose tiles are paintings, and the first chosen: its front the
+    /// painting, and its back the painting's title, painter, year and museum,
+    /// and its credit.
     case cardsFichaDeckPicture = "cards-ficha-deck-picture"
-    /// The same on Flores de Buenos Aires, whose first card's front is a
-    /// photo of a rose alone, with no text, and its back the flower's name, a
-    /// line about it and the photo's credit.
+    /// The same on Flores de Buenos Aires, whose tiles are photos of flowers,
+    /// and the first chosen: its front a photo of a rose alone, with no text,
+    /// and its back the flower's name, a line about it and the photo's
+    /// credit.
     case cardsFichaDeckFlower = "cards-ficha-deck-flower"
     /// Settings, on its Advanced tab, scrolled to its foot, where Backups
     /// shows, as "Last backup failed" in the menu opens it.
@@ -173,8 +176,8 @@ enum Window: String, CaseIterable {
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step: that Ficha lives in the menu bar, and "What
     /// do you want to remember?", with Ficha's decks as tiles, read from the
-    /// repo's `App/FichaDecks/`, each with its emoji, name, description and
-    /// how many cards it brings, Make my own deck, Skip, and Next, off until
+    /// repo's `App/FichaDecks/`, each with its emoji, name, description, how
+    /// many cards it brings and Preview…, Make my own deck, Skip, and Next, off until
     /// a deck is picked. Its last step asks whether Ficha opens at login.
     case welcome
     /// The Welcome page on How fast? when macOS already starts the real Ficha
@@ -187,6 +190,12 @@ enum Window: String, CaseIterable {
     /// changes it, and Back and Next, which `--key return` presses, on to
     /// whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
+    /// The Welcome page's first step with the Preview sheet over it, which
+    /// Preview… on Flores de Buenos Aires' tile opens, since the tool's clicks
+    /// don't press buttons (#598): the deck's emoji and name, its cards as
+    /// tiles, its fifth chosen, shown whole beside them, and Done, which
+    /// `--key return` presses, back to the first step with nothing picked.
+    case welcomePreview = "welcome-preview"
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
@@ -636,9 +645,12 @@ func newUsersEngine() throws -> Engine {
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`, the first or,
 /// past it, How fast?, once Palabras lindas, the first of them, was picked
-/// and Next went on. A button's keyboard shortcut prints what the page did,
-/// as the app would take it.
-func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start) throws -> NSWindow {
+/// and Next went on; with the Preview sheet open on `previewing`, its fifth
+/// card chosen, when it names a deck. A button's keyboard shortcut prints
+/// what the page did, as the app would take it.
+func welcomeWindow(
+    model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start, previewing: FichaDeck? = nil
+) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     var page = model.engine.openWelcomePage(
         opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), activeHours: model.settings.activeHours)
@@ -657,6 +669,17 @@ func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step =
         page.goOn()
         guard page.step == .howFast else {
             throw RenderError(description: "The Welcome page didn't go on to How fast?: fix goOn().")
+        }
+    }
+    if let previewing {
+        page.previewFichaDeck(previewing)
+        page.choosePreviewCard(4)
+        guard page.preview?.chosenCard != nil else {
+            throw RenderError(
+                description: """
+                    The Welcome page's Preview sheet didn't open on \(previewing.name) with a card chosen: fix \
+                    previewFichaDeck(_:) or choosePreviewCard(_:).
+                    """)
         }
     }
     return WelcomeWindow(app: .real, page: page) {
@@ -1196,7 +1219,7 @@ func model(for name: Window) throws -> AppModel {
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
     case .cardsEmpty, .panelMetThemAllOffer, .panelDone:
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
-    case .welcome, .welcomeOneButton, .welcomeHowFast:
+    case .welcome, .welcomeOneButton, .welcomeHowFast, .welcomePreview:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -1369,8 +1392,13 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         var state = model.openCardsWindow()
         state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
         state.choose(.fichaDeck(deck))
-        guard state.shownFichaDeck?.firstCard != nil else {
-            throw RenderError(description: "The Cards window shows none of Ficha's decks: fix offerFichaDecks(_:).")
+        state.chooseFichaDeckCard(0)
+        guard state.fichaDeckPreview?.chosenCard != nil else {
+            throw RenderError(
+                description: """
+                    The Cards window shows none of Ficha's decks, or no card of it chosen: fix offerFichaDecks(_:) \
+                    or chooseFichaDeckCard(_:).
+                    """)
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
@@ -1425,6 +1453,7 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .welcome: return try welcomeWindow(model: model, asks: true)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
+    case .welcomePreview: return try welcomeWindow(model: model, asks: true, previewing: .floresDeBuenosAires)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)

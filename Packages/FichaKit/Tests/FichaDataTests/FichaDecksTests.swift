@@ -150,7 +150,7 @@ final class FichaDecksTests {
     // The user has a deck of their own, Lenguaje, with a new card that came
     // in a minute before, so Arte argentino comes in after it.
     @Test(
-        "the Cards window lists Ficha's decks the user hasn't added after Your Decks, shows one's first card front and back, and once Add Deck… and How fast?'s Start add it, lists it no longer and chooses the deck",
+        "the Cards window lists Ficha's decks the user hasn't added after Your Decks, shows the card chosen in one front and back, and once Add Deck… and How fast?'s Start add it, lists it no longer and chooses the deck",
         .bug(id: 458))
     func theCardsWindowOffersFichasDecks() async throws {
         var files: [FichaDeck: Result<FichaDeckFile, EngineError>] = [:]
@@ -167,10 +167,13 @@ final class FichaDecksTests {
         let sections = window.sidebarSections.map(\.id)
         let offered = window.offeredFichaDecks
         window.choose(.fichaDeck(.palabrasLindas))
-        let words = try #require(window.shownFichaDeck)
+        window.chooseFichaDeckCard(0)
+        let words = try #require(window.fichaDeckPreview)
+        let word = try #require(words.chosenCard)
         window.choose(.fichaDeck(.arteArgentino))
         let arte = try #require(window.shownFichaDeck)
-        let painting = try #require(arte.firstCard)
+        window.chooseFichaDeckCard(0)
+        let painting = try #require(window.fichaDeckPreview?.chosenCard)
         let image = try #require(painting.frontImage)
         let picture = try? window.images[image]?.get()
         window.askToAddFichaDeck()
@@ -180,9 +183,9 @@ final class FichaDecksTests {
         #expect(sections == [.decks, .fichaDecks])
         #expect(offered == FichaDeck.allCases)
         #expect(words.deck == .palabrasLindas)
-        #expect(words.firstCard?.front.isEmpty == false)
-        #expect(words.firstCard?.frontImage == nil)
-        #expect(words.firstCard?.back.components(separatedBy: "\n").count == 2)
+        #expect(!word.front.isEmpty)
+        #expect(word.frontImage == nil)
+        #expect(word.back.components(separatedBy: "\n").count == 2)
         #expect(arte.cardCount == 50)
         #expect(painting.front == "")
         #expect(painting.back.components(separatedBy: "\n").count == 4)
