@@ -86,6 +86,16 @@ public enum EngineError: Error, Equatable {
     /// level, as a folder holds decks and no other folder (ADR 0052), so
     /// nothing changed.
     case folderNameWithLevels(String)
+    /// The deck with this whole name was to leave its folder, moved out of
+    /// it or with its folder deleted, and it has more than one level past
+    /// the folder, so it would make a folder of its second level, so nothing
+    /// changed: the user renames it first (ADR 0052).
+    case deckWithLevelsLeavingFolder(String)
+    /// The deck with this whole name was to leave its folder, moved out of
+    /// it or with its folder deleted, and its name past the folder is one of
+    /// the names Default goes by, so nothing changed: the user renames it
+    /// first.
+    case deckNamedAsDefaultLeavingFolder(String)
     /// Default was to be renamed, moved or deleted, which it never is: it
     /// holds the cards no other deck does. Nothing changed.
     case defaultDeckStays
@@ -351,6 +361,20 @@ extension EngineError: LocalizedError {
                 """
                 “\(Deck.shownName(name))” can't name a folder, since a folder holds decks and no other folder, \
                 so nothing changed. Write a name without “::”.
+                """
+            )
+        case .deckWithLevelsLeavingFolder(let deck):
+            LocalizedStringResource(
+                """
+                “\(Deck.titleInFolder(of: deck))” has more than one level past its folder, so nothing changed. \
+                Rename it first, then take it out of the folder.
+                """
+            )
+        case .deckNamedAsDefaultLeavingFolder(let deck):
+            LocalizedStringResource(
+                """
+                Out of its folder, “\(Deck.shownName(deck))” would take Default's name, so nothing changed. \
+                Rename it first, then take it out of the folder.
                 """
             )
         case .defaultDeckStays:

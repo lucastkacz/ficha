@@ -2021,6 +2021,10 @@
     "Orange" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
+    "Out of its folder, “%@” would take Default's name, so nothing changed. Rename it first, then take it out of the folder." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "Out of your reviews" : {
       "comment" : "In the Cards window's detail, in place of when the card is back: it's out of the user's reviews, and the box above the card says why, so it isn't due until it's back in them."
     },
@@ -2677,6 +2681,10 @@
       "extractionState" : "manual"
     },
     "“%@” can't name a folder, since a folder holds decks and no other folder, so nothing changed. Write a name without “::”." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” has more than one level past its folder, so nothing changed. Rename it first, then take it out of the folder." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },

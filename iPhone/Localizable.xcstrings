@@ -173,6 +173,10 @@
     "Hard" : {
       "comment" : "A card notification's button, Anki's second: Lucas knew the card with effort. Anki's own name for it, “Difícil” in Spanish, as on the Mac."
     },
+    "Out of its folder, “%@” would take Default's name, so nothing changed. Rename it first, then take it out of the folder." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the iPhone app shows. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "That holds no sound Ficha can read. Drag or paste a sound or a video with sound instead, such as an MP3, an M4A or a MOV." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the iPhone app shows. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -230,6 +234,10 @@
       "extractionState" : "manual"
     },
     "“%@” can't name a folder, since a folder holds decks and no other folder, so nothing changed. Write a name without “::”." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the iPhone app shows. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” has more than one level past its folder, so nothing changed. Rename it first, then take it out of the folder." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the iPhone app shows. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },

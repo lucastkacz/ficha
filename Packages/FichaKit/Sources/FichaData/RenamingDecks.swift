@@ -50,15 +50,20 @@ extension Engine {
     /// folder in none, as `renameDeck(_:to:)` renames it. Returns its new
     /// name, which is its name when it's in `folder` already, which changes
     /// nothing. Refuses what `renameDeck(_:to:)` refuses, a folder's name
-    /// `renameFolder(_:to:)` refuses, and a new name another deck has, which
-    /// the two would join under: rename one first.
+    /// `renameFolder(_:to:)` refuses, a new name another deck has, which the
+    /// two would join under, and, out of any folder, what
+    /// `checkedNameOutOfFolder(_:)` refuses: rename one first.
     @discardableResult
     public func moveDeck(_ deck: String, toFolder folder: String?) throws(EngineError) -> String {
-        var checkedFolder: String?
-        if let folder {
-            checkedFolder = try checkedFolderName(folder)
+        guard deck != Deck.defaultName else {
+            throw .defaultDeckStays
         }
-        let name = try checkedDeckName(renaming: deck, to: Deck.wholeName(deck, inFolder: checkedFolder))
+        let name: String
+        if let folder {
+            name = try checkedDeckName(Deck.wholeName(deck, inFolder: try checkedFolderName(folder)))
+        } else {
+            name = try checkedNameOutOfFolder(deck)
+        }
         try write { db in
             try checkDeckToChange(deck, in: db)
             guard name != deck else { return }
@@ -91,16 +96,32 @@ extension Engine {
 
     /// Deletes the folder `folder`, in one write: each of its decks leaves
     /// it, renamed to its name past the folder, as `renameDeck(_:to:)`
-    /// renames it, so "Arte::Pintura" becomes "Pintura", and
-    /// "Arte::Barroco::Italia" the deck Italia in the folder Barroco. It
-    /// deletes no deck and no card. A folder no deck is in changes nothing.
-    /// Refuses a new name another deck has, which the two would join under,
-    /// and one `makeDeck(named:)` refuses, as one of Default's names: rename
-    /// one first.
+    /// renames it, so "Arte::Pintura" becomes "Pintura". It deletes no deck
+    /// and no card. A folder no deck is in changes nothing. Checks every deck
+    /// first, and changes nothing when one would be refused: a new name
+    /// another deck has, which the two would join under, and what
+    /// `checkedNameOutOfFolder(_:)` refuses, such as "Arte::Barroco::Italia",
+    /// which would make a folder of Barroco: rename it first.
     public func deleteFolder(_ folder: String) throws(EngineError) {
         try write { db in
-            try moveDecks(ofFolder: folder, in: db) { Deck.wholeName($0, inFolder: nil) }
+            try moveDecks(ofFolder: folder, in: db) { try checkedNameOutOfFolder($0) }
         }
+    }
+}
+
+/// The whole name the deck `deck` takes out of its folder, its name past the
+/// folder, cleaned up as `checkedDeckName(_:)` cleans it up, or its own when
+/// it's in none; or an error when that name would have more than one level,
+/// as a deck out of a folder would make a folder of its second level, or
+/// would be one of Default's names: the user renames it first (ADR 0052).
+func checkedNameOutOfFolder(_ deck: String) throws(EngineError) -> String {
+    guard TagPath.levels(of: deck).count <= 2 else {
+        throw .deckWithLevelsLeavingFolder(deck)
+    }
+    do throws(EngineError) {
+        return try checkedDeckName(Deck.wholeName(deck, inFolder: nil))
+    } catch .defaultDeckName where Deck.folder(of: deck) != nil {
+        throw .deckNamedAsDefaultLeavingFolder(deck)
     }
 }
 
@@ -123,7 +144,9 @@ func checkedFolderName(_ name: String) throws(EngineError) -> String {
 /// `makeDeckRename(_:to:in:)` renames it; or refuses, renaming none, a name
 /// `checkedDeckName(_:)` refuses, and a name another deck has, which the two
 /// would join under.
-private func moveDecks(ofFolder folder: String, in db: Database, renamed: (String) -> String) throws {
+private func moveDecks(
+    ofFolder folder: String, in db: Database, renamed: (String) throws(EngineError) -> String
+) throws {
     let existing = try decksThatExist(apartFrom: Deck.defaultName, in: db)
     let moving = existing.filter { Deck.folder(of: $0) == folder }.sorted()
     var renames: [(old: String, new: String)] = []
