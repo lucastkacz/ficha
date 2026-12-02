@@ -140,7 +140,8 @@ struct CardGrid: View {
         let images = state.tileImages
         return CardTile(
             face: tile.face, front: tile.front, mark: tile.mark, isSelected: isSelected, thumbnails: thumbnails,
-            images: images, readAt: state.now, thumbnailSide: thumbnailLongestSide(at: cardSize)
+            images: images, readAt: state.now, thumbnailSide: thumbnailLongestSide(at: cardSize),
+            frontFormatting: tile.frontFormatting
         )
         .id(tile.id)
         .onTapGesture {
@@ -209,10 +210,10 @@ private struct GridLegend: View {
 }
 
 /// A card's tile in the grid, four by three: its front's picture, filling
-/// it, or else its front's text, or the word Sound for a front with a sound
-/// alone, with its dot at its top corner, on the trailing side, or its flag
-/// or the set-aside mark in its place; dimmed
-/// while it's new, and further while it's set aside on its own, and ringed
+/// it, or else its front's text, with its formatting, or the word Sound for a
+/// front with a sound alone, with its dot at its top corner, on the trailing
+/// side, or its flag or the set-aside mark in its place; dimmed while it's
+/// new, and further while it's set aside on its own, and ringed
 /// with the accent color while it's selected. VoiceOver reads it as its
 /// front, and where it stands. A picture's tile reads its image as it
 /// appears, away from the main actor, and makes a thumbnail of it, which the
@@ -247,6 +248,9 @@ struct CardTile: View {
     /// The front's text, empty when it has none, which names the tile for
     /// VoiceOver.
     let front: String
+    /// The formatting of the front's text, which a tile of its text shows
+    /// it with, or nil when it has none.
+    let frontFormatting: Formatting?
     /// Where the card stands, or nil for a card of one of Ficha's decks not
     /// added, which has no dot.
     let mark: CardsWindowState.Tile.Mark?
@@ -267,10 +271,12 @@ struct CardTile: View {
 
     init(
         face: CardsWindowState.Tile.Face, front: String, mark: CardsWindowState.Tile.Mark?, isSelected: Bool,
-        thumbnails: TileThumbnails, images: CardsWindowState.TileImages, readAt: Date, thumbnailSide: Int
+        thumbnails: TileThumbnails, images: CardsWindowState.TileImages, readAt: Date, thumbnailSide: Int,
+        frontFormatting: Formatting? = nil
     ) {
         self.face = face
         self.front = front
+        self.frontFormatting = frontFormatting
         self.mark = mark
         self.isSelected = isSelected
         self.thumbnails = thumbnails
@@ -404,13 +410,20 @@ struct CardTile: View {
         case .text(let text):
             // Centered, as the mock draws it: centered lines have no side
             // to start from, and SwiftUI gives each its text's own direction,
-            // so an Arabic front reads from the right there too.
-            Text(text)
-                .cardFont(.title3)
-                .foregroundStyle(textStyle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(10)
+            // so an Arabic front reads from the right there too. A front with
+            // formatting shows it, its colors as they are, dimmed or not.
+            Group {
+                if let frontFormatting {
+                    FormattedSideText(formatting: frontFormatting, style: .title3, isCentered: true)
+                } else {
+                    Text(text)
+                        .cardFont(.title3)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .foregroundStyle(textStyle)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(10)
         case .sound:
             Label {
                 soundWord
