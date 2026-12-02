@@ -35,7 +35,12 @@ import Foundation
 // first deck, and then ask How fast? for the new deck (`HowFast.swift`).
 // Change Deck… moves the selected cards to the deck Lucas picks in its sheet,
 // from a list of every deck by its whole name, Default always first, or to
-// one he names there with New Deck…, which the move makes. The Deck field, in
+// one he names there with New Deck…, which the move makes: out of the deck
+// the sidebar shows, when it's one of a card's other decks, and out of its
+// home otherwise. Add to Deck… asks in the same sheet, in its add mode, and
+// puts them in the deck he picks too, where they are; Remove from This Deck
+// takes the deck the sidebar shows out of their decks, while each is in
+// another deck too (#622). The Deck field, in
 // the card form and the editor (`CardsWindowDeckField.swift`), offers that
 // list too, and its New Deck… names a deck in the New Deck sheet with the
 // same name field and the same checks, for the field to hold.
@@ -111,23 +116,39 @@ extension CardsWindowState {
     }
 
     /// What Change Deck… asks, in its sheet, while it asks: which deck the
-    /// selected cards move to.
+    /// selected cards move to; or what Add to Deck… asks there: which deck
+    /// they're put in too (#622).
     public struct DeckChange: Sendable, Equatable {
-        /// The cards it moves, as the grid listed them when Lucas chose
-        /// Change Deck….
+        /// The cards it moves or adds, as the grid listed them when Lucas
+        /// chose Change Deck… or Add to Deck….
         public let cards: [CardRow]
-        /// The deck the sheet has chosen, which Move moves the cards to: the
-        /// one they all live in, as the sheet opens, or nil when they live in
-        /// several, until Lucas picks one.
+        /// The deck the sheet has chosen, which Move moves the cards to, or
+        /// Add puts them in: for Move, the deck the sidebar shows, when every
+        /// card is in it, or else the one they all live in, as the sheet
+        /// opens, or nil when they live in several, until Lucas picks one;
+        /// for Add, none until he picks one.
         public internal(set) var chosenDeck: String?
-        /// Whether Move is offered: once the sheet has chosen a deck.
+        /// Whether Move, or Add, is offered: once the sheet has chosen a
+        /// deck.
         public var canMove: Bool { chosenDeck != nil }
         /// The decks Lucas named with New Deck… in the sheet, which it lists,
-        /// and Move makes when it moves the cards to one.
+        /// and Move or Add makes when it puts the cards in one.
         public internal(set) var newDecks: [String]
         /// Whether the sheet asks for a new deck's name, after New Deck…, in
         /// place of its list.
         public internal(set) var isNamingNewDeck: Bool
+        /// Whether the sheet moves the cards to the deck chosen, Change
+        /// Deck…, or adds it to their decks, Add to Deck… (#622).
+        public internal(set) var mode: Mode = .move
+
+        /// What the sheet's button does with the deck chosen.
+        public enum Mode: Sendable, Equatable {
+            /// Move: the cards leave the deck the sidebar shows, or their
+            /// home, for it.
+            case move
+            /// Add: the cards are in it too, where they were.
+            case add
+        }
     }
 
     /// What a deck's menu offers, Default's too: in the sidebar, as its row's
@@ -273,18 +294,18 @@ extension CardsWindowState {
     public struct FolderRow: Sendable, Equatable, Identifiable {
         /// Its name, its decks' first level.
         public let name: String
-        /// How many cards its decks list, and how many of those are due.
+        /// How many cards its decks list, each once, a card in two of them
+        /// too (#622), and how many of those are due.
         public let counts: DeckCounts
         /// Its decks, each titled by its name past the folder, in Your
         /// Decks' order.
         public let decks: [DeckRow]
 
-        /// The folder `name`, with `decks`, whose counts it adds up.
-        init(name: String, decks: [DeckRow]) {
+        /// The folder `name`, with `decks` and `counts`, its cards' counts.
+        init(name: String, decks: [DeckRow], counts: DeckCounts) {
             self.name = name
             self.decks = decks
-            counts = DeckCounts(
-                cards: decks.map(\.counts.cards).reduce(0, +), due: decks.map(\.counts.due).reduce(0, +))
+            self.counts = counts
         }
 
         public var id: String {
@@ -323,7 +344,8 @@ extension CardsWindowState {
                 continue
             }
             if listed.insert(folder).inserted, let decks = byFolder[folder] {
-                sidebar.append(.folder(FolderRow(name: folder, decks: decks)))
+                let counts = folderCounts[folder] ?? DeckCounts(cards: 0, due: 0)
+                sidebar.append(.folder(FolderRow(name: folder, decks: decks, counts: counts)))
             }
         }
         return sidebar
@@ -474,7 +496,7 @@ extension CardsWindowState {
         return change
     }
 
-    /// The list the Change Deck sheet offers, while it asks: Default first,
+    /// The list the Change Deck sheet offers, in either mode, while it asks: Default first,
     /// always, then every deck the sidebar lists, and those Lucas named with
     /// New Deck… there, by name. Empty while the window asks no such thing.
     public var deckChoices: [DeckRow] {
@@ -503,19 +525,46 @@ extension CardsWindowState {
     }
 
     /// Asks which deck the selected cards the grid lists move to, in the
-    /// Change Deck sheet, which starts on the deck they all live in, while
-    /// Change Deck… is offered.
+    /// Change Deck sheet, which starts on the deck they leave, the one the
+    /// sidebar shows when every card is in it, or else the one they all live
+    /// in (#622), while Change Deck… is offered.
     public mutating func askToChangeDeck() {
         guard actions.contains(.changeDeck) else { return }
         let rows = selectedRows
+        let shown = selectedDeck.flatMap { shown in rows.allSatisfy { $0.card.decks.contains(shown) } ? shown : nil }
         let decks = Set(rows.map(\.card.deck))
         question = .changeDeck(
             DeckChange(
-                cards: rows, chosenDeck: decks.count == 1 ? decks.first : nil, newDecks: [], isNamingNewDeck: false))
+                cards: rows, chosenDeck: shown ?? (decks.count == 1 ? decks.first : nil), newDecks: [],
+                isNamingNewDeck: false))
+    }
+
+    /// Asks which deck the selected cards the grid lists are put in too, in
+    /// the Change Deck sheet's add mode, on no deck at the start, while Add
+    /// to Deck… is offered (#622).
+    public mutating func askToAddToDeck() {
+        guard actions.contains(.addToDeck) else { return }
+        question = .changeDeck(
+            DeckChange(cards: selectedRows, chosenDeck: nil, newDecks: [], isNamingNewDeck: false, mode: .add))
+    }
+
+    /// Takes the deck the sidebar shows out of each selected card's decks,
+    /// while Remove from This Deck is offered, each card staying in its
+    /// other decks, its home moving to the first of them when it was its
+    /// home, and reads the cards again, or records why it couldn't (#622).
+    public mutating func removeFromThisDeck() {
+        guard actions.contains(.removeFromThisDeck), let deck = selectedDeck else { return }
+        let cardIDs = Set(selectedRows.map(\.id))
+        let done = perform(.removeFromThisDeck(cardCount: cardIDs.count)) { engine throws(EngineError) in
+            try engine.removeFromDeck(cardIDs, deck: deck)
+        }
+        if done {
+            readAgain()
+        }
     }
 
     /// Chooses the deck `deck` in the Change Deck sheet's list, while it
-    /// offers it, which Move then moves the cards to.
+    /// offers it, which Move then moves the cards to, or Add puts them in.
     public mutating func chooseInDeckChange(_ deck: String) {
         guard case .changeDeck(var change) = question, deckChoices.contains(where: { $0.id == deck }) else {
             return
@@ -659,14 +708,26 @@ extension CardsWindowState {
     }
 
     /// Chooses Move in the Change Deck sheet: moves the cards it asks about
-    /// to the deck it has chosen, making a deck New Deck… named, and reads
-    /// the cards again; or records why it couldn't and goes on asking. While
-    /// no deck is chosen, it does nothing.
+    /// to the deck it has chosen, out of the deck the sidebar shows, or
+    /// their homes, as `Engine.changeDeck(of:to:from:)` says; or, in its add
+    /// mode, chooses Add: puts them in that deck too (#622). Either makes a
+    /// deck New Deck… named, and reads the cards again; or records why it
+    /// couldn't and goes on asking. While no deck is chosen, it does
+    /// nothing.
     public mutating func changeDeck() {
         guard case .changeDeck(let change) = question, let deck = change.chosenDeck else { return }
         let cardIDs = Set(change.cards.map(\.id))
-        let done = perform(.changeDeck(cardCount: cardIDs.count)) { engine throws(EngineError) in
-            try engine.changeDeck(of: cardIDs, to: deck)
+        let shown = selectedDeck
+        let done: Bool
+        switch change.mode {
+        case .move:
+            done = perform(.changeDeck(cardCount: cardIDs.count)) { engine throws(EngineError) in
+                try engine.changeDeck(of: cardIDs, to: deck, from: shown)
+            }
+        case .add:
+            done = perform(.addToDeck(cardCount: cardIDs.count)) { engine throws(EngineError) in
+                try engine.addToDeck(cardIDs, deck: deck)
+            }
         }
         if done {
             question = nil
@@ -738,11 +799,14 @@ extension Engine {
             let counts = metCounts(of: cards, met: met)
             var cameIn: [String: Date] = [:]
             var lastMet: [String: Date] = [:]
+            // A card in several decks counts in each (#622).
             for card in cards {
-                cameIn[card.deck] = min(cameIn[card.deck] ?? card.createdAt, card.createdAt)
-                for way in [Way.frontFirst, .backFirst] {
-                    if let at = metAt[CardWay(cardID: card.id, way: way)] {
-                        lastMet[card.deck] = max(lastMet[card.deck] ?? at, at)
+                for deck in card.decks {
+                    cameIn[deck] = min(cameIn[deck] ?? card.createdAt, card.createdAt)
+                    for way in [Way.frontFirst, .backFirst] {
+                        if let at = metAt[CardWay(cardID: card.id, way: way)] {
+                            lastMet[deck] = max(lastMet[deck] ?? at, at)
+                        }
                     }
                 }
             }
@@ -792,16 +856,18 @@ extension Engine {
 }
 
 /// How many cards each deck has, and how many of them are met, by its whole
-/// name, or
-/// `""` for Default, out of `cards`, every card whatever its standing, and
-/// `met`, the cards met, as `CardsInReviews.metCards(in:)` says: "9 of 14",
-/// as a deck's row in the Cards window and the menu's deck line
-/// (`DeckInProgress.swift`) count them.
+/// name, or `""` for Default, out of `cards`, every card whatever its
+/// standing, a card in several decks in each (#622), and `met`, the cards
+/// met, as `CardsInReviews.metCards(in:)` says: "9 of 14", as a deck's row in
+/// the Cards window and the menu's deck line (`DeckInProgress.swift`) count
+/// them.
 func metCounts(of cards: [Card], met: Set<Int64>) -> [String: (met: Int, of: Int)] {
     var counts: [String: (met: Int, of: Int)] = [:]
     for card in cards {
-        counts[card.deck, default: (0, 0)].of += 1
-        counts[card.deck, default: (0, 0)].met += met.contains(card.id) ? 1 : 0
+        for deck in card.decks {
+            counts[deck, default: (0, 0)].of += 1
+            counts[deck, default: (0, 0)].met += met.contains(card.id) ? 1 : 0
+        }
     }
     return counts
 }

@@ -57,7 +57,11 @@ struct SyncedTable: Sendable {
     /// field, which changes with one time, so they never come apart. But a
     /// Ficha from before the formatting changes a side's text and leaves in
     /// the record an HTML it doesn't know, which a device that takes the
-    /// side drops when its plain text is no longer the side's.
+    /// side drops when its plain text is no longer the side's. A card's home
+    /// deck and its other decks are one field too (#622), which a Ficha from
+    /// before them changes by its home alone, so a device that takes the
+    /// field drops the home from its other decks, and a card reads its other
+    /// decks without its home too (`otherDecks(_:home:)`).
     static let cards = SyncedTable(
         name: "card", syncedRow: { .card($0) },
         fields: [
@@ -74,7 +78,11 @@ struct SyncedTable: Sendable {
             // A JSON array, as the table keeps it.
             Field(.tags, SyncedColumn("tags", .text)),
             Field(.type, SyncedColumn("type", key: "cardType", .text)),
-            Field(.deck, SyncedColumn("deck", .textOrEmpty)),
+            // The other decks are a JSON array, as the table keeps them,
+            // without the home a Ficha from before them can move onto one.
+            Field(
+                .deck, SyncedColumn("deck", .textOrEmpty), SyncedColumn(CardKey.alsoIn, .listOrEmpty),
+                afterTaking: { id, db in try dropHomeFromOtherDecks(ofCard: id, in: db) }),
             Field(.source, SyncedColumn("source", .text)),
             Field(.bothWays, SyncedColumn("bothWays", .boolean)),
             Field(.flag, SyncedColumn(CardKey.flagNote, .text), SyncedColumn(CardKey.flaggedAt, .time)) {
@@ -326,6 +334,11 @@ struct SyncedColumn: Sendable {
         /// its deck, which the record holds as nothing, so that a record from
         /// before the column, which lacks it, holds what the row would.
         case textOrEmpty
+        /// A JSON array the row keeps as `[]` for none, as a card keeps no
+        /// other deck (#622), which the record holds as nothing, so that a
+        /// record from before the column, which lacks it, holds what the
+        /// row would.
+        case listOrEmpty
         /// True or false, which the record holds as 1 or 0.
         case boolean
         case integer
@@ -357,6 +370,7 @@ struct SyncedColumn: Sendable {
     func holdsSomething(in row: Row) throws -> Bool {
         switch kind {
         case .textOrEmpty: try row.decode(forColumn: name) as String != ""
+        case .listOrEmpty: try row.decode(forColumn: name) as String != emptyList
         default: !(row[name] as DatabaseValue).isNull
         }
     }
@@ -370,6 +384,9 @@ struct SyncedColumn: Sendable {
         case .textOrEmpty:
             let text: String = try row.decode(forColumn: name)
             return text.isEmpty ? nil : .string(text)
+        case .listOrEmpty:
+            let list: String = try row.decode(forColumn: name)
+            return list == emptyList ? nil : .string(list)
         case .boolean:
             return (try row.decode(forColumn: name) as Bool?).map { .int($0 ? 1 : 0) }
         case .integer:
@@ -399,9 +416,11 @@ struct SyncedColumn: Sendable {
         switch (kind, record.value(of: key)) {
         case (.textOrEmpty, nil):
             return "".databaseValue
+        case (.listOrEmpty, nil):
+            return emptyList.databaseValue
         case (_, nil):
             return .null
-        case (.text, .string(let text)?), (.textOrEmpty, .string(let text)?):
+        case (.text, .string(let text)?), (.textOrEmpty, .string(let text)?), (.listOrEmpty, .string(let text)?):
             return text.databaseValue
         case (.boolean, .int(let number)?) where number == 0 || number == 1:
             return (number == 1).databaseValue
@@ -427,12 +446,17 @@ struct SyncedColumn: Sendable {
     }
 }
 
-/// The keys of a card's flag and burial in its record, named after their
-/// columns, which sync reads again as it takes them.
-private enum CardKey {
+/// What a column of kind `SyncedColumn.Kind.listOrEmpty` holds for none: an
+/// empty JSON array.
+private let emptyList = "[]"
+
+/// The keys of a card's flag, burial and other decks in its record, named
+/// after their columns, which sync reads again as it takes them.
+enum CardKey {
     static let flagNote = "flagNote"
     static let flaggedAt = "flaggedAt"
     static let buriedAt = "buriedAt"
+    static let alsoIn = "alsoIn"
 }
 
 extension ICloudRecord {

@@ -43,7 +43,9 @@ let newCardFields = """
     bothWays true makes a card go both ways: once you've met it, it comes back first too, its back on top. Left \
     out or false, it goes one way.
 
-    deck puts a card in that deck, and left out, in Default, where a card lives when it has no other.
+    deck puts a card in that deck, and left out, in Default, where a card lives when it has no other. alsoIn, \
+    a list of decks' whole names, puts it in those decks too, with one progress, each made if you have none by \
+    that name; left out, it's in no other.
     """
 
 /// What `ficha fix` does with a side's image or sound that a card gives as
@@ -129,7 +131,9 @@ func standardInput() throws -> Data {
 /// fails instead of passing for a missing one, but a side's image and sound,
 /// which a card leaves out to keep its own, `bothWays`, which a card leaves out
 /// to go one way or keep its own, `deck`, which a card leaves out to live
-/// in Default or stay in its own, and `html`, which a card leaves out to give
+/// in Default or stay in its own, `alsoIn`, which a new card leaves out to be
+/// in no other deck, and a fixed card's is ignored (#622), and `html`, which
+/// a card leaves out to give
 /// its sides as text. Other fields, such as those `ficha cards` prints, as
 /// `frontHTML` and `backHTML`, are ignored.
 private struct CardInput: Decodable {
@@ -148,6 +152,9 @@ private struct CardInput: Decodable {
     /// A deck's whole name, or "" for Default, as `ficha cards` writes it, or
     /// nil when it's left out; never null.
     let deck: String?
+    /// The other decks' whole names, as `ficha cards` writes them, or empty
+    /// when it's left out; never null.
+    let alsoIn: [String]
     /// Whether `front` and `back` are HTML: false when it's left out; never
     /// null.
     let html: Bool
@@ -165,6 +172,7 @@ private struct CardInput: Decodable {
         backSound = try Self.fileChange(in: container, forKey: .backSound)
         bothWays = container.contains(.bothWays) ? try container.decode(Bool.self, forKey: .bothWays) : nil
         deck = container.contains(.deck) ? try container.decode(String.self, forKey: .deck) : nil
+        alsoIn = container.contains(.alsoIn) ? try container.decode([String].self, forKey: .alsoIn) : []
         html = container.contains(.html) ? try container.decode(Bool.self, forKey: .html) : false
     }
 
@@ -173,7 +181,7 @@ private struct CardInput: Decodable {
         CardDraft(
             type: type, front: front, back: back, tags: tags, source: source, frontImage: frontImage,
             backImage: backImage, frontSound: frontSound, backSound: backSound, bothWays: bothWays, deck: deck,
-            isHTML: html)
+            alsoIn: alsoIn, isHTML: html)
     }
 
     /// What the card does with a side's image or sound, under `key`: left
@@ -195,7 +203,8 @@ private struct CardInput: Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, front, back, tags, source, frontImage, backImage, frontSound, backSound, bothWays, deck, html
+        case type, front, back, tags, source, frontImage, backImage, frontSound, backSound, bothWays, deck, alsoIn
+        case html
     }
 }
 

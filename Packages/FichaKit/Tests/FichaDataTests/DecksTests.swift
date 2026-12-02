@@ -1,12 +1,16 @@
 import FichaCore
-import FichaData
 import Foundation
+import GRDB
 import Testing
 
-/// Tests on decks (ADR 0024, ADR 0052): each card lives in exactly one,
-/// Default until it's moved, a deck sits in a folder by its whole name,
-/// `Arte::Pintura` in the folder Arte, and each deck holds its own cards
-/// alone, on the default scheduler. They start at 9 in the morning in Buenos
+// For a row written as a Ficha from before other decks can leave it.
+@testable import FichaData
+
+/// Tests on decks (ADR 0024, ADR 0052): each card lives in one, its home,
+/// Default until it's moved, and may be in others too, with one progress
+/// (#622), a deck sits in a folder by its whole name, `Arte::Pintura` in the
+/// folder Arte, and each deck holds its own cards alone, on the default
+/// scheduler. They start at 9 in the morning in Buenos
 /// Aires, when active hours start.
 struct DecksTests {
     let calendar: Calendar
@@ -164,5 +168,124 @@ struct DecksTests {
         #expect(counted.map(\.deck.name) == [pintura])
         #expect(counted.map(\.counts) == [DeckCounts(cards: 2, due: 1)])
         #expect(listed.map(\.card.front) == ["La Gioconda", "Guernica"])
+    }
+
+    // petricor lives in Lenguaje and is added to Historia, which holds
+    // Coliseo, a minute later: Lenguaje's turn in the queue comes first, and
+    // Steady brings 2 new cards a day, petricor and then Historia's.
+    @Test(
+        "a card added to a second deck shows in both decks' listings and counts, keeping its home, and comes once in review now and once in a review",
+        .bug(id: 622))
+    func aCardAddedToASecondDeckShowsInBoth() throws {
+        let settings = ReviewSettings.defaults
+        let petricor = try newCardInDeck("petricor", deck: "Lenguaje", in: engine)
+        time.advance(by: minutes(1))
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+
+        try engine.addToDeck([petricor.id], deck: "Historia")
+        let newCards = try engine.reviewNow(settings).map(\.card.id)
+        try engine.meet(petricor)
+        time.advance(by: days(1))
+        let reviews = try engine.reviewNow(settings).filter { $0.card.id == petricor.id }
+        let counted = try engine.countedDecks(with: scheduler)
+
+        #expect(try engine.cards().map(\.decks) == [["Lenguaje", "Historia"], ["Historia"]])
+        #expect(try engine.cards().map(\.deck) == ["Lenguaje", "Historia"])
+        #expect(
+            try Set(engine.cardRows(in: .deck("Historia"), with: scheduler).map(\.id)) == [petricor.id, coliseo.id])
+        #expect(try engine.cardRows(in: .deck("Lenguaje"), with: scheduler).map(\.id) == [petricor.id])
+        #expect(counted.map(\.deck.name) == ["Historia", "Lenguaje"])
+        #expect(counted.map(\.counts.cards) == [2, 1])
+        #expect(newCards.filter { $0 == petricor.id }.count == 1)
+        #expect(try engine.reviewLog().map(\.cardID) == [petricor.id])
+        #expect(reviews.count == 1)
+    }
+
+    // La Gioconda lives in Arte, met, and is added to Historia and Museos.
+    @Test(
+        "Add to Deck puts a deck among a card's decks once, its home first, and Remove from This Deck takes one out, its home moving to the first of the others, keeping its progress, and never takes its last deck",
+        .bug(id: 622))
+    func addingAndRemovingDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.meet(gioconda)
+        let standing = try engine.standing(of: gioconda.id, with: scheduler)
+
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.addToDeck([gioconda.id], deck: "Museos")
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.addToDeck([gioconda.id], deck: "Arte")
+        let added = try engine.cards().map(\.decks)
+        try engine.removeFromDeck([gioconda.id], deck: "Historia")
+        let outOfHistoria = try engine.cards().map(\.decks)
+        try engine.removeFromDeck([gioconda.id], deck: "Arte")
+        let outOfItsHome = try engine.cards().map(\.decks)
+
+        #expect(added == [["Arte", "Historia", "Museos"]])
+        #expect(outOfHistoria == [["Arte", "Museos"]])
+        #expect(outOfItsHome == [["Museos"]])
+        #expect(throws: EngineError.cardInOneDeck(gioconda.id, deck: "Museos")) {
+            try engine.removeFromDeck([gioconda.id], deck: "Museos")
+        }
+        #expect(try engine.cards().map(\.decks) == [["Museos"]])
+        #expect(try engine.standing(of: gioconda.id, with: scheduler) == standing)
+        #expect(try engine.reviewLog().map(\.cardID) == [gioconda.id])
+    }
+
+    // petricor lives in Default and is in Lenguaje too; serendipia lives in
+    // Lenguaje and is in Default too.
+    @Test(
+        "Default is a deck among a card's decks like any other: Remove from This Deck on Default moves a card's home to its next deck, or takes Default out of its other decks",
+        .bug(id: 622))
+    func defaultAmongACardsDecks() throws {
+        let petricor = try newCardInDeck("petricor", in: engine)
+        let serendipia = try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
+        try engine.addToDeck([petricor.id], deck: "Lenguaje")
+        try engine.addToDeck([serendipia.id], deck: Deck.defaultName)
+        let added = try engine.cards().map(\.decks)
+
+        try engine.removeFromDeck([petricor.id, serendipia.id], deck: Deck.defaultName)
+
+        #expect(added == [[Deck.defaultName, "Lenguaje"], ["Lenguaje", Deck.defaultName]])
+        #expect(try engine.cards().map(\.decks) == [["Lenguaje"], ["Lenguaje"]])
+    }
+
+    // petricor's row names its home, Palabras, among its other decks too,
+    // and Lenguaje twice, as a Ficha from before other decks can leave it
+    // through sync.
+    @Test(
+        "a card whose row names its home among its other decks, or a deck twice, reads each deck once, its home first",
+        .bug(id: 622))
+    func aHomeRepeatedAmongItsOtherDecksReadsOnce() throws {
+        let petricor = try newCardInDeck("petricor", deck: "Palabras", in: engine)
+        try engine.write { db in
+            try db.execute(
+                sql: "UPDATE card SET alsoIn = ? WHERE id = ?",
+                arguments: [#"["Palabras", "Lenguaje", "Lenguaje"]"#, petricor.id])
+        }
+
+        let read = try #require(try engine.cards().only)
+
+        #expect(read.deck == "Palabras")
+        #expect(read.alsoIn == ["Lenguaje"])
+        #expect(read.decks == ["Palabras", "Lenguaje"])
+    }
+
+    // La Gioconda lives in Arte and is in Historia too.
+    @Test(
+        "Change Deck from one of a card's other decks replaces that deck alone, from its home moves its home, and never keeps a deck twice",
+        .bug(id: 622))
+    func changeDeckFromAnotherDeck() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+
+        try engine.changeDeck(of: [gioconda.id], to: "Museos", from: "Historia")
+        let fromHistoria = try engine.cards().map(\.decks)
+        try engine.changeDeck(of: [gioconda.id], to: "Pinturas", from: "Arte")
+        let fromItsHome = try engine.cards().map(\.decks)
+        try engine.changeDeck(of: [gioconda.id], to: "Museos", from: nil)
+
+        #expect(fromHistoria == [["Arte", "Museos"]])
+        #expect(fromItsHome == [["Pinturas", "Museos"]])
+        #expect(try engine.cards().map(\.decks) == [["Museos"]])
     }
 }

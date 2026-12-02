@@ -185,4 +185,51 @@ struct RenamingDecksTests {
         #expect(try engine.decks() == decks)
         #expect(try engine.cards().map(\.deck) == [Deck.defaultName, "Arte::Pintura", "Historia::Pintura"])
     }
+
+    // La Gioconda lives in Arte and is in Viajes::Italia too.
+    @Test(
+        "renaming a deck, renaming its folder, moving it out of the folder and deleting a folder rename it among a card's other decks too, keeping its home",
+        .bug(id: 622))
+    func renamingADeckAmongACardsOtherDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Viajes::Italia")
+
+        try engine.renameDeck("Viajes::Italia", to: "Viajes::Roma")
+        let renamed = try engine.cards().map(\.decks)
+        try engine.renameFolder("Viajes", to: "Turismo")
+        let folderRenamed = try engine.cards().map(\.decks)
+        try engine.moveDeck("Turismo::Roma", toFolder: "Ciudades")
+        let moved = try engine.cards().map(\.decks)
+        try engine.deleteFolder("Ciudades")
+
+        #expect(renamed == [["Arte", "Viajes::Roma"]])
+        #expect(folderRenamed == [["Arte", "Turismo::Roma"]])
+        #expect(moved == [["Arte", "Ciudades::Roma"]])
+        #expect(try engine.cards().map(\.decks) == [["Arte", "Roma"]])
+    }
+
+    // La Gioconda lives in Arte and is in Historia and Museos too; Coliseo
+    // lives in Historia and is in Arte too. Delete Folder… and Move to
+    // Folder ▸ refuse a name another deck has, so only a rename joins two
+    // decks.
+    @Test(
+        "renaming a deck onto another a card is in too joins them, the card in the deck once, as its home or another, with one row and its progress",
+        .bug(id: 622))
+    func renamingOntoAnotherOfACardsDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.addToDeck([gioconda.id], deck: "Museos")
+        try engine.addToDeck([coliseo.id], deck: "Arte")
+        try engine.meet(gioconda)
+        let standing = try engine.standing(of: gioconda.id, with: scheduler)
+
+        try engine.renameDeck("Arte", to: "Historia")
+
+        #expect(try engine.cards().map(\.decks) == [["Historia", "Museos"], ["Historia"]])
+        #expect(try engine.cards().map(\.id) == [gioconda.id, coliseo.id])
+        #expect(try engine.standing(of: gioconda.id, with: scheduler) == standing)
+        #expect(try engine.reviewLog().map(\.cardID) == [gioconda.id])
+        #expect(try engine.decks().map(\.name) == ["Historia", "Museos"])
+    }
 }

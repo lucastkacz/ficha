@@ -95,4 +95,32 @@ struct ShareDeckTests {
         #expect(idiomas?.description == description)
         #expect(ingles == nil)
     }
+
+    // petricor lives in Lenguaje and is in Palabras too; Coliseo, in
+    // Historia, stays out. Another Ficha, with no cards, reads each file
+    // back.
+    @Test(
+        "Share Deck… of either of a card's decks holds the card, which reads back in that deck alone",
+        .bug(id: 622))
+    func shareDeckOfEitherDeckHoldsTheCard() async throws {
+        let petricor = try engine.create(
+            card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
+        try engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."), deck: "Historia")
+        try engine.addToDeck([petricor.id], deck: "Palabras")
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+
+        for name in ["Lenguaje", "Palabras"] {
+            let handed = window.shareDeck(name)
+
+            let file = try #require(handed, "Share Deck… of \(name) handed the Share menu no file.")
+            defer { try? FileManager.default.removeItem(at: file) }
+            let other = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+            try other.addDeck(try await other.readDeckFile(at: file))
+            let read = try other.cards()
+            #expect(window.failure == nil)
+            #expect(read.map(\.front) == ["petricor"])
+            #expect(read.map(\.decks) == [[name]])
+        }
+    }
 }

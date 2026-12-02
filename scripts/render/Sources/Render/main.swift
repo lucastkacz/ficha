@@ -342,6 +342,21 @@ enum Window: String, CaseIterable {
     /// the legend above the grid naming it, and its detail with Lucas's note
     /// on top and "Out of your reviews" (#540).
     case cardsFlagged = "cards-flagged"
+    /// The Cards window on Idiomas › Español with the sample's card of
+    /// serendipia selected, once the tool put it in Idiomas › Palabras
+    /// prestadas too: its detail names both decks, its home first, and its
+    /// actions offer Add to Deck… and Remove from This Deck (#622).
+    case cardsTwoDecks = "cards-two-decks"
+    /// The Cards window on Idiomas › Español with the sample's card of
+    /// serendipia selected and the Change Deck sheet over it in its add
+    /// mode, as Add to Deck… opens it: titled Add to Deck, on no deck, with
+    /// Add off until one is chosen (#622).
+    case cardsAddToDeck = "cards-add-to-deck"
+    /// The Cards window on Idiomas › Español with the question Delete… in
+    /// its menu asks, once the tool put the sample's card of serendipia in
+    /// Idiomas › Palabras prestadas too: it counts the cards it deletes, in
+    /// the deck alone, and says the one that stays in its other deck (#622).
+    case cardsDeleteDeckStaying = "cards-delete-deck-staying"
 }
 
 /// What the tool was asked to draw.
@@ -1439,7 +1454,18 @@ func model(for name: Window) throws -> AppModel {
         try engine.addFichaDeck(arte)
         return try AppModel(engine: engine)
     case .cardsBothWays: return try bothWaysModel()
-    case .cardsSetAside, .cardsFlagged: return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    case .cardsSetAside, .cardsFlagged, .cardsAddToDeck:
+        return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    case .cardsTwoDecks:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try putSerendipiaInAnotherDeck(in: engine)
+        return try AppModel(engine: engine)
+    case .cardsDeleteDeckStaying:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try setSampleDeckAside(in: engine)
+        try giveSampleDecksLooks(in: engine)
+        try putSerendipiaInAnotherDeck(in: engine)
+        return try AppModel(engine: engine)
     case .panelArabic, .cardsArabic:
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
@@ -1727,7 +1753,47 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .cardsFlagged:
         return try markedCardWindow(
             of: model, .flagged, choosing: { $0.flag != nil && $0.buriedAt == nil }, named: "flagged card")
+    case .cardsTwoDecks:
+        return try cardsWindow(
+            of: model, selectingFirst: { $0.card.decks.count > 1 },
+            orElse: "No sample card is in two decks: fix model(for:)'s cards-two-decks.")
+    case .cardsAddToDeck:
+        var state = try cardsState(
+            of: model, selectingFirst: { $0.card.front == "serendipia" },
+            orElse: "The Cards window doesn't list the sample's card of serendipia: fix SampleCards.swift.")
+        state.askToAddToDeck()
+        guard state.deckChange?.mode == .add else {
+            throw RenderError(
+                description: "Add to Deck… on serendipia asked nothing: fix askToAddToDeck() or its actions.")
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
+    case .cardsDeleteDeckStaying:
+        var state = cardsWindow(on: .deck("Idiomas::Español"), of: model)
+        state.askToDeleteDeck("Idiomas::Español")
+        guard case .deleteDeck(let deletion)? = state.question, deletion.saysWhatStays else {
+            throw RenderError(
+                description: """
+                    Delete… on Idiomas › Español said no card stays: fix putSerendipiaInAnotherDeck(in:) or \
+                    SampleCards.swift.
+                    """)
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
     }
+}
+
+/// Puts the sample's card of serendipia, in Idiomas › Español, in Idiomas ›
+/// Palabras prestadas too, which the samples have, as Add to Deck… does, so
+/// that it's in two decks, as `cards-two-decks` and
+/// `cards-delete-deck-staying` show it (#622).
+func putSerendipiaInAnotherDeck(in engine: Engine) throws {
+    guard let card = try engine.cards().first(where: { $0.front == "serendipia" }) else {
+        throw RenderError(description: "No sample card's front is “serendipia”: fix SampleCards.swift.")
+    }
+    try engine.addToDeck([card.id], deck: "Idiomas::Palabras prestadas")
 }
 
 /// The Cards window of `model`, its cards read, on the deck of its first

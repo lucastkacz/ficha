@@ -1404,7 +1404,7 @@ enum Schema {
             // triggers of "v27 tags inside tags", made again with that rule:
             // a deck sits inside a chosen one when its name starts with the
             // chosen one's and `::`, compared character by character, as
-            // `cardSyncs(deck:)` in `SelectiveSync.swift` does.
+            // `cardSyncs(deck:)` in `SelectiveSync.swift` did then.
             /// Whether the card whose deck is `deck` syncs.
             func cardSyncs(deck: String) -> String {
                 """
@@ -2008,7 +2008,7 @@ enum Schema {
             // triggers of "v31 decks", and "v33 the scheduler replaces the
             // ladder" for the review log, are made again with the rule that
             // a card syncs when its deck alone is chosen, as
-            // `cardSyncs(deck:)` in `SelectiveSync.swift` says. The names
+            // `cardSyncs(deck:)` in `SelectiveSync.swift` said then. The names
             // stay: nothing renames a deck or a card.
             try copyWhatDecksTook(in: db)
             let recording = "(SELECT recordsChanges FROM syncWrite)"
@@ -2031,6 +2031,88 @@ enum Schema {
                     NOT EXISTS (
                         SELECT 1 FROM card WHERE card.id IN (OLD.expandsCardId, OLD.followsUpCardId)
                         AND NOT \(cardSyncs(deck: "card.deck")))
+                    """
+                ),
+            ]
+            for (table, type, rowSynced) in synced {
+                let forgetsFieldTimes =
+                    table == "reviewLog"
+                    ? "" : "DELETE FROM syncFieldTime WHERE recordType = '\(type)' AND recordName = OLD.uuid;"
+                try db.execute(
+                    sql: """
+                        DROP TRIGGER sync_\(table)_deleted;
+                        CREATE TRIGGER sync_\(table)_deleted AFTER DELETE ON \(table) BEGIN
+                        \(forgetsFieldTimes)
+                        DELETE FROM syncPending WHERE recordType = '\(type)' AND recordName = OLD.uuid;
+                        INSERT INTO syncPending (recordType, recordName, isDeletion)
+                        SELECT '\(type)', OLD.uuid, 1 WHERE \(recording) AND \(rowSynced);
+                        END;
+                        """)
+            }
+        }
+        migrator.registerMigration("v39 a card's other decks") { db in
+            // A card lives in its home deck, `deck`, and can show in other
+            // decks too, `alsoIn`, a JSON array of their whole names, as its
+            // tags are kept, `[]` for none, never its home nor a name twice
+            // (ADR 0052, #622). A card from before is in its home alone, and
+            // nothing waits to be sent for it: adding a column keeps the
+            // table, with its triggers. The other decks are part of the
+            // card's `deck` field, which changes with one time, so the home
+            // and the other decks never come apart: the trigger of "v37 a
+            // side's formatting" that records a change to a card, made again
+            // with them. A card syncs when any of its decks is chosen, so the
+            // deletion triggers of "v38 folders" are made again with that
+            // rule, as `cardSyncs(card:)` in `SelectiveSync.swift` says.
+            try db.alter(table: "card") { table in
+                table.add(column: "alsoIn", .jsonText).notNull().defaults(to: "[]")
+            }
+            let cardFields = [
+                ("front", ["front", "frontHTML"]), ("back", ["back", "backHTML"]), ("frontImage", ["frontImage"]),
+                ("backImage", ["backImage"]), ("frontSound", ["frontSound"]), ("backSound", ["backSound"]),
+                ("tags", ["tags"]), ("type", ["type"]), ("source", ["source"]), ("bothWays", ["bothWays"]),
+                ("flag", ["flagNote", "flaggedAt"]), ("burial", ["buriedAt"]), ("deck", ["deck", "alsoIn"]),
+            ]
+            let changedCardFields = cardFields.map { field, columns in
+                "SELECT '\(field)' AS field WHERE \(columns.map { "OLD.\($0) IS NOT NEW.\($0)" }.joined(separator: " OR "))"
+            }.joined(separator: " UNION ALL ")
+            let anyCardColumnChanged = cardFields.flatMap(\.1).map { "OLD.\($0) IS NOT NEW.\($0)" }
+                .joined(separator: " OR ")
+            let recording = "(SELECT recordsChanges FROM syncWrite)"
+            let isOn = "(SELECT isOn FROM syncDevice)"
+            try db.execute(
+                sql: """
+                    DROP TRIGGER sync_card_updated;
+                    CREATE TRIGGER sync_card_updated AFTER UPDATE ON card
+                    WHEN \(recording) AND (\(anyCardColumnChanged)) BEGIN
+                    INSERT INTO syncFieldTime (recordType, recordName, field, changedAt)
+                    SELECT 'card', NEW.uuid, field, (SELECT at FROM syncWrite) FROM (\(changedCardFields)) WHERE true
+                    ON CONFLICT (recordType, recordName, field) DO UPDATE SET changedAt = excluded.changedAt;
+                    DELETE FROM syncPending WHERE recordType = 'card' AND recordName = NEW.uuid;
+                    INSERT INTO syncPending (recordType, recordName, isDeletion)
+                    SELECT 'card', NEW.uuid, 0 WHERE \(isOn);
+                    END;
+                    """)
+            /// Whether the card `card`, a row of the `card` table by its
+            /// name in the statement, syncs.
+            func cardSyncs(card: String) -> String {
+                """
+                (NOT (SELECT onlyChosenTags FROM syncChoice) OR EXISTS (
+                    SELECT 1 FROM deck AS chosen WHERE chosen.chosenToSync AND (
+                        chosen.name = \(card).deck OR chosen.name IN (SELECT value FROM json_each(\(card).alsoIn)))))
+                """
+            }
+            let synced = [
+                ("card", "card", cardSyncs(card: "OLD")),
+                (
+                    "reviewLog", "reviewLogEntry",
+                    "EXISTS (SELECT 1 FROM card WHERE card.id = OLD.cardId AND \(cardSyncs(card: "card")))"
+                ),
+                (
+                    "capture", "capture",
+                    """
+                    NOT EXISTS (
+                        SELECT 1 FROM card WHERE card.id IN (OLD.expandsCardId, OLD.followsUpCardId)
+                        AND NOT \(cardSyncs(card: "card")))
                     """
                 ),
             ]

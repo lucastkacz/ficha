@@ -369,7 +369,9 @@
    * with no tags and no type (#538); Open Deck…, which brings in a deck's
    * .ficha someone sent, with How fast? for it (#554), the one file that
    * comes in, with no Import or Export (#542); a deck's description,
-   * Description… and Share Deck…'s menu (#557). And, as before,
+   * Description… and Share Deck…'s menu (#557); a card in several decks,
+   * which lists in each and whose detail names them, with Add to Deck… in
+   * its detail (#622). And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
    * Ahead of the app, in CardsWindow: a deck's bar, with Put it first and
    * Set aside, where the app has Set Aside in the deck's menu and Put it
@@ -1048,12 +1050,18 @@
               <div className="side"><small>Back</small>${chosenCard.back}</div></div>
             <div className="words">${chosenCard.state === 'new' && !chosenOutOfReviews
               ? html`<p>New: it waits its turn in the queue.</p>`
-              : html`<p>${backWords(chosenCard, chosenOutOfReviews, state.now)}</p><p className="sub">${seenWords(chosenCard.reps || 0)}</p>`}</div>
+              : html`<p>${backWords(chosenCard, chosenOutOfReviews, state.now)}</p><p className="sub">${seenWords(chosenCard.reps || 0)}</p>`}
+              ${app.cardDecks(chosenCard).length > 1 &&
+              html`<p className="sub">In ${nameList(app.cardDecks(chosenCard).map((id) => app.deck(id)))}</p>`}</div>
             <${DisclosureGroup} label="Details" open=${detailsOpen} onChange=${setDetailsOpen}>
               <${CardNumbers} card=${chosenCard} outOfReviews=${chosenOutOfReviews} now=${state.now} /></${DisclosureGroup}>
             <div className="row-actions">${chosenSetAsideAt != null
               ? html`<${Button} title="Put Back" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id, false)} />`
-              : html`<${Button} title="Set Aside" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id)} />`}</div>`
+              : html`<${Button} title="Set Aside" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id)} />`}
+              <label className="sub">Add to Deck… <select className="move-to-folder" value=""
+                onChange=${(e) => e.target.value && app.addToDeck(chosenCard.id, e.target.value)}>
+                <option value="">Choose</option>${yours.filter((d) => !app.cardDecks(chosenCard).includes(d.id))
+                  .map((d) => html`<option key=${d.id} value=${d.id}>${d.emoji} ${d.name}</option>`)}</select></label></div>`
           : html`<p className="none">No card selected</p>`}</aside>`}
         ${makingFolder && html`<div className="sheet-cover"><div className="sheet folder-sheet" role="dialog" aria-label="New Folder">
           <h2>New Folder</h2>

@@ -260,8 +260,9 @@ private func cardsInDeckFile(_ archive: Archive, drawingSVGsWith drawer: (any SV
 }
 
 /// Whether the user has the deck `deck`, by its whole name: a card of theirs
-/// is in it, or the `deck` table has a row for it, as for a deck made with no
-/// cards. A deck in a folder named as `deck` is another deck (ADR 0052).
+/// is in it, its home or another of its decks (#622), or the `deck` table has
+/// a row for it, as for a deck made with no cards. A deck in a folder named
+/// as `deck` is another deck (ADR 0052).
 private func hasDeck(_ deck: String, in db: Database) throws -> Bool {
-    (try allCards(in: db).map(\.deck) + OwnDecks(in: db).names).contains(deck)
+    (try allCards(in: db).flatMap(\.decks) + OwnDecks(in: db).names).contains(deck)
 }

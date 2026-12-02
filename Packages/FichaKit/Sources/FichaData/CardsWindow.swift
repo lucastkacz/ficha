@@ -8,7 +8,7 @@ public struct CardRow: Sendable, Equatable, Identifiable {
     public let card: Card
     /// Where the card stands: in Lucas's reviews, flagged and waiting in its
     /// deck to be fixed, or set aside, on its own, which the engine keeps as
-    /// its burial, or with its deck.
+    /// its burial, or with its decks.
     public let cardStanding: CardStanding
     /// Where its front-first way stands, which every card has, as the
     /// detail says in words whether the card is new and when it's back
@@ -36,6 +36,13 @@ public struct CardRow: Sendable, Equatable, Identifiable {
 
     public var id: Int64 {
         card.id
+    }
+
+    /// The decks the detail names under the card, every deck it's in, by
+    /// their whole names, its home first, while it's in more than one, or
+    /// nil while it's in its home alone, where the detail names none (#622).
+    public var decksShown: [String]? {
+        card.decks.count > 1 ? card.decks : nil
     }
 
     /// Whether the card is due at `time`: in Lucas's reviews, with either
@@ -107,8 +114,9 @@ public struct WayProgress: Sendable, Equatable {
         /// When it's due: the card is in Lucas's reviews, and the way isn't
         /// new.
         case due(Date)
-        /// That the card is set aside, on its own or with its deck, so it
-        /// won't show up until it's put back, or until its deck isn't.
+        /// That the card is set aside, on its own or with its decks, so it
+        /// won't show up until it's put back, or until one of its decks
+        /// isn't.
         case setAside
         /// Nothing: the way is new, or the card flagged, which the detail's
         /// Interval row and the note above the card say.
@@ -168,16 +176,16 @@ public enum CardGroup: Sendable, Hashable {
     /// its burial, flagged ones and those set aside with their decks too,
     /// which the engine counts each tag's cards from (`Engine.countedTags`).
     case all
-    /// Every card that lives in the deck with this whole name, flagged ones
-    /// and set-aside ones too, on their own or with their deck, as the
-    /// deck's grid lists them and the engine counts them
-    /// (`Engine.countedDecks`) (#539): the deck alone, never a deck whose name
-    /// starts with its own (ADR 0052). Default's, by `Deck.defaultName`, are
-    /// those that live in Default.
+    /// Every card in the deck with this whole name, its home or another of
+    /// its decks (#622), flagged ones and set-aside ones too, on their own or
+    /// with their decks, as the deck's grid lists them and the engine counts
+    /// them (`Engine.countedDecks`) (#539): the deck alone, never a deck whose
+    /// name starts with its own (ADR 0052). Default's, by `Deck.defaultName`,
+    /// are those in Default.
     case deck(String)
-    /// Every card that lives in a deck in the folder with this name, the
-    /// first level of their whole names, as the folder's grid lists them
-    /// (ADR 0052): a deck named as the folder, in none, isn't in it.
+    /// Every card in a deck in the folder with this name, the first level of
+    /// their whole names, each once, as the folder's grid lists them
+    /// (ADR 0052, #622): a deck named as the folder, in none, isn't in it.
     case folder(String)
 }
 
@@ -257,12 +265,14 @@ extension Card {
 }
 
 extension CardGroup {
-    /// Whether the group holds the card in `row`.
+    /// Whether the group holds the card in `row`: a deck, a card whose home
+    /// or one of whose other decks it is, and a folder, a card in any of its
+    /// decks, once (#622).
     fileprivate func holds(_ row: CardRow) -> Bool {
         switch self {
         case .all: row.cardStanding.isInAllCards
-        case .deck(let deck): row.card.deck == deck
-        case .folder(let folder): Deck.folder(of: row.card.deck) == folder
+        case .deck(let deck): row.card.decks.contains(deck)
+        case .folder(let folder): row.card.decks.contains { Deck.folder(of: $0) == folder }
         }
     }
 }

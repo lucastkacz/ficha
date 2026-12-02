@@ -57,7 +57,7 @@ struct SyncKeptThroughARestore {
 /// (`SelectiveSync.swift`), their review log, the captures that sync, the
 /// tags, the decks' rows, the user's card types and the changes to tags and
 /// decks, with what waited to be sent and when each field of them last changed. A
-/// deck a card that stays lives in stays through the card. The device keeps
+/// deck a card that stays is in stays through the card. The device keeps
 /// the names of the decks the user made on it, which is its own and never
 /// syncs, for each to be made here again as the restore's copy brings its
 /// row (`takeMadeHereBeforeARestore(_:in:)`); those of a restore before go,
@@ -81,7 +81,7 @@ func dropEverythingThatSyncs(in db: Database) throws -> FileNames {
     used.images = try namesSynced(ImageName.self, in: db)
     used.sounds = try namesSynced(SoundName.self, in: db)
     let (card, capture) = (SyncedRow.RecordType.card.rawValue, SyncedRow.RecordType.capture.rawValue)
-    let syncing = "SELECT id FROM card WHERE \(cardSyncs(deck: "card.deck"))"
+    let syncing = "SELECT id FROM card WHERE \(cardSyncs(card: "card"))"
     let untied = """
         SELECT id FROM capture WHERE expandsCardId IS NULL AND followsUpCardId IS NULL
             AND id NOT IN (SELECT captureId FROM card WHERE captureId IS NOT NULL)

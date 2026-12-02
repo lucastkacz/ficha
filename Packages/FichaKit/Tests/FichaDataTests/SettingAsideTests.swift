@@ -8,10 +8,11 @@ import Testing
 @testable import FichaData
 
 /// Tests on setting a deck aside, which takes every card in it, and in no
-/// other deck (ADR 0052), out of Lucas's reviews for now, without burying them, and
-/// on no longer setting it aside, which brings them back where they'd be
-/// without it (ADR 0011, ADR 0024), with the default settings. They start at
-/// 9 in the morning in Buenos Aires, when active hours start.
+/// other deck (ADR 0052), out of Lucas's reviews for now, but a card in
+/// another deck that isn't set aside (#622), without burying them, and on no
+/// longer setting it aside, which brings them back where they'd be without it
+/// (ADR 0011, ADR 0024), with the default settings. They start at 9 in the
+/// morning in Buenos Aires, when active hours start.
 struct SettingAsideTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -105,6 +106,25 @@ struct SettingAsideTests {
         try engine.stopSettingAside(deck: "Filosofía::Ética")
         #expect(try engine.cards().map(\.standing) == [.inReviews])
         #expect(try engine.reviewNow(settings) == [.new(ubuntu)])
+    }
+
+    // ubuntu lives in Filosofía and is in Lenguaje too.
+    @Test(
+        "a card in two decks stays in Lucas's reviews while one of them isn't set aside, and is set aside by both once both are",
+        .bug(id: 622))
+    func aCardInTwoDecksStaysInReviewsWhileOneIsntSetAside() throws {
+        let ubuntu = try addCard("ubuntu", deck: "Filosofía")
+        try engine.addToDeck([ubuntu.id], deck: "Lenguaje")
+
+        try engine.setAside(deck: "Filosofía")
+        let oneSetAside = try engine.cards().map(\.standing)
+        let reviewsWithOne = try engine.reviewNow(settings).map(\.card.id)
+        try engine.setAside(deck: "Lenguaje")
+
+        #expect(oneSetAside == [.inReviews])
+        #expect(reviewsWithOne == [ubuntu.id])
+        #expect(try engine.cards().map(\.standing) == [.setAside(by: ["Filosofía", "Lenguaje"])])
+        #expect(try engine.reviewNow(settings).isEmpty)
     }
 
     // Change Deck moves cards, and `ficha add` adds new cards into the deck.
