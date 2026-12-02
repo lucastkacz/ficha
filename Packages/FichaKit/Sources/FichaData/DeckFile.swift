@@ -23,10 +23,8 @@ public struct DeckFile: Sendable, Equatable {
 
     /// The deck the file holds, by its whole name, or Default by
     /// `Deck.defaultName`, which the emoji and the description describe: the
-    /// one its `deck.json` names, which all its cards come into, as they come
-    /// in new, or sit inside; or, for a file whose `deck.json` names none, as
-    /// Ficha's own decks' files, the deepest deck all its cards come into or
-    /// sit inside.
+    /// one deck all its cards come into, as they come in new, which its
+    /// `deck.json` names, or names none, as Ficha's own decks' files.
     public let deck: String
     /// The emoji its `deck.json` holds, which the deck takes when it comes in
     /// new: nil for none.
@@ -152,8 +150,8 @@ extension Engine {
     /// the import's reader and its preview: its cards, images and sounds, the
     /// deck they're in, and the emoji and the description its `deck.json`
     /// holds. A file that isn't a zip, holds no `deck.json` it can read or no
-    /// text file of cards, whose cards share no deck, or some of whose cards
-    /// sit outside the deck its `deck.json` names is a damaged deck's file,
+    /// text file of cards, whose cards are in several decks, or in another
+    /// than the one its `deck.json` names is a damaged deck's file,
     /// which it refuses, saying so; one it can't open, as one gone since,
     /// says that. It takes a while for a big file, so the app calls it away
     /// from the main actor.
@@ -180,7 +178,7 @@ extension Engine {
         let preview = try self.preview(
             zipped.reading.outsideDefault(), of: name, images: zipped.images, sounds: zipped.sounds)
         guard let deck = try fileDeck(named: held.deck, of: preview.cards) else {
-            logger.error("A deck's file holds no cards, cards that share no deck, or cards outside its deck")
+            logger.error("A deck's file holds no cards, cards in several decks, or cards outside its deck")
             throw .unreadableFile(name, .damagedDeckFile)
         }
         return DeckFile(deck: deck, emoji: held.emoji, description: held.description, preview: preview)
@@ -210,42 +208,21 @@ extension Engine {
     }
 
     /// The deck a deck's file holds, by its whole name, as it'd come in new,
-    /// or Default by `Deck.defaultName`: `named`, the one its `deck.json`
-    /// names, when every one of `cards` is in it or sits inside it, or nil
-    /// when one isn't, or for no cards; or, for a file that names none, the
-    /// deck `sharedDeck(of:)` works out. An error for a card's deck the import
+    /// or Default by `Deck.defaultName`: the one deck every one of `cards` is
+    /// in, when `named`, the one its `deck.json` names, is that deck or nil;
+    /// or nil for no cards, for cards in several decks, such as a deck and a
+    /// deck of the folder named as it (ADR 0052), and for cards in another
+    /// deck than the one named. An error for a card's deck the import
     /// refuses.
     private func fileDeck(named: String?, of cards: [ImportedCard]) throws(EngineError) -> String? {
-        guard let named else {
-            return try sharedDeck(of: cards)
-        }
-        guard !cards.isEmpty else {
-            return nil
-        }
-        for card in cards {
-            guard TagPath.isTag(try deckComingIn(proposed: card.deck), within: named) else {
-                return nil
-            }
-        }
-        return named
-    }
-
-    /// The deck `cards` are in, by its whole name, as they'd come in new, or
-    /// Default by `Deck.defaultName` for one that names none
-    /// (`deckComingIn(proposed:)`): the deepest deck each is
-    /// in, or sits inside; or nil for no cards, or cards whose decks share
-    /// none, as Default and another, or two at the top of the tree. An error
-    /// for a deck's name the import refuses.
-    private func sharedDeck(of cards: [ImportedCard]) throws(EngineError) -> String? {
         var decks: Set<String> = []
         for card in cards {
             decks.insert(try deckComingIn(proposed: card.deck))
         }
-        guard let some = decks.first else {
+        guard decks.count == 1, let deck = decks.first, named == nil || named == deck else {
             return nil
         }
-        // The lineage lists the deck first, then those it sits inside.
-        return TagPath.lineage(of: some).first { deck in decks.allSatisfy { TagPath.isTag($0, within: deck) } }
+        return deck
     }
 }
 
