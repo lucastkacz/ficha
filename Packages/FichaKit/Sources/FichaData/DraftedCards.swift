@@ -3,7 +3,7 @@ import Foundation
 internal import GRDB
 
 /// A card an agent drafted, as the `ficha` CLI reads it for `ficha add` or
-/// `ficha fix`: what it holds,
+/// `ficha fix`: what it holds, its sides as text or as HTML,
 /// what becomes of each side's image and sound, the deck it lives in, and
 /// whether it goes both ways. The engine checks it as `CardContent` does once
 /// its files are in.
@@ -13,7 +13,9 @@ public struct CardDraft: Sendable, Equatable {
     /// ignoring case and accents, or makes, with no emoji, as an import does;
     /// or nil when it has none.
     public let type: String?
+    /// The front's text, or its HTML when `isHTML`.
     public let front: String
+    /// The back's text, or its HTML when `isHTML`.
     public let back: String
     public let tags: [String]
     public let source: String?
@@ -29,6 +31,11 @@ public struct CardDraft: Sendable, Equatable {
     /// `Deck.defaultName`; or nil when the draft leaves it out: a new card
     /// then lives in Default, and a fixed card stays in its own.
     public let deck: String?
+    /// Whether `front` and `back` are HTML, whose formatting each side keeps
+    /// and whose plain text is its text (#619), in place of text alone. A
+    /// fixed card whose draft gives text keeps a side's formatting while its
+    /// text stays the same.
+    public let isHTML: Bool
 
     public init(
         type: String?,
@@ -41,7 +48,8 @@ public struct CardDraft: Sendable, Equatable {
         frontSound: FileChange,
         backSound: FileChange,
         bothWays: Bool?,
-        deck: String? = nil
+        deck: String? = nil,
+        isHTML: Bool = false
     ) {
         self.type = type
         self.front = front
@@ -54,6 +62,13 @@ public struct CardDraft: Sendable, Equatable {
         self.backSound = backSound
         self.bothWays = bothWays
         self.deck = deck
+        self.isHTML = isHTML
+    }
+
+    /// The front's text, as the card holds it and duplicates compare it: the
+    /// plain text of its HTML when the draft gives HTML.
+    var frontText: String {
+        isHTML ? plainText(fromHTML: front) : front
     }
 }
 
@@ -160,14 +175,18 @@ extension Engine {
     /// The card goes both ways or one way as the draft says, and moves to the
     /// deck it names, made if it isn't there; it keeps its own of each when
     /// the draft leaves it out. A user type the draft names that the user
-    /// doesn't have comes in with the fix.
+    /// doesn't have comes in with the fix. A draft whose sides are HTML
+    /// gives each side its formatting, or none; one whose sides are text
+    /// keeps a side's formatting while its text stays the same.
     @discardableResult
     public func fix(_ cardID: Int64, with draft: CardDraft) async throws(EngineError) -> Card {
         var held = FilesComingIn()
         let files = try await held.bringIn(draft, with: self)
         let (before, fixed) = try keeping(held.files) { () throws(EngineError) in
             try fix(cardID, deck: draft.deck, bothWays: draft.bothWays) { card, db in
-                try draft.content(in: db, with: files.applied(to: card), orIfBlank: .sideLeftBlank(cardID))
+                let content = try draft.content(
+                    in: db, with: files.applied(to: card), orIfBlank: .sideLeftBlank(cardID))
+                return draft.isHTML ? content : content.keepingFormatting(of: card)
             }
         }
         removeFilesNoCardUses(before: before, after: fixed)
@@ -234,22 +253,23 @@ extension Card {
         SideFiles(frontImage: frontImage, backImage: backImage, frontSound: frontSound, backSound: backSound)
     }
 
-    /// What the card holds with `files` on its sides, or nil when a side is
-    /// left with neither text, an image nor a sound.
+    /// What the card holds with `files` on its sides, its formatting kept,
+    /// or nil when a side is left with neither text, an image nor a sound.
     fileprivate func content(with files: SideFiles) -> CardContent? {
         CardContent(
             type: type, front: front, back: back, tags: tags, source: source, frontImage: files.frontImage,
-            backImage: files.backImage, frontSound: files.frontSound, backSound: files.backSound)
+            backImage: files.backImage, frontSound: files.frontSound, backSound: files.backSound,
+            frontHTML: frontHTML, backHTML: backHTML)
     }
 }
 
 extension CardDraft {
-    /// What the draft holds as a card of the type its name stands for, with
-    /// `files` on its sides, or the error `blank` when a side is left with
-    /// neither text, an image nor a sound. It finds the type among the
-    /// user's types in the write `db`, which saves the card, or makes it
-    /// there (`CardTypesByName`), so that the name is unique as that write
-    /// saves it.
+    /// What the draft holds as a card of the type its name stands for, its
+    /// sides as HTML when it gives HTML, with `files` on its sides, or the
+    /// error `blank` when a side is left with neither text, an image nor a
+    /// sound. It finds the type among the user's types in the write `db`,
+    /// which saves the card, or makes it there (`CardTypesByName`), so that
+    /// the name is unique as that write saves it.
     fileprivate func content(in db: Database, with files: SideFiles, orIfBlank blank: EngineError) throws
         -> CardContent
     {
@@ -258,7 +278,8 @@ extension CardDraft {
             let content = CardContent(
                 type: try types.type(named: type, savingIn: db), front: front, back: back, tags: tags,
                 source: source, frontImage: files.frontImage, backImage: files.backImage,
-                frontSound: files.frontSound, backSound: files.backSound)
+                frontSound: files.frontSound, backSound: files.backSound, frontHTML: isHTML ? front : nil,
+                backHTML: isHTML ? back : nil)
         else {
             throw blank
         }
@@ -283,18 +304,20 @@ private func newCards(_ drafts: [CardDraft], with files: [DraftFiles], in db: Da
 
 /// The first of `drafts` whose front repeats a card's in `db`, by the
 /// duplicate rule, or the front of a draft before it, as `Engine.add(_:)`
-/// finds it, or nil when none does. A front without text repeats none.
+/// finds it, or nil when none does. A front without text repeats none, and a
+/// front given as HTML is compared by its text.
 private func firstDuplicate(among drafts: [CardDraft], in db: Database) throws -> AddResult? {
     let fronts = try FrontsInUse(in: db)
     var positions: [String: Int] = [:]
-    for (position, draft) in drafts.enumerated() where !CardContent.isBlank(draft.front) {
-        if let cardID = fronts.cardID(repeatedBy: draft.front) {
+    for (position, draft) in drafts.enumerated() where !CardContent.isBlank(draft.frontText) {
+        let front = draft.frontText
+        if let cardID = fronts.cardID(repeatedBy: front) {
             return .duplicate(position: position, of: .card(try existingCard(cardID, in: db)))
         }
-        if let earlier = positions[duplicateKey(draft.front)] {
+        if let earlier = positions[duplicateKey(front)] {
             return .duplicate(position: position, of: .cardInList(position: earlier))
         }
-        positions[duplicateKey(draft.front)] = position
+        positions[duplicateKey(front)] = position
     }
     return nil
 }

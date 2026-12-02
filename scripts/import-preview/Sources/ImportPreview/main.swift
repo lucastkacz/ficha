@@ -35,12 +35,15 @@ struct Request: Sendable {
     }
 }
 
-/// A line of a dump for a card that came in: what the import put on each side
-/// and where it put the card, with nothing that changes from one run to the
-/// next, such as its id or when it came in.
+/// A line of a dump for a card that came in: what the import put on each side,
+/// its formatting included, left out when a side has none, and where it put
+/// the card, with nothing that changes from one run to the next, such as its
+/// id or when it came in.
 struct CardLine: Encodable {
     let front: String
     let back: String
+    let frontHTML: String?
+    let backHTML: String?
     let frontImage: ImageName?
     let backImage: ImageName?
     let frontSound: SoundName?
@@ -55,6 +58,8 @@ struct CardLine: Encodable {
     init(_ card: Card) {
         front = card.front
         back = card.back
+        frontHTML = card.frontHTML
+        backHTML = card.backHTML
         frontImage = card.frontImage
         backImage = card.backImage
         frontSound = card.frontSound

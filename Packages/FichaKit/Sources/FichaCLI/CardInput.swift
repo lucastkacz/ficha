@@ -10,9 +10,18 @@ let cardFields = """
     type (\(CardType.builtIn.map(\.writtenName).formatted(.list(type: .or).locale(Locale(identifier: "en_GB")))), \
     the name of a type of your own, which Ficha makes when you have none by that name, or null when there's \
     none), front, back, tags (a list, which can be empty) and source (null when there's none), and can have \
-    frontImage, backImage, frontSound and backSound (a file's path or name, or null), bothWays (true or false) \
-    and deck (a deck's whole name, as `ficha decks` prints it, with "::" between a deck and a deck inside it, \
-    which Ficha makes when you have none by that name, or "" for Default)
+    frontImage, backImage, frontSound and backSound (a file's path or name, or null), bothWays (true or false), \
+    deck (a deck's whole name, as `ficha decks` prints it, with "::" between a deck and a deck inside it, \
+    which Ficha makes when you have none by that name, or "" for Default) and html (true or false)
+    """
+
+/// What a card's html does, as the help of `ficha add` and `ficha fix` says
+/// it.
+let htmlField = """
+    html true makes front and back HTML, whose formatting each side keeps beside its text, the HTML's plain \
+    text: bold <b>, italics <i>, <span style="color: …; font-family: …; font-size: …"> with any CSS color, the \
+    fonts serif, ui-rounded and monospace, and the sizes large and small, lists <ul> or <ol> of <li>, and <br>; \
+    any other tag becomes its text. Left out or false, front and back are text, and a tag in them stays as typed.
     """
 
 /// What a card's frontImage, backImage, frontSound and backSound hold, as the
@@ -24,10 +33,12 @@ let fileFields = """
     your Downloads folder alone.
     """
 
-/// What a new card's files, Both ways and deck are when the card gives them
-/// or leaves them out, as the help of `ficha add` says it.
+/// What a new card's files, formatting, Both ways and deck are when the card
+/// gives them or leaves them out, as the help of `ficha add` says it.
 let newCardFields = """
     \(fileFields) Left out or null, a side has none.
+
+    \(htmlField)
 
     bothWays true makes a card go both ways: once you've met it, it comes back first too, its back on top. Left \
     out or false, it goes one way.
@@ -117,9 +128,10 @@ func standardInput() throws -> Data {
 /// `type` and `source` too, as null when there's none, so a misspelled field
 /// fails instead of passing for a missing one, but a side's image and sound,
 /// which a card leaves out to keep its own, `bothWays`, which a card leaves out
-/// to go one way or keep its own, and `deck`, which a card leaves out to live
-/// in Default or stay in its own. Other fields, such as those `ficha cards`
-/// prints, are ignored.
+/// to go one way or keep its own, `deck`, which a card leaves out to live
+/// in Default or stay in its own, and `html`, which a card leaves out to give
+/// its sides as text. Other fields, such as those `ficha cards` prints, as
+/// `frontHTML` and `backHTML`, are ignored.
 private struct CardInput: Decodable {
     /// The type's name, as `CardDraft` takes it.
     let type: String?
@@ -136,6 +148,9 @@ private struct CardInput: Decodable {
     /// A deck's whole name, or "" for Default, as `ficha cards` writes it, or
     /// nil when it's left out; never null.
     let deck: String?
+    /// Whether `front` and `back` are HTML: false when it's left out; never
+    /// null.
+    let html: Bool
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -150,13 +165,15 @@ private struct CardInput: Decodable {
         backSound = try Self.fileChange(in: container, forKey: .backSound)
         bothWays = container.contains(.bothWays) ? try container.decode(Bool.self, forKey: .bothWays) : nil
         deck = container.contains(.deck) ? try container.decode(String.self, forKey: .deck) : nil
+        html = container.contains(.html) ? try container.decode(Bool.self, forKey: .html) : false
     }
 
     /// The card, as the engine takes it.
     var draft: CardDraft {
         CardDraft(
             type: type, front: front, back: back, tags: tags, source: source, frontImage: frontImage,
-            backImage: backImage, frontSound: frontSound, backSound: backSound, bothWays: bothWays, deck: deck)
+            backImage: backImage, frontSound: frontSound, backSound: backSound, bothWays: bothWays, deck: deck,
+            isHTML: html)
     }
 
     /// What the card does with a side's image or sound, under `key`: left
@@ -178,7 +195,7 @@ private struct CardInput: Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, front, back, tags, source, frontImage, backImage, frontSound, backSound, bothWays, deck
+        case type, front, back, tags, source, frontImage, backImage, frontSound, backSound, bothWays, deck, html
     }
 }
 

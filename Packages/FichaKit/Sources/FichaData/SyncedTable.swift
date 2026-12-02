@@ -32,26 +32,41 @@ struct SyncedTable: Sendable {
         /// place must set it, as a card's flag and burial (`CODING_STANDARDS.md`),
         /// or nil to write its columns.
         let take: (@Sendable (_ record: ICloudRecord, _ id: Int64, _ db: Database) throws -> Void)?
+        /// What the row with an id does once it wrote the field's columns
+        /// from a record, as a card's side drops an HTML that isn't its
+        /// text's, or nil for nothing.
+        let afterTaking: (@Sendable (_ id: Int64, _ db: Database) throws -> Void)?
 
         init(
             _ syncedField: SyncedField, _ columns: SyncedColumn...,
-            takenWith take: (@Sendable (_ record: ICloudRecord, _ id: Int64, _ db: Database) throws -> Void)? = nil
+            takenWith take: (@Sendable (_ record: ICloudRecord, _ id: Int64, _ db: Database) throws -> Void)? = nil,
+            afterTaking: (@Sendable (_ id: Int64, _ db: Database) throws -> Void)? = nil
         ) {
             self.syncedField = syncedField
             self.columns = columns
             self.take = take
+            self.afterTaking = afterTaking
         }
     }
 
     /// Every table whose rows sync named by their ID.
     static let all = [cards, captures, reviewLog, userTypes, tagChanges, deckChanges]
 
-    /// A card's parts, as "What other devices changed" in #298 lists them.
+    /// A card's parts, as "What other devices changed" in #298 lists them. A
+    /// side's text and its formatting, the HTML beside it (#619), are one
+    /// field, which changes with one time, so they never come apart. But a
+    /// Ficha from before the formatting changes a side's text and leaves in
+    /// the record an HTML it doesn't know, which a device that takes the
+    /// side drops when its plain text is no longer the side's.
     static let cards = SyncedTable(
         name: "card", syncedRow: { .card($0) },
         fields: [
-            Field(.front, SyncedColumn("front", .text)),
-            Field(.back, SyncedColumn("back", .text)),
+            Field(
+                .front, SyncedColumn("front", .text), SyncedColumn("frontHTML", .text),
+                afterTaking: { id, db in try dropFormatting(ofSide: .front, ofCard: id, in: db) }),
+            Field(
+                .back, SyncedColumn("back", .text), SyncedColumn("backHTML", .text),
+                afterTaking: { id, db in try dropFormatting(ofSide: .back, ofCard: id, in: db) }),
             Field(.frontImage, SyncedColumn("frontImage", .text)),
             Field(.backImage, SyncedColumn("backImage", .text)),
             Field(.frontSound, SyncedColumn("frontSound", .text)),
@@ -245,6 +260,7 @@ struct SyncedTable: Sendable {
         let id: Int64 = try stored.decode(forColumn: "id")
         for field in won {
             try field.take?(record, id, db)
+            try field.afterTaking?(id, db)
         }
         try stamp(incomingTimes.filter { time in won.contains { $0.syncedField == time.key } }, of: synced, in: db)
         try check(id, db)
@@ -276,6 +292,7 @@ struct SyncedTable: Sendable {
         let id = db.lastInsertedRowID
         for field in fields {
             try field.take?(record, id, db)
+            try field.afterTaking?(id, db)
         }
         try stamp(times, of: syncedRow(uuid), in: db)
         try check(id, db)

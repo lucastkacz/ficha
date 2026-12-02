@@ -1956,6 +1956,46 @@ enum Schema {
                     END;
                     """)
         }
+        migrator.registerMigration("v37 a side's formatting") { db in
+            // A side's text may have its formatting, kept as canonical HTML
+            // beside the text, or NULL for none (ADR 0052, #619). A card from
+            // before has none, and nothing waits to be sent for it: adding
+            // columns keeps the table, with its triggers. The HTML is part of
+            // its side's field, `front` or `back`, as `SyncedField` names
+            // them, which changes with one time, so the text and its HTML
+            // never come apart: the trigger of "v31 decks" that records a
+            // change to a card, made again with them.
+            try db.alter(table: "card") { table in
+                table.add(column: "frontHTML", .text)
+                table.add(column: "backHTML", .text)
+            }
+            let cardFields = [
+                ("front", ["front", "frontHTML"]), ("back", ["back", "backHTML"]), ("frontImage", ["frontImage"]),
+                ("backImage", ["backImage"]), ("frontSound", ["frontSound"]), ("backSound", ["backSound"]),
+                ("tags", ["tags"]), ("type", ["type"]), ("source", ["source"]), ("bothWays", ["bothWays"]),
+                ("flag", ["flagNote", "flaggedAt"]), ("burial", ["buriedAt"]), ("deck", ["deck"]),
+            ]
+            let changedCardFields = cardFields.map { field, columns in
+                "SELECT '\(field)' AS field WHERE \(columns.map { "OLD.\($0) IS NOT NEW.\($0)" }.joined(separator: " OR "))"
+            }.joined(separator: " UNION ALL ")
+            let anyCardColumnChanged = cardFields.flatMap(\.1).map { "OLD.\($0) IS NOT NEW.\($0)" }
+                .joined(separator: " OR ")
+            let recording = "(SELECT recordsChanges FROM syncWrite)"
+            let isOn = "(SELECT isOn FROM syncDevice)"
+            try db.execute(
+                sql: """
+                    DROP TRIGGER sync_card_updated;
+                    CREATE TRIGGER sync_card_updated AFTER UPDATE ON card
+                    WHEN \(recording) AND (\(anyCardColumnChanged)) BEGIN
+                    INSERT INTO syncFieldTime (recordType, recordName, field, changedAt)
+                    SELECT 'card', NEW.uuid, field, (SELECT at FROM syncWrite) FROM (\(changedCardFields)) WHERE true
+                    ON CONFLICT (recordType, recordName, field) DO UPDATE SET changedAt = excluded.changedAt;
+                    DELETE FROM syncPending WHERE recordType = 'card' AND recordName = NEW.uuid;
+                    INSERT INTO syncPending (recordType, recordName, isDeletion)
+                    SELECT 'card', NEW.uuid, 0 WHERE \(isOn);
+                    END;
+                    """)
+        }
         return migrator
     }()
 }

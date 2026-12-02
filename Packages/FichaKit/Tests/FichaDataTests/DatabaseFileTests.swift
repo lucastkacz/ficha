@@ -700,6 +700,36 @@ final class DatabaseFileTests {
         #expect(try engine.changesToSend().count == 1)
     }
 
+    // A side had no formatting before #619: the migration that gives the
+    // card table its HTML makes the card's trigger again, which mustn't send
+    // every card.
+    @Test(
+        "a database from before a side's formatting keeps its cards, each with none, sends nothing, and a card then keeps its HTML",
+        .bug(id: 619))
+    func aDatabaseFromBeforeFormattingKeepsItsCards() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try saveDatabaseBeforeFormatting(at: folder.appending(path: "Ficha.sqlite"), at: time.now - days(1))
+
+        let engine = try Engine(location: .folder(folder), time: time)
+        let before = try engine.cards()
+        let waitingBefore = try engine.changesToSend()
+        let columns = try engine.read { db in try db.columns(in: "card").map(\.name) }
+        let html = "<b>Hola</b> mundo"
+        let formatted = try engine.create(
+            try #require(
+                CardContent(
+                    type: nil, front: "Hola mundo", back: "Un saludo.", tags: [], source: nil, frontHTML: html)))
+
+        #expect(before.map(\.front) == ["La Gioconda", "Coliseo"])
+        #expect(before.map(\.frontHTML) == [nil, nil])
+        #expect(before.map(\.backHTML) == [nil, nil])
+        #expect(waitingBefore.isEmpty)
+        #expect(columns.contains("frontHTML"))
+        #expect(columns.contains("backHTML"))
+        #expect(formatted.frontHTML == html)
+        #expect(try engine.cards().last?.frontHTML == html)
+    }
+
     /// The path of a file in the data folder.
     private func path(of file: String) -> String {
         folder.appending(path: file).path(percentEncoded: false)
@@ -1247,13 +1277,13 @@ func expectEveryRowWithAnIDAsBeforeIDs(in engine: Engine, at time: Date) throws 
     #expect(
         try engine.cards() == [
             Card(
-                id: 1, type: .word, front: "serendipia", back: "Un hallazgo por casualidad.", frontImage: nil,
-                backImage: nil, frontSound: nil, backSound: nil, deck: Deck.defaultName, tags: ["lenguaje"],
-                source: nil,
+                id: 1, type: .word, front: "serendipia", back: "Un hallazgo por casualidad.", frontHTML: nil,
+                backHTML: nil, frontImage: nil, backImage: nil, frontSound: nil, backSound: nil, deck: Deck.defaultName,
+                tags: ["lenguaje"], source: nil,
                 createdAt: time,
                 editedAt: nil, flag: nil, buriedAt: nil, setAsideBy: nil, bothWays: false),
             Card(
-                id: 2, type: .concept, front: "ubuntu", back: "Soy porque somos.",
+                id: 2, type: .concept, front: "ubuntu", back: "Soy porque somos.", frontHTML: nil, backHTML: nil,
                 frontImage: ImageName(rawValue: ubuntuFiles.frontImage),
                 backImage: ImageName(rawValue: ubuntuFiles.backImage),
                 frontSound: SoundName(rawValue: ubuntuFiles.frontSound),
@@ -1416,6 +1446,27 @@ func saveDatabaseBeforeDescriptions(at file: URL, at time: Date) throws {
                 """,
             arguments: [time, time])
         try db.execute(sql: "INSERT INTO deck (name, emoji, madeHere) VALUES ('Arte', '🎨', 1)")
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
+    }
+    try database.close()
+}
+
+/// Saves a database at `file` as Ficha left it before a side had its
+/// formatting (#619), through the schema's migrations up to the one before
+/// it, with sync on and nothing waiting to be sent: La Gioconda and
+/// Coliseo, made at `time`.
+func saveDatabaseBeforeFormatting(at file: URL, at time: Date) throws {
+    let database = try DatabasePool(path: file.path(percentEncoded: false))
+    try Schema.migrator.migrate(database, upTo: "v36 Ficha's day")
+    try database.write { db in
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
+        try db.execute(
+            sql: """
+                INSERT INTO card (id, type, front, back, tags, createdAt, deck)
+                VALUES (1, 'concept', 'La Gioconda', 'De Leonardo.', '[]', ?, 'Arte'),
+                       (2, 'concept', 'Coliseo', 'Un anfiteatro.', '[]', ?, 'Historia')
+                """,
+            arguments: [time, time])
         try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
     }
     try database.close()

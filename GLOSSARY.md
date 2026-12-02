@@ -34,7 +34,7 @@ What the user hears on one side of a card, from a file they added or imported, s
 _Avoid_: audio, clip, recording
 
 **Formatting**:
-How a side's text looks, as in Notes: bold, italics, a color, a list, one of four fonts, System, Serif, Rounded and Mono, the system's own designs, and one of three sizes, Title, Body and Small, which grow with card size. Every Mac and iPhone has those fonts, so a card looks the same on another Mac; in dark mode a color lightens, the same hue, until it reads on the dark card. A side keeps its formatting as HTML beside its plain text, which search and duplicates read, and an agent writes it in HTML through `ficha add` (ADR 0052).
+How a side's text looks, as in Notes: bold, italics, a color, a list, one of four fonts, System, Serif, Rounded and Mono, the system's own designs, and one of three sizes, Title, Body and Small, which grow with card size. Every Mac and iPhone has those fonts, so a card looks the same on another Mac; in dark mode a color lightens, the same hue, until it reads on the dark card. A side keeps its formatting as HTML beside its plain text, which search and duplicates read, and an agent writes it in HTML through `ficha add` and `ficha fix` (ADR 0052).
 _Avoid_: style, styling, rich text, markup
 
 **Card size**:
@@ -62,7 +62,7 @@ One or two lines a deck has on what it holds, such as which years Arte argentino
 _Avoid_: blurb, about, summary, subtitle
 
 **Deck's file**:
-A deck as one file, named after it with `.ficha`: its cards, their images and sounds, its emoji and its description, never the user's progress. Ficha's decks come as one; Share Deck… sends one to someone else, who opens it with a double-click or Open Deck…, and an agent makes one with `ficha deck export`.
+A deck as one file, named after it with `.ficha`: its cards, with their formatting, their images and sounds, its emoji and its description, never the user's progress. Ficha's decks come as one; Share Deck… sends one to someone else, who opens it with a double-click or Open Deck…, and an agent makes one with `ficha deck export`.
 _Avoid_: package, zip, bundle
 
 **Tag**:
