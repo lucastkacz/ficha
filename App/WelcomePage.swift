@@ -92,10 +92,11 @@ final class WelcomeWindow: NSWindow {
 /// Next, or Continue, which ends the page, for the user's own deck when it
 /// doesn't ask whether Ficha opens at login; then, when it does, that, with
 /// Open at Login, the default button, and Not Now, which Esc presses; and,
-/// after one of Ficha's decks, Shall we begin?, with Show Me a Card, the
-/// default button, and Later, which Esc presses. Its text wraps at a fixed
-/// width, so a long language such as German makes it taller, and its buttons,
-/// which can't wrap, make it wider when they need more.
+/// after one of Ficha's decks whose first card a review now brings, Shall we
+/// begin?, with Show Me a Card, the default button, and Later, which Esc
+/// presses. Its text wraps at a fixed width, so a long language such as German
+/// makes it taller, and its buttons, which can't wrap, make it wider when they
+/// need more.
 /// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
     /// The width the text wraps at, which the three tiles and the animation

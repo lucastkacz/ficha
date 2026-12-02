@@ -275,10 +275,11 @@ enum Window: String, CaseIterable {
     /// The review panel done, as `panel-card` draws it, once its one card,
     /// the only one of Arte, a deck the tool adds to the sample and puts
     /// first in the queue new cards come from, was met, at 17:00 on the
-    /// sample's last day: See more?, with the sample's cards to review ahead,
-    /// and under what it says "Next card around 17:30.", since those come
-    /// once the separation passed, and "You've met them all", with the
-    /// sample's deck next in the queue (#601).
+    /// sample's last day: See more?, with more of the sample's cards to bring,
+    /// and under what it says "Next card around 17:30.", since the day's
+    /// second new card, the sample deck's, may come once the separation
+    /// passed, and "You've met them all", with the sample's deck next in the
+    /// queue (#601).
     case panelMetThemAll = "panel-met-them-all"
     /// The same at 9:00 on a new user's Mac, whose only cards are Arte's
     /// one, so nothing waits in the queue once it's met: "Next card around
@@ -1918,7 +1919,7 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
     let metAt = model.now
     try opened.state.answer(.review(.good), responseTime: .seconds(4))
     // Got it puts Arte's new card on its second learning step, 4 hours
-    // later; on the sample's, its cards to review ahead come once the
+    // later; on the sample's, the day's second new card may come once the
     // separation passed.
     let nextCard = NextCard.around(metAt.adding(offersFichaDeck ? .seconds(4 * 60 * 60) : model.settings.separation))
     guard opened.state.nextCard == nextCard else {
@@ -1933,8 +1934,8 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
         guard opened.state.metThemAll?.nextInQueue != nil, opened.state.canSeeMore else {
             throw RenderError(
                 description: """
-                    Meeting Arte's card didn't say it met Arte, with the next deck, under See more? with the \
-                    sample's cards to review ahead: fix sampleEngine(at:).
+                    Meeting Arte's card didn't say it met Arte, with the next deck, under See more? with more of \
+                    the sample's cards to bring: fix sampleEngine(at:).
                     """)
         }
         return panelWindow(showing: panel)
@@ -2039,7 +2040,7 @@ func doneForTodayPanelWindow(model: AppModel, withMoreTomorrow: Bool) throws -> 
         throw RenderError(
             description: """
                 The review panel didn't open on the tool's first two cards: \(panel). Fix \
-                lateInTheDayModel(meetingTwo:).
+                lateInTheDayModel(meetingTwo:leavingANewCard:).
                 """)
     }
     for _ in cards {

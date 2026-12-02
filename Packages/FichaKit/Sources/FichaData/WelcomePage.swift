@@ -221,7 +221,8 @@ public struct WelcomePageState: Sendable {
     /// opens at login after How fast?, or, when the page doesn't ask, does
     /// that step's work from How fast?, as its Continue would, so it never
     /// shows a step with nothing to ask: it gets the deck ready, then ends
-    /// the page, or goes on to Shall we begin? after one of Ficha's decks.
+    /// the page, or goes on to Shall we begin? after one of Ficha's decks
+    /// whose first card a review now brings.
     public mutating func goOn() {
         switch step {
         case .intro:
