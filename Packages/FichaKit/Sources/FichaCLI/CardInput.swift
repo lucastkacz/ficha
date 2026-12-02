@@ -11,8 +11,8 @@ let cardFields = """
     the name of a type of your own, which Ficha makes when you have none by that name, or null when there's \
     none), front, back, tags (a list, which can be empty) and source (null when there's none), and can have \
     frontImage, backImage, frontSound and backSound (a file's path or name, or null), bothWays (true or false) \
-    and deck (a deck's whole name, as `ficha decks` prints it, with "::" between a deck and a deck inside it, \
-    which Ficha makes when you have none by that name, or "" for Default)
+    and deck (a deck's whole name, as `ficha decks` prints it, with "::" between the folder it's in and its name \
+    there, which Ficha makes when you have none by that name, or "" for Default)
     """
 
 /// What a card's frontImage, backImage, frontSound and backSound hold, as the
