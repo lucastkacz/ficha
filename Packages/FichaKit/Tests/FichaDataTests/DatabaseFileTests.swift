@@ -1491,7 +1491,7 @@ func expectEveryRowWithAnIDAsBeforeIDs(in engine: Engine, at time: Date) throws 
             Card(
                 id: 1, type: .word, front: "serendipia", back: "Un hallazgo por casualidad.", frontHTML: nil,
                 backHTML: nil, frontImage: nil, backImage: nil, frontSound: nil, backSound: nil, deck: Deck.defaultName,
-                tags: ["lenguaje"], source: nil,
+                alsoIn: [], tags: ["lenguaje"], source: nil,
                 createdAt: time,
                 editedAt: nil, flag: nil, buriedAt: nil, setAsideBy: nil, bothWays: false),
             Card(
@@ -1499,8 +1499,8 @@ func expectEveryRowWithAnIDAsBeforeIDs(in engine: Engine, at time: Date) throws 
                 frontImage: ImageName(rawValue: ubuntuFiles.frontImage),
                 backImage: ImageName(rawValue: ubuntuFiles.backImage),
                 frontSound: SoundName(rawValue: ubuntuFiles.frontSound),
-                backSound: SoundName(rawValue: ubuntuFiles.backSound), deck: Deck.defaultName, tags: ["filosofía"],
-                source: "Desmond Tutu",
+                backSound: SoundName(rawValue: ubuntuFiles.backSound), deck: Deck.defaultName, alsoIn: [],
+                tags: ["filosofía"], source: "Desmond Tutu",
                 createdAt: time, editedAt: time + hours(3),
                 flag: Flag(note: "Falta un ejemplo", flaggedAt: time + hours(4)), buriedAt: time + hours(5),
                 setAsideBy: nil, bothWays: true),
