@@ -234,7 +234,7 @@ struct CardFormTests {
         #expect(window.selectedRows.map(\.id) == [serendipia.id])
         #expect(window.cardToReveal == serendipia.id)
         #expect(window.tiles.map(\.mark) == [.setAside])
-        #expect(window.actions == [.edit, .putBack, .changeDeck, .delete])
+        #expect(window.actions == [.edit, .putBack, .changeDeck, .addToDeck, .delete])
     }
 }
 

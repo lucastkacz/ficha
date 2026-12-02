@@ -5,11 +5,12 @@ import Testing
 @testable import FichaData
 
 /// Tests on deleting a deck (ADR 0024), as Anki deletes one: the deck goes
-/// with every card that lives in it, buried ones too, with their review
-/// logs, in one write, and no other deck, one whose name starts with its own
-/// too (ADR 0052); and nothing Lucas jotted down about a card is lost.
-/// Default is never deleted. They start at 9 in the
-/// morning in Buenos Aires, when active hours start.
+/// with every card in it and in no other deck, buried ones too, with their
+/// review logs, in one write, while a card in another deck too stays there
+/// (#622), and no other deck goes, one whose name starts with its own too
+/// (ADR 0052); and nothing Lucas jotted down about a card is lost. Default
+/// is never deleted. They start at 9 in the morning in Buenos Aires, when
+/// active hours start.
 struct DeletingDecksTests {
     let time: ManualTimeSource
     let engine: Engine

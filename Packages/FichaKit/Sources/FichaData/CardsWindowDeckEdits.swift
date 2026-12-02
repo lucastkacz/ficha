@@ -8,12 +8,14 @@ import Foundation
 // asks for the deck's whole name in the rename sheet, so that a name of more
 // than one level puts it in the folder its first level names; Move to
 // Folder ▸, which lists the folders and None; and Delete…, which asks first,
-// saying how many cards it deletes; Default's offers none of them. A
+// saying how many cards it deletes and how many stay in another deck;
+// Default's offers none of them. A
 // folder's menu, on its row and in the Actions menu above the grid while the
 // sidebar chose it, which is its keyboard path, offers Rename…, which renames
 // the first level of each of its decks, and Delete Folder…, which asks first
 // and leaves its decks out of any, deleting none. In the sidebar, cards
-// dropped on a deck move there, as Change Deck moves them; a deck dropped on
+// dropped on a deck move there, as Change Deck moves them, or, dropped with
+// ⌥, are put in it too, as Add to Deck… puts them (#622); a deck dropped on
 // a folder, or on a deck in one, moves into that folder, and dropped on the
 // Your Decks section's title, out of any. A folder isn't dragged. The window
 // follows a deck it holds by name to its new one: the deck the sidebar chose,
@@ -315,17 +317,16 @@ extension CardsWindowState {
     }
 
     /// Drops `dragged`, what Lucas drags, on the sidebar's deck `deck`,
-    /// Default too: cards move there, a deck goes into its folder. Whether it
-    /// took the drop, as `dropCards(_:onDeck:)` and `dropDeck(_:onDeck:)` say,
-    /// and never for a drop of cards with a deck, of several decks or of
-    /// nothing, which it refuses without a word, as what's dragged goes back.
-    /// With `adding`, a drag with ⌥, cards are put in the deck too, where
-    /// they are, as Add to Deck… does (#622): a stub of the tests' first
-    /// round, which moves them all the same.
+    /// Default too: cards move there, or, with `adding`, a drag with ⌥, are
+    /// put in it too, where they are, as Add to Deck… puts them (#622); a
+    /// deck goes into its folder, with ⌥ or not. Whether it took the drop,
+    /// as `dropCards(_:onDeck:adding:)` and `dropDeck(_:onDeck:)` say, and
+    /// never for a drop of cards with a deck, of several decks or of nothing,
+    /// which it refuses without a word, as what's dragged goes back.
     @discardableResult
     public mutating func drop(_ dragged: [Dragged], onDeck deck: String, adding: Bool = false) -> Bool {
         switch Self.drop(of: dragged) {
-        case .cards(let cardIDs)?: dropCards(cardIDs, onDeck: deck)
+        case .cards(let cardIDs)?: dropCards(cardIDs, onDeck: deck, adding: adding)
         case .deck(let dropped)?: dropDeck(dropped, onDeck: deck)
         case nil: false
         }
@@ -380,20 +381,39 @@ extension CardsWindowState {
 
     /// Drops the cards with the ids `cardIDs`, which Lucas drags from the
     /// grid, on the sidebar's deck `deck`, Default too: those the grid lists
-    /// move there, as Change Deck moves them, in one go, and the window
-    /// reads the cards again. Whether it took the drop: not while he edits a
-    /// card, nor when none of them would move, nor when the engine couldn't
-    /// move them, which it records.
-    private mutating func dropCards(_ cardIDs: [CardRow.ID], onDeck deck: String) -> Bool {
+    /// move there, out of the deck the sidebar shows, as Change Deck moves
+    /// them, or, `adding`, are put in it too, as Add to Deck… puts them
+    /// (#622), in one go, and the window reads the cards again. Whether it
+    /// took the drop: not while he edits a card, nor when none of them would
+    /// change, as each is in it already, nor when the engine couldn't change
+    /// them, which it records.
+    private mutating func dropCards(_ cardIDs: [CardRow.ID], onDeck deck: String, adding: Bool) -> Bool {
         guard editing == nil, listedDeck(deck) != nil, case .success(.cards(let rows))? = listing else {
             return false
         }
-        let moving = Set(rows.filter { cardIDs.contains($0.id) && $0.card.deck != deck }.map(\.id))
-        guard !moving.isEmpty else {
+        let shown = selectedDeck
+        /// The deck the card in `row` leaves as it moves: the one the
+        /// sidebar shows, when it's one of its decks, or its home.
+        func leaving(_ row: CardRow) -> String {
+            shown.flatMap { row.card.decks.contains($0) ? $0 : nil } ?? row.card.deck
+        }
+        let changing = Set(
+            rows.filter { row in
+                cardIDs.contains(row.id) && (adding ? !row.card.decks.contains(deck) : leaving(row) != deck)
+            }
+            .map(\.id))
+        guard !changing.isEmpty else {
             return false
         }
-        let done = perform(.changeDeck(cardCount: moving.count)) { engine throws(EngineError) in
-            try engine.changeDeck(of: moving, to: deck)
+        let done: Bool
+        if adding {
+            done = perform(.addToDeck(cardCount: changing.count)) { engine throws(EngineError) in
+                try engine.addToDeck(changing, deck: deck)
+            }
+        } else {
+            done = perform(.changeDeck(cardCount: changing.count)) { engine throws(EngineError) in
+                try engine.changeDeck(of: changing, to: deck, from: shown)
+            }
         }
         if done {
             readAgain()

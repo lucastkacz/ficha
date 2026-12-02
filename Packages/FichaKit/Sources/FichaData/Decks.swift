@@ -277,6 +277,24 @@ extension Engine {
         }
     }
 
+    /// Each folder's counts, by its name, each card standing as `scheduler`
+    /// replays its log now, in one read: every card in one of its decks, as
+    /// choosing the folder lists them, a card in two of them once (#622).
+    /// A folder no card is in has none.
+    public func countedFolders(with scheduler: Scheduler) throws(EngineError) -> [String: DeckCounts] {
+        let now = time.now
+        return try read { db in
+            var counts: [String: (cards: Int, due: Int)] = [:]
+            for row in try everyCardRow(with: scheduler, at: now, in: db) {
+                for folder in Set(row.card.decks.compactMap(Deck.folder(of:))) {
+                    counts[folder, default: (0, 0)].cards += 1
+                    counts[folder, default: (0, 0)].due += row.isDue(at: now) ? 1 : 0
+                }
+            }
+            return counts.mapValues { DeckCounts(cards: $0.cards, due: $0.due) }
+        }
+    }
+
     /// Makes the deck named `name` on this device, its levels cleaned up as
     /// `TagPath` cleans up a tag's, and returns that name: it stays, also
     /// while no card lives in it, and so does its folder, if any. A deck

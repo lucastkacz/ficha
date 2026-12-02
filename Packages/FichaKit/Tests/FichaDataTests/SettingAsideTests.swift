@@ -8,10 +8,11 @@ import Testing
 @testable import FichaData
 
 /// Tests on setting a deck aside, which takes every card in it, and in no
-/// other deck (ADR 0052), out of Lucas's reviews for now, without burying them, and
-/// on no longer setting it aside, which brings them back where they'd be
-/// without it (ADR 0011, ADR 0024), with the default settings. They start at
-/// 9 in the morning in Buenos Aires, when active hours start.
+/// other deck (ADR 0052), out of Lucas's reviews for now, but a card in
+/// another deck that isn't set aside (#622), without burying them, and on no
+/// longer setting it aside, which brings them back where they'd be without it
+/// (ADR 0011, ADR 0024), with the default settings. They start at 9 in the
+/// morning in Buenos Aires, when active hours start.
 struct SettingAsideTests {
     let calendar: Calendar
     let time: ManualTimeSource

@@ -3,10 +3,11 @@ import FichaData
 import Foundation
 import Testing
 
-/// Tests on decks (ADR 0024, ADR 0052): each card lives in exactly one,
-/// Default until it's moved, a deck sits in a folder by its whole name,
-/// `Arte::Pintura` in the folder Arte, and each deck holds its own cards
-/// alone, on the default scheduler. They start at 9 in the morning in Buenos
+/// Tests on decks (ADR 0024, ADR 0052): each card lives in one, its home,
+/// Default until it's moved, and may be in others too, with one progress
+/// (#622), a deck sits in a folder by its whole name, `Arte::Pintura` in the
+/// folder Arte, and each deck holds its own cards alone, on the default
+/// scheduler. They start at 9 in the morning in Buenos
 /// Aires, when active hours start.
 struct DecksTests {
     let calendar: Calendar
