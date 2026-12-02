@@ -4,8 +4,9 @@ import FichaData
 import SwiftUI
 
 /// The menu under Ficha's icon in the menu bar (#541): the backup's and
-/// iCloud's warnings while they apply, Review now, the deck in progress,
-/// Cards…, Settings…, Ficha Dev's debug menu, and Quit.
+/// iCloud's warnings while they apply, when the next card comes while none
+/// waits (ADR 0052), Review now, the deck in progress, Cards…, Settings…,
+/// Ficha Dev's debug menu, and Quit.
 struct MenuContent: View {
     let model: AppModel
     /// Opens the review panel with the cards a review now brings.
@@ -62,6 +63,10 @@ struct MenuContent: View {
         if model.backups.lastBackupFailed || saysICloudIsFull {
             Divider()
         }
+        if let nextCardLine {
+            Text(nextCardLine)
+            Divider()
+        }
         Button(reviewNowTitle, action: openReviewPanel)
         Divider()
         if let deckLine {
@@ -94,6 +99,39 @@ struct MenuContent: View {
             return String(localized: "Review now")
         }
         return String(localized: "Review now (\(due) due)")
+    }
+
+    /// The line at the menu's top, when the next card comes, as the state
+    /// says it with the count Review now's title says (`NextCard.menuLine`,
+    /// ADR 0052): "Next card around 16:40", or "That's all for today" when
+    /// it comes in a later day, or "That's all for now", a time with the hour
+    /// and minute as the user's Mac writes them. Nil while cards wait, and
+    /// when the count or the next card couldn't be read, and the menu shows
+    /// no line.
+    private var nextCardLine: String? {
+        guard let due = model.progress?.due, let line = model.nextCard?.menuLine(due: due) else {
+            return nil
+        }
+        return switch line {
+        case .around(let time):
+            String(
+                localized: "Next card around \(time.formatted(date: .omitted, time: .shortened))",
+                comment: """
+                    The menu's line at its top while no card waits: about when the next card comes, before Ficha's \
+                    day ends, like “Next card around 4:40 PM”.
+                    """)
+        case .tomorrow, .notToday:
+            String(
+                localized: "That's all for today",
+                comment: "The menu's line at its top while no card waits: no other card comes before Ficha's next day.")
+        case .allForNow:
+            String(
+                localized: "That's all for now",
+                comment: """
+                    The menu's line at its top while no card waits: no card comes until the user does something, such \
+                    as add cards.
+                    """)
+        }
     }
 
     /// The deck in progress, the queue's first deck with new cards left, by

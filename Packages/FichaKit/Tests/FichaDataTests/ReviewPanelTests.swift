@@ -71,11 +71,15 @@ struct ReviewPanelTests {
         #expect(panel.outcome == .autoClosed)
     }
 
+    // Ubuntu and petricor, good at 10:00 on their first learning step, are
+    // due at 14:00.
     @Test(
-        "the panel's end that says only “You went through every card.” closes on its own 5 seconds after it shows, as finished, and not at 4",
+        "the panel's end that says only its title, when the next card comes, closes on its own 5 seconds after it shows, as finished, and not at 4",
         .bug(id: 602))
     func thePlainEndClosesAfterFiveSeconds() throws {
         var panel = try panelAtThePlainEnd()
+        let nextCard = panel.nextCard
+        let fourHoursOn = time.now + hours(4)
 
         time.advance(by: 4)
         panel.closeIfUntouched()
@@ -83,6 +87,7 @@ struct ReviewPanelTests {
         time.advance(by: 1)
         panel.closeIfUntouched()
 
+        #expect(nextCard == .around(fourHoursOn))
         #expect(atFour == nil)
         #expect(panel.outcome == .finished)
         #expect(try engine.appearanceLog().map(\.outcome) == [.finished])
@@ -135,6 +140,65 @@ struct ReviewPanelTests {
         #expect(withThePointerOver == nil)
         #expect(fourSecondsAfter == nil)
         #expect(panel.outcome == .finished)
+    }
+
+    // Ubuntu, met at 9:00, is due at 10:00, and petricor, met at 9:15, at
+    // 10:15. An appearance brings ubuntu alone at 10:00: once Lucas answers
+    // it, the panel is about to close, so the next one waits for the
+    // separation from then, not from the last closing in the log, none.
+    @Test(
+        "at the panel's end, it says the next card comes around the next appearance, which waits the separation from now, as the panel is about to close",
+        .bug(id: 601))
+    func theEndSaysWhenTheNextCardComes() throws {
+        let nine = time.now
+        let ubuntu = try newCard("ubuntu", in: engine)
+        let petricor = try newCard("petricor", in: engine)
+        try engine.meet(ubuntu)
+        time.move(to: nine + minutes(15))
+        try engine.meet(petricor)
+        time.move(to: nine + hours(1))
+        var panel = try engine.openPanel(.appearance, with: [.review(ubuntu)], settings: settings)
+        let onTheCard = panel.nextCard
+
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+
+        #expect(onTheCard == nil)
+        #expect(panel.content == .done)
+        #expect(panel.nextCard == .around(nine + minutes(90)))
+    }
+
+    // Seven cards, met at 9:00, are due at 10:00. An appearance brings
+    // ubuntu alone then, and See more five of the other six, the most an
+    // appearance brings, answered at 10:10: one is still due, so each end's
+    // next card waits the separation from when that end showed, as the panel
+    // is about to close then.
+    @Test(
+        "after See more's cards, the panel's end says again when the next card comes, the separation after the later end",
+        .bug(id: 601))
+    func theEndSaysTheNextCardAgainAfterSeeMore() throws {
+        let ten = time.now + hours(1)
+        let words = ["ubuntu", "petricor", "serendipia", "sobremesa", "limerencia", "resiliencia", "efímero"]
+        let cards = try words.map { try newCard($0, in: engine) }
+        for card in cards {
+            try engine.meet(card)
+        }
+        time.move(to: ten)
+        let ubuntu = try #require(cards.first)
+        var panel = try engine.openPanel(.appearance, with: [.review(ubuntu)], settings: settings)
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+        let atTheFirstEnd = panel.nextCard
+        try #require(panel.canSeeMore)
+
+        panel.seeMore()
+        time.move(to: ten + minutes(10))
+        for _ in 0..<settings.cardsPerAppearance {
+            try panel.answer(.review(.good), responseTime: .seconds(3))
+        }
+
+        #expect(atTheFirstEnd == .around(ten + minutes(30)))
+        #expect(panel.content == .done)
+        #expect(panel.canSeeMore)
+        #expect(panel.nextCard == .around(ten + minutes(40)))
     }
 
     // ⌘Z can't undo the answer to a card deleted meanwhile, so the end says
@@ -969,9 +1033,10 @@ struct ReviewPanelTests {
         case seeMore, metThemAll
     }
 
-    /// An appearance's panel at its plain end, "You went through every
-    /// card.": it brought ubuntu and petricor, met an hour before, so no
-    /// deck is met in full, and there's no other card for See more.
+    /// An appearance's panel at its plain end, which says its title alone,
+    /// when the next card comes: it brought ubuntu and petricor, met an hour
+    /// before, so no deck is met in full, and there's no other card for See
+    /// more.
     private func panelAtThePlainEnd() throws -> ReviewPanelState {
         let ubuntu = try newCard("ubuntu", in: engine)
         let petricor = try newCard("petricor", in: engine)

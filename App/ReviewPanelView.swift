@@ -18,7 +18,10 @@ import SwiftUI
 /// lower side's sound once it shows, or else the upper side's. When 1 makes a
 /// card forgotten often, the panel offers to flag it, its note written: Enter
 /// flags it, and Esc leaves it in his reviews. Once Lucas went through every
-/// card, the panel's end says "You've met them all" for each deck whose last
+/// card, the panel's end says when the next card comes, "Next card around
+/// 16:40.", or "That's all for today.", with "More tomorrow, from 9:00." when
+/// they come in Ficha's next day, or "That's all for now." (ADR 0052), and
+/// says "You've met them all" for each deck whose last
 /// new card he met in it, with the next deck in the queue, or, while nothing
 /// waits there, a button for one of Ficha's decks, which opens the Cards
 /// window to add it, and offers more cards if there are any, which Enter
@@ -300,6 +303,11 @@ struct ReviewPanelView: View {
                     seeMoreExplanation(saying: panel.state.waitingForAnotherDay)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let nextCard = panel.state.nextCard {
+                        nextCardLine(saying: nextCard)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } buttons: {
                 moreMenu(of: panel)
@@ -321,8 +329,7 @@ struct ReviewPanelView: View {
             }
         case .done:
             header {
-                Text("You went through every card.")
-                    .font(.headline)
+                endTitle(saying: panel.state.nextCard)
             } buttons: {
                 moreMenu(of: panel)
             }
@@ -366,6 +373,83 @@ struct ReviewPanelView: View {
             .buttonStyle(.bordered)
             .keyboardShortcut(.space, modifiers: [])
         }
+    }
+
+    /// The title of the panel's end with no more cards to bring: when the
+    /// next card comes, as the state says it (ADR 0052, #601), with "More
+    /// tomorrow, from 9:00." under "That's all for today." when it comes in
+    /// Ficha's next day; or "You went through every card." when that
+    /// couldn't be read.
+    @ViewBuilder
+    private func endTitle(saying nextCard: NextCard?) -> some View {
+        if let nextCard {
+            VStack(alignment: .leading, spacing: 6) {
+                nextCardSentence(nextCard)
+                    .font(.headline)
+                if case .tomorrow(let start) = nextCard {
+                    moreTomorrow(from: start)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text("You went through every card.")
+                .font(.headline)
+        }
+    }
+
+    /// When the next card comes, under what "See more?" says at the panel's
+    /// end, as the end's title says it otherwise (ADR 0052).
+    private func nextCardLine(saying nextCard: NextCard) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            nextCardSentence(nextCard)
+            if case .tomorrow(let start) = nextCard {
+                moreTomorrow(from: start)
+            }
+        }
+    }
+
+    /// When the next card comes, at the panel's end: "Next card around
+    /// 16:40." before Ficha's day ends, "That's all for today." when it comes
+    /// in a later day, and "That's all for now." when none comes until the
+    /// user does something, a time with the hour and minute as the user's
+    /// Mac writes them.
+    private func nextCardSentence(_ nextCard: NextCard) -> Text {
+        switch nextCard {
+        case .around(let time):
+            Text(
+                "Next card around \(time.formatted(date: .omitted, time: .shortened)).",
+                comment: """
+                    At the review panel's end, once it went through its cards, as its title or under See more?: \
+                    about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. \
+                    Around, since a meeting or a full-screen app can hold it back.
+                    """)
+        case .tomorrow, .notToday:
+            Text(
+                "That's all for today.",
+                comment: """
+                    At the review panel's end, once it went through its cards, as its title or under See more?: no \
+                    other card comes before Ficha's next day, which starts at 4:00, or the hour the user set.
+                    """)
+        case .allForNow:
+            Text(
+                "That's all for now.",
+                comment: """
+                    At the review panel's end, once it went through its cards, as its title or under See more?: no \
+                    card comes until the user does something, such as add cards.
+                    """)
+        }
+    }
+
+    /// When the next cards come in Ficha's next day, under "That's all for
+    /// today.": from `start`, when its active hours start.
+    private func moreTomorrow(from start: Date) -> Text {
+        Text(
+            "More tomorrow, from \(start.formatted(date: .omitted, time: .shortened)).",
+            comment: """
+                At the review panel's end, under “That's all for today.”: the next cards come in Ficha's next day, \
+                from the time its active hours start, like “More tomorrow, from 9:00 AM.”.
+                """)
     }
 
     /// What the done panel says it met in full, under its title (ADR 0034,
@@ -936,7 +1020,7 @@ struct ReviewPanelView: View {
     /// color, since a dark one barely reads on dark gray.
     @ViewBuilder
     private func answerButton(_ button: AnswerButton, isNew: Bool, in panel: ReviewPanelModel) -> some View {
-        let label = KeyLabel(title: name(of: button, isNew: isNew), key: keyName(of: button.key))
+        let label = KeyLabel(title: Self.answerName(of: button, isNew: isNew), key: keyName(of: button.key))
             .frame(maxWidth: .infinity)
         let answer = { rate(button.rating, in: panel) }
         switch button {
@@ -960,8 +1044,10 @@ struct ReviewPanelView: View {
         }
     }
 
-    /// What `button` is called, on a new way's first review when `isNew`.
-    private func name(of button: AnswerButton, isNew: Bool) -> Text {
+    /// What `button` is called, on a new way's first review when `isNew`:
+    /// the panel's own words, which the Welcome page's animation shows too
+    /// (`WelcomeAnimationView`).
+    static func answerName(of button: AnswerButton, isNew: Bool) -> Text {
         switch (button, isNew) {
         case (.forgot, false):
             Text(

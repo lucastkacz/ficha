@@ -4,30 +4,37 @@ import FichaData
 import SwiftUI
 
 /// The Welcome page, in a window of its own, the first time the real Ficha
-/// opens on a Mac (ADR 0035, #467): it says Ficha lives in the menu bar, shows
-/// its icon, and offers Ficha's decks or a deck of one's own, or Skip; then
-/// How fast? for it; then asks whether Ficha opens at login, as `AppOpening`
-/// says. It shows in front of the other apps, floats over the app's other
-/// windows, and only its last button closes it, or Skip when it doesn't ask,
+/// opens on a Mac (ADR 0035, ADR 0052, #467, #597): it shows Ficha working, a
+/// card dropping from its icon in the menu bar, and says where to look for the
+/// icon; then offers Ficha's decks or a deck of one's own, or Skip; then How
+/// fast? for it; then asks whether Ficha opens at login, as `AppOpening` says;
+/// and, after one of Ficha's decks, when a review now brings its first card,
+/// asks Shall we begin?, whose Show Me a Card brings that card at once, before
+/// any other (`WelcomePageState.firstCard`). It shows in front of the other apps,
+/// floats over the app's other windows, and only the page's end closes it,
 /// with no close button, so nobody skips the question unawares. `make render`
 /// draws it for the real Ficha, and Ficha Dev's debug menu shows it. The
 /// startup code doesn't wait for it: what follows runs once the page ends, so
 /// App Intents and a second opening reach the app meanwhile.
 final class WelcomeWindow: NSWindow {
-    /// Whether the page is open: until its last button closes it, or Skip
-    /// when it doesn't ask, also while the app is hidden, which `isVisible`
-    /// doesn't say.
+    /// Whether the page is open: until its end closes it, also while the app
+    /// is hidden, which `isVisible` doesn't say.
     private(set) var isOpen = false
 
     /// The window for `app`'s page, closed, drawing `page`, which the engine
     /// opened, as large as each step's text, tiles and buttons need in the
-    /// app's language, and taking Ficha's decks once `readFichaDecks` read
-    /// them, away from the main actor, nil when `make render` gave `page`
-    /// them itself. `ended` takes the page once its last button ended it, or
-    /// Skip when it doesn't ask.
+    /// app's language, with its animation moving as `animation` says, which
+    /// only `make render` stills, and taking Ficha's decks once
+    /// `readFichaDecks` read them, away from the main actor, nil when `make
+    /// render` gave `page` them itself. `answered` takes the page's opening as
+    /// soon as the page answered whether Ficha opens at login
+    /// (`AppOpening.isSetUp`), which can come a step before its end, Shall we
+    /// begin?, for the app to keep the answer then. `ended` takes the page
+    /// once it ended (`WelcomePageState.isOver`).
     init(
-        app: AppVariant, page: WelcomePageState,
+        app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion = .loops,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
+        answered: @escaping (AppOpening) -> Void,
         ended: @escaping (WelcomePageState) -> Void
     ) {
         super.init(contentRect: .zero, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: true)
@@ -48,7 +55,9 @@ final class WelcomeWindow: NSWindow {
         isReleasedWhenClosed = false
         isRestorable = false
         let content = NSHostingView(
-            rootView: WelcomePage(app: app, page: page, readFichaDecks: readFichaDecks, ended: ended))
+            rootView: WelcomePage(
+                app: app, page: page, animation: animation, readFichaDecks: readFichaDecks, answered: answered,
+                ended: ended))
         // The title bar shows nothing, so the page starts at the window's top.
         content.safeAreaRegions = []
         // The window takes each step's size, which the page fixes, as the
@@ -73,46 +82,59 @@ final class WelcomeWindow: NSWindow {
 }
 
 /// What the Welcome page says, step by step, as the desktop mock draws it
-/// (`mockups/desktop/index.html`, `WelcomePage`): first that Ficha lives in
-/// the menu bar, and "What do you want to remember?", with Ficha's decks as
-/// tiles, each with its emoji, name, description, how many cards it brings
-/// and Preview…, which opens a sheet with all its cards and Done (#598),
-/// and Make my own deck, with its name field, and Skip and Next;
-/// then How fast? for the deck picked, with Back and Next, or Continue, which
-/// ends the page, when it doesn't ask whether Ficha opens at login; then, when
-/// it does, that, with Open at Login, the default button, and Not Now, which
-/// Esc presses. Its text wraps at a fixed width, so a long language such as
-/// German makes it taller, and its buttons, which can't wrap, make it wider
-/// when they need more.
+/// (`mockups/desktop/index.html`, `WelcomePage`): first its animation
+/// (`WelcomeAnimationView`), "A card every so often, from the menu bar.",
+/// where to look for Ficha's icon, and Next; then "What do you want to
+/// remember?", with Ficha's decks as tiles, each with its emoji, name,
+/// description, how many cards it brings and Preview…, which opens a sheet
+/// with all its cards and Done (#598), and Make my own deck, with its name
+/// field, and Skip and Next; then How fast? for the deck picked, with Back and
+/// Next, or Continue, which ends the page, for the user's own deck when it
+/// doesn't ask whether Ficha opens at login; then, when it does, that, with
+/// Open at Login, the default button, and Not Now, which Esc presses; and,
+/// after one of Ficha's decks whose first card a review now brings, Shall we
+/// begin?, with Show Me a Card, the default button, and Later, which Esc
+/// presses. Its text wraps at a fixed width, so a long language such as German
+/// makes it taller, and its buttons, which can't wrap, make it wider when they
+/// need more.
 /// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
-    /// The width the text wraps at, which the three tiles share.
-    private static let textWidth: CGFloat = 440
+    /// The width the text wraps at, which the three tiles and the animation
+    /// share.
+    private static let textWidth = WelcomeAnimationView.size.width
 
     let app: AppVariant
     @State private var page: WelcomePageState
+    /// How the animation moves: in its loop, but for `make render`.
+    let animation: WelcomeAnimation.Motion
     let readFichaDecks: () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?
+    let answered: (AppOpening) -> Void
     let ended: (WelcomePageState) -> Void
     @FocusState private var isNameFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     init(
-        app: AppVariant, page: WelcomePageState,
+        app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
+        answered: @escaping (AppOpening) -> Void,
         ended: @escaping (WelcomePageState) -> Void
     ) {
         self.app = app
         _page = State(initialValue: page)
+        self.animation = animation
         self.readFichaDecks = readFichaDecks
+        self.answered = answered
         self.ended = ended
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             switch page.step {
+            case .intro: intro
             case .start: start
             case .howFast: howFast
             case .openAtLogin: openAtLogin
+            case .shallWeBegin: shallWeBegin
             }
         }
         .padding(24)
@@ -132,17 +154,18 @@ private struct WelcomePage: View {
         .failureAlert(failure)
     }
 
-    // MARK: The first step
+    // MARK: The animation
 
-    /// That Ficha lives in the menu bar, Ficha's decks and Make my own deck,
-    /// and Skip and Next.
-    @ViewBuilder private var start: some View {
+    /// The animation, with what it shows under it, a card every so often
+    /// from the menu bar, where to look for Ficha's icon, and Next.
+    @ViewBuilder private var intro: some View {
+        WelcomeAnimationView(app: app, motion: animation)
         VStack(alignment: .leading, spacing: 8) {
             Text(
-                "\(app.name) lives in the menu bar",
-                comment: "The title of the Welcome page, the first time the app opens on a Mac. The name is the app's."
+                "A card every so often, from the menu bar.",
+                comment: "On the Welcome page's first step, under its animation of a card from the menu bar."
             )
-            .font(.title2.bold())
+            .font(.headline)
             Text(
                 """
                 Look for \(Text(Image(menuBarSymbol: app.menuBarSymbol))) at the top of your screen. From there, \
@@ -150,8 +173,9 @@ private struct WelcomePage: View {
                 reach your cards.
                 """,
                 comment: """
-                    On the Welcome page, under that the app lives in the menu bar. The first value is the app's \
-                    icon in the menu bar, drawn in the text. The other two are the app's name.
+                    On the Welcome page's first step, under its animation and that a card comes every so often from \
+                    the menu bar. The first value is the app's icon in the menu bar, drawn in the text. The other two \
+                    are the app's name.
                     """
             )
             .accessibilityLabel(
@@ -167,8 +191,15 @@ private struct WelcomePage: View {
         }
         .frame(width: Self.textWidth, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        Divider()
-            .frame(width: Self.textWidth)
+        nextButton
+            .controlSize(.large)
+            .frame(minWidth: Self.textWidth, alignment: .trailing)
+    }
+
+    // MARK: The decks
+
+    /// Ficha's decks and Make my own deck, and Skip and Next.
+    @ViewBuilder private var start: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(
                 "What do you want to remember?",
@@ -190,16 +221,13 @@ private struct WelcomePage: View {
         .frame(width: Self.textWidth, alignment: .leading)
         HStack {
             Button {
-                page.skip()
-                if page.isOver {
-                    ended(page)
-                }
+                act { $0.skip() }
             } label: {
                 Text(
                     "Skip",
                     comment: """
-                        A button of the Welcome page's first step, beside Next: passes the page without adding or \
-                        making a deck.
+                        A button of the Welcome page's step with Ficha's decks, beside Next: passes the page without \
+                        adding or making a deck.
                         """)
             }
             nextButton
@@ -308,7 +336,7 @@ private struct WelcomePage: View {
         }
     }
 
-    /// The Preview sheet, over the first step: the deck's name, its cards as
+    /// The Preview sheet, over the decks: the deck's name, its cards as
     /// tiles, the card chosen under them, whole as it scrolls, and Done,
     /// which closes it, on Return and Esc, with the pick as it was: 460
     /// points wide, so it fits inside the page.
@@ -449,22 +477,21 @@ private struct WelcomePage: View {
         .frame(minWidth: Self.textWidth, alignment: .trailing)
     }
 
-    /// Next, the default button of the first step and of How fast?; on How
-    /// fast?, Continue when the page doesn't ask whether the app opens at
-    /// login, since How fast? is then its last step, which Continue ends.
+    /// Next, the default button of the first two steps and of How fast?; on
+    /// How fast?, Continue when it ends the page, for a deck of the user's own
+    /// when the page doesn't ask whether the app opens at login, since no step
+    /// follows then (`WelcomePageState.howFastEndsThePage`).
     private var nextButton: some View {
         Button {
-            page.goOn()
-            if page.isOver {
-                ended(page)
-            }
+            act { $0.goOn() }
         } label: {
-            if page.step == .howFast && !page.opening.asks {
+            if page.howFastEndsThePage {
                 Text(
                     "Continue",
                     comment: """
-                        The Welcome page's last button when the app already opens at login, which closes the page: \
-                        on How fast?, or on the last step, to try again once getting the deck ready failed.
+                        The Welcome page's button that gets the deck ready when the app already opens at login: on \
+                        How fast?, for a deck of the user's own, which ends the page, or after How fast?, to try \
+                        again once getting the deck ready failed.
                         """)
             } else {
                 Text("Next", comment: "A button of the Welcome page: on to its next step.")
@@ -473,12 +500,12 @@ private struct WelcomePage: View {
         .keyboardShortcut(.defaultAction)
     }
 
-    // MARK: The last step
+    // MARK: Whether Ficha opens at login
 
-    /// Whether Ficha opens at login, when the page asks it, and the last
-    /// button, or buttons. When it doesn't ask, How fast?'s Continue ends the
-    /// page, so this step shows only Continue again once getting the deck
-    /// ready failed, to try again.
+    /// Whether Ficha opens at login, when the page asks it, and its buttons.
+    /// When it doesn't ask, How fast?'s Next or Continue does this step's
+    /// work, so this step shows only Continue once getting the deck ready
+    /// failed, to try again.
     @ViewBuilder private var openAtLogin: some View {
         if page.opening.asks {
             VStack(alignment: .leading, spacing: 8) {
@@ -494,36 +521,39 @@ private struct WelcomePage: View {
             .frame(width: Self.textWidth, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
-        lastButtons
+        loginButtons
     }
 
-    /// The last buttons, at the page's trailing side, the default one last,
-    /// as an alert has them, each as wide as its title, however wide that
-    /// makes the page: each ends the page once its answer's work is done.
-    private var lastButtons: some View {
+    /// The buttons of whether Ficha opens at login, at the page's trailing
+    /// side, the default one last, as an alert has them, each as wide as its
+    /// title, however wide that makes the page: each gets the deck ready and
+    /// answers, then ends the page, or goes on to Shall we begin? after one
+    /// of Ficha's decks whose first card a review now brings.
+    private var loginButtons: some View {
         HStack {
             if page.opening.asks {
                 Button {
-                    answer(.notNow)
+                    act { $0.answer(.notNow) }
                 } label: {
                     Text("Not Now", comment: "A button of the Welcome page: the app doesn't open at login.")
                 }
                 .keyboardShortcut(.cancelAction)
                 Button {
-                    answer(.openAtLogin)
+                    act { $0.answer(.openAtLogin) }
                 } label: {
                     Text("Open at Login", comment: "A button of the Welcome page: the app opens at login.")
                 }
                 .keyboardShortcut(.defaultAction)
             } else {
                 Button {
-                    answer(.continued)
+                    act { $0.answer(.continued) }
                 } label: {
                     Text(
                         "Continue",
                         comment: """
-                            The Welcome page's last button when the app already opens at login, which closes the \
-                            page: on How fast?, or on the last step, to try again once getting the deck ready failed.
+                            The Welcome page's button that gets the deck ready when the app already opens at login: \
+                            on How fast?, for a deck of the user's own, which ends the page, or after How fast?, to \
+                            try again once getting the deck ready failed.
                             """)
                 }
                 .keyboardShortcut(.defaultAction)
@@ -533,12 +563,72 @@ private struct WelcomePage: View {
         .frame(minWidth: Self.textWidth, alignment: .trailing)
     }
 
-    /// Answers `answer` on the page, and hands it over once that ended it.
-    private func answer(_ answer: AppOpening.Answer) {
-        page.answer(answer)
+    /// Does `action` on the page, as one of its buttons does, then hands
+    /// over the page's opening as soon as that answered whether Ficha opens
+    /// at login, for the app to keep the answer and turn start at login on
+    /// at once, also when Shall we begin? still follows, and the page once
+    /// that ended it.
+    private func act(_ action: (inout WelcomePageState) -> Void) {
+        let wasAnswered = page.opening.isSetUp
+        action(&page)
+        if !wasAnswered, page.opening.isSetUp {
+            answered(page.opening)
+        }
         if page.isOver {
             ended(page)
         }
+    }
+
+    // MARK: Shall we begin?
+
+    /// Shall we begin?, once one of Ficha's decks was added and a review now
+    /// brings its first card: that the card is ready, and Later and Show Me
+    /// a Card, at the page's trailing side, as the login step's buttons are,
+    /// each ending the page.
+    @ViewBuilder private var shallWeBegin: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(
+                "Shall we begin?",
+                comment: "The question of the Welcome page's last step, once one of Ficha's decks was added."
+            )
+            .font(.headline)
+            if let deck = page.addedFichaDeck {
+                Text(
+                    "Your first card from \(deck.name) is ready.",
+                    comment: """
+                        On the Welcome page's last step, under Shall we begin?. The name is the deck's, one of \
+                        Ficha's decks, which the page just added.
+                        """)
+            }
+        }
+        .frame(width: Self.textWidth, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        HStack {
+            Button {
+                act { $0.later() }
+            } label: {
+                Text(
+                    "Later",
+                    comment: """
+                        A button of the Welcome page's last step, Shall we begin?: closes the page, and the deck's \
+                        first card comes on its own.
+                        """)
+            }
+            .keyboardShortcut(.cancelAction)
+            Button {
+                act { $0.showMeACard() }
+            } label: {
+                Text(
+                    "Show Me a Card",
+                    comment: """
+                        The default button of the Welcome page's last step, Shall we begin?: closes the page and \
+                        opens the review panel on the first card of the deck the page added.
+                        """)
+            }
+            .keyboardShortcut(.defaultAction)
+        }
+        .controlSize(.large)
+        .frame(minWidth: Self.textWidth, alignment: .trailing)
     }
 
     /// What the page says went wrong, as an alert, which closing it clears.

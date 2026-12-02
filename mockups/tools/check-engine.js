@@ -505,6 +505,86 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     [first, pastTheLookAhead, later, withinTheLookAhead, brings]);
 }
 
+// NextCardTests: when the next card comes, as the panel's end and the menu
+// say it (#601), with the default settings, unless a case gives active hours
+// that cross midnight, from 9 in the morning of the 14th of October; and
+// ReviewPanelTests.theEndSaysWhenTheNextCardComes.
+{
+  const MINUTE = 60 * 1000;
+  const toyWith = (fronts, settings) => {
+    const toy = new ToyFicha({ decks: [{ id: 'pal', name: 'pal', cards: fronts.map((front) => ({ front, back: '' })) }], now: at(14, 9), speed: 0, settings });
+    toy.addDeck('pal');
+    return toy;
+  };
+  // Meets a card at `t`, rated `g`, as Fixtures.meet does with Again and
+  // NextCardTests.meetTheDaysTwo with Easy, counting it as one of the day's
+  // new cards.
+  const meet = (toy, id, g, t) => {
+    toy.state.now = t;
+    if (toy.state.introduced.day !== E.startOfDay(t)) toy.state.introduced = { day: E.startOfDay(t), count: 0 };
+    Object.assign(toy.card(id), rate(toy.card(id), g, t, toy.scheduler));
+    toy.state.introduced.count++;
+  };
+  const says = (next) => JSON.stringify(next);
+  // theNextCardComesAroundTheNextAppearance, and theMenuSaysNothingWhileCardsWait.
+  const one = toyWith(['serendipia']);
+  meet(one, 'pal-0', 1, at(14, 9));
+  const around = says(one.nextCard());
+  const beforeItsDue = says(one.menuLine());
+  one.state.now = at(14, 10);
+  const whileItWaits = one.menuLine();
+  check("before Ficha's day ends, the next card comes around the next appearance, and the menu says nothing while one waits",
+    around === says({ around: at(14, 10) }) && beforeItsDue === around && one.dueCount() === 1 && whileItWaits === null,
+    [around, beforeItsDue, one.dueCount(), whileItWaits]);
+  // aNextAppearanceTomorrowIsAllForToday, atHalfPastThreeAnAppearanceAtNineIsTheNextDays
+  // and aNextAppearanceDaysLaterIsAllForTodayAlone.
+  const daysTwo = (leavingANewCard) => {
+    const toy = toyWith(leavingANewCard ? ['ubuntu', 'petricor', 'serendipia'] : ['ubuntu', 'petricor']);
+    ['pal-0', 'pal-1'].forEach((id) => meet(toy, id, 4, at(14, 21)));
+    return toy;
+  };
+  const tomorrow = daysTwo(true);
+  const atNine = says(tomorrow.nextCard());
+  tomorrow.state.now = at(15, 3, 30);
+  const atHalfPastThree = says(tomorrow.nextCard());
+  const notToday = says(daysTwo(false).nextCard());
+  check("in Ficha's next day, it's all for today with more tomorrow from 9:00, at 3:30 too, and days later, all for today alone",
+    atNine === says({ tomorrow: at(15, 9) }) && atHalfPastThree === atNine && notToday === says({ notToday: true }),
+    [atNine, atHalfPastThree, notToday]);
+  // hoursPastTheDaysStartBringMoreFromItsStart and
+  // hoursPastMidnightBringMoreTheNextNight: the day's two met easy at 23:00
+  // with active hours from 22 to 6, and at 2:00 on the 15th, still tonight by
+  // Ficha's day, from 20 to 3, with a third left.
+  const crossing = (activeHours, t) => {
+    const toy = toyWith(['ubuntu', 'petricor', 'serendipia'], { ...E.SETTINGS, activeHours });
+    ['pal-0', 'pal-1'].forEach((id) => meet(toy, id, 4, t));
+    return says(toy.nextCard());
+  };
+  const pastTheDay = crossing([22, 6], at(14, 23));
+  const night = crossing([20, 3], at(15, 2));
+  check("with hours that cross midnight, more come tomorrow from 4:00, Ficha's next day's start, from 22 to 6, and from 20:00 that evening, from 20 to 3",
+    pastTheDay === says({ tomorrow: at(15, 4) }) && night === says({ tomorrow: at(15, 20) }), [pastTheDay, night]);
+  // noAppearancePlannedIsAllForNow.
+  const flagged = toyWith(['ubuntu']);
+  flagged.flagCard('pal-0', 'Falta decir de dónde viene');
+  check("with no appearance planned, it's all for now", says(flagged.nextCard()) === says({ allForNow: true }),
+    flagged.nextCard());
+  // ReviewPanelTests.theEndSaysWhenTheNextCardComes: ubuntu, met at 9:00, is
+  // due at 10:00, and petricor, met at 9:15, at 10:15; at its end, the
+  // appearance that brought ubuntu alone at 10:00 says the next comes once
+  // the separation from then passed.
+  const panel = toyWith(['ubuntu', 'petricor']);
+  meet(panel, 'pal-0', 1, at(14, 9));
+  meet(panel, 'pal-1', 1, at(14, 9) + 15 * MINUTE);
+  panel.state.now = at(14, 10);
+  panel.open('appearance', ['pal-0']);
+  panel.flip();
+  panel.rate(3);
+  check("at the panel's end, the next card comes around the next appearance, the separation after now",
+    panel.state.panel.done && says(panel.state.panel.nextCard) === says({ around: at(14, 10, 30) }),
+    panel.state.panel.nextCard);
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');

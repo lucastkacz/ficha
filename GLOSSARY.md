@@ -80,7 +80,7 @@ _Avoid_: origin, reference, citation
 ### Reviewing
 
 **Review panel**:
-The small floating window on the Mac where cards show up and the user goes through them.
+The small floating window on the Mac where cards show up and the user goes through them. At its end, it says when the next card comes, or that's all for today, by Ficha's day, as the menu does while no card waits (ADR 0052).
 _Avoid_: popup, window, notification
 
 **Widget**:
@@ -307,7 +307,7 @@ _Avoid_: in sync, all synced
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says it lives in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, Shall we begin?, which brings its first card (ADR 0052); Skip passes it with no deck, straight to the question on login.
+The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says where to look for its icon in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, when a review now would bring its first card, Shall we begin?, whose Show Me a Card brings that card at once, before any other, and whose Later leaves it to come on its own (ADR 0052); Skip passes it with no deck, straight to the question on login.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha

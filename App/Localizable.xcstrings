@@ -18,9 +18,6 @@
         }
       }
     },
-    "%@ lives in the menu bar" : {
-      "comment" : "The title of the Welcome page, the first time the app opens on a Mac. The name is the app's."
-    },
     "%@ never does, so it doesn't get in the real Ficha's way." : {
 
     },
@@ -414,6 +411,12 @@
     "A camera" : {
       "comment" : "A camera whose name the OS doesn't give, in Diagnostics."
     },
+    "A card drops from %@'s icon in the menu bar, and is answered." : {
+      "comment" : "What VoiceOver reads for the Welcome page's animation, where a card drops from the app's icon in the menu bar as the review panel, and Got it answers it. The name is the app's."
+    },
+    "A card every so often, from the menu bar." : {
+      "comment" : "On the Welcome page's first step, under its animation of a card from the menu bar."
+    },
     "A card needs a back." : {
       "comment" : "In the Cards window, under a card's back, when Lucas saves it blank."
     },
@@ -770,7 +773,7 @@
       "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's own color, which no other deck shows."
     },
     "Continue" : {
-      "comment" : "The Welcome page's last button when the app already opens at login, which closes the page: on How fast?, or on the last step, to try again once getting the deck ready failed."
+      "comment" : "The Welcome page's button that gets the deck ready when the app already opens at login: on How fast?, for a deck of the user's own, which ends the page, or after How fast?, to try again once getting the deck ready failed."
     },
     "Converting the sound…" : {
       "comment" : "In the place for the sound on a side of a card."
@@ -1652,6 +1655,9 @@
     "Last synced %@" : {
       "comment" : "Settings, under Sync: when this Mac last synced, with the date and time."
     },
+    "Later" : {
+      "comment" : "A button of the Welcome page's last step, Shall we begin?: closes the page, and the deck's first card comes on its own."
+    },
     "Latest appearances" : {
 
     },
@@ -1665,7 +1671,7 @@
       "comment" : "Settings, under Advanced: the longest a card can wait after a review, in days."
     },
     "Look for %@ at the top of your screen. From there, %@ shows you a card every so often. If you can't see the icon, open %@ again to reach your cards." : {
-      "comment" : "On the Welcome page, under that the app lives in the menu bar. The first value is the app's icon in the menu bar, drawn in the text. The other two are the app's name.",
+      "comment" : "On the Welcome page's first step, under its animation and that a card comes every so often from the menu bar. The first value is the app's icon in the menu bar, drawn in the text. The other two are the app's name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1766,6 +1772,9 @@
     "More" : {
       "comment" : "The review panel's ⋯ menu, which asks about the card, flags it or sets it aside, undoes the last thing the user did, or closes the panel."
     },
+    "More tomorrow, from %@." : {
+      "comment" : "At the review panel's end, under “That's all for today.”: the next cards come in Ficha's next day, from the time its active hours start, like “More tomorrow, from 9:00 AM.”."
+    },
     "Move" : {
       "comment" : "The button of the Cards window's Change Deck sheet that moves the cards to the chosen deck."
     },
@@ -1865,6 +1874,12 @@
     },
     "Next" : {
       "comment" : "A button of the Welcome page: on to its next step."
+    },
+    "Next card around %@" : {
+      "comment" : "The menu's line at its top while no card waits: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM”."
+    },
+    "Next card around %@." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. Around, since a meeting or a full-screen app can hold it back."
     },
     "Next day starts at" : {
       "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
@@ -2371,6 +2386,9 @@
     "Settings…" : {
 
     },
+    "Shall we begin?" : {
+      "comment" : "The question of the Welcome page's last step, once one of Ficha's decks was added."
+    },
     "Share Deck…" : {
       "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens macOS's Share menu with the deck's .ficha file, which ends in Save to File…."
     },
@@ -2379,6 +2397,9 @@
     },
     "Show Card (⌘R)" : {
       "comment" : "The tooltip of the card form's button that shows the card the front repeats."
+    },
+    "Show Me a Card" : {
+      "comment" : "The default button of the Welcome page's last step, Shall we begin?: closes the page and opens the review panel on the first card of the deck the page added."
     },
     "Show how many cards are due in the menu bar" : {
 
@@ -2390,7 +2411,7 @@
       "comment" : "Settings, under Backups: the column of what each copy weighs."
     },
     "Skip" : {
-      "comment" : "A button of the Welcome page's first step, beside Next: passes the page without adding or making a deck."
+      "comment" : "A button of the Welcome page's step with Ficha's decks, beside Next: passes the page without adding or making a deck."
     },
     "Small" : {
       "comment" : "In the card form's and the editor's size menu: the smallest text."
@@ -2474,6 +2495,18 @@
     "That would leave card %lld with a blank front or back, so nothing changed: give each side text, an image or a sound." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "That's all for now" : {
+      "comment" : "The menu's line at its top while no card waits: no card comes until the user does something, such as add cards."
+    },
+    "That's all for now." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: no card comes until the user does something, such as add cards."
+    },
+    "That's all for today" : {
+      "comment" : "The menu's line at its top while no card waits: no other card comes before Ficha's next day."
+    },
+    "That's all for today." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: no other card comes before Ficha's next day, which starts at 4:00, or the hour the user set."
     },
     "That's today's %lld. %lld more are waiting." : {
       "comment" : "In the review panel, under See more? once it went through its cards, when the user had all of today's reviews a day: how many those are, and how many due cards wait for another day, which See more brings.",
@@ -2683,6 +2716,9 @@
     },
     "Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups." : {
       "comment" : "Settings, under Sync, below the switch: what sync does."
+    },
+    "Your first card from %@ is ready." : {
+      "comment" : "On the Welcome page's last step, under Shall we begin?. The name is the deck's, one of Ficha's decks, which the page just added."
     },
     "Your hours pass the start of %@'s day." : {
       "comment" : "Settings, under Interruptions, with the app's name: under the bar of the app's day, when the active hours hold the hour it starts at, so the bar shows them split at its ends."

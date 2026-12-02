@@ -366,8 +366,9 @@
         suppression: null,
         suppressionEndedAt: null,
         heldBack: false,
-        // No appearance before this time, as after the Welcome page.
-        notBefore: null,
+        // Whether the Welcome page is open, which holds appearances back, as
+        // the app's AppearanceLoop does, so the two don't compete (#597).
+        welcomeOpen: false,
         // The review panel's card size, and the Cards window's own (#605).
         cardSize: 100,
         cardsWindowCardSize: 100,
@@ -566,14 +567,24 @@
 
     /** When the next appearance would come, and whether a suppression holds it back. */
     nextAppearance() {
+      if (this.state.panel) return null;
+      return this.plannedAppearance(this.state.lastClosedAt);
+    }
+    /**
+     * When the next appearance comes from now, as if the user rated nothing
+     * in between, once the separation passed since `lastClosedAt`, as
+     * FichaCore's plannedAppearances plans the first, and whether a
+     * suppression holds it back; null when none would come.
+     */
+    plannedAppearance(lastClosedAt) {
       const s = this.state;
-      if (s.panel) return null;
       if (!s.decks.some((d) => d.added)) return null;
       let t = s.now;
-      if (s.notBefore != null) t = Math.max(t, s.notBefore);
-      if (s.lastClosedAt != null) t = Math.max(t, s.lastClosedAt + this.settings.separation);
+      if (lastClosedAt != null) t = Math.max(t, lastClosedAt + this.settings.separation);
       if (s.suppressionEndedAt != null) t = Math.max(t, s.suppressionEndedAt + this.settings.waitAfterSuppression);
-      const hasNew = !!this.currentDeck();
+      // A new card in the reviews, as FichaCore's plan asks: a flagged one
+      // or one set aside never comes.
+      const hasNew = this.activeCards().some((c) => c.state === 'new');
       for (let i = 0; i < 30; i++) {
         t = intoActiveHours(t, this.settings);
         // An appearance comes once a card today brings is due; the look-ahead only brings others along.
@@ -592,6 +603,35 @@
         t = Math.min(...candidates);
       }
       return { at: t, heldBack: this.holding(), cards: this.pickCards(t).length };
+    }
+    /**
+     * When the next card comes, as the review panel's end and the menu say
+     * it (ADR 0052, #601), as FichaData's Engine.nextCardComing: from the
+     * next appearance, which waits the separation from the later of
+     * `closingAt`, when the panel is about to close then, and the last
+     * closing. `{ around: t }` before Ficha's day ends, "Next card around
+     * 16:40."; `{ tomorrow: t }` within Ficha's next day, t the start of its
+     * active hours, "That's all for today." and "More tomorrow, from 9:00.";
+     * `{ notToday: true }` later, "That's all for today." alone; and
+     * `{ allForNow: true }` with none, "That's all for now.".
+     */
+    nextCard({ closingAt = null } = {}) {
+      const s = this.state;
+      const closings = [closingAt, s.lastClosedAt].filter((x) => x != null);
+      const next = this.plannedAppearance(closings.length ? Math.max(...closings) : null);
+      if (!next) return { allForNow: true };
+      const nextDay = startOfDay(s.now, this.settings) + DAY;
+      if (next.at < nextDay) return { around: next.at };
+      if (next.at >= nextDay + DAY) return { notToday: true };
+      return { tomorrow: Math.min(intoActiveHours(nextDay, this.settings), next.at) };
+    }
+    /**
+     * The menu's line at its top, as NextCard.menuLine: when the next card
+     * comes while no card waits, and null, no line, while `due`, Review
+     * now's count, counts some.
+     */
+    menuLine(due = this.dueCount()) {
+      return due > 0 ? null : this.nextCard();
     }
 
     // The clock.
@@ -621,6 +661,7 @@
     }
     maybeAppear() {
       const s = this.state;
+      if (s.welcomeOpen) return;
       const next = this.nextAppearance();
       if (!next || next.at > s.now) return;
       if (this.holding()) {
@@ -643,6 +684,11 @@
     skipToNextAppearance() {
       const next = this.nextAppearance();
       if (!next) return;
+      // As maybeAppear, which brings none while the Welcome page is open.
+      if (this.state.welcomeOpen) {
+        this.toast('Held back: the Welcome page is open');
+        return;
+      }
       if (next.heldBack) {
         this.toast(`Held back: ${SUPPRESSIONS[this.state.suppression]}`);
         return;
@@ -852,9 +898,15 @@
       s.heldBack = false;
       this.log(kind === 'appearance' ? `Appearance, ${queue.length} card${queue.length > 1 ? 's' : ''}` : `Review now, ${queue.length} cards`, 'appear');
     }
-    reviewNow() {
+    /**
+     * Review now: the cards pickCards picks with no look-ahead, with `first`
+     * first when it's among them, as ReviewSettings.reviewNowCards(startingWith:)
+     * puts the card the Welcome page's Show Me a Card brings (#597).
+     */
+    reviewNow(first = null) {
       if (this.state.panel) return;
-      const queue = this.pickCards(this.state.now, 0);
+      const picked = this.pickCards(this.state.now, 0);
+      const queue = first != null && picked.includes(first) ? [first, ...picked.filter((id) => id !== first)] : picked;
       if (queue.length) this.open('reviewNow', queue);
       else this.state.panel = { kind: 'empty', queue: [], index: 0, touchedAt: this.state.now, undo: [], openedAt: this.state.now, metAll: [] };
       this.emit();
@@ -883,7 +935,7 @@
     /**
      * Whether See more has cards to bring, as ReviewPanelState.canSeeMore:
      * the done panel then says "See more?" with See more, and otherwise
-     * "You went through every card." with Done.
+     * its title, when the next card comes (`nextCard`), with Done.
      */
     canSeeMore() {
       return this.seeMoreCards().length > 0;
@@ -940,7 +992,12 @@
       p.index++;
       p.flipped = false;
       p.mode = null;
-      if (p.index >= p.queue.length) p.done = true;
+      if (p.index >= p.queue.length) {
+        p.done = true;
+        // Read once, as the app's ReviewPanelState reads it at its end, as
+        // if the panel closed now, as it's about to (#601).
+        p.nextCard = this.nextCard({ closingAt: this.state.now });
+      }
     }
     /** Records Anki's rating g, 1 to 4, whichever button or key gave it. */
     rate(g) {
