@@ -68,6 +68,25 @@ struct EditedSide {
         return true
     }
 
+    /// Puts a line break in the selection's place, in the list the line is
+    /// in, if any, as `EditedText.insertLineBreak()` does.
+    mutating func insertLineBreak() {
+        var edited = self.edited
+        edited.insertLineBreak()
+        take(edited)
+    }
+
+    /// Writes the lists' numbers and markers again, as
+    /// `EditedText.numberItems()` does, when they're wrong, and else changes
+    /// nothing, so that the text it changes, which comes back here, is left
+    /// as it is.
+    mutating func numberItems() {
+        var edited = self.edited
+        guard edited.needsNumbering else { return }
+        edited.numberItems()
+        take(edited)
+    }
+
     /// The text and the selection as FichaData's `EditedText` takes them.
     private var edited: EditedText {
         EditedText(text: text, selection: selectedOffsets)
@@ -137,11 +156,14 @@ struct EditedSides {
 /// system's, so the `FormattingBar` above the sides is the one way to format
 /// it. Return does what the form's or the editor's default button does,
 /// `submit`; Option-Return and Shift-Return start a new line, and a new item
-/// in a list's; Escape does what Close or Cancel does, `cancel`; and Tab and
+/// in a list's, and Control-Return a new line, in the item in a list's;
+/// Escape does what Close or Cancel does, `cancel`; and Tab and
 /// Shift-Tab move the focus on and back, as in a text field, where a text
 /// view would type a tab. While an input method composes, as for an accent
 /// or in Japanese, the text view's marked text, these keys go to it, which
-/// commits or cancels the composition. The text follows its own direction
+/// commits or cancels the composition. As the user types, a numbered list's
+/// numbers and the markers the user typed before or deleted part of are
+/// repaired (`EditedText.numberItems()`). The text follows its own direction
 /// (`alignedAsItReads(_:)`).
 struct FormattedTextEditor: View {
     @Binding var side: EditedSide
@@ -185,6 +207,14 @@ struct FormattedTextEditor: View {
                     return .handled
                 }
             }
+            // Only when they're wrong, so the change it makes, which comes
+            // back here, changes nothing more; never while an input method
+            // composes, whose marked text a change would cut short.
+            .onChange(of: side.text) {
+                if !isComposing {
+                    side.numberItems()
+                }
+            }
     }
 
     /// Whether an input method is composing in the text view that has the
@@ -194,7 +224,9 @@ struct FormattedTextEditor: View {
     }
 
     /// Return, alone, submits; Option-Return and Shift-Return start a new
-    /// line, which the text view types, or a new item in a list's line.
+    /// item in a list's line, and elsewhere a new line, as Control-Return
+    /// does everywhere, which `EditedText` types: the text view would type
+    /// U+2028 for Shift-Return and Control-Return.
     private func pressReturn(_ modifiers: EventModifiers) -> KeyPress.Result {
         // Caps Lock, and the keypad's Enter, change nothing.
         let modifiers = modifiers.subtracting([.capsLock, .numericPad, .function])
@@ -203,6 +235,10 @@ struct FormattedTextEditor: View {
             return .handled
         }
         if modifiers == .option || modifiers == .shift, side.startItem() {
+            return .handled
+        }
+        if modifiers == .option || modifiers == .shift || modifiers == .control {
+            side.insertLineBreak()
             return .handled
         }
         return .ignored
@@ -302,24 +338,44 @@ private nonisolated struct ColorFollowsMarks: AttributedTextValueConstraint {
 /// Small, a color from the system's color panel, or none, and a bulleted
 /// or numbered list. Each acts on the selected text, or on what the user
 /// types next at the insertion point, as the bar of Notes does; and shows
-/// the marks there. In one row, or in two where one doesn't fit, as in the
-/// Cards window's detail at its narrowest: the marks, the font and the size,
-/// then the color and the lists.
+/// the marks there. In one row, or in more where one doesn't fit: in two,
+/// the marks, the font and the size, then the color and the lists; or, as
+/// in the Cards window's detail at its narrowest, about 200 points, in
+/// three, the marks, then the font and the size, then the color and the
+/// lists, none wider than about 170 points at the small control size: two
+/// buttons of about 24 points each, two menus of about 70 to 90 points, and
+/// a color well of about 50.
 struct FormattingBar: View {
     @Binding var side: EditedSide
     @Environment(\.self) private var environment
 
+    // `ViewThatFits` shows one of its layouts alone, the first that fits,
+    // so Bold's and Italic's shortcuts, ⌘B and ⌘I, which each layout has,
+    // are the shown one's, once.
     var body: some View {
         let marks = side.marks
         let listStyle = side.listStyle
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
-                marksAndFont(marks)
+                boldAndItalic(marks)
+                fontAndSize(marks)
                 colorAndLists(marks, listStyle: listStyle)
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    marksAndFont(marks)
+                    boldAndItalic(marks)
+                    fontAndSize(marks)
+                }
+                HStack(spacing: 6) {
+                    colorAndLists(marks, listStyle: listStyle)
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    boldAndItalic(marks)
+                }
+                HStack(spacing: 6) {
+                    fontAndSize(marks)
                 }
                 HStack(spacing: 6) {
                     colorAndLists(marks, listStyle: listStyle)
@@ -331,9 +387,9 @@ struct FormattingBar: View {
         .controlSize(.small)
     }
 
-    /// Bold, Italic, the font and the size.
+    /// Bold and Italic.
     @ViewBuilder
-    private func marksAndFont(_ marks: Formatting.Marks) -> some View {
+    private func boldAndItalic(_ marks: Formatting.Marks) -> some View {
         Toggle(
             isOn: Binding(get: { marks.isBold }, set: { isBold in side.changeMarks { $0.changing(isBold: isBold) } })
         ) {
@@ -352,6 +408,11 @@ struct FormattingBar: View {
         .keyboardShortcut("i")
         .accessibilityLabel(italic)
         .help(Text("Italic (⌘I)", comment: "The tooltip of the card form's and the editor's Italic button."))
+    }
+
+    /// The font and the size.
+    @ViewBuilder
+    private func fontAndSize(_ marks: Formatting.Marks) -> some View {
         Picker(selection: Binding(get: { marks.font }, set: { font in side.changeMarks { $0.changing(font: font) } })) {
             ForEach(Formatting.FontDesign.allCases, id: \.self) { font in
                 font.name

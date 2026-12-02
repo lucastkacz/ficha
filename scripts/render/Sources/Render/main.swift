@@ -2109,9 +2109,10 @@ func typeText(_ text: String, in window: NSWindow) throws(RenderError) {
 /// What holds the focus in the key window, the window or the sheet it has
 /// open: its first responder, by class. For a field editor, which types into
 /// a text field, also the field and its placeholder, which tell the fields
-/// apart; for another text view, such as a side's text in the card form, its
-/// accessibility label, or its scroll view's, which VoiceOver reads and
-/// tells them apart.
+/// apart; for another text view, such as a side's text in the card form, the
+/// accessibility label of the first view from it up its superviews that has
+/// one, which VoiceOver reads and tells them apart: SwiftUI may give the
+/// label to a view that holds the text view rather than to it.
 func focus(in window: NSWindow) -> String {
     let target = keyWindow(of: window)
     let place = target === window ? "" : ", in the sheet"
@@ -2123,7 +2124,12 @@ func focus(in window: NSWindow) -> String {
         return name + place
     }
     guard editor.isFieldEditor, let field = editor.delegate as? NSTextField else {
-        let label = editor.accessibilityLabel() ?? editor.enclosingScrollView?.accessibilityLabel()
+        var label: String?
+        var view: NSView? = editor
+        while let current = view, label == nil {
+            label = current.accessibilityLabel().flatMap { $0.isEmpty ? nil : $0 }
+            view = current.superview
+        }
         return name + (label.map { " \"\($0)\"" } ?? "") + place
     }
     let placeholder = field.placeholderString.map { " \"\($0)\"" } ?? ""

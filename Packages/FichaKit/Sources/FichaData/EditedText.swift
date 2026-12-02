@@ -3,9 +3,10 @@ import Foundation
 
 // The text of a card's side as the Mac's card form and editor edit it
 // (ADR 0052, #621): an `AttributedString` made from a side's formatting, read
-// back as one, and changed by the bar's list buttons and Option-Return. The
-// app keeps only what SwiftUI draws it with, the font and the color the
-// marks show with, and the selection, which it hands here as offsets.
+// back as one, changed by the bar's list buttons and by Option-Return,
+// Shift-Return and Control-Return, and repaired as the user types. The app
+// keeps only what SwiftUI draws it with, the font and the color the marks
+// show with, and the selection, which it hands here as offsets.
 //
 // The text keeps Ficha's marks in an attribute of its own,
 // `FichaMarksAttribute`, which the reading back takes alone. A `TextEditor`
@@ -17,8 +18,10 @@ import Foundation
 // text: a line with one starts an item; a line that starts with "• " or "1."
 // without the attribute, as a card's plain text or a line break in an item
 // can, is text; and a line whose list attribute has no marker goes on with
-// the item above it, as a line break in it. Reading back the text built from
-// a formatting the user didn't touch gives that formatting.
+// the item above it, as a line break in it. A line ends at "\n", and at
+// what pasted text can bring for it, "\r\n", "\r", U+2028 LINE SEPARATOR or
+// U+2029 PARAGRAPH SEPARATOR, each read as "\n". Reading back the text built
+// from a formatting the user didn't touch gives that formatting.
 
 /// The marks of a run of the text the user edits, Ficha's own, which a run
 /// without it has none of.
@@ -249,11 +252,58 @@ public struct EditedText: Sendable {
         return true
     }
 
+    /// Puts a line break in the selection's place, as Shift-Return and
+    /// Control-Return type it, with the marks of the character before it,
+    /// in the list the line at the selection is in, if any, so that its
+    /// item goes on in the next line, never inside the line's marker; and
+    /// puts the insertion point after it. NSTextView would type U+2028
+    /// instead, which the side's text would keep as a character.
+    public mutating func insertLineBreak() {
+        let line = lineAtSelection
+        var lower = selection.lowerBound
+        if let line, line.startsItem {
+            lower = max(lower, line.start + line.leadingMarkerCount)
+        }
+        let upper = max(selection.upperBound, lower)
+        var marks = Formatting.Marks()
+        if let line, line.characters.indices.contains(lower - line.start - 1) {
+            marks = line.characters[lower - line.start - 1].marks
+        }
+        let inserted = AttributedString("\n", attributes: Self.attributes(of: marks, in: line?.item))
+        text.replaceSubrange(Self.range(lower, upper, in: text), with: inserted)
+        let end = lower + 1
+        selection = end..<end
+        numberItems()
+    }
+
+    /// Whether a numbered list's number is wrong, an item's marker isn't
+    /// whole at its line's start, or part of it is gone, as an item added
+    /// or taken out, typing in or before a marker, or deleting in it leaves
+    /// them, which `numberItems()` repairs.
+    public var needsNumbering: Bool {
+        !wrongItems.isEmpty
+    }
+
     /// Writes each numbered list's numbers again, from 1, and puts each
     /// item's marker back at its line's start, whole, where an item was
-    /// added or taken out, or the user typed in or before its marker.
-    mutating func numberItems() {
-        var wrong: [(line: Line, item: FichaListItem, marker: AttributedString)] = []
+    /// added or taken out, or the user typed in or before its marker; and
+    /// makes a line whose marker the user deleted part of text again, as
+    /// Delete at an item's start does in Notes. The list actions run it, and
+    /// the editor as the user types, when `needsNumbering`.
+    public mutating func numberItems() {
+        for (line, item, marker) in wrongItems.reversed() {
+            replace(line, in: item, marker: marker)
+            if item == nil {
+                setLineBreak(before: line, in: nil)
+            }
+        }
+    }
+
+    /// The items whose marker `numberItems()` writes again, each with its
+    /// line, its list and the marker it should start with, or with neither
+    /// when part of its marker is gone and it's text again.
+    private var wrongItems: [(line: Line, item: FichaListItem?, marker: AttributedString?)] {
+        var wrong: [(line: Line, item: FichaListItem?, marker: AttributedString?)] = []
         var list: FichaListItem?
         var number = 0
         for line in Self.lines(of: text) {
@@ -262,6 +312,14 @@ public struct EditedText: Sendable {
                 if line.item == nil || line.item != list {
                     list = nil
                 }
+                continue
+            }
+            // Its marker's characters, wherever the user's typing left them,
+            // start with a whole marker unless the user deleted one of them.
+            let markerScalars = line.characters.filter { $0.isMarker }.map(\.scalar)
+            guard Self.startsWithMarker(markerScalars, of: item.style) else {
+                wrong.append((line, nil, nil))
+                list = nil
                 continue
             }
             if item != list {
@@ -276,9 +334,7 @@ public struct EditedText: Sendable {
                 wrong.append((line, item, marker))
             }
         }
-        for (line, item, marker) in wrong.reversed() {
-            replace(line, in: item, marker: marker)
-        }
+        return wrong
     }
 
     /// Replaces `line`'s characters with themselves, without their markers,
@@ -329,6 +385,22 @@ public struct EditedText: Sendable {
         var attributes = Self.attributes(of: Formatting.Marks(), in: item)
         attributes[FichaListMarkerAttribute.self] = true
         return AttributedString(marker, attributes: attributes)
+    }
+
+    /// Whether `scalars` start with a whole marker of a list of `style`: a
+    /// bullet, or a number, each with a space after it, as
+    /// `marker(of:number:)` writes them.
+    private static func startsWithMarker(_ scalars: [Unicode.Scalar], of style: Formatting.ListStyle) -> Bool {
+        let digits: ClosedRange<Unicode.Scalar> = "0"..."9"
+        let bullet: [Unicode.Scalar] = ["•", " "]
+        let afterNumber: [Unicode.Scalar] = [".", " "]
+        switch style {
+        case .bulleted:
+            return scalars.starts(with: bullet)
+        case .numbered:
+            let number = scalars.prefix { digits.contains($0) }
+            return !number.isEmpty && scalars.dropFirst(number.count).starts(with: afterNumber)
+        }
     }
 
     /// The attributes of a run with `marks`, in a list's `item` or none.
@@ -398,7 +470,8 @@ public struct EditedText: Sendable {
         }
     }
 
-    /// The lines of `edited`, each with its characters.
+    /// The lines of `edited`, each with its characters, split at each line
+    /// break, "\n", "\r\n", "\r", U+2028 or U+2029.
     static func lines(of edited: AttributedString) -> [Line] {
         var characters: [EditedCharacter] = []
         for run in edited.runs {
@@ -412,14 +485,31 @@ public struct EditedText: Sendable {
         var lines: [Line] = []
         var start = 0
         var lineBreak: EditedCharacter?
-        for (place, character) in characters.enumerated() where character.scalar == "\n" {
+        var place = 0
+        while place < characters.count {
+            let scalar = characters[place].scalar
+            guard lineBreaks.contains(scalar) else {
+                place += 1
+                continue
+            }
+            // "\r\n" is one line break, and its "\n" the next line's
+            // `lineBreakBefore`, the character `setLineBreak(before:in:)`
+            // sets, just before the line.
+            let isCRLF = scalar == "\r" && place + 1 < characters.count && characters[place + 1].scalar == "\n"
+            let next = isCRLF ? place + 2 : place + 1
             lines.append(Line(start: start, characters: Array(characters[start..<place]), lineBreakBefore: lineBreak))
-            lineBreak = character
-            start = place + 1
+            lineBreak = characters[next - 1]
+            start = next
+            place = next
         }
         lines.append(Line(start: start, characters: Array(characters[start...]), lineBreakBefore: lineBreak))
         return lines
     }
+
+    /// What ends a line: "\n", and "\r", U+2028 LINE SEPARATOR and U+2029
+    /// PARAGRAPH SEPARATOR, which pasted text, or NSTextView's
+    /// `insertLineBreak(_:)`, can bring.
+    private static let lineBreaks: Set<Unicode.Scalar> = ["\n", "\r", "\u{2028}", "\u{2029}"]
 
     /// `characters` as runs, each as long as its characters have the same
     /// marks.

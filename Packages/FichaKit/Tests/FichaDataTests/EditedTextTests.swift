@@ -5,9 +5,10 @@ import Testing
 
 /// Tests on a card's side as the Mac's card form and editor edit it (#621):
 /// the text made from a side's formatting reads back as that formatting, so
-/// an edit keeps what it didn't touch; the list buttons and Option-Return
-/// make lines a list's items, and text again, and number them; and a list's
-/// markers never reach the side's text.
+/// an edit keeps what it didn't touch; the list buttons, Option-Return and
+/// Shift-Return make lines a list's items, and text again, and number them;
+/// the numbers and markers are repaired as the user types; a line break is
+/// always "\n"; and a list's markers never reach the side's text.
 struct EditedTextTests {
     let bold = Formatting.Marks(isBold: true)
     let red = Formatting.Color(red: 0xC6, green: 0x28, blue: 0x28)
@@ -180,9 +181,121 @@ struct EditedTextTests {
                 ]))
     }
 
+    @Test(
+        "a line break pasted as CR LF, CR, U+2028 or U+2029 reads as a new line, in plain text and in formatted text",
+        .bug(id: 621))
+    func pastedLineBreaksReadAsNewLines() {
+        var formatted = AttributedString("uno", attributes: attributes(bold))
+        formatted.append(AttributedString("\r\ndos"))
+
+        let plain = EditedText.read(AttributedString("uno\u{2028}dos\u{2029}tres\r\ncuatro\rcinco"))
+        let reading = EditedText.read(formatted)
+
+        #expect(plain.formatting == nil)
+        #expect(plain.text == "uno\ndos\ntres\ncuatro\ncinco")
+        #expect(
+            reading.formatting
+                == Formatting(blocks: [.paragraph([Formatting.Run("uno", marks: bold), Formatting.Run("\ndos")])]))
+        #expect(reading.text == "uno\ndos")
+    }
+
+    // NSTextView would type U+2028 for Shift-Return and Control-Return.
+    @Test(
+        "a line break goes in the selection's place as a new line, in the item in a list, the insertion point after it",
+        .bug(id: 621))
+    func aLineBreakIsANewLine() {
+        let list = Formatting(blocks: [.list(.bulleted, items: [[Formatting.Run("uno")]])])
+        var inList = EditedText(text: EditedText.attributedString(of: list, text: list.plainText), selection: 4..<4)
+        var plain = EditedText(text: AttributedString("unodos"), selection: 3..<3)
+
+        inList.insertLineBreak()
+        plain.insertLineBreak()
+
+        #expect(String(inList.text.characters) == "• un\no")
+        #expect(inList.selection == 5..<5)
+        #expect(
+            inList.reading.formatting == Formatting(blocks: [.list(.bulleted, items: [[Formatting.Run("un\no")]])]))
+        #expect(String(plain.text.characters) == "uno\ndos")
+        #expect(plain.selection == 4..<4)
+        #expect(plain.reading.formatting == nil)
+        #expect(plain.reading.text == "uno\ndos")
+    }
+
+    @Test("deleting a numbered list's item numbers the items after it again", .bug(id: 621))
+    func deletingAnItemNumbersTheListAgain() {
+        let list = Formatting(blocks: [
+            .list(.numbered, items: [[Formatting.Run("uno")], [Formatting.Run("dos")], [Formatting.Run("tres")]])
+        ])
+        var edited = EditedText(text: EditedText.attributedString(of: list, text: list.plainText), selection: 7..<7)
+
+        // "1. uno\n2. dos\n3. tres": "2. dos" and the line break after it.
+        edited.text.removeSubrange(range(7, 14, in: edited.text))
+        let neededNumbering = edited.needsNumbering
+        edited.numberItems()
+
+        #expect(neededNumbering)
+        #expect(String(edited.text.characters) == "1. uno\n2. tres")
+        #expect(!edited.needsNumbering)
+        #expect(
+            edited.reading.formatting
+                == Formatting(blocks: [.list(.numbered, items: [[Formatting.Run("uno")], [Formatting.Run("tres")]])]))
+    }
+
+    @Test(
+        "what the user types before an item's marker goes in the item, after the marker, whole at the line's start",
+        .bug(id: 621))
+    func typingBeforeAMarkerPutsItBackAtTheLinesStart() {
+        let list = Formatting(blocks: [.list(.bulleted, items: [[Formatting.Run("uno")], [Formatting.Run("dos")]])])
+        var edited = EditedText(text: EditedText.attributedString(of: list, text: list.plainText), selection: 7..<7)
+
+        // "• uno\n• dos": "x" at the second line's start, before its marker.
+        edited.text.insert(AttributedString("x"), at: index(6, in: edited.text))
+        edited.numberItems()
+
+        #expect(String(edited.text.characters) == "• uno\n• xdos")
+        #expect(edited.selection == 9..<9)
+        #expect(
+            edited.reading.formatting
+                == Formatting(blocks: [.list(.bulleted, items: [[Formatting.Run("uno")], [Formatting.Run("xdos")]])]))
+    }
+
+    @Test(
+        "deleting part of an item's marker makes its line text again, as Delete at an item's start does in Notes",
+        .bug(id: 621))
+    func deletingPartOfAMarkerMakesTheLineText() {
+        let list = Formatting(blocks: [.list(.bulleted, items: [[Formatting.Run("uno")], [Formatting.Run("dos")]])])
+        var edited = EditedText(text: EditedText.attributedString(of: list, text: list.plainText), selection: 7..<7)
+
+        // "• uno\n• dos": the space after the second item's bullet, as
+        // Delete after it takes it.
+        edited.text.removeSubrange(range(7, 8, in: edited.text))
+        edited.numberItems()
+
+        #expect(String(edited.text.characters) == "• uno\ndos")
+        #expect(edited.selection == 6..<6)
+        #expect(
+            edited.reading.formatting
+                == Formatting(blocks: [
+                    .list(.bulleted, items: [[Formatting.Run("uno")]]), .paragraph([Formatting.Run("dos")]),
+                ]))
+    }
+
     /// `formatting`'s text as the editor edits it, read back.
     private func readBack(_ formatting: Formatting) -> EditedText.Reading {
         EditedText.read(EditedText.attributedString(of: formatting, text: formatting.plainText))
+    }
+
+    /// The attributes of a run with `marks`, as the editor's text has them.
+    private func attributes(_ marks: Formatting.Marks) -> AttributeContainer {
+        var container = AttributeContainer()
+        EditedText.setMarks(marks, in: &container)
+        return container
+    }
+
+    /// The range of `text` from `start` up to `end`, in Unicode scalars from
+    /// its start.
+    private func range(_ start: Int, _ end: Int, in text: AttributedString) -> Range<AttributedString.Index> {
+        index(start, in: text)..<index(end, in: text)
     }
 
     /// The place `offset` Unicode scalars from `text`'s start.
