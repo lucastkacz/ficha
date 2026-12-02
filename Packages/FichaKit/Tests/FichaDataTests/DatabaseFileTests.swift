@@ -730,6 +730,34 @@ final class DatabaseFileTests {
         #expect(try engine.cards().last?.frontHTML == html)
     }
 
+    // A card was in one deck alone before #622: the migration that gives the
+    // card table its other decks makes the card's trigger again, which
+    // mustn't send every card, and records a change to them in the deck's
+    // field, beside the home, so the two never come apart.
+    @Test(
+        "a database from before a card's other decks keeps its cards, each in its home alone, sends nothing, and a card's other decks then change in its deck's field",
+        .bug(id: 622))
+    func aDatabaseFromBeforeOtherDecksKeepsItsCards() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try saveDatabaseBeforeOtherDecks(at: folder.appending(path: "Ficha.sqlite"), at: time.now - days(1))
+
+        let engine = try Engine(location: .folder(folder), time: time)
+        let before = try engine.cards()
+        let waitingBefore = try engine.changesToSend()
+        let columns = try engine.read { db in try db.columns(in: "card").map(\.name) }
+        let gioconda = try #require(before.first)
+        let waiting = try engine.recorded { try engine.addToDeck([gioconda.id], deck: "Historia") }
+        let cardsWaiting = waiting.filter { $0.row.recordType == .card }
+        let changedFields = Set(cardsWaiting.flatMap { $0.fieldTimes.keys })
+
+        #expect(before.map(\.decks) == [["Arte"], ["Historia"]])
+        #expect(waitingBefore.isEmpty)
+        #expect(columns.contains("alsoIn"))
+        #expect(try engine.cards().map(\.decks) == [["Arte", "Historia"], ["Historia"]])
+        #expect(cardsWaiting.count == 1)
+        #expect(changedFields == [.deck])
+    }
+
     // Before folders (ADR 0052), a deck took from the decks it sat inside:
     // Arte, set aside, red, 🎨 and chosen to sync, gave Arte::Pintura, with
     // an emoji of its own, its switch, color and choice; Arte::Escultura and
@@ -1642,6 +1670,27 @@ func saveDatabaseBeforeDescriptions(at file: URL, at time: Date) throws {
 func saveDatabaseBeforeFormatting(at file: URL, at time: Date) throws {
     let database = try DatabasePool(path: file.path(percentEncoded: false))
     try Schema.migrator.migrate(database, upTo: "v36 Ficha's day")
+    try database.write { db in
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
+        try db.execute(
+            sql: """
+                INSERT INTO card (id, type, front, back, tags, createdAt, deck)
+                VALUES (1, 'concept', 'La Gioconda', 'De Leonardo.', '[]', ?, 'Arte'),
+                       (2, 'concept', 'Coliseo', 'Un anfiteatro.', '[]', ?, 'Historia')
+                """,
+            arguments: [time, time])
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
+    }
+    try database.close()
+}
+
+/// Saves a database at `file` as Ficha left it before a card could be in
+/// several decks (#622), through the schema's migrations up to the one
+/// before it, with sync on and nothing waiting to be sent: La Gioconda in
+/// Arte and Coliseo in Historia, made at `time`.
+func saveDatabaseBeforeOtherDecks(at file: URL, at time: Date) throws {
+    let database = try DatabasePool(path: file.path(percentEncoded: false))
+    try Schema.migrator.migrate(database, upTo: "v38 folders")
     try database.write { db in
         try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
         try db.execute(

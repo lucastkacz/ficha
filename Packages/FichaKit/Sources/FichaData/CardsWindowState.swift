@@ -107,6 +107,12 @@ public struct CardsWindowState: Sendable {
         /// Move the cards to another deck, which the Change Deck sheet asks
         /// for: `CardsWindowDecks.swift`.
         case changeDeck
+        /// Put the cards in another deck too, keeping them where they are,
+        /// which the Change Deck sheet asks for in its add mode (#622).
+        case addToDeck
+        /// Take the cards out of the deck the sidebar shows, while each is
+        /// in another deck too (#622).
+        case removeFromThisDeck
         /// Flag the card, with a note on what to fix.
         case flag
         /// Set the cards aside, out of the user's reviews until they're put

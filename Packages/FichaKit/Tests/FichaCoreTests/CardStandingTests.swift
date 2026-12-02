@@ -54,6 +54,20 @@ struct CardStandingTests {
     }
 
     @Test(
+        "a card in several decks is set aside by all of them when every one is set aside, and by none while any isn't",
+        .bug(id: 622))
+    func aCardInSeveralDecksIsSetAsideByAllOrNone() {
+        let setAsideDecks: Set = ["Filosofía", "Lenguaje", "Idiomas"]
+
+        #expect(
+            CardStanding.setAsideDecks(of: ["Filosofía", "Lenguaje"], among: setAsideDecks)
+                == ["Filosofía", "Lenguaje"])
+        #expect(CardStanding.setAsideDecks(of: ["Filosofía", "Historia"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: ["Idiomas::Inglés", "Lenguaje"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: ["Lenguaje"], among: setAsideDecks) == ["Lenguaje"])
+    }
+
+    @Test(
         "a card is due only in Lucas's reviews: flagged, buried or set aside, it has no due time even once its wait is over"
     )
     func dueOnlyInReviews() {

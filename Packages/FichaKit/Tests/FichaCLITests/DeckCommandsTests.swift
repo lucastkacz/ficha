@@ -169,6 +169,28 @@ struct DeckCommandsTests {
         await #expect(throws: EngineError.cardNotFound(99)) { try await ficha("change-deck", "99", "--to", "Libros") }
     }
 
+    // Martín Fierro lives in Libros.
+    @Test(
+        "`ficha add-to-deck` puts cards in a deck too, made if it isn't there, and `ficha remove-from-deck` takes them out of one, each printing them, and refuses a card's last deck",
+        .bug(id: 622))
+    func addingCardsToADeckAndTakingThemOut() async throws {
+        let fierro = try addCard("Martín Fierro", deck: "Libros")
+
+        let added = try await cards(from: ficha("add-to-deck", "\(fierro.id)", "--to", "Libros::Argentina"))
+        let decksAfterAdding = try engine.decks().map(\.name)
+        let removed = try await cards(from: ficha("remove-from-deck", "\(fierro.id)", "--from", "Libros"))
+
+        #expect(added.map(\.deck) == ["Libros"])
+        #expect(added.map { $0.alsoIn ?? [] } == [["Libros::Argentina"]])
+        #expect(decksAfterAdding == ["Libros", "Libros::Argentina"])
+        #expect(removed.map(\.deck) == ["Libros::Argentina"])
+        #expect(removed.map { $0.alsoIn ?? [] } == [[]])
+        await #expect(throws: EngineError.self) {
+            try await ficha("remove-from-deck", "\(fierro.id)", "--from", "Libros::Argentina")
+        }
+        #expect(try engine.cards().map(\.decks) == [["Libros::Argentina"]])
+    }
+
     // Martín Fierro carries two tags of the list; Rosas carries historia
     // alone. A deck historia is there already, chosen to sync.
     @Test(
@@ -354,4 +376,6 @@ private struct DeckAsPrinted: Decodable, Equatable {
 /// A card as `ficha cards` prints it, by its deck alone.
 private struct CardAsPrinted: Decodable {
     let deck: String
+    /// Its other decks, or nil when the JSON holds none.
+    let alsoIn: [String]?
 }

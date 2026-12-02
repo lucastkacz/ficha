@@ -155,6 +155,61 @@ final class DeckChangesSyncTests {
         }
     }
 
+    // Only Historia syncs. The Mac makes Viajes; La Gioconda, which the
+    // iPhone adds to Arte and puts in Viajes too, stays on the iPhone.
+    @Test(
+        "a rename from another device renames the deck among the other decks of a card there, one that doesn't sync too",
+        .bug(id: 622))
+    func aRenameReachesACardsOtherDecks() async throws {
+        try mac.engine.syncOnlyChosenDecks(true)
+        try mac.engine.setChosenToSync(true, ofDeck: "Historia")
+        try mac.engine.makeDeck(named: "Viajes")
+        try await syncBoth()
+        let gioconda = try iPhone.engine.create(
+            card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte")
+        try iPhone.engine.addToDeck([gioconda.id], deck: "Viajes")
+        try await syncBoth()
+
+        time.advance(by: minutes(1))
+        try mac.engine.renameDeck("Viajes", to: "Turismo::Italia")
+        try await syncBoth()
+
+        #expect(try mac.engine.cards().isEmpty)
+        #expect(try iPhone.engine.card(fronted: "La Gioconda").decks == ["Arte", "Turismo::Italia"])
+        #expect(try iPhone.engine.changesToSend().isEmpty)
+    }
+
+    // Only Historia syncs. Coliseo lives in Historia and is in Viajes too,
+    // on both devices. La Gioconda, which the iPhone adds to Viajes and puts
+    // in Arte too, stays on the iPhone, so the Mac never holds it.
+    @Test(
+        "a deletion from another device keeps there a card in another of its decks, its home moving to the first left, one the deleting device never held too, instead of deleting it or moving it to Default",
+        .bug(id: 622))
+    func aDeletionKeepsACardInAnotherDeck() async throws {
+        try mac.engine.syncOnlyChosenDecks(true)
+        try mac.engine.setChosenToSync(true, ofDeck: "Historia")
+        let coliseo = try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."), deck: "Historia")
+        try mac.engine.addToDeck([coliseo.id], deck: "Viajes")
+        try await syncBoth()
+        let gioconda = try iPhone.engine.create(
+            card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Viajes")
+        try iPhone.engine.addToDeck([gioconda.id], deck: "Arte")
+        try await syncBoth()
+
+        time.advance(by: minutes(1))
+        try mac.engine.deleteDeck("Viajes")
+        try await syncBoth()
+
+        #expect(try mac.engine.cards().map(\.decks) == [["Historia"]])
+        #expect(
+            try iPhone.engine.cards().map { "\($0.front) \($0.decks)" } == [
+                #"Coliseo ["Historia"]"#, #"La Gioconda ["Arte"]"#,
+            ])
+        for device in [mac, iPhone] {
+            #expect(try device.engine.changesToSend().isEmpty)
+        }
+    }
+
     // Every card syncs. Arte is a deck beside the folder Arte, which holds
     // Arte::Pintura; the iPhone adds Guernica to it.
     @Test(

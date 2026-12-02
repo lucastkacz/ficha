@@ -22,6 +22,12 @@ public struct DeckDeletion: Sendable, Equatable, Encodable {
     /// How many cards on this device live in it, buried ones too, each of
     /// which is deleted, here and on every device.
     public let cards: Int
+
+    /// How many cards on this device in it stay, each in another of its
+    /// decks (#622). A stub of the tests' first round: none yet.
+    public var staying: Int {
+        0
+    }
 }
 
 extension Engine {

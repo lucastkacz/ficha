@@ -296,6 +296,26 @@ extension Engine {
     public func changeDeck(of cardIDs: Set<Int64>, to deck: String) throws(EngineError) {
         try write { db in try moveCards(cardIDs.sorted(), to: deck, in: db) }
     }
+
+    /// Moves the cards with the ids `cardIDs` out of `shown`, the deck the
+    /// sidebar shows, into `deck`, as Change Deck… does with a card in
+    /// several decks (#622): where `shown` is one of a card's other decks,
+    /// that one is replaced; else, `shown` nil among them, its home moves.
+    /// A stub of the tests' first round: it moves each card's home, as
+    /// `changeDeck(of:to:)` does.
+    public func changeDeck(of cardIDs: Set<Int64>, to deck: String, from shown: String?) throws(EngineError) {
+        try changeDeck(of: cardIDs, to: deck)
+    }
+
+    /// Puts the deck `deck` among the decks of each card with an id in
+    /// `cardIDs`, keeping its home and its progress: Add to Deck… (#622). A
+    /// stub of the tests' first round: it changes nothing.
+    public func addToDeck(_ cardIDs: Set<Int64>, deck: String) throws(EngineError) {}
+
+    /// Takes the deck `deck` out of the decks of each card with an id in
+    /// `cardIDs`, never a card's last deck: Remove from This Deck (#622). A
+    /// stub of the tests' first round: it changes nothing.
+    public func removeFromDeck(_ cardIDs: Set<Int64>, deck: String) throws(EngineError) {}
 }
 
 /// `name`, a deck's whole name as the user gives it, its levels cleaned up as

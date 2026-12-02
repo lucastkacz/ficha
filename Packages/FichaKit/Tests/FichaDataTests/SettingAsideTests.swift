@@ -107,6 +107,25 @@ struct SettingAsideTests {
         #expect(try engine.reviewNow(settings) == [.new(ubuntu)])
     }
 
+    // ubuntu lives in Filosofía and is in Lenguaje too.
+    @Test(
+        "a card in two decks stays in Lucas's reviews while one of them isn't set aside, and is set aside by both once both are",
+        .bug(id: 622))
+    func aCardInTwoDecksStaysInReviewsWhileOneIsntSetAside() throws {
+        let ubuntu = try addCard("ubuntu", deck: "Filosofía")
+        try engine.addToDeck([ubuntu.id], deck: "Lenguaje")
+
+        try engine.setAside(deck: "Filosofía")
+        let oneSetAside = try engine.cards().map(\.standing)
+        let reviewsWithOne = try engine.reviewNow(settings).map(\.card.id)
+        try engine.setAside(deck: "Lenguaje")
+
+        #expect(oneSetAside == [.inReviews])
+        #expect(reviewsWithOne == [ubuntu.id])
+        #expect(try engine.cards().map(\.standing) == [.setAside(by: ["Filosofía", "Lenguaje"])])
+        #expect(try engine.reviewNow(settings).isEmpty)
+    }
+
     // Change Deck moves cards, and `ficha add` adds new cards into the deck.
     // serendipia gets to the second step, which waits 4 hours, and comes due
     // while it's set aside.

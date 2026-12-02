@@ -72,6 +72,25 @@ final class AddCommandTests {
         #expect(try printed == json(cards))
     }
 
+    // La rosa lives in Flores and is in Rojas too; el hornero, which names
+    // no other deck, lives in Default alone.
+    @Test("`ficha add` puts a card in the other decks its alsoIn names too, made if they aren't there", .bug(id: 622))
+    func addPutsACardInItsOtherDecks() async throws {
+        let input = Data(
+            """
+            [
+              {"type": "word", "front": "rosa", "back": "Una flor.", "tags": [], "source": null, "deck": "Flores",
+               "alsoIn": ["Rojas"]},
+              {"type": null, "front": "hornero", "back": "Un pájaro.", "tags": [], "source": null}
+            ]
+            """.utf8)
+
+        _ = try await add(input)
+
+        #expect(try engine.cards().map(\.decks) == [["Flores", "Rojas"], [Deck.defaultName]])
+        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Flores", "Rojas"])
+    }
+
     @Test(
         "`ficha add` puts on a side a picture or a sound from Downloads, given in the same file fields as `ficha fix`",
         .bug(id: 534), .bug(id: 540))

@@ -165,4 +165,81 @@ struct DecksTests {
         #expect(counted.map(\.counts) == [DeckCounts(cards: 2, due: 1)])
         #expect(listed.map(\.card.front) == ["La Gioconda", "Guernica"])
     }
+
+    // petricor lives in Lenguaje and is added to Historia, which holds
+    // Coliseo, a minute later: Lenguaje's turn in the queue comes first, and
+    // Steady brings 2 new cards a day, petricor and then Historia's.
+    @Test(
+        "a card added to a second deck shows in both decks' listings and counts, keeping its home, and comes once in review now and once in a review",
+        .bug(id: 622))
+    func aCardAddedToASecondDeckShowsInBoth() throws {
+        let settings = ReviewSettings.defaults
+        let petricor = try newCardInDeck("petricor", deck: "Lenguaje", in: engine)
+        time.advance(by: minutes(1))
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+
+        try engine.addToDeck([petricor.id], deck: "Historia")
+        let newCards = try engine.reviewNow(settings).map(\.card.id)
+        try engine.meet(petricor)
+        time.advance(by: days(1))
+        let reviews = try engine.reviewNow(settings).filter { $0.card.id == petricor.id }
+        let counted = try engine.countedDecks(with: scheduler)
+
+        #expect(try engine.cards().map(\.decks) == [["Lenguaje", "Historia"], ["Historia"]])
+        #expect(try engine.cards().map(\.deck) == ["Lenguaje", "Historia"])
+        #expect(try Set(engine.cardRows(in: .deck("Historia"), with: scheduler).map(\.id)) == [petricor.id, coliseo.id])
+        #expect(try engine.cardRows(in: .deck("Lenguaje"), with: scheduler).map(\.id) == [petricor.id])
+        #expect(counted.map(\.deck.name) == ["Historia", "Lenguaje"])
+        #expect(counted.map(\.counts.cards) == [2, 1])
+        #expect(newCards.filter { $0 == petricor.id }.count == 1)
+        #expect(try engine.reviewLog().map(\.cardID) == [petricor.id])
+        #expect(reviews.count == 1)
+    }
+
+    // La Gioconda lives in Arte, met, and is added to Historia and Museos.
+    @Test(
+        "Add to Deck puts a deck among a card's decks once, its home first, and Remove from This Deck takes one out, its home moving to the first of the others, keeping its progress, and never takes its last deck",
+        .bug(id: 622))
+    func addingAndRemovingDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.meet(gioconda)
+        let standing = try engine.standing(of: gioconda.id, with: scheduler)
+
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.addToDeck([gioconda.id], deck: "Museos")
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.addToDeck([gioconda.id], deck: "Arte")
+        let added = try engine.cards().map(\.decks)
+        try engine.removeFromDeck([gioconda.id], deck: "Historia")
+        let outOfHistoria = try engine.cards().map(\.decks)
+        try engine.removeFromDeck([gioconda.id], deck: "Arte")
+        let outOfItsHome = try engine.cards().map(\.decks)
+
+        #expect(added == [["Arte", "Historia", "Museos"]])
+        #expect(outOfHistoria == [["Arte", "Museos"]])
+        #expect(outOfItsHome == [["Museos"]])
+        #expect(throws: EngineError.self) { try engine.removeFromDeck([gioconda.id], deck: "Museos") }
+        #expect(try engine.cards().map(\.decks) == [["Museos"]])
+        #expect(try engine.standing(of: gioconda.id, with: scheduler) == standing)
+        #expect(try engine.reviewLog().map(\.cardID) == [gioconda.id])
+    }
+
+    // La Gioconda lives in Arte and is in Historia too.
+    @Test(
+        "Change Deck from one of a card's other decks replaces that deck alone, from its home moves its home, and never keeps a deck twice",
+        .bug(id: 622))
+    func changeDeckFromAnotherDeck() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+
+        try engine.changeDeck(of: [gioconda.id], to: "Museos", from: "Historia")
+        let fromHistoria = try engine.cards().map(\.decks)
+        try engine.changeDeck(of: [gioconda.id], to: "Pinturas", from: "Arte")
+        let fromItsHome = try engine.cards().map(\.decks)
+        try engine.changeDeck(of: [gioconda.id], to: "Museos", from: nil)
+
+        #expect(fromHistoria == [["Arte", "Museos"]])
+        #expect(fromItsHome == [["Pinturas", "Museos"]])
+        #expect(try engine.cards().map(\.decks) == [["Museos"]])
+    }
 }

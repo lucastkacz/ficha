@@ -97,6 +97,51 @@ struct DeletingDecksTests {
         #expect(decks == [Deck(name: "Arte::Pintura", color: .red)])
     }
 
+    // La Gioconda lives in Arte, met, and is in Historia and Museos too;
+    // Coliseo lives in Historia, and Las Meninas in Arte alone.
+    @Test(
+        "deleting one of a card's decks leaves it in the others, its home moving to the first left, with its review log, and Delete… counts the cards it deletes and those that stay",
+        .bug(id: 622))
+    func deletingOneOfACardsDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.addToDeck([gioconda.id], deck: "Museos")
+        try engine.meet(gioconda)
+        let standing = try engine.standing(of: gioconda.id, with: scheduler)
+
+        let asked = try engine.deletion(ofDeck: "Arte")
+        let deleted = try engine.deleteDeck("Arte")
+        let afterArte = try engine.cards().map(\.decks)
+        try engine.deleteDeck("Museos")
+
+        #expect(asked.cards == 1)
+        #expect(asked.staying == 1)
+        #expect(deleted == asked)
+        #expect(afterArte == [["Historia", "Museos"], ["Historia"]])
+        #expect(try engine.cards().map(\.id) == [gioconda.id, coliseo.id])
+        #expect(try engine.cards().map(\.decks) == [["Historia"], ["Historia"]])
+        #expect(try engine.reviewLog().map(\.cardID) == [gioconda.id])
+        #expect(try engine.standing(of: gioconda.id, with: scheduler) == standing)
+        #expect(try engine.decks().map(\.name) == ["Historia"])
+    }
+
+    // petricor lives in Lenguaje and is in Palabras too.
+    @Test("deleting a card in two decks removes it from both", .bug(id: 622))
+    func deletingACardInTwoDecks() throws {
+        let petricor = try newCardInDeck("petricor", deck: "Lenguaje", in: engine)
+        try engine.addToDeck([petricor.id], deck: "Palabras")
+        let listed = try engine.cardRows(in: .deck("Palabras"), with: scheduler).map(\.id)
+
+        try engine.delete([petricor.id])
+
+        #expect(listed == [petricor.id])
+        #expect(try engine.cards().isEmpty)
+        #expect(try engine.cardRows(in: .deck("Lenguaje"), with: scheduler).isEmpty)
+        #expect(try engine.cardRows(in: .deck("Palabras"), with: scheduler).isEmpty)
+    }
+
     @Test("deleting is refused for Default and for a deck that isn't there, deleting nothing")
     func deletingRefuses() throws {
         try newCardInDeck("petricor", in: engine)

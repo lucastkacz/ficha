@@ -73,6 +73,19 @@ public struct Card: Sendable, Equatable, Encodable {
 }
 
 extension Card {
+    /// The other decks it shows in, beside `deck`, its home, by their whole
+    /// names, in the order they were added, never its home nor a deck twice
+    /// (#622). A stub of the tests' first round: it holds none yet.
+    public var alsoIn: [String] {
+        []
+    }
+
+    /// Every deck it's in: its home first, then the others, as `alsoIn`
+    /// orders them (#622).
+    public var decks: [String] {
+        [deck] + alsoIn
+    }
+
     /// A card read from a row of the `card` table, whose tags are a JSON
     /// array, when the decks in `setAsideDecks` are set aside, and the user's
     /// types are `userTypes`.

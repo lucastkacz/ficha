@@ -319,8 +319,11 @@ extension CardsWindowState {
     /// took the drop, as `dropCards(_:onDeck:)` and `dropDeck(_:onDeck:)` say,
     /// and never for a drop of cards with a deck, of several decks or of
     /// nothing, which it refuses without a word, as what's dragged goes back.
+    /// With `adding`, a drag with ⌥, cards are put in the deck too, where
+    /// they are, as Add to Deck… does (#622): a stub of the tests' first
+    /// round, which moves them all the same.
     @discardableResult
-    public mutating func drop(_ dragged: [Dragged], onDeck deck: String) -> Bool {
+    public mutating func drop(_ dragged: [Dragged], onDeck deck: String, adding: Bool = false) -> Bool {
         switch Self.drop(of: dragged) {
         case .cards(let cardIDs)?: dropCards(cardIDs, onDeck: deck)
         case .deck(let dropped)?: dropDeck(dropped, onDeck: deck)

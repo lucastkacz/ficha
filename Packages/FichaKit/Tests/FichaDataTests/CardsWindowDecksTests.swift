@@ -521,6 +521,108 @@ struct CardsWindowDecksTests {
         #expect(window.menu(forDeck: "Escultura") == nil)
     }
 
+    // La Gioconda, met the day before and due, lives in Arte::Pintura and is
+    // in Arte::Escultura too.
+    @Test(
+        "a card in two decks of a folder is counted and listed by each deck, and once by the folder and the menu's total",
+        .bug(id: 622))
+    func aFolderCountsACardInTwoOfItsDecksOnce() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.meet(gioconda)
+        try engine.addToDeck([gioconda.id], deck: "Arte::Escultura")
+        time.advance(by: days(1))
+        var window = openWindow()
+
+        let outline = window.sidebarRows.outline
+        window.choose(.cards(.deck("Arte::Escultura")))
+        let escultura = window.listedCardIDs
+        window.choose(.cards(.folder("Arte")))
+        let folder = window.listedCardIDs
+
+        #expect(outline == ["[Arte] 1", "  Escultura 1", "  Pintura 1"])
+        #expect(escultura == [gioconda.id])
+        #expect(folder == [gioconda.id])
+        #expect(try engine.progress(.defaults).due == 1)
+    }
+
+    // La Gioconda lives in Arte, Coliseo in Historia.
+    @Test(
+        "Add to Deck… is offered beside Change Deck…, asks on no deck in its add mode, and Add puts the cards in the deck chosen too, where they were",
+        .bug(id: 622))
+    func addToDeckPutsTheCardsInAnotherDeckToo() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openWindow()
+        window.choose(.cards(.deck("Arte")))
+        window.select([gioconda.id])
+
+        let actions = window.actions
+        window.askToAddToDeck()
+        let asked = window.deckChange
+        let askedAbout = asked?.cards.map { $0.id }
+        window.chooseInDeckChange("Historia")
+        window.changeDeck()
+        window.choose(.cards(.deck("Historia")))
+        let historia = Set(window.listedCardIDs ?? [])
+
+        #expect(actions.contains(.addToDeck))
+        #expect(actions.contains(.changeDeck))
+        #expect(asked?.mode == .add)
+        #expect(askedAbout == [gioconda.id])
+        #expect(asked?.chosenDeck == nil)
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.decks) == [["Arte", "Historia"], ["Historia"]])
+        #expect(historia == [gioconda.id, coliseo.id])
+    }
+
+    // La Gioconda lives in Arte and is in Historia too; the sidebar shows
+    // Historia.
+    @Test(
+        "Change Deck… with the sidebar on one of a card's other decks moves it out of that deck alone, keeping its home",
+        .bug(id: 622))
+    func changeDeckFromOneOfACardsOtherDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.makeDeck(named: "Museos")
+        var window = openWindow()
+        window.choose(.cards(.deck("Historia")))
+        window.select([gioconda.id])
+
+        window.askToChangeDeck()
+        window.chooseInDeckChange("Museos")
+        window.changeDeck()
+
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.decks) == [["Arte", "Museos"]])
+    }
+
+    // La Gioconda lives in Arte and is in Historia too; petricor lives in
+    // Historia alone. The sidebar shows Historia.
+    @Test(
+        "Remove from This Deck is offered while every selected card is in the deck shown and in another, and takes the deck shown alone out of their decks",
+        .bug(id: 622))
+    func removeFromThisDeck() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let petricor = try newCardInDeck("petricor", deck: "Historia", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        var window = openWindow()
+        window.choose(.cards(.deck("Historia")))
+
+        window.select([gioconda.id, petricor.id])
+        let withItsLastDeck = window.actions
+        window.select([gioconda.id])
+        let withAnother = window.actions
+        window.removeFromThisDeck()
+
+        #expect(!withItsLastDeck.contains(.removeFromThisDeck))
+        #expect(withAnother.contains(.removeFromThisDeck))
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.decks) == [["Arte"], ["Historia"]])
+        #expect(window.listedCardIDs == [petricor.id])
+    }
+
     /// A row of Your Decks in words: a deck's whole name and title, or a
     /// folder's name with its decks', in their order; nil for Default.
     private func described(_ row: CardsWindowState.SidebarRow) -> String? {

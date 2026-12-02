@@ -51,6 +51,13 @@ extension CardStanding {
     public static func setAsideDecks(of deck: String, among setAsideDecks: Set<String>) -> [String] {
         setAsideDecks.contains(deck) ? [deck] : []
     }
+
+    /// Every one of `decks`, all the decks a card is in, when each is among
+    /// `setAsideDecks`, or none while any isn't (#622). A stub of the tests'
+    /// first round: none yet.
+    public static func setAsideDecks(of decks: [String], among setAsideDecks: Set<String>) -> [String] {
+        []
+    }
 }
 
 // What a way's standing means depends on where its card stands: out of

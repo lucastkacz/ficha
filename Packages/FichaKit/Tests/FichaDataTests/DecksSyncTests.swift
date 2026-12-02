@@ -229,6 +229,50 @@ final class DecksSyncTests {
         #expect(try iPhone.engine.decks().map(\.name) == ["Idiomas::Inglés"])
     }
 
+    // petricor lives in Lenguaje and the Mac puts it in Palabras too; the
+    // iPhone then takes it out of Lenguaje, so its home becomes Palabras.
+    @Test(
+        "a card's other decks reach the other device in its record's alsoIn, the card shows there in each, and its home and its other decks change together",
+        .bug(id: 622))
+    func aCardsOtherDecksReachTheOtherDevice() async throws {
+        let scheduler = ReviewSettings.defaults.scheduler
+        let petricor = try mac.engine.create(
+            card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
+        try mac.engine.addToDeck([petricor.id], deck: "Palabras")
+        try await syncBoth()
+
+        let onTheIPhone = try iPhone.engine.card(fronted: "petricor")
+        let listed = try iPhone.engine.cardRows(in: .deck("Palabras"), with: scheduler).map(\.card.front)
+        let cardRecords = iCloud.records.filter { $0.type == SyncedRow.RecordType.card.rawValue }
+        let sent = try cardRecords.map { try $0.optionalText("alsoIn") }
+        time.advance(by: minutes(1))
+        try iPhone.engine.removeFromDeck([onTheIPhone.id], deck: "Lenguaje")
+        try await syncBoth()
+
+        #expect(onTheIPhone.decks == ["Lenguaje", "Palabras"])
+        #expect(listed == ["petricor"])
+        #expect(sent == [#"["Palabras"]"#])
+        #expect(try mac.engine.card(fronted: "petricor").decks == ["Palabras"])
+    }
+
+    // Only Palabras is chosen to sync: petricor, which lives in Lenguaje and
+    // is in Palabras too, syncs, and Coliseo, in Historia, stays on the Mac.
+    @Test(
+        "under selective sync, a card syncs when any of its decks is chosen, its home or another",
+        .bug(id: 622))
+    func aCardSyncsWhenAnyOfItsDecksIsChosen() async throws {
+        try mac.engine.syncOnlyChosenDecks(true)
+        try mac.engine.setChosenToSync(true, ofDeck: "Palabras")
+        let petricor = try mac.engine.create(
+            card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
+        try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."), deck: "Historia")
+        try mac.engine.addToDeck([petricor.id], deck: "Palabras")
+        try await syncBoth()
+
+        #expect(try iPhone.engine.cards().map(\.front) == ["petricor"])
+        #expect(try iPhone.engine.cards().map(\.decks) == [["Lenguaje", "Palabras"]])
+    }
+
     /// Syncs the Mac, then the iPhone, three times, so that what one sends
     /// as it hears the other reaches it.
     private func syncBoth() async throws {

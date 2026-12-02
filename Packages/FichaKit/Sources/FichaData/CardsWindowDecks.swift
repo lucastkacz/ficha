@@ -128,6 +128,18 @@ extension CardsWindowState {
         /// Whether the sheet asks for a new deck's name, after New Deck…, in
         /// place of its list.
         public internal(set) var isNamingNewDeck: Bool
+        /// Whether the sheet moves the cards to the deck chosen, Change
+        /// Deck…, or adds it to their decks, Add to Deck… (#622).
+        public internal(set) var mode: Mode = .move
+
+        /// What the sheet's button does with the deck chosen.
+        public enum Mode: Sendable, Equatable {
+            /// Move: the cards leave the deck the sidebar shows, or their
+            /// home, for it.
+            case move
+            /// Add: the cards are in it too, where they were.
+            case add
+        }
     }
 
     /// What a deck's menu offers, Default's too: in the sidebar, as its row's
@@ -513,6 +525,17 @@ extension CardsWindowState {
             DeckChange(
                 cards: rows, chosenDeck: decks.count == 1 ? decks.first : nil, newDecks: [], isNamingNewDeck: false))
     }
+
+    /// Asks which deck the selected cards the grid lists are put in too, in
+    /// the Change Deck sheet's add mode, on no deck at the start, while Add
+    /// to Deck… is offered (#622). A stub of the tests' first round: it asks
+    /// nothing.
+    public mutating func askToAddToDeck() {}
+
+    /// Takes the deck the sidebar shows out of each selected card's decks,
+    /// while Remove from This Deck is offered, and reads the cards again
+    /// (#622). A stub of the tests' first round: it does nothing.
+    public mutating func removeFromThisDeck() {}
 
     /// Chooses the deck `deck` in the Change Deck sheet's list, while it
     /// offers it, which Move then moves the cards to.

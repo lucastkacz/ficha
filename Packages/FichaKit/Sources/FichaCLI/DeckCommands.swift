@@ -279,6 +279,60 @@ struct ChangeDeckCommand: EngineCommand {
     }
 }
 
+/// `ficha add-to-deck`: puts cards in a deck too (#622).
+struct AddToDeckCommand: EngineCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "add-to-deck",
+        abstract: "Put cards in a deck too, as Add to Deck… in the Cards window does, and print them.",
+        discussion: """
+            Each card stays in every deck it's in, with one progress and one review log, and shows in this deck \
+            too. Name the deck by its whole name, as `ficha decks` prints it, or "" for Default; one you have none \
+            by that name is made. For example:
+
+              ficha add-to-deck 12 15 --to Idiomas::Inglés
+            """
+    )
+
+    @Argument(help: "The cards' ids, as `ficha cards` shows them.")
+    var cardIDs: [Int64]
+
+    @Option(help: ArgumentHelp("The deck's whole name, or \"\" for Default.", valueName: "deck"))
+    var to: String
+
+    func run(on engine: Engine) throws -> any Encodable {
+        let cardIDs = Set(cardIDs)
+        try engine.addToDeck(cardIDs, deck: to)
+        return try engine.cards().filter { cardIDs.contains($0.id) }
+    }
+}
+
+/// `ficha remove-from-deck`: takes cards out of one of their decks (#622).
+struct RemoveFromDeckCommand: EngineCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "remove-from-deck",
+        abstract: "Take cards out of a deck, as Remove from This Deck in the Cards window does, and print them.",
+        discussion: """
+            Each card stays in its other decks, with its progress and its review log; a card in no other deck is \
+            refused, and nothing changes. Name the deck by its whole name, as `ficha decks` prints it, or "" for \
+            Default. For example:
+
+              ficha remove-from-deck 12 15 --from Idiomas::Inglés
+            """
+    )
+
+    @Argument(help: "The cards' ids, as `ficha cards` shows them.")
+    var cardIDs: [Int64]
+
+    @Option(help: ArgumentHelp("The deck's whole name, or \"\" for Default.", valueName: "deck"))
+    var from: String
+
+    func run(on engine: Engine) throws -> any Encodable {
+        let cardIDs = Set(cardIDs)
+        try engine.removeFromDeck(cardIDs, deck: from)
+        return try engine.cards().filter { cardIDs.contains($0.id) }
+    }
+}
+
 /// `ficha deck export`: writes a deck's `.ficha` to standard output.
 struct ExportDeckCommand: FileCommand {
     static let configuration = CommandConfiguration(

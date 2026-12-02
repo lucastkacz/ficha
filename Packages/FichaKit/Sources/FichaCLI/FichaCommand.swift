@@ -15,7 +15,8 @@ public struct FichaCommand: ParsableCommand {
         discussion: "Every command prints its result as JSON, but `ficha deck export`, which writes a deck's file.",
         subcommands: [
             AddCommand.self, FixCommand.self, AttachCommand.self, DetachCommand.self, SetCardAsideCommand.self,
-            CardsCommand.self, ChangeDeckCommand.self, DecksCommand.self, DeckCommand.self,
+            CardsCommand.self, ChangeDeckCommand.self, AddToDeckCommand.self, RemoveFromDeckCommand.self,
+            DecksCommand.self, DeckCommand.self,
             TagsCommand.self, TagCommand.self, TypesCommand.self, TypeCommand.self, PaceCommand.self, QueueCommand.self,
             RestoreCommand.self,
         ]

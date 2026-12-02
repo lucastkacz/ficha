@@ -185,4 +185,26 @@ struct RenamingDecksTests {
         #expect(try engine.decks() == decks)
         #expect(try engine.cards().map(\.deck) == [Deck.defaultName, "Arte::Pintura", "Historia::Pintura"])
     }
+
+    // La Gioconda lives in Arte and is in Viajes::Italia too.
+    @Test(
+        "renaming a deck, renaming its folder, moving it out of the folder and deleting a folder rename it among a card's other decks too, keeping its home",
+        .bug(id: 622))
+    func renamingADeckAmongACardsOtherDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Viajes::Italia")
+
+        try engine.renameDeck("Viajes::Italia", to: "Viajes::Roma")
+        let renamed = try engine.cards().map(\.decks)
+        try engine.renameFolder("Viajes", to: "Turismo")
+        let folderRenamed = try engine.cards().map(\.decks)
+        try engine.moveDeck("Turismo::Roma", toFolder: "Ciudades")
+        let moved = try engine.cards().map(\.decks)
+        try engine.deleteFolder("Ciudades")
+
+        #expect(renamed == [["Arte", "Viajes::Roma"]])
+        #expect(folderRenamed == [["Arte", "Turismo::Roma"]])
+        #expect(moved == [["Arte", "Ciudades::Roma"]])
+        #expect(try engine.cards().map(\.decks) == [["Arte", "Roma"]])
+    }
 }

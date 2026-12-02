@@ -117,6 +117,32 @@ struct PaceAndQueueTests {
         #expect(try queuedDecks() == ["Historia", "Lenguaje", "Arte::Barroco", "Música", "Arte"])
     }
 
+    // Each deck comes in a minute after the one before it: Arte with La
+    // Gioconda, Historia with Coliseo, Música with Bach, which is then put
+    // in Arte too, and Coliseo in Viajes, which holds no card of its own.
+    @Test(
+        "a card in two decks comes new once, with the first of its decks whose turn comes, and a deck holding only cards of other decks takes a place in the queue",
+        .bug(id: 622))
+    func aCardInTwoDecksComesWithTheFirstOfThem() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        time.advance(by: minutes(1))
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        time.advance(by: minutes(1))
+        let bach = try newCardInDeck("Bach", deck: "Música", in: engine)
+        try engine.addToDeck([bach.id], deck: "Arte")
+        try engine.addToDeck([coliseo.id], deck: "Viajes")
+
+        let queued = try queuedDecks()
+        let firstDay = try meetEachNewCard()
+        time.move(to: try morning(of: 15, in: calendar))
+        let secondDay = try meetEachNewCard()
+
+        #expect(queued.contains("Viajes"))
+        #expect(firstDay == [gioconda.id, bach.id])
+        #expect(secondDay == [coliseo.id])
+        #expect(try engine.reviewLog().filter { $0.cardID == bach.id }.count == 1)
+    }
+
     // Each deck comes in a minute after the one before it.
     @Test("a set-aside deck leaves the queue and comes back to its place", .bug(id: 490))
     func aSetAsideDeckLeavesTheQueue() throws {
