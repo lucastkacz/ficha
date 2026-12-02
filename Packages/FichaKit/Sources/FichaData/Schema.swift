@@ -2019,22 +2019,30 @@ enum Schema {
 /// the nearest deck it sat inside that has it, a deck with a row of the
 /// `deck` table or one a card lives in: set aside, when it isn't, as a deck
 /// set aside set aside every deck inside it; chosen to sync, when it isn't,
-/// as a card synced when a deck its deck sat inside was chosen; a color and
-/// an emoji, when it has none of its own, as it showed the nearest; and, for
-/// a deck that holds cards, a place in the queue, when it has none and the
-/// one it takes from when its first card came in isn't the one it came with:
-/// that of the deck at the top it sat inside, or itself at the top, its own
-/// or when the first card of that deck, or of a deck inside it, came in. Decks at the same place go
-/// by name, as on every device, so the queue keeps its order, the deck at
-/// the top first. A deck that gets something gets its row, made on no
+/// as a card synced when a deck its deck sat inside was chosen; and a color
+/// and an emoji, when it has none of its own, as it showed the nearest.
+/// Each deck that holds cards also takes the place in the queue of the deck
+/// at the top it sat inside, or of itself at the top: the one a move put it
+/// at, or else when the first card of that deck, or of a deck inside it,
+/// came in. It takes it whatever place of its own it had, since a deck
+/// inside another took its top's turn and its own place counted for
+/// nothing, and needs no row for it when the place it would go to without
+/// one, its own or its first card's, is already that one. Decks at the same
+/// place go by name, as on every device, so the queue keeps its order, each
+/// deck at the top first and the decks that sat inside it right after it,
+/// unless two decks at the top came in at once and one's name sorts between
+/// the other's and its decks', as "Arte 2" does between "Arte" and
+/// "Arte::Pintura". A deck that gets something gets its row, made on no
 /// device, and waits to be sent while sync is on, as a change of the user's
 /// does, with each field it took changed when the deck it took it from last
 /// changed it, if that deck's field ever changed, so that any later change
 /// wins. Every device that migrates copies the same, so they agree. Nothing
 /// else changes, and the triggers record nothing meanwhile.
 private func copyWhatDecksTook(in db: Database) throws {
-    let recordsChanges = try Bool.fetchOne(db, sql: "SELECT recordsChanges FROM syncWrite") ?? true
-    let isOn = try Bool.fetchOne(db, sql: "SELECT isOn FROM syncDevice") ?? false
+    guard let recordsChanges = try Bool.fetchOne(db, sql: "SELECT recordsChanges FROM syncWrite") else {
+        throw unreadable("The database doesn't say whether it records changes to sync")
+    }
+    let isOn = try isSyncOn(in: db)
     try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
     /// What a deck has of its own, as the migration reads and copies it.
     struct Own {
@@ -2090,8 +2098,8 @@ private func copyWhatDecksTook(in db: Database) throws {
             after.emoji = own[from]?.emoji
             taken.append(("emoji", from))
         }
-        if before.queuePlace == nil, let first = firstCameIn[name],
-            let place = own[top]?.queuePlace ?? topFirstCameIn[top], place != first
+        if let first = firstCameIn[name], let place = own[top]?.queuePlace ?? topFirstCameIn[top],
+            (before.queuePlace ?? first) != place
         {
             after.queuePlace = place
             taken.append(("queuePlace", top))

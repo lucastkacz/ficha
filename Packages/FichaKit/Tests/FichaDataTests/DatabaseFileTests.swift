@@ -736,6 +736,132 @@ final class DatabaseFileTests {
         #expect(waiting == Set((inArte + ["Historia::Roma"]).map { SyncedRow.deck($0) }))
     }
 
+    // Before folders, the queue held each deck at the top, with the decks
+    // inside it, at the top's place: a place of a deck inside another
+    // counted for nothing. Each case is a database made at random from its
+    // seed, so a failure names the seed that reproduces it. Every time and
+    // place differs, so no two decks at the top tie.
+    @Test(
+        "after the migration to folders, the queue lists the decks in the order their decks at the top had, each top's decks together at its place",
+        .bug(id: 620), arguments: 0..<40)
+    func theMigrationKeepsTheQueuesOrder(seed: Int) throws {
+        var random = SeededGenerator(seed: seed)
+        let caseFolder = folder.appending(path: "seed-\(seed)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: caseFolder, withIntermediateDirectories: true)
+        // Every time a card comes in or a place is, a minute apart, each
+        // taken once.
+        var minutesAgo = Array(1...600).shuffled(using: &random)
+        func nextTime() -> Date {
+            time.now - TimeInterval(minutesAgo.removeLast() * 60)
+        }
+        var cards: [(deck: String, createdAt: Date)] = []
+        var places: [String: Date] = [:]
+        let tops = ["Arte", "Historia", "Idiomas", "Música"].filter { _ in Bool.random(using: &random) }
+        for top in [Deck.defaultName] + tops {
+            let inside = top.isEmpty ? [] : ["Uno", "Dos", "Uno::Tres"].map { top + "::" + $0 }
+            for deck in [top] + inside {
+                guard Bool.random(using: &random) else { continue }
+                for _ in 0..<Int.random(in: 0...3, using: &random) {
+                    cards.append((deck, nextTime()))
+                }
+                if !deck.isEmpty, Int.random(in: 0..<3, using: &random) == 0 {
+                    places[deck] = nextTime()
+                }
+            }
+        }
+        try saveDatabaseBeforeFolders(at: caseFolder.appending(path: "Ficha.sqlite"), cards: cards, places: places)
+        /// The deck at the top `deck` sat inside, or itself at the top.
+        func topDeck(of deck: String) -> String {
+            deck.components(separatedBy: TagPath.separator).first ?? deck
+        }
+        // Each top's place before folders: its own, or when its first card,
+        // or the first of a deck inside it, came in.
+        var topPlaces: [String: Date] = [:]
+        for card in cards {
+            let top = topDeck(of: card.deck)
+            topPlaces[top] = min(topPlaces[top] ?? card.createdAt, card.createdAt)
+        }
+        for (deck, own) in places where topDeck(of: deck) == deck && topPlaces[deck] != nil {
+            topPlaces[deck] = own
+        }
+        let topsInOldOrder = topPlaces.sorted { ($0.value, $0.key) < ($1.value, $1.key) }.map(\.key)
+
+        let engine = try Engine(location: .folder(caseFolder), time: time)
+        let queue = try engine.queue(.defaults).map(\.deck)
+        let rows = try Dictionary(engine.decks().map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+
+        var topsInQueue: [String] = []
+        for deck in queue where topsInQueue.last != topDeck(of: deck) {
+            topsInQueue.append(topDeck(of: deck))
+        }
+        #expect(topsInQueue == topsInOldOrder, "seed \(seed)")
+        #expect(Set(queue) == Set(cards.map(\.deck)), "seed \(seed)")
+        for deck in queue {
+            let firstCameIn = cards.filter { $0.deck == deck }.map(\.createdAt).min()
+            let place = rows[deck]?.queuePlace ?? firstCameIn
+            #expect(place == topPlaces[topDeck(of: deck)], "seed \(seed), \(deck)")
+        }
+    }
+
+    // Field times say which change wins in sync, so the copies keep those of
+    // the deck they came from. With sync off, nothing waits to be sent. A
+    // deck at the top with no place of its own takes the time its decks'
+    // first card came in, and a deck inside it already there takes no row.
+    @Test(
+        "the migration to folders keeps when each field it copies last changed, sends nothing while sync is off, and gives a deck at the top with no place of its own the place its first card inside gave it",
+        .bug(id: 620))
+    func theMigrationKeepsFieldTimesAndPlaces() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "Ficha.sqlite")
+        let place = time.now - days(2)
+        try saveDatabaseBeforeFolders(at: file, at: time.now - days(1), place: place)
+        let colored = time.now - days(3)
+        let tango = time.now - days(5)
+        let musica = time.now - days(4)
+        let database = try DatabasePool(path: file.path(percentEncoded: false))
+        try database.write { db in
+            try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
+            try db.execute(sql: "UPDATE syncDevice SET isOn = 0")
+            try db.execute(
+                sql: """
+                    INSERT INTO syncFieldTime (recordType, recordName, field, changedAt)
+                    VALUES ('deck', 'Arte', 'color', ?);
+                    INSERT INTO card (id, type, front, back, tags, createdAt, deck)
+                    VALUES (6, 'concept', 'Libertango', 'De Piazzolla.', '[]', ?, 'Música::Tango'),
+                           (7, 'concept', 'Bolero', 'De Ravel.', '[]', ?, 'Música');
+                    """,
+                arguments: [colored, tango, musica])
+            try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
+        }
+        try database.close()
+
+        let engine = try Engine(location: .folder(folder), time: time)
+        var readOnly = Configuration()
+        readOnly.readonly = true
+        let (colorTimes, waiting, rows) = try DatabaseQueue(
+            path: path(of: "Ficha.sqlite"), configuration: readOnly
+        ).read { db in
+            (
+                try Date.fetchAll(
+                    db,
+                    sql: """
+                        SELECT changedAt FROM syncFieldTime
+                        WHERE recordType = 'deck' AND field = 'color' AND recordName LIKE 'Arte::%' ORDER BY recordName
+                        """),
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM syncPending") ?? -1,
+                try String.fetchAll(db, sql: "SELECT name FROM deck WHERE name LIKE 'Música%' ORDER BY name")
+            )
+        }
+        let decks = try Dictionary(engine.decks().map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+
+        #expect(colorTimes == [colored, colored, colored])
+        #expect(waiting == 0)
+        #expect(try engine.changesToSend().isEmpty)
+        #expect(rows == ["Música"])
+        #expect(decks["Música"]?.queuePlace == tango)
+        #expect(try engine.queue(.defaults).map(\.deck).prefix(2) == ["Música", "Música::Tango"])
+    }
+
     /// The path of a file in the data folder.
     private func path(of file: String) -> String {
         folder.appending(path: file).path(percentEncoded: false)
@@ -1492,4 +1618,52 @@ func saveDatabaseBeforeFolders(at file: URL, at time: Date, place: Date) throws 
         try db.execute(sql: "DELETE FROM syncPending")
     }
     try database.close()
+}
+
+/// Saves a database at `file` as Ficha left it before folders (ADR 0052),
+/// through the schema's migrations up to the last one before them, with sync
+/// on and nothing waiting to be sent: one card in its deck, by its whole
+/// name, that came in at its time, for each of `cards`, and each deck of
+/// `places` at its place in the queue.
+func saveDatabaseBeforeFolders(
+    at file: URL, cards: [(deck: String, createdAt: Date)], places: [String: Date]
+) throws {
+    let database = try DatabasePool(path: file.path(percentEncoded: false))
+    try Schema.migrator.migrate(database, upTo: "v36 Ficha's day")
+    try database.write { db in
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
+        for (index, card) in cards.enumerated() {
+            try db.execute(
+                sql: """
+                    INSERT INTO card (id, type, front, back, tags, createdAt, deck)
+                    VALUES (?, 'concept', ?, 'Una tarjeta.', '[]', ?, ?)
+                    """,
+                arguments: [index + 1, "Tarjeta \(index + 1)", card.createdAt, card.deck])
+        }
+        for (deck, place) in places {
+            try db.execute(
+                sql: "INSERT INTO deck (name, queuePlace, madeHere) VALUES (?, ?, 1)", arguments: [deck, place])
+        }
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
+        try db.execute(sql: "DELETE FROM syncPending")
+    }
+    try database.close()
+}
+
+/// SplitMix64: numbers that look random, the same for the same seed in
+/// every run.
+private struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: Int) {
+        state = UInt64(truncatingIfNeeded: seed)
+    }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
+    }
 }
