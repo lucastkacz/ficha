@@ -184,8 +184,8 @@ final class FakeICloud: Sendable {
         }
     }
 
-    /// Saves `record` as a device with a newer Ficha would, in a zone it
-    /// has, for a test.
+    /// Saves `record` as a device with another version of Ficha would,
+    /// newer or older, in a zone it has, for a test.
     func saveFromANewerFicha(_ record: ICloudRecord) {
         database.withLock { database in
             _ = database.save(record)

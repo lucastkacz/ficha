@@ -26,12 +26,11 @@ extension Engine {
     /// file the import reads, named after `file`, holding what each card
     /// says, its front, back, tags, type and source, its sides' formatting,
     /// its deck, and whether it goes both ways, and never where it stands,
-    /// its review log, its flag or
-    /// its burial; the cards' images and sounds beside it, each once, which
-    /// its lines name; and `deck.json`, holding the deck's whole name, which
-    /// tells the deck that reads back from one whose cards all sit in a deck
-    /// inside it, and its own emoji and description. Returns how many cards
-    /// it wrote.
+    /// its review log, its flag or its burial; the cards' images and sounds
+    /// beside it, each once, which its lines name; and `deck.json`, holding
+    /// the deck's whole name, which tells the deck that reads back from one
+    /// whose cards all sit in a deck inside it, and its own emoji and
+    /// description. Returns how many cards it wrote.
     @discardableResult
     public func export(_ cards: CardsToExport, to file: URL) throws(EngineError) -> Int {
         // The deck, with its whole name and its own emoji and description.

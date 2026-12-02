@@ -147,13 +147,12 @@ public enum CardsTextFile {
     /// `read` reads it back as the same cards, and Anki as notes with a
     /// front, a back and tags, in their decks. Its headers say that tabs
     /// separate its columns, that its fields hold no HTML to read as text,
-    /// which columns it
-    /// has, by their names, and which one holds the tags; then each card has
-    /// a line with its front, back, tags, type and source, and a blank field
-    /// for what it lacks. When a card lives in a deck other than Default,
-    /// every line also names its card's deck, or leaves the field blank for
-    /// Default, and a header says which column holds the decks, as Anki's
-    /// `#deck column` does. When a card has an image, every line also names
+    /// which columns it has, by their names, and which one holds the tags;
+    /// then each card has a line with its front, back, tags, type and
+    /// source, and a blank field for what it lacks. When a card lives in a
+    /// deck other than Default, every line also names its card's deck, or
+    /// leaves the field blank for Default, and a header says which column
+    /// holds the decks, as Anki's `#deck column` does. When a card has an image, every line also names
     /// the image of its front and of its back, by the name Ficha keeps it
     /// by, which is the name of its file in the zip the text goes in; and
     /// when a card has a sound, the sound of each side, the same way. When a
@@ -444,8 +443,8 @@ private struct Headers {
 /// others as `#columns` names them, or else, in order, the front, the back,
 /// the tags, the type and the source, without the tags when a header puts
 /// them elsewhere. A column beyond those, or one `#columns` names otherwise,
-/// is left out: the deck, image, sound and Both ways columns come only by a
-/// header, so a file without headers reads as before them.
+/// is left out: the deck, image, sound, Both ways and HTML columns come only
+/// by a header, so a file without headers reads as before them.
 private struct ColumnMap {
     /// The columns a header numbers, the tags' and the decks', by their
     /// place: the tags' first, when both headers number one place.

@@ -2,19 +2,19 @@ import Foundation
 
 /// `html`, a field of a file that says it holds HTML, such as Anki's, or a
 /// side's formatting (`Formatting`), as the plain text a card holds: without
-/// its tags, with a line break for each `<br>` and around each block, such
-/// as a `<div>` or a `<p>`, and with its
-/// character references decoded, a no-break space as a space. Spaces and
-/// line breaks in the HTML itself are one space, as a browser shows them,
-/// and none at the start or the end of a line. A ruby's text, the reading a
-/// browser shows small over the text before it, comes after that text in
-/// parentheses, `話（はなし）`, and the parentheses a browser without ruby
-/// shows, its `<rp>`s, are left out. A superscript, `<sup>`, or a subscript,
-/// `<sub>`, comes in as Unicode's own superscripts or subscripts, `SO₄²⁻`,
-/// when Unicode has each of its characters as one, and as its text
-/// otherwise. A comment, a `<script>` and a `<style>` are left out whole.
-/// What only looks like a tag or a reference, such as a `<` before a space
-/// or an `&` before no known name, stays as it is.
+/// its tags, with a line break for each `<br>` and around each block, such as
+/// a `<div>` or a `<p>`, and with its character references decoded, a
+/// no-break space as a space. Spaces and line breaks in the HTML itself are
+/// one space, as a browser shows them, and none at the start or the end of a
+/// line. A ruby's text, the reading a browser shows small over the text
+/// before it, comes after that text in parentheses, `話（はなし）`, and the
+/// parentheses a browser without ruby shows, its `<rp>`s, are left out. A
+/// superscript, `<sup>`, or a subscript, `<sub>`, comes in as Unicode's own
+/// superscripts or subscripts, `SO₄²⁻`, when Unicode has each of its
+/// characters as one, and as its text otherwise. A comment, a `<script>` and
+/// a `<style>` are left out whole. What only looks like a tag or a reference,
+/// such as a `<` before a space or an `&` before no known name, stays as it
+/// is.
 public func plainText(fromHTML html: String) -> String {
     var reader = HTMLReader(Array(html.unicodeScalars))
     reader.convert()

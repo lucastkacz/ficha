@@ -224,8 +224,9 @@ extension CardContent {
 
     /// This content with the formatting of `card`'s sides where a side gives
     /// none and its text is the card's, as a way in that doesn't speak HTML
-    /// changes a card: the Cards window's edit, the card form, or `ficha
-    /// fix` without `"html": true`. A side whose text changed has none.
+    /// changes a card: the Cards window's editor, `ficha fix` without
+    /// `"html": true`, or `Engine.fix(_:with:)` with a content. A side whose
+    /// text changed has none.
     func keepingFormatting(of card: Card) -> CardContent {
         keepingFormatting(front: card.front, frontHTML: card.frontHTML, back: card.back, backHTML: card.backHTML)
     }
@@ -264,10 +265,10 @@ func updateCard(
     return try existingCard(cardID, in: db)
 }
 
-/// Replaces a card's content with `content`, its images and sounds included,
-/// keeping its review log, its flag and its burial, at `now`, which becomes
-/// when its front or back last changed when either differs from before, a
-/// side's image or sound included; a change to its type, tags or source alone
+/// Replaces a card's content with `content`, its formatting, images and
+/// sounds included, keeping its review log, its flag and its burial, at
+/// `now`, which becomes when its front or back last changed when either
+/// differs from before, a side's formatting, image or sound included; a change to its type, tags or source alone
 /// leaves that time as it was. Returns the card as it is then. Every change
 /// to a card's content made on this device goes through here, with content
 /// `CardContent` checked, as every new card goes through `insertCard`, but

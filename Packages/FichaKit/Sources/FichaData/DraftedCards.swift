@@ -265,12 +265,11 @@ extension Card {
 
 extension CardDraft {
     /// What the draft holds as a card of the type its name stands for, its
-    /// sides as HTML when it gives HTML, with
-    /// `files` on its sides, or the error `blank` when a side is left with
-    /// neither text, an image nor a sound. It finds the type among the
-    /// user's types in the write `db`, which saves the card, or makes it
-    /// there (`CardTypesByName`), so that the name is unique as that write
-    /// saves it.
+    /// sides as HTML when it gives HTML, with `files` on its sides, or the
+    /// error `blank` when a side is left with neither text, an image nor a
+    /// sound. It finds the type among the user's types in the write `db`,
+    /// which saves the card, or makes it there (`CardTypesByName`), so that
+    /// the name is unique as that write saves it.
     fileprivate func content(in db: Database, with files: SideFiles, orIfBlank blank: EngineError) throws
         -> CardContent
     {
