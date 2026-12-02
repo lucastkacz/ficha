@@ -4,11 +4,15 @@
     "%@ can't read your cards." : {
       "comment" : "In the widget, when it couldn't read the cards. The reason follows, small."
     },
-    "A deck needs a name, so nothing changed. Write one, with “::” between a deck and a deck inside it, as in “Idiomas::Inglés”." : {
+    "A deck needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
     "A deck's description can't be longer than 160 characters, so nothing changed. Shorten it." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "A folder needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
@@ -219,6 +223,10 @@
     "The next card to review, or when it comes. Click it to review it." : {
       "comment" : "The widget's description in the widget gallery."
     },
+    "There's a deck “%@” already, so nothing changed. Rename one of the two first, then try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "There's no card with the id %lld: it was deleted, or it never existed. Check the card's id." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -249,15 +257,11 @@
       "comment" : "A name in a message of an error of Ficha's engine, EngineError, which the app and the widget show, in the quotes the language's messages put around one name, like “Historia”: each name of a list of decks or files a message gives, like “Historia” and “Roma”, shows so. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks it's here.",
       "extractionState" : "manual"
     },
-    "“%@” can't go inside Default, which holds the cards no other deck does and has no decks inside it, so nothing changed. Move it inside another deck, or to the top." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” can't go inside itself, or inside a deck inside it, so nothing changed. Pick a deck outside it." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
     "“%@” can't go inside itself, or inside a tag inside it, so nothing changed. Pick a tag outside it." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” can't name a folder, since a folder holds decks and no other folder, so nothing changed. Write a name without “::”." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },

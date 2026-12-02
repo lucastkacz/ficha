@@ -21,9 +21,9 @@ extension EngineError {
             )
         case .migratedByNewerVersion, .blankSideOnNewCard, .sideLeftBlank, .noFileOnSide, .cardNotDue,
             .cardNotInAppearance, .placementIsNotAnAnswer, .cardSetAside, .notOneEmoji, .tagInsideItself, .blankTagName,
-            .tagNotPinned, .blankDeckName, .defaultDeckName, .deckInsideItself, .deckInsideDefault,
-            .defaultDeckStays, .deckNotFound, .blankTypeName, .builtInTypeName, .typeNameTaken, .userTypeNotFound,
-            .cannotUndo, .unreadableReviewLog, .schedulerFailed, .storage, .copyNotFound,
+            .tagNotPinned, .blankDeckName, .defaultDeckName, .deckNameTaken, .blankFolderName,
+            .folderNameWithLevels, .defaultDeckStays, .deckNotFound, .blankTypeName, .builtInTypeName, .typeNameTaken,
+            .userTypeNotFound, .cannotUndo, .unreadableReviewLog, .schedulerFailed, .storage, .copyNotFound,
             .copyMigratedByNewerVersion, .backupsFolder, .notAnImage, .notASound, .soundConversion,
             .unreadableFileForSide, .noSuchFile, .fileNotInDownloads, .fileNotAnImage, .fileNotASound,
             .notAnImageOrSound, .noFileNamed, .imagesFolder, .soundsFolder, .unreadableFile, .unwritableFile,

@@ -17,6 +17,29 @@ extension View {
         newDeckSheet(asking: .makeDeck, state, failure: failure)
     }
 
+    /// The New Folder sheet over the view while the window `state` runs asks
+    /// for a new folder's name and its first deck's after New Folder… in the
+    /// sidebar, whose OK makes the deck in the folder, with `failure` as the
+    /// alert over it (ADR 0052).
+    func makeFolderSheet(_ state: Binding<CardsWindowState>, failure: Binding<Failure?>) -> some View {
+        sheet(
+            isPresented: Binding(
+                get: { state.wrappedValue.question == .makeFolder },
+                set: { if !$0 { state.wrappedValue.cancelQuestion() } })
+        ) {
+            NewFolderNames { folder, deck in
+                state.wrappedValue.newFolderEntry(folder: folder, deck: deck)
+            } choose: { folder, deck in
+                state.wrappedValue.chooseNewFolder(folder: folder, deck: deck)
+            } cancel: {
+                state.wrappedValue.cancelQuestion()
+            }
+            .padding(20)
+            .frame(width: 360)
+            .failureAlert(failure)
+        }
+    }
+
     /// The New Deck sheet over the view while the window `state` runs asks
     /// `question`, with `failure` as the alert over it.
     private func newDeckSheet(
@@ -41,15 +64,16 @@ extension View {
     }
 }
 
-/// A new deck's whole name, after New Deck…, as “Idiomas::Inglés”: in the
-/// New Deck sheet a card's Deck field opens, in the card form or the editor,
-/// where OK puts the deck in the field, for Add or Save to make it; in the
-/// New Deck sheet the sidebar opens, where OK makes the deck; in the
-/// Change Deck sheet, in its tree's place, where OK lists the deck there,
-/// chosen, for Move to make it. Return chooses OK, and Escape Cancel. OK stays off while the name is
-/// blank, and refuses one whose top level is Default's, which it says under
-/// the field. `CardsWindowState` decides what OK takes
-/// (`CardsWindowDecks.swift`).
+/// A new deck's name, after New Deck…: in the New Deck sheet a card's Deck
+/// field opens, in the card form or the editor, where OK puts the deck in the
+/// field, for Add or Save to make it; in the New Deck sheet the sidebar
+/// opens, where OK makes the deck; in the Change Deck sheet, in its list's
+/// place, where OK lists the deck there, chosen, for Move to make it. The
+/// sheet says nothing of folders, which New Folder… makes, though a name
+/// with “::” still puts the deck in one, as Rename… does (ADR 0052). Return
+/// chooses OK, and Escape Cancel. OK stays off while the name is blank, and
+/// refuses one whose top level is Default's, which it says under the field.
+/// `CardsWindowState` decides what OK takes (`CardsWindowDecks.swift`).
 struct NewDeckName: View {
     /// What OK makes of what the name field holds, or nil while the window
     /// asks for no new deck's name.
@@ -63,25 +87,14 @@ struct NewDeckName: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    "New Deck",
-                    comment: """
-                        The title of the Cards window's sheet that names a new deck, after New Deck…, or of the Change \
-                        Deck sheet while it names one.
-                        """
-                )
-                .font(.headline)
-                Text(
-                    "Write “::” between a deck and a deck inside it, as in “Idiomas::Inglés”.",
-                    comment: """
-                        Under the title of the Cards window's sheet that names a new deck, after New Deck…, or of the \
-                        Change Deck sheet while it names one.
-                        """
-                )
-                .foregroundStyle(.secondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "New Deck",
+                comment: """
+                    The title of the Cards window's sheet that names a new deck, after New Deck…, or of the Change \
+                    Deck sheet while it names one.
+                    """
+            )
+            .font(.headline)
             TextField(
                 String(
                     localized: "Name",
@@ -96,7 +109,7 @@ struct NewDeckName: View {
             // button.
             .onSubmit(submit)
             // Once the view is up, after the update that showed it, as the
-            // Change Deck sheet's tree takes it.
+            // Change Deck sheet's list takes it.
             .task {
                 isNameFocused = true
             }
@@ -127,5 +140,96 @@ struct NewDeckName: View {
     private func submit() {
         guard canChoose else { return }
         choose(name)
+    }
+}
+
+/// A new folder's name and its first deck's, after New Folder… in the
+/// sidebar, in the New Folder sheet, where OK makes the deck in the folder,
+/// as a folder is there only while a deck is in it (ADR 0052). Return
+/// chooses OK, and Escape Cancel. OK stays off while either name is blank,
+/// and refuses a folder's name with “::” or one of Default's names, which it
+/// says under the fields. `CardsWindowState` decides what OK takes
+/// (`CardsWindowDecks.swift`).
+struct NewFolderNames: View {
+    /// What OK makes of what the two fields hold, or nil while the window
+    /// asks for no new folder.
+    let entry: (_ folder: String, _ deck: String) -> CardsWindowState.NewDeckEntry?
+    /// OK, with what the two fields hold.
+    let choose: (_ folder: String, _ deck: String) -> Void
+    /// Cancel.
+    let cancel: () -> Void
+    @State private var folder = ""
+    @State private var deck = ""
+    @FocusState private var isFolderFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(
+                    "New Folder",
+                    comment: "The title of the Cards window's sheet that makes a folder, after New Folder….")
+                .font(.headline)
+                Text(
+                    "A folder holds decks. Name its first one too.",
+                    comment: """
+                        Under the title of the Cards window's sheet that makes a folder, which is there only while a \
+                        deck is in it: so the sheet asks for its first deck's name too.
+                        """
+                )
+                .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            TextField(
+                String(
+                    localized: "Folder",
+                    comment: "The first field of the Cards window's sheet that makes a folder: the folder's name."),
+                text: $folder
+            )
+            .textFieldStyle(.roundedBorder)
+            .focused($isFolderFocused)
+            // A focused text field keeps Return from reaching the default
+            // button.
+            .onSubmit(submit)
+            .task {
+                isFolderFocused = true
+            }
+            TextField(
+                String(
+                    localized: "First deck",
+                    comment: """
+                        The second field of the Cards window's sheet that makes a folder: the name of the deck it \
+                        makes in it.
+                        """),
+                text: $deck
+            )
+            .textFieldStyle(.roundedBorder)
+            .onSubmit(submit)
+            if case .refused(let error)? = entry(folder, deck) {
+                Text(error.localizedDescription)
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("OK", action: submit)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canChoose)
+            }
+        }
+    }
+
+    /// Whether OK takes what the fields hold.
+    private var canChoose: Bool {
+        guard case .name? = entry(folder, deck) else { return false }
+        return true
+    }
+
+    /// Chooses the names, unless OK doesn't take them.
+    private func submit() {
+        guard canChoose else { return }
+        choose(folder, deck)
     }
 }

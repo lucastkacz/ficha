@@ -107,10 +107,16 @@ struct CardGrid: View {
     }
 
     /// What VoiceOver names the grid: the cards of the deck the sidebar
-    /// chose, by its whole name. The grid lists a deck's cards alone, since
-    /// tags and types left the window (#538), so the sidebar always chose a
-    /// deck while it shows; Default's name stands for none.
+    /// chose, by its whole name, or of the folder it chose, by its name
+    /// (ADR 0052). The grid lists a deck's or a folder's cards alone, since
+    /// tags and types left the window (#538), so the sidebar always chose
+    /// one while it shows; Default's name stands for none.
     private var accessibilityName: String {
+        if case .cards(.folder(let folder))? = state.sidebarItem {
+            return String(
+                localized: "Cards in the folder \(folder)",
+                comment: "What VoiceOver names the Cards window's grid while it lists a folder's cards, with its name.")
+        }
         guard let deck = state.selectedDeck, deck != Deck.defaultName else {
             return String(
                 localized: "Cards in Default",
@@ -122,8 +128,8 @@ struct CardGrid: View {
         return String(
             localized: "Cards in \(TagPath.shown(deck))",
             comment: """
-                What VoiceOver names the Cards window's grid while it lists a deck's cards, those of the decks \
-                inside it too, with the deck's whole name, like “Idiomas › Inglés”.
+                What VoiceOver names the Cards window's grid while it lists a deck's cards, with the deck's whole \
+                name, like “Idiomas › Inglés”.
                 """)
     }
 
