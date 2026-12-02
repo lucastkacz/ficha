@@ -158,7 +158,7 @@ extension CardsWindowState {
         /// (ADR 0052).
         public let folderItems: [FolderItem]
 
-        /// The folder Move to Folder ▸ ticks: the deck's, or nil for None.
+        /// The folder the deck is in, or nil while it's in none.
         public var folder: String? {
             deck.folder
         }
@@ -333,7 +333,8 @@ extension CardsWindowState {
     /// sidebar lists, and so the Change Deck sheet and the Deck field: all
     /// but a deck whose whole name is a folder's, such as Idiomas beside
     /// Idiomas::Inglés, while it holds no card of its own and isn't among
-    /// `madeInWindow`, the decks the window made. Before folders, such a deck
+    /// `madeInWindow`, the decks the window made, or renamed or moved while
+    /// they held no card (`decksMadeInWindow`). Before folders, such a deck
     /// was a parent, which listed its decks' cards (ADR 0052); empty, it would
     /// only stand for the folder. Its row stays, with what it has of its own,
     /// and syncs as it did; it shows again once a card moves in.

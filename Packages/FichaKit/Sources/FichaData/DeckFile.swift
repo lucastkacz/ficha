@@ -75,8 +75,8 @@ public enum DeckFileProblem: Error, Sendable, Equatable {
     case notADeckFile
     /// It can't be read as a deck's `.ficha`: it isn't a zip, or it holds no
     /// `deck.json` Ficha reads, no text file of cards Ficha reads
-    /// (`CardsFileProblem`), or cards that share no deck. The engine logs
-    /// which.
+    /// (`CardsFileProblem`), or cards in several decks, or in another deck
+    /// than the one `deck.json` names. The engine logs which.
     case damagedDeckFile
 }
 

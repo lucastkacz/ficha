@@ -382,9 +382,10 @@ public struct CardsWindowState: Sendable {
     /// The sidebar's folders Lucas closed, by name, which each start open,
     /// and the window remembers while it's open.
     var closedFolders: Set<String> = []
-    /// The decks New Deck… and New Folder… made in the window, by their whole
-    /// names, which the sidebar lists with no card even when named as a
-    /// folder, while the window is open.
+    /// The decks New Deck… and New Folder… made in the window, and those it
+    /// renamed or moved while they held no card, by their whole names, which
+    /// the sidebar lists with no card even when named as a folder, while the
+    /// window is open.
     var decksMadeInWindow: Set<String> = []
     /// The row id of the last change to decks the window followed, or nil
     /// until it first reads the cards: it follows those after it each time

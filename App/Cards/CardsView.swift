@@ -19,55 +19,54 @@ import SwiftUI
 /// first deck would be, with its decks under a disclosure triangle; each deck
 /// with how many of its cards are due, grayed while it's set aside, with its
 /// own emoji and color, and with a line under its title, in up to two lines,
-/// of how far it is and when it's all met (#491); a
-/// deck's context menu, and the Actions menu above the grid while the sidebar
-/// chose it (`DeckMenu.swift`), set it aside, give it a color
-/// and an emoji, rename it, in the rename sheet (`RenameSheet.swift`), which
-/// can put it in a folder too, move it to a folder or out of one, and delete
-/// it, with its cards, asking first. A folder's context menu, and the bar
-/// above the grid while the sidebar chose it, rename it, in the rename sheet, and deletes it, asking first, which leaves its decks out
-/// of any folder, deleting none. A card shows its
-/// deck alone: the database keeps its tags and its type, which the window shows
-/// nowhere (#538). Change Deck… moves the selected cards to the deck Lucas
-/// picks in its sheet, or names there with New Deck… (`ChangeDeckSheet.swift`),
-/// and so does dragging them onto a deck in the sidebar, where a deck dragged
-/// onto a folder, or a deck in one, goes into that folder, or onto the Your
-/// Decks title out of any (`SidebarDrops.swift`). The card form and the
-/// editor have a Deck field, whose New Deck… names a deck in the New Deck
-/// sheet (`NewDeckSheet.swift`), which the New Deck… button at the sidebar's
-/// foot, ⇧⌘N, and New Deck… in the Your Decks title's menu open too, to make
-/// the deck; New Folder…, beside it and in that menu, asks for a folder's
-/// name and its first deck's in the New Folder sheet, to make the deck in
-/// the folder; a deck's menu
-/// holds only what acts on that deck (#606). As a deck comes in, made there
-/// or from a file, How fast? asks for the pace and where the deck goes in
-/// the queue new cards come from (`HowFastSheet.swift`). The sidebar's Ficha's Decks section, after Your
-/// Decks, lists the decks that come with Ficha that Lucas hasn't added, each
-/// with how many cards it brings, which the window reads from the app as it
-/// opens: one chosen shows in the grid's place, with Add Deck…, which asks
-/// How fast? before Start adds it, and all its cards as tiles under it,
-/// whose chosen one shows whole, front and back, in the detail's (#458,
-/// #598, `FichaDeckPreviewViews.swift`). Open Deck…, in the Your Decks title's menu, on ⌘O,
-/// and beside New Card while Lucas has no cards, opens an open panel
-/// for a deck's `.ficha`, and one opened in Finder opens the window on it:
-/// the deck it holds comes in, with its emoji and description, after How
-/// fast?, and a deck Lucas has takes only the cards it lacks (ADR 0044,
-/// `OpenDeck.swift`). A deck's description shows above its cards, and one of
-/// Ficha's in the grid's place; Description… in a deck's menu edits it in
-/// place, and Share Deck… opens macOS's Share menu on the deck's `.ficha`,
-/// ending in Save to File… (`DeckMenu.swift`, `ShareDeck.swift`). The grid
-/// lists the cards in the order they came in. He edits a card right there,
-/// in fields that take the detail's place while the sidebar and the grid
-/// wait. He selects several
-/// tiles with ⌘ or Shift, as in the Finder, or all of them with Select All,
-/// ⌘A, and then the detail says how many, with what he can do with all of
-/// them. New Card in the toolbar, or ⌘N, opens the card form, a sheet of its
-/// own (`CardFormSheet.swift`). `CardsWindowState` decides what the window lists,
-/// shows, offers and asks, and what happens when Lucas acts, and the view
-/// draws it. It reads the cards again whenever the engine says they changed,
-/// from the app or the `ficha` CLI, when Lucas changes the scheduling
-/// settings or the active hours, and every minute, since cards come due as
-/// time passes, or at once when Ficha Dev's debug menu moves the time.
+/// of how far it is and when it's all met (#491); a deck's context menu, and
+/// the Actions menu above the grid while the sidebar chose it
+/// (`DeckMenu.swift`), set it aside, give it a color and an emoji, rename it,
+/// in the rename sheet (`RenameSheet.swift`), which can put it in a folder
+/// too, move it to a folder or out of one, and delete it, with its cards,
+/// asking first. A folder's context menu, and the Actions menu above the grid
+/// while the sidebar chose it, rename it, in the rename sheet, and delete it,
+/// asking first, which leaves its decks out of any folder, deleting none. A
+/// card shows its deck alone: the database keeps its tags and its type, which
+/// the window shows nowhere (#538). Change Deck… moves the selected cards to
+/// the deck Lucas picks in its sheet, or names there with New Deck…
+/// (`ChangeDeckSheet.swift`), and so does dragging them onto a deck in the
+/// sidebar, where a deck dragged onto a folder, or a deck in one, goes into
+/// that folder, or onto the Your Decks title out of any (`SidebarDrops.swift`).
+/// The card form and the editor have a Deck field, whose New Deck… names a deck
+/// in the New Deck sheet (`NewDeckSheet.swift`), which the New Deck… button at
+/// the sidebar's foot, ⇧⌘N, and New Deck… in the Your Decks title's menu open
+/// too, to make the deck; New Folder…, beside it and in that menu, asks for a
+/// folder's name and its first deck's in the New Folder sheet, to make the deck
+/// in the folder; a deck's menu holds only what acts on that deck (#606). As a
+/// deck comes in, made there or from a file, How fast? asks for the pace and
+/// where the deck goes in the queue new cards come from (`HowFastSheet.swift`).
+/// The sidebar's Ficha's Decks section, after Your Decks, lists the decks that
+/// come with Ficha that Lucas hasn't added, each with how many cards it brings,
+/// which the window reads from the app as it opens: one chosen shows in the
+/// grid's place, with Add Deck…, which asks How fast? before Start adds it, and
+/// all its cards as tiles under it, whose chosen one shows whole, front and
+/// back, in the detail's (#458, #598, `FichaDeckPreviewViews.swift`). Open
+/// Deck…, in the Your Decks title's menu, on ⌘O, and beside New Card while
+/// Lucas has no cards, opens an open panel for a deck's `.ficha`, and one
+/// opened in Finder opens the window on it: the deck it holds comes in, with
+/// its emoji and description, after How fast?, and a deck Lucas has takes only
+/// the cards it lacks (ADR 0044, `OpenDeck.swift`). A deck's description shows
+/// above its cards, and one of Ficha's in the grid's place; Description… in a
+/// deck's menu edits it in place, and Share Deck… opens macOS's Share menu on
+/// the deck's `.ficha`, ending in Save to File… (`DeckMenu.swift`,
+/// `ShareDeck.swift`). The grid lists the cards in the order they came in. He
+/// edits a card right there, in fields that take the detail's place while the
+/// sidebar and the grid wait. He selects several tiles with ⌘ or Shift, as in
+/// the Finder, or all of them with Select All, ⌘A, and then the detail says how
+/// many, with what he can do with all of them. New Card in the toolbar, or ⌘N,
+/// opens the card form, a sheet of its own (`CardFormSheet.swift`).
+/// `CardsWindowState` decides what the window lists, shows, offers and asks,
+/// and what happens when Lucas acts, and the view draws it. It reads the cards
+/// again whenever the engine says they changed, from the app or the `ficha`
+/// CLI, when Lucas changes the scheduling settings or the active hours, and
+/// every minute, since cards come due as time passes, or at once when Ficha
+/// Dev's debug menu moves the time.
 struct CardsView: View {
     let model: AppModel
     /// What the sidebar chose, what Lucas looks for and selected, and so what
@@ -1316,8 +1315,8 @@ struct FolderMenuItems: View {
                     Text(
                         "Rename…",
                         comment: """
-                            An item of a folder's menu in the Cards window's sidebar: it asks for the folder's new \
-                            name, which its decks move to.
+                            An item of a folder's menu in the Cards window, on its row in the sidebar or in the \
+                            Actions menu above the grid: it asks for the folder's new name, which its decks move to.
                             """)
                 }
             case .delete:
@@ -1327,8 +1326,9 @@ struct FolderMenuItems: View {
                     Text(
                         "Delete Folder…",
                         comment: """
-                            An item of a folder's menu in the Cards window's sidebar: it asks whether to delete the \
-                            folder, which leaves its decks out of any, deleting none.
+                            An item of a folder's menu in the Cards window, on its row in the sidebar or in the \
+                            Actions menu above the grid: it asks whether to delete the folder, which leaves its decks \
+                            out of any, deleting none.
                             """)
                 }
             }

@@ -12,17 +12,17 @@ import Foundation
 // folder's menu, on its row and in the Actions menu above the grid while the
 // sidebar chose it, which is its keyboard path, offers Rename…, which renames
 // the first level of each of its decks, and Delete Folder…, which asks first
-// and leaves its decks out of any, deleting none. In the sidebar, cards dropped on a deck
-// move there, as Change Deck moves them; a deck dropped on a folder, or on a
-// deck in one, moves into that folder, and dropped on the Your Decks
-// section's title, out of any. A folder isn't dragged. The window follows a
-// deck it holds by name to its new one: the deck the sidebar chose, the deck
-// the card form and the editor hold, the one Description… edits, and the one
-// the last card was added to; and lets go of one deleted. It does so as it
-// reads the cards again, after each change to decks this device applied
+// and leaves its decks out of any, deleting none. In the sidebar, cards
+// dropped on a deck move there, as Change Deck moves them; a deck dropped on
+// a folder, or on a deck in one, moves into that folder, and dropped on the
+// Your Decks section's title, out of any. A folder isn't dragged. The window
+// follows a deck it holds by name to its new one: the deck the sidebar chose,
+// the deck the card form and the editor hold, the one Description… edits, and
+// the one the last card was added to; and lets go of one deleted. It does so
+// as it reads the cards again, after each change to decks this device applied
 // since it last read them (`DeckChangesSince`), whoever made it: the window
-// itself, the `ficha` CLI on the same database, or another device, heard in
-// a fetch; so that Add or Save never makes a deck again under a name it no
+// itself, the `ficha` CLI on the same database, or another device, heard in a
+// fetch; so that Add or Save never makes a deck again under a name it no
 // longer has.
 
 extension CardsWindowState.DeckMenu {
@@ -80,9 +80,10 @@ extension CardsWindowState {
     /// order.
     public static let yourDecksTitleMenu: [YourDecksTitleItem] = [.newDeck, .newFolder, .openDeck]
 
-    /// An item of a folder's menu, on its row in the sidebar, which acts on
-    /// that folder (ADR 0052). A folder has nothing of its own, so no Set
-    /// Aside, Color, Emoji…, Description… or Share Deck….
+    /// An item of a folder's menu, on its row in the sidebar and in the
+    /// Actions menu above the grid (`FolderBar`), which acts on that folder
+    /// (ADR 0052). A folder has nothing of its own, so no Set Aside, Color,
+    /// Emoji…, Description… or Share Deck….
     public enum FolderMenuItem: Sendable, Hashable, CaseIterable {
         /// Rename…, which renames each of its decks' first level.
         case rename
@@ -153,16 +154,33 @@ extension CardsWindowState {
     }
 
     /// Renames the deck `deck` to `name`, for `action`, and reads the cards
-    /// again, the window following it to its
-    /// new name; or records why it couldn't. Whether it did.
+    /// again, the window following it to its new name, and listing it there
+    /// while it holds no card (`keepListing(_:as:)`); or records why it
+    /// couldn't. Whether it did.
     mutating func renameDeck(_ deck: String, to name: String, as action: FailedAction) -> Bool {
+        var newName: String?
         let done = perform(action) { engine throws(EngineError) in
-            try engine.renameDeck(deck, to: name)
+            newName = try engine.renameDeck(deck, to: name)
         }
-        if done {
+        if done, let newName {
+            keepListing(deck, as: newName)
             readAgain()
         }
         return done
+    }
+
+    /// Keeps listing the deck `deck`, which the window renamed or moved to
+    /// `newName`, as it lists one New Deck… made (`decksMadeInWindow`): while
+    /// it holds no card, or the window made it, so that an empty deck named
+    /// as a folder doesn't leave the sidebar the moment Lucas names it so
+    /// (#620). Its old name goes. Called before the cards are read again,
+    /// while the sidebar still lists it by its old name.
+    private mutating func keepListing(_ deck: String, as newName: String) {
+        let madeInWindow = decksMadeInWindow.remove(deck) != nil
+        let isEmpty = decks.first { $0.deck.name == deck }?.counts.cards == 0
+        if madeInWindow || isEmpty {
+            decksMadeInWindow.insert(newName)
+        }
     }
 
     /// Asks whether to delete the deck `deck`, with every card in it, saying
@@ -198,17 +216,20 @@ extension CardsWindowState {
     /// Chooses `folder` in the Move to Folder ▸ submenu of the deck `deck`'s
     /// menu, by its whole name, or None when it's nil (ADR 0052): the deck
     /// moves into the folder, or out of any, as `Engine.moveDeck(_:toFolder:)`
-    /// moves it, and the window opens the folder, follows the deck and reads
-    /// the cards again; or records why it couldn't, as for a deck of that
+    /// moves it, and the window opens the folder, follows the deck, listing
+    /// it while it holds no card (`keepListing(_:as:)`), and reads the cards
+    /// again; or records why it couldn't, as for a deck of that
     /// name there already. Whether it moved it: never Default, nor a deck the
     /// sidebar doesn't list, nor one in `folder` already.
     @discardableResult
     public mutating func moveDeck(_ deck: String, toFolder folder: String?) -> Bool {
         guard let listed = listedDeck(deck), !listed.isDefault, listed.folder != folder else { return false }
+        var newName: String?
         let done = perform(.moveDeck(deck: deck)) { engine throws(EngineError) in
-            try engine.moveDeck(deck, toFolder: folder)
+            newName = try engine.moveDeck(deck, toFolder: folder)
         }
-        guard done else { return false }
+        guard done, let newName else { return false }
+        keepListing(deck, as: newName)
         if let folder {
             closedFolders.remove(folder)
         }

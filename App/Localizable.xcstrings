@@ -1057,7 +1057,7 @@
       "comment" : "The button that deletes the folder the Cards window asks about, keeping its decks."
     },
     "Delete Folder…" : {
-      "comment" : "An item of a folder's menu in the Cards window's sidebar: it asks whether to delete the folder, which leaves its decks out of any, deleting none."
+      "comment" : "An item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the folder, which leaves its decks out of any, deleting none."
     },
     "Delete the deck “%@”?" : {
       "comment" : "The title of the Cards window's question before it deletes a deck, with its whole name."
@@ -2107,7 +2107,7 @@
       "comment" : "The title of the Cards window's sheet that renames a deck, with the deck's whole name."
     },
     "Rename…" : {
-      "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the deck's whole name, which can put it in a folder too.\nAn item of a folder's menu in the Cards window's sidebar: it asks for the folder's new name, which its decks move to."
+      "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the deck's whole name, which can put it in a folder too.\nAn item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the folder's new name, which its decks move to."
     },
     "Restore" : {
       "comment" : "The button that restores the copy Settings' Backups asks about."

@@ -500,6 +500,27 @@ struct CardsWindowDecksTests {
         #expect(window.menu(forDeck: "Arte") == nil)
     }
 
+    // Arte::Pintura holds La Gioconda; Escultura, with no card, was made
+    // before the window opened, and Lucas renames it Arte, the folder's name.
+    @Test(
+        "an empty deck the window renames to a folder's name stays listed in Your Decks, beside the folder",
+        .bug(id: 620))
+    func anEmptyDeckRenamedAsAFolderStaysListed() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.makeDeck(named: "Escultura")
+        var window = openWindow()
+
+        window.askToRenameDeck("Escultura")
+        window.chooseNewName("Arte")
+        window.read(with: scheduler)
+        let rows = window.sidebarRows.compactMap { described($0) }
+
+        #expect(window.failure == nil)
+        #expect(Set(rows) == ["deck Arte as Arte", "folder Arte holding Arte::Pintura as Pintura"])
+        #expect(window.menu(forDeck: "Arte") != nil)
+        #expect(window.menu(forDeck: "Escultura") == nil)
+    }
+
     /// A row of Your Decks in words: a deck's whole name and title, or a
     /// folder's name with its decks', in their order; nil for Default.
     private func described(_ row: CardsWindowState.SidebarRow) -> String? {
