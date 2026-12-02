@@ -374,7 +374,7 @@ private struct DeckAsPrinted: Decodable, Equatable {
     var chosenToSync = false
 }
 
-/// A card as `ficha cards` prints it, by its deck alone.
+/// A card as `ficha cards` prints it, by its home and its other decks alone.
 private struct CardAsPrinted: Decodable {
     let deck: String
     /// Its other decks, or nil when the JSON holds none.

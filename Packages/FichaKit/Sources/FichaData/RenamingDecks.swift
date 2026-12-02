@@ -25,7 +25,7 @@ extension Engine {
     /// what it has of its own, its switch, color, emoji, description, choice
     /// to sync and place in the queue, made on this device. A name with more
     /// than one level puts it in the folder its first level names. Onto a
-    /// name that exists, as a row has it or a card lives in it, the two join,
+    /// name that exists, as a row has it or a card is in it, the two join,
     /// as in Anki: the deck there keeps exactly what it had of its own, which
     /// may be nothing, as the moved deck's row is dropped. The rename reaches
     /// every card on the user's other devices, those that don't sync too, as

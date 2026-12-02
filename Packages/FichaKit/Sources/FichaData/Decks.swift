@@ -297,7 +297,7 @@ extension Engine {
 
     /// Makes the deck named `name` on this device, its levels cleaned up as
     /// `TagPath` cleans up a tag's, and returns that name: it stays, also
-    /// while no card lives in it, and so does its folder, if any. A deck
+    /// while no card is in it, and so does its folder, if any. A deck
     /// that's there already keeps what it has of its own, and is made on
     /// this device from then on. Refuses a blank name, and one whose top
     /// level is one of Default's names (`checkedDeckName(_:)`).
