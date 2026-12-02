@@ -226,8 +226,10 @@ struct FormattedTextEditor: View {
     /// Return, alone, submits; Option-Return and Shift-Return start a new
     /// item in a list's line, and elsewhere a new line, as Control-Return
     /// does everywhere, which `EditedText` types: the text view would type
-    /// U+2028 for Shift-Return and Control-Return.
-    private func pressReturn(_ modifiers: EventModifiers) -> KeyPress.Result {
+    /// U+2028 for Shift-Return and Control-Return. Its result names
+    /// SwiftUI's `KeyPress`, since the render tool, which compiles this
+    /// file, has a `KeyPress` of its own.
+    private func pressReturn(_ modifiers: EventModifiers) -> SwiftUI.KeyPress.Result {
         // Only the modifiers a user holds down for a shortcut count: Caps
         // Lock, the keypad's Enter and the fn key change nothing. The fn
         // key's own member is deprecated, so it's left out by keeping these.
