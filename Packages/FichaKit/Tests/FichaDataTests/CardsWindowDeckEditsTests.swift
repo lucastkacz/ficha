@@ -37,7 +37,9 @@ struct CardsWindowDeckEditsTests {
         // Arte is a folder, and no deck: it has no deck's menu.
         #expect(menus.map { $0?.offersRenameAndDelete } == [false, nil, true])
         #expect(onPintura?.offersRenameAndDelete == true)
-        #expect(onPintura?.folders == ["Arte"])
+        #expect(onPintura?.folderItems.map(\.folder) == [nil, "Arte"])
+        #expect(onPintura?.folderItems.map(\.isTicked) == [false, true])
+        #expect(onDefault?.folderItems.map(\.isTicked) == [true, false])
         #expect(onPintura?.folder == "Arte")
         #expect(onDefault?.offersRenameAndDelete == false)
         #expect(window.deckRows.map(\.isDraggable) == [false, true])

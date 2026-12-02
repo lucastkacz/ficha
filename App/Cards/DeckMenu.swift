@@ -213,23 +213,26 @@ struct DeckMenuItems: View {
             }
         case .moveToFolder:
             Menu {
-                Toggle(isOn: movesToFolder(nil)) {
-                    Text(
-                        "None",
-                        comment: """
-                            The first item of the Move to Folder submenu of a deck's menu in the Cards window: it \
-                            takes the deck out of its folder, ticked while it's in none.
-                            """)
-                }
-                if !menu.folders.isEmpty {
-                    Divider()
-                }
-                ForEach(menu.folders, id: \.self) { folder in
-                    Toggle(isOn: movesToFolder(folder)) {
-                        Label {
-                            Text(verbatim: folder)
-                        } icon: {
-                            Image(systemName: CardGroup.folder(folder).symbol)
+                ForEach(menu.folderItems, id: \.folder) { item in
+                    if let folder = item.folder {
+                        Toggle(isOn: movesToFolder(item)) {
+                            Label {
+                                Text(verbatim: folder)
+                            } icon: {
+                                Image(systemName: CardGroup.folder(folder).symbol)
+                            }
+                        }
+                    } else {
+                        Toggle(isOn: movesToFolder(item)) {
+                            Text(
+                                "None",
+                                comment: """
+                                    The first item of the Move to Folder submenu of a deck's menu in the Cards window: \
+                                    it takes the deck out of its folder, ticked while it's in none.
+                                    """)
+                        }
+                        if menu.folderItems.count > 1 {
+                            Divider()
                         }
                     }
                 }
@@ -312,10 +315,11 @@ struct DeckMenuItems: View {
         Binding(get: { item.isTicked }, set: { _ in state.chooseColor(item.color, onDeck: menu.deck.name) })
     }
 
-    /// Whether the Move to Folder submenu's item for `folder`, or None for
-    /// nil, is ticked, and choosing it moves the deck there.
-    private func movesToFolder(_ folder: String?) -> Binding<Bool> {
-        Binding(get: { menu.folder == folder }, set: { _ in _ = state.moveDeck(menu.deck.name, toFolder: folder) })
+    /// Whether the Move to Folder submenu's `item` is ticked, as the state
+    /// says, and choosing it moves the deck into its folder, or out of any
+    /// for None.
+    private func movesToFolder(_ item: CardsWindowState.FolderItem) -> Binding<Bool> {
+        Binding(get: { item.isTicked }, set: { _ in _ = state.moveDeck(menu.deck.name, toFolder: item.folder) })
     }
 }
 

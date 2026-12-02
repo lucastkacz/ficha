@@ -152,10 +152,11 @@ extension CardsWindowState {
         /// ones too, since a deck's file with no card is no deck another
         /// Ficha opens.
         public let canShare: Bool
-        /// The Move to Folder ▸ submenu's folders, those Your Decks lists, in
-        /// alphabetical order, after None, which leaves the deck out of any
+        /// The Move to Folder ▸ submenu's items: None, which leaves the deck
+        /// out of any, then the folders Your Decks lists, in alphabetical
+        /// order, with the deck's folder ticked, or None while it's in none
         /// (ADR 0052).
-        public let folders: [String]
+        public let folderItems: [FolderItem]
 
         /// The folder Move to Folder ▸ ticks: the deck's, or nil for None.
         public var folder: String? {
@@ -167,6 +168,16 @@ extension CardsWindowState {
         public var isSetAsideTicked: Bool {
             deck.isSetAside
         }
+    }
+
+    /// An item of a deck's Move to Folder ▸ submenu (ADR 0052).
+    public struct FolderItem: Sendable, Equatable {
+        /// The folder it moves the deck into, or nil for None, which takes
+        /// it out of any.
+        public let folder: String?
+        /// Whether it's ticked: the deck is in this folder, or in none for
+        /// None.
+        public let isTicked: Bool
     }
 
     /// What OK makes of what a deck's name field holds: the Change Deck
@@ -385,7 +396,7 @@ extension CardsWindowState {
         let listed = counted.deck
         return DeckMenu(
             deck: listed, colorItems: ColorItem.items(forOwn: [listed.color]), canShare: counted.counts.cards > 0,
-            folders: folders)
+            folderItems: ([nil] + folders).map { FolderItem(folder: $0, isTicked: $0 == listed.folder) })
     }
 
     /// The deck `deck`, by its whole name, or Default by
