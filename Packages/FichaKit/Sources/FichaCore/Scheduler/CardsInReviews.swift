@@ -5,7 +5,8 @@ import Foundation
 /// his reviews, by card in the order they came in, with the queue of decks
 /// their new ways come from, and the whole review log. The planners take nothing else, so which ways can show up, and
 /// which come first, is decided here, from where each card stands and its
-/// deck, and `make upload` lists its changes.
+/// decks, and `make upload` lists its changes. A card in several decks has
+/// its ways once, with one progress (#622).
 public struct CardsInReviews: Sendable, Equatable {
     /// The ways in Lucas's reviews, by card in the order they came in:
     /// each card's front-first way, and then its back-first way, when it has
@@ -19,33 +20,45 @@ public struct CardsInReviews: Sendable, Equatable {
     /// The cards in Lucas's reviews that go both ways and whose back-first
     /// way is still to come, once their front-first way has an entry, by id.
     let backFirstWaysToCome: Set<Int64>
-    /// The deck each card in Lucas's reviews lives in, by its whole name, by
-    /// the card's id: its place in the queue is the card's (ADR 0034). A
-    /// folder takes no place: each deck in it takes its own (ADR 0052).
-    let decks: [Int64: String]
+    /// The decks each card in Lucas's reviews is in, its home first, by their
+    /// whole names, but those set aside, by the card's id: the best of their
+    /// places in the queue is the card's (ADR 0034, #622). A set-aside deck
+    /// takes no turn, not even for a card that stays in his reviews through
+    /// another of its decks. A folder takes no place: each deck in it takes
+    /// its own (ADR 0052).
+    let decks: [Int64: [String]]
     /// The decks that hold cards in Lucas's reviews, in their places' order,
-    /// each with its place in the queue.
+    /// each with its place in the queue, a deck that holds only cards whose
+    /// home is another deck too (#622), never a deck set aside.
     let queue: [PlacedDeck]
     /// The whole review log, in the order it was written.
     let log: [ReviewLogEntry]
 
     /// The cards in Lucas's reviews out of `cards`, every card by id with
-    /// where it stands, its deck, by its whole name, whether it goes both
-    /// ways and when it came in, in the order they came in, along with
-    /// `log`, the whole review log, in the order it was written.
+    /// where it stands, its decks, by their whole names, its home first,
+    /// whether it goes both ways and when it came in, in the order they came
+    /// in, when the decks in `setAsideDecks` are set aside, along with `log`,
+    /// the whole review log, in the order it was written.
     /// Each card in his reviews brings its front-first way, and, when it goes
     /// both ways, its back-first way, once its front-first way has any entry,
     /// its first review or a placement (ADR 0016): the card's standing is
     /// both ways'.
     /// The queue new ways come from holds each deck, by its whole name, at
     /// its place (ADR 0034): the one in `queuePlaces`, kept when a move put
-    /// it there, or else when its first card came in, so that a deck that
-    /// comes in goes last. Decks at the same place, such as two an import
-    /// brought, go by name, as on every device. A folder takes no place:
-    /// two decks in one take a turn each (ADR 0052).
+    /// it there, or else when its first card came in, its home or another of
+    /// its decks (#622), so that a deck that comes in goes last; but a deck
+    /// Add to Deck… made, or gave older cards, takes its place from when the
+    /// oldest card in it came in, not from when the deck was made, so it can
+    /// go ahead of decks that came in after that card. Decks at the same
+    /// place, such as two an import brought, or one a card was added to
+    /// beside the card's home, go by name, as on every device. A deck in
+    /// `setAsideDecks` takes no place: a card in Lucas's reviews comes with
+    /// the first of its decks not set aside whose turn comes (#622). A folder
+    /// takes no place: two decks in one take a turn each (ADR 0052).
     public init(
-        _ cards: [(id: Int64, standing: CardStanding, deck: String, bothWays: Bool, createdAt: Date)],
+        _ cards: [(id: Int64, standing: CardStanding, decks: [String], bothWays: Bool, createdAt: Date)],
         queuePlaces: [String: Date] = [:],
+        setAsideDecks: Set<String> = [],
         log: [ReviewLogEntry]
     ) {
         let inReviews = cards.filter { $0.standing == .inReviews }
@@ -59,14 +72,20 @@ public struct CardsInReviews: Sendable, Equatable {
         }
         waysInReviews = ways
         backFirstWaysToCome = Set(inReviews.filter { $0.bothWays && !metFrontFirst.contains($0.id) }.map(\.id))
-        decks = Dictionary(inReviews.map { ($0.id, $0.deck) }, uniquingKeysWith: { first, _ in first })
-        // Each deck's first card to come in, out of every card, so that its
-        // place stays as its cards are buried, flagged or set aside.
+        // A card in Lucas's reviews has a deck that isn't set aside, whose
+        // turn it comes with; its set-aside decks take none.
+        decks = Dictionary(
+            inReviews.map { card in (card.id, card.decks.filter { !setAsideDecks.contains($0) }) },
+            uniquingKeysWith: { first, _ in first })
+        // Each deck's first card to come in, out of every card in it, so
+        // that its place stays as its cards are buried, flagged or set aside.
         var firstCameIn: [String: Date] = [:]
         for card in cards {
-            firstCameIn[card.deck] = min(firstCameIn[card.deck] ?? card.createdAt, card.createdAt)
+            for deck in card.decks {
+                firstCameIn[deck] = min(firstCameIn[deck] ?? card.createdAt, card.createdAt)
+            }
         }
-        queue = Set(decks.values)
+        queue = Set(decks.values.joined())
             .map { PlacedDeck(deck: $0, place: queuePlaces[$0] ?? firstCameIn[$0] ?? .distantFuture) }
             .sorted()
         self.log = log
@@ -97,16 +116,26 @@ public struct CardsInReviews: Sendable, Equatable {
         try scheduler.standings(of: ways, among: waysInReviews, countingReviewsFrom: start, after: log)
     }
 
-    /// Those of `ways` whose cards live in the deck that goes first in the
+    /// Those of `ways` whose cards are in the deck that goes first in the
     /// queue among theirs, in the order they had: the ways new cards come
-    /// from, one deck at a time (ADR 0034).
+    /// from, one deck at a time (ADR 0034). A card in several decks comes
+    /// with the first of them whose turn comes (#622).
     func fromTheFirstDeck(_ ways: [CardWay]) -> [CardWay] {
-        let ranks = Dictionary(uniqueKeysWithValues: queue.enumerated().map { ($0.element.deck, $0.offset) })
-        let rank = { (way: CardWay) in decks[way.cardID].flatMap { ranks[$0] } ?? Int.max }
-        guard let first = ways.map(rank).min() else {
+        let rank = ranks(in: queue)
+        guard let first = ways.map({ rank($0.cardID) }).min() else {
             return []
         }
-        return ways.filter { rank($0) == first }
+        return ways.filter { rank($0.cardID) == first }
+    }
+
+    /// The place in `queue` of each card in Lucas's reviews, by its id: the
+    /// first of its decks' places, from 0, or `Int.max` for a card in no
+    /// deck of the queue, so that a card in several decks takes the turn of
+    /// the first of them (#622).
+    func ranks(in queue: [PlacedDeck]) -> (_ cardID: Int64) -> Int {
+        let ranks = Dictionary(uniqueKeysWithValues: queue.enumerated().map { ($0.element.deck, $0.offset) })
+        let decks = decks
+        return { cardID in (decks[cardID] ?? []).compactMap { ranks[$0] }.min() ?? Int.max }
     }
 
     /// The new ways, those no entry of the log started yet, by card in the

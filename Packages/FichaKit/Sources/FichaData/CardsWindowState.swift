@@ -107,6 +107,12 @@ public struct CardsWindowState: Sendable {
         /// Move the cards to another deck, which the Change Deck sheet asks
         /// for: `CardsWindowDecks.swift`.
         case changeDeck
+        /// Put the cards in another deck too, keeping them where they are,
+        /// which the Change Deck sheet asks for in its add mode (#622).
+        case addToDeck
+        /// Take the cards out of the deck the sidebar shows, while each is
+        /// in another deck too (#622).
+        case removeFromThisDeck
         /// Flag the card, with a note on what to fix.
         case flag
         /// Set the cards aside, out of the user's reviews until they're put
@@ -184,7 +190,8 @@ public struct CardsWindowState: Sendable {
         /// with its whole name, written with `::`:
         /// `CardsWindowDeckEdits.swift`.
         case renameDeck(Deck)
-        /// Whether to delete this deck, with every card in it, which does
+        /// Whether to delete this deck, with every card in it and in no
+        /// other deck, those in another too staying there (#622), which does
         /// what the deletion says: `CardsWindowDeckEdits.swift`.
         case deleteDeck(DeckDeletion)
         /// Which name this folder gets, in the rename sheet, whose field
@@ -262,6 +269,12 @@ public struct CardsWindowState: Sendable {
         /// He moved this many cards to another deck, in the Change Deck
         /// sheet.
         case changeDeck(cardCount: Int)
+        /// He put this many cards in another deck too, in the Change Deck
+        /// sheet's add mode, or by dropping them on a deck with ⌥ (#622).
+        case addToDeck(cardCount: Int)
+        /// He took this many cards out of the deck the sidebar shows, with
+        /// Remove from This Deck (#622).
+        case removeFromThisDeck(cardCount: Int)
         /// He set this many cards aside.
         case setCardsAside(cardCount: Int)
         /// He put this many cards back.
@@ -370,6 +383,9 @@ public struct CardsWindowState: Sendable {
     /// only while it holds cards or the window made it
     /// (`listed(_:madeInWindow:)`): `CardsWindowDecks.swift`.
     public private(set) var decks: [CountedDeck] = []
+    /// Each folder's counts, by its name, read with the decks: a card in two
+    /// of its decks once (#622).
+    var folderCounts: [String: DeckCounts] = [:]
     /// What the row of each of those decks says under its title, by its
     /// whole name, read with them (#491).
     var deckLines: [String: DeckRow.Line] = [:]
@@ -561,24 +577,40 @@ public struct CardsWindowState: Sendable {
 
     /// What the user can do with what the detail shows: with one card, edit
     /// it, flag it while it's in the user's reviews, set it aside or put it
-    /// back, move it to another deck, and delete it; with several, set them
-    /// aside or put them back, turn Both ways on or off for them, move them
-    /// to another deck, and delete them.
+    /// back, move it to another deck, put it in another deck too, and delete
+    /// it; with several, set them aside or put them back, turn Both ways on
+    /// or off for them, move them to another deck, put them in another deck
+    /// too, and delete them. Either way, take them out of the deck the
+    /// sidebar shows while each is in another deck too (#622).
     public var actions: Set<Action> {
         switch detail {
         case .card(let row, _):
-            return Self.actions(for: row.cardStanding).union([.edit, .changeDeck, .delete])
+            return Self.actions(for: row.cardStanding).union([.edit, .changeDeck, .addToDeck, .delete])
+                .union(removeFromThisDeck(for: [row]))
         case .cards(let rows):
-            return setAsideOrPutBack(rows).union([Self.bothWaysAction(for: rows), .changeDeck, .delete])
+            return setAsideOrPutBack(rows).union([Self.bothWaysAction(for: rows), .changeDeck, .addToDeck, .delete])
+                .union(removeFromThisDeck(for: rows))
         case .noCardSelected:
             return []
         }
     }
 
+    /// Remove from This Deck, while the sidebar shows a deck and every card
+    /// in `rows` is in it and in another deck too, so that it never takes a
+    /// card's last deck (#622), or nothing.
+    private func removeFromThisDeck(for rows: [CardRow]) -> Set<Action> {
+        guard let shown = selectedDeck,
+            rows.allSatisfy({ $0.card.decks.contains(shown) && $0.card.decks.count > 1 })
+        else {
+            return []
+        }
+        return [.removeFromThisDeck]
+    }
+
     /// What Lucas can do with one card standing where `standing` says, beyond
     /// editing and deleting it: flag it while it's in his reviews, as in the
     /// review panel; set it aside unless it's set aside on its own, which the
-    /// engine keeps as its burial, also when it's set aside with its deck;
+    /// engine keeps as its burial, also when it's set aside with its decks;
     /// and put it back when it's set aside on its own.
     private static func actions(for standing: CardStanding) -> Set<Action> {
         switch standing {
@@ -756,7 +788,7 @@ public struct CardsWindowState: Sendable {
     /// Puts the selected cards the window lists back, all at once, while Put
     /// Back is offered, or records why it couldn't: each goes back where it
     /// stood, in the user's reviews with the progress it had, flagged when
-    /// it has a flag, or set aside with its deck when that deck is, as the
+    /// it has a flag, or set aside with its decks when all of them are, as the
     /// engine unburies it.
     public mutating func putBack() {
         guard actions.contains(.putBack) else { return }
@@ -946,6 +978,7 @@ public struct CardsWindowState: Sendable {
         do throws(EngineError) {
             let deckChanges = try engine.deckChanges(after: lastDeckChangeFollowed)
             decks = Self.listed(try engine.countedDecks(with: scheduler), madeInWindow: decksMadeInWindow)
+            folderCounts = try engine.countedFolders(with: scheduler)
             try readDeckLines()
             follow(deckChanges)
             if case .cards(let group) = sidebarItem, !offers(group) {

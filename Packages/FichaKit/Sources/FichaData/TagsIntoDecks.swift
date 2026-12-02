@@ -191,9 +191,12 @@ private struct TagsIntoDecks {
             }
         }
         for converted in cards where converted.moved {
+            // Its home moves, and leaves its other decks, should it be one
+            // of them (#622).
+            let alsoIn = try otherDecksJSON(otherDecks(converted.card.alsoIn, home: converted.deck))
             _ = try updateCard(
-                converted.card.id, setting: "deck = ?, tags = ?", to: [converted.deck, try tagsJSON(converted.tags)],
-                in: db)
+                converted.card.id, setting: "deck = ?, alsoIn = ?, tags = ?",
+                to: [converted.deck, alsoIn, try tagsJSON(converted.tags)], in: db)
         }
         for tag in tagRows {
             try deleteRow(ofTag: tag, in: db)

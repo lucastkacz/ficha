@@ -1,10 +1,12 @@
+import AppKit
 import FichaData
 import SwiftUI
 import UniformTypeIdentifiers
 
 // Dragging in the Cards window onto its sidebar's decks and folders (ADR
 // 0024, ADR 0052): cards from the grid, which move to the deck they're
-// dropped on, as Change Deck moves them, and a deck's row, which goes into
+// dropped on, as Change Deck moves them, or, dropped with ⌥ held, are put in
+// it too, as Add to Deck… puts them (#622), and a deck's row, which goes into
 // the folder it's dropped on, or the folder of the deck it's dropped on, or
 // out of any on the Your Decks section's title. `CardsWindowState`
 // decides which drops it takes (`CardsWindowDeckEdits.swift`); this file
@@ -34,10 +36,11 @@ extension UTType {
 /// Where Lucas drops cards or a deck in the sidebar, a deck's row, a
 /// folder's or the Your Decks section's title, as wide as the list,
 /// highlighted while he holds
-/// them over it. `drop` takes what's dropped, and says whether it took it:
-/// when it doesn't, it goes back where it came from.
+/// them over it. `drop` takes what's dropped, and whether ⌥ is held as it's
+/// dropped, and says whether it took it: when it doesn't, it goes back where
+/// it came from.
 private struct SidebarDropTarget: ViewModifier {
-    let drop: ([CardsWindowState.Dragged]) -> Bool
+    let drop: ([CardsWindowState.Dragged], Bool) -> Bool
     @State private var isTargeted = false
 
     func body(content: Content) -> some View {
@@ -48,7 +51,9 @@ private struct SidebarDropTarget: ViewModifier {
                 isTargeted ? AnyShapeStyle(.tint.opacity(0.3)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 4)
             )
             .dropDestination(for: SidebarDrag.self) { items, _ in
-                drop(items.flatMap(\.dragged))
+                // The drop says nothing of the keys held, so the keyboard
+                // says it, as the drop happens.
+                drop(items.flatMap(\.dragged), NSEvent.modifierFlags.contains(.option))
             } isTargeted: {
                 isTargeted = $0
             }
@@ -57,9 +62,9 @@ private struct SidebarDropTarget: ViewModifier {
 
 extension View {
     /// The view as a place in the sidebar where Lucas drops cards or a deck,
-    /// highlighted while he holds them over it, which `drop` takes, saying
-    /// whether it took them.
-    func takingSidebarDrops(_ drop: @escaping ([CardsWindowState.Dragged]) -> Bool) -> some View {
+    /// highlighted while he holds them over it, which `drop` takes, with
+    /// whether ⌥ is held as they're dropped, saying whether it took them.
+    func takingSidebarDrops(_ drop: @escaping ([CardsWindowState.Dragged], Bool) -> Bool) -> some View {
         modifier(SidebarDropTarget(drop: drop))
     }
 

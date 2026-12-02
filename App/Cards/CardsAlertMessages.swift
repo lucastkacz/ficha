@@ -10,7 +10,7 @@ extension EngineError {
     /// to do in the CLI or the review panel.
     func messageInCardsWindow(actingOn count: Int) -> String {
         switch self {
-        case .cardNotFound, .cardFlagged, .cardNotFlagged, .cardBuried, .cardNotBuried:
+        case .cardNotFound, .cardFlagged, .cardNotFlagged, .cardBuried, .cardNotBuried, .cardInOneDeck:
             String(
                 localized: """
                     One of the \(count) cards changed outside this window meanwhile, in the review panel or through \

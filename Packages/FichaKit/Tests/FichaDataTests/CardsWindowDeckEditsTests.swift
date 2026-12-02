@@ -209,6 +209,49 @@ struct CardsWindowDeckEditsTests {
         #expect(window.failure == nil)
     }
 
+    // petricor lives in Lenguaje, Coliseo in Historia; the sidebar shows
+    // Lenguaje.
+    @Test(
+        "dropping cards on a deck with ⌥ puts them in it too, keeping them where they are, as Add to Deck… does",
+        .bug(id: 622))
+    func droppingCardsWithOptionAddsThem() throws {
+        let petricor = try newCardInDeck("petricor", deck: "Lenguaje", in: engine)
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openWindow()
+        window.choose(.cards(.deck("Lenguaje")))
+        window.select([petricor.id])
+
+        let added = window.drop([.card(petricor.id)], onDeck: "Historia", adding: true)
+
+        #expect(added)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.decks) == [["Lenguaje", "Historia"], ["Historia"]])
+    }
+
+    // La Gioconda lives in Arte and is in Historia too, and Museos has no
+    // card; the sidebar shows Historia.
+    @Test(
+        "dropping cards on a deck without ⌥, with the sidebar on one of their other decks, moves them out of that deck alone, and a drop with ⌥ on a deck they're all in already isn't taken",
+        .bug(id: 622))
+    func droppingCardsFromOneOfTheirOtherDecks() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.makeDeck(named: "Museos")
+        var window = openWindow()
+        window.choose(.cards(.deck("Historia")))
+        window.select([gioconda.id])
+
+        let addedAgain = window.drop([.card(gioconda.id)], onDeck: "Arte", adding: true)
+        let afterAddingAgain = try engine.cards().map(\.decks)
+        let moved = window.drop([.card(gioconda.id)], onDeck: "Museos", adding: false)
+
+        #expect(!addedAgain)
+        #expect(afterAddingAgain == [["Arte", "Historia"]])
+        #expect(moved)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.decks) == [["Arte", "Museos"]])
+    }
+
     // The sidebar chose Pintura, and the folder Historia is closed.
     @Test(
         "dropping a deck on a deck in a folder moves it into that folder, with the sidebar following it and the folder open, on the Your Decks title out of any, and on a folder into it",

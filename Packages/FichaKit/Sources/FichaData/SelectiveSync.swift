@@ -6,10 +6,11 @@ internal import GRDB
 // every card, or only the cards in a deck the user chose. Which it is, and
 // which decks are chosen, is one choice for all the user's devices, which
 // syncs as a deck's color does (the `syncChoice` row, and each deck's
-// `chosenToSync`). A card syncs when every card does, or its deck is chosen,
-// Default included: each deck alone, a deck in a folder too, which takes
-// nothing from a deck named as its folder, so a new deck waits until the user
-// ticks it; a card's review log entries go with
+// `chosenToSync`). A card syncs when every card does, or any of its decks is
+// chosen, its home or another it's in (#622), Default included: each deck
+// alone, a deck in a folder too, which takes nothing from a deck named as its
+// folder, so a new deck waits until the user ticks it; a card's review log
+// entries go with
 // it, and so do the captures that expand it or follow it up. Every other row
 // syncs whatever the choice: captures, tags, with their changes, decks, the
 // settings that decide progress and the choice itself. A tag's choice to sync,
@@ -19,7 +20,7 @@ internal import GRDB
 // The triggers record every change, whoever writes it, the CLI too; this file
 // says which of them go up. A row that starts syncing goes up whole, and one
 // that stops leaves iCloud: its record stays there as one that left, holding
-// nothing of its own but, for a card, its deck, so that the other devices
+// nothing of its own but, for a card, its decks, so that the other devices
 // tell it from a deletion, which still removes the record (`SyncedDeletions`),
 // whatever order the two changes reach them in, and learn why it left. Each
 // device keeps its copy of a row that left, which syncs no more until it syncs
@@ -56,7 +57,8 @@ extension Engine {
     /// Chooses the deck `deck` to sync, by its whole name, or Default by
     /// `Deck.defaultName`, or stops choosing it, as `chosen` says, for all
     /// the user's devices: while only the cards in a chosen deck sync, its
-    /// cards start or stop syncing, those of no other deck (ADR 0052).
+    /// cards start or stop syncing, those of no other deck (ADR 0052), but
+    /// for a card another of whose decks is chosen, which syncs (#622).
     /// Choosing deletes no card: one that stops syncing leaves iCloud, kept
     /// on every device. A deck that isn't there is made, as Change Deck makes
     /// one, and a name `makeDeck(named:)` refuses is refused. When it's so
@@ -69,16 +71,19 @@ extension Engine {
     /// Every deck the user can choose to sync, each alone, in
     /// `Engine.decks()`'s order: Default first, which can be chosen whether
     /// or not this device holds cards in it, then every deck with a row,
-    /// which every device has, and every deck a card here lives in. Each
-    /// comes with whether it's chosen and what the images and sounds of its
-    /// cards here weigh, each file once, at the size Ficha keeps them, or nil
-    /// when those cards have neither.
+    /// which every device has, and every deck a card here is in, its home or
+    /// another (#622). Each comes with whether it's chosen and what the
+    /// images and sounds of its cards here weigh, a card in several decks in
+    /// each, each file once, at the size Ficha keeps them, or nil when those
+    /// cards have neither.
     func decksToChooseFrom() throws(EngineError) -> [DeckToChoose] {
         let (cards, own) = try read { db in (try allCards(in: db), try OwnDecks(in: db)) }
         var filesByDeck: [String: FileNames] = [:]
         for card in cards {
-            filesByDeck[card.deck, default: FileNames()].images.formUnion(card.images)
-            filesByDeck[card.deck, default: FileNames()].sounds.formUnion(card.sounds)
+            for deck in card.decks {
+                filesByDeck[deck, default: FileNames()].images.formUnion(card.images)
+                filesByDeck[deck, default: FileNames()].sounds.formUnion(card.sounds)
+            }
         }
         var sizes: [SyncedFile: Int64] = [:]
         /// What `name` weighs as Ficha keeps it, read once, or nothing when
@@ -205,23 +210,34 @@ struct WhatSyncs: Sendable, Equatable {
         chosenDecks = Set(try String.fetchAll(db, sql: "SELECT name FROM deck WHERE chosenToSync"))
     }
 
-    /// Whether a card in the deck `deck` syncs, as `cardSyncs(deck:)` says in
-    /// a database's SQL: every card does, or `deck` is chosen. The two read
-    /// alike every deck's name the engine writes, and Default's.
+    /// Whether a card in the deck `deck` alone syncs: every card does, or
+    /// `deck` is chosen. Whether a deck's own cards sync, as a device lists
+    /// the decks that do.
     func cardSyncs(inDeck deck: String) -> Bool {
         !onlyChosenDecks || chosenDecks.contains(deck)
     }
+
+    /// Whether a card in the decks `decks`, its home and the others it's
+    /// in, syncs, as `cardSyncs(card:)` says in a database's SQL: every card
+    /// does, or any of `decks` is chosen (#622). The two read alike every
+    /// deck's name the engine writes, and Default's.
+    func cardSyncs(inDecks decks: [String]) -> Bool {
+        !onlyChosenDecks || decks.contains { chosenDecks.contains($0) }
+    }
 }
 
-/// SQL that holds when the card whose deck is `deck` syncs: every card does,
-/// or its deck is chosen (ADR 0024, ADR 0052), Default included, compared
-/// character by character, as SQLite's `=` compares text. Swift's twin is
-/// `WhatSyncs.cardSyncs(inDeck:)`. The deletion triggers of `Schema`'s "v38
-/// folders" hold a copy, which a migration keeps as it was.
-func cardSyncs(deck: String) -> String {
+/// SQL that holds when the card `card`, a row of the `card` table by its name
+/// in the statement, syncs: every card does, or any of its decks is chosen,
+/// its home, `deck`, or one of its other decks, `alsoIn` (ADR 0024, ADR 0052,
+/// #622), Default included, compared character by character, as SQLite's `=`
+/// compares text. Swift's twin is `WhatSyncs.cardSyncs(inDecks:)`. The
+/// deletion triggers of `Schema`'s "v39 a card's other decks" hold a copy,
+/// which a migration keeps as it was.
+func cardSyncs(card: String) -> String {
     """
     (NOT (SELECT onlyChosenTags FROM syncChoice) OR EXISTS (
-        SELECT 1 FROM deck AS chosen WHERE chosen.chosenToSync AND chosen.name = \(deck)))
+        SELECT 1 FROM deck AS chosen WHERE chosen.chosenToSync AND (
+            chosen.name = \(card).deck OR chosen.name IN (SELECT value FROM json_each(\(card).alsoIn)))))
     """
 }
 
@@ -250,15 +266,15 @@ private struct SyncingTable {
     /// SQL that holds when the table's row `row` syncs.
     let syncs: String
 
-    static let cards = SyncingTable(name: "card", type: .card, syncs: cardSyncs(deck: "row.deck"))
+    static let cards = SyncingTable(name: "card", type: .card, syncs: cardSyncs(card: "row"))
     static let reviewLog = SyncingTable(
         name: "reviewLog", type: .reviewLogEntry,
-        syncs: "EXISTS (SELECT 1 FROM card WHERE card.id = row.cardId AND \(cardSyncs(deck: "card.deck")))")
+        syncs: "EXISTS (SELECT 1 FROM card WHERE card.id = row.cardId AND \(cardSyncs(card: "card")))")
     static let captures = SyncingTable(
         name: "capture", type: .capture,
         syncs: """
             NOT EXISTS (SELECT 1 FROM card WHERE card.id IN (row.expandsCardId, row.followsUpCardId)
-                AND NOT \(cardSyncs(deck: "card.deck")))
+                AND NOT \(cardSyncs(card: "card")))
             """)
     static let all = [cards, reviewLog, captures]
 
@@ -375,11 +391,12 @@ extension ICloudRecord {
     }
 
     /// The record of the row it holds, as one that left iCloud: it says so,
-    /// and holds nothing else but the fields named `kept`, with when each
-    /// last changed. It names every field it held, with nothing, so that a
-    /// save over the row's record clears them in iCloud.
-    func leaving(keeping kept: [SyncedField]) -> ICloudRecord {
-        let keys = Set(kept.flatMap { [$0.rawValue, $0.timeKey] })
+    /// and holds nothing else but the fields `kept`, each under the keys of
+    /// its columns, as a card's deck holds its other decks too (#622), with
+    /// when each last changed. It names every field it held, with nothing,
+    /// so that a save over the row's record clears them in iCloud.
+    func leaving(keeping kept: [SyncedTable.Field]) -> ICloudRecord {
+        let keys = Set(kept.flatMap { field in field.columns.map(\.key) + [field.syncedField.timeKey] })
         var fields = fields.mapValues { _ in ICloudValue?.none }
         for key in keys {
             fields[key] = .some(self.fields[key] ?? nil)
@@ -390,23 +407,25 @@ extension ICloudRecord {
 }
 
 /// The record `row` syncs as, as `full` holds the row now: in full while it
-/// syncs, and otherwise as one that left, which keeps a card's deck, so the
-/// other devices learn why it left. A row that syncs whatever the choice is
-/// as `full` holds it.
+/// syncs, and otherwise as one that left, which keeps a card's decks, its
+/// home and the others, so the other devices learn why it left. A row that
+/// syncs whatever the choice is as `full` holds it.
 func syncedOrLeft(_ full: ICloudRecord, of row: SyncedRow, in db: Database) throws -> ICloudRecord {
     guard SyncingTable(row.recordType) != nil else {
         return full
     }
     guard try syncs(row, in: db) else {
-        return full.leaving(keeping: row.recordType == .card ? [.deck] : [])
+        let kept = row.recordType == .card ? SyncedTable.cards.fields.filter { $0.syncedField == .deck } : []
+        return full.leaving(keeping: kept)
     }
     return full.syncing()
 }
 
 /// Takes `record`, from iCloud, of `row`, which left iCloud: the device keeps
 /// its copy of the row, if it holds one, and never makes one. A card takes
-/// the record's deck when its change is the latest, as the deck that made it
-/// leave, Default when the record names none.
+/// the record's decks when their change is the latest, as the decks that made
+/// it leave: its home, Default when the record names none, and its other
+/// decks, none when the record names none, never its home among them (#622).
 func takeWhatLeft(_ record: ICloudRecord, of row: SyncedRow, in db: Database) throws {
     guard case .card(let uuid) = row, let own = try SyncedTable.cards.record(ofRowWith: uuid, in: db) else {
         return
@@ -414,12 +433,16 @@ func takeWhatLeft(_ record: ICloudRecord, of row: SyncedRow, in db: Database) th
     try takeLatestChanges(of: [.deck], in: record, over: own, to: row, in: db) { won in
         guard won.contains(.deck) else { return }
         try db.execute(
-            sql: "UPDATE card SET deck = ? WHERE uuid = ?",
-            arguments: [try record.optionalText(SyncedField.deck.rawValue) ?? Deck.defaultName, uuid.uuidString])
+            sql: "UPDATE card SET deck = ?, alsoIn = ? WHERE uuid = ?",
+            arguments: [
+                try record.optionalText(SyncedField.deck.rawValue) ?? Deck.defaultName,
+                try record.optionalText(CardKey.alsoIn) ?? otherDecksJSON([]), uuid.uuidString,
+            ])
         guard let id = try Int64.fetchOne(db, sql: "SELECT id FROM card WHERE uuid = ?", arguments: [uuid.uuidString])
         else {
             return
         }
+        try dropHomeFromOtherDecks(ofCard: id, in: db)
         try SyncedTable.cards.check(id, db)
     }
 }

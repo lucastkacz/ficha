@@ -36,19 +36,19 @@ extension CardGroup {
         case .deck(Deck.defaultName):
             String(
                 localized: "No cards in Default",
-                comment: "In the Cards window: no card lives in Default, the deck of cards with no other."
+                comment: "In the Cards window: no card is in Default, the deck of cards with no other."
             )
         case .deck(let deck):
             String(
                 localized: "No cards in \(TagPath.shown(deck))",
                 comment: """
-                    In the Cards window: no card lives in this deck, set-aside ones too, with the deck's whole name, \
+                    In the Cards window: no card is in this deck, set-aside ones too, with the deck's whole name, \
                     like “Idiomas › Inglés”.
                     """)
         case .folder(let folder):
             String(
                 localized: "No cards in the folder \(folder)",
-                comment: "In the Cards window: no card lives in a deck of this folder, set-aside ones too.")
+                comment: "In the Cards window: no card is in a deck of this folder, set-aside ones too.")
         }
     }
 }

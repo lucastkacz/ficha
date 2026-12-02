@@ -553,22 +553,24 @@ public struct ReviewPanelState: Sendable {
     /// how many times he forgot it the way it showed, and the card's time
     /// stopped at his answer. The panel's buttons answer through
     /// `rate(_:)`, which times him on the steady clock,
-    /// and say what failed. When a new way's first review puts the deck its
-    /// card lives in among those met in full, out of
+    /// and say what failed. When a new way's first review puts a deck its
+    /// card is in among those met in full, out of
     /// the queue new cards come from (`Engine.decksMetInFull()`), the answer
     /// met the deck in full, which the panel says once it's done
-    /// (`metThemAll`).
+    /// (`metThemAll`): of a card in several decks, the first of them it met
+    /// in full, its home first (#622).
     public mutating func answer(_ kind: ReviewLogEntry.Kind, responseTime: Duration) throws(EngineError) {
         guard outcome == nil, let answering = current else { return }
-        let deck = answering.card.deck
-        var wasQueued = false
-        if case .new = answering {
-            wasQueued = decksMetInFull()?.contains(deck) == false
+        let decks = answering.card.decks
+        var queued: Set<String> = []
+        if case .new = answering, let metInFull = decksMetInFull() {
+            queued = Set(decks).subtracting(metInFull)
         }
         let forgottenOften = try engine.record(
             kind, of: answering.card.id, way: answering.way, responseTime: responseTime, trigger: trigger,
             settings: settings, reviewingAhead: answering.isAhead, intervalsWorkedOutAt: shownIntervals?.at)
-        answerMetInFull = wasQueued && decksMetInFull()?.contains(deck) == true ? deck : nil
+        let metInFull = queued.isEmpty ? nil : decksMetInFull()
+        answerMetInFull = metInFull.flatMap { met in decks.first { queued.contains($0) && met.contains($0) } }
         // Also when the panel stays on the card, to offer to flag it.
         playingSound = nil
         guard let forgottenOften else {

@@ -108,6 +108,11 @@ struct NextWayTimelineTests {
 
 /// The card with the id `id`, in Lucas's reviews, one way, in Default,
 /// made as 1970 began.
-private func card(_ id: Int64) -> (id: Int64, standing: CardStanding, deck: String, bothWays: Bool, createdAt: Date) {
-    (id, .inReviews, "", false, Date(timeIntervalSince1970: 0))
+private func card(_ id: Int64) -> TimelineCard {
+    (id, .inReviews, [""], false, Date(timeIntervalSince1970: 0))
 }
+
+/// A card as `CardsInReviews` takes it.
+private typealias TimelineCard = (
+    id: Int64, standing: CardStanding, decks: [String], bothWays: Bool, createdAt: Date
+)

@@ -1132,8 +1132,9 @@ extension EngineError {
             )
         case .migratedByNewerVersion, .blankSideOnNewCard, .sideLeftBlank, .noFileOnSide, .cardNotDue,
             .cardNotInAppearance, .placementIsNotAnAnswer, .cardFlagged, .cardNotFlagged, .cardBuried, .cardNotBuried,
-            .cardSetAside, .notOneEmoji, .tagInsideItself, .blankTagName, .tagNotPinned, .blankDeckName,
-            .defaultDeckName, .deckNameTaken, .blankFolderName, .folderNameWithLevels, .defaultDeckStays,
+            .cardSetAside, .cardInOneDeck, .notOneEmoji, .tagInsideItself, .blankTagName, .tagNotPinned,
+            .blankDeckName, .defaultDeckName, .deckNameTaken, .blankFolderName, .folderNameWithLevels,
+            .defaultDeckStays,
             .deckWithLevelsLeavingFolder, .deckNamedAsDefaultLeavingFolder,
             .deckNotFound, .blankTypeName, .builtInTypeName, .typeNameTaken, .userTypeNotFound, .cannotUndo,
             .unreadableReviewLog, .schedulerFailed, .storage,

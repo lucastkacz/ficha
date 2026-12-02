@@ -55,6 +55,28 @@ struct MetThemAllTests {
         #expect(panel.metThemAll == met)
     }
 
+    // La Gioconda lives in Arte, beside Las Meninas, and is in Museos too,
+    // which holds no other card: meeting it meets Museos in full, and Arte
+    // only once Las Meninas is met too.
+    @Test(
+        "the answer that meets a card in two decks says you've met them all of a deck it was the last new card of, and not of one with new cards left",
+        .bug(id: 622))
+    func aCardInTwoDecksMeetsInFullTheDeckItWasTheLastOf() throws {
+        let added = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let meninas = try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+        try engine.addToDeck([added.id], deck: "Museos")
+        let gioconda = try #require(try engine.cards().first { $0.id == added.id })
+        var first = try engine.openPanel(.reviewNow, with: [.new(gioconda)], settings: settings)
+
+        try first.answer(.review(.good), responseTime: .seconds(3))
+        var second = try engine.openPanel(.reviewNow, with: [.new(meninas)], settings: settings)
+        try second.answer(.review(.good), responseTime: .seconds(3))
+
+        #expect(gioconda.decks == ["Arte", "Museos"])
+        #expect(first.metThemAll?.decks.map(\.name) == ["Museos"])
+        #expect(second.metThemAll?.decks.map(\.name) == ["Arte"])
+    }
+
     // Arte has two new cards, La Gioconda and Las Meninas, so meeting the
     // first leaves the second in the queue.
     @Test(

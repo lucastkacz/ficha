@@ -45,12 +45,26 @@ struct CardStandingTests {
         let setAsideDecks: Set = ["Idiomas", "Idiomas::Inglés::Verbos", "Historia", "Idiomas::Francés"]
 
         #expect(
-            CardStanding.setAsideDecks(of: "Idiomas::Inglés::Verbos", among: setAsideDecks)
+            CardStanding.setAsideDecks(of: ["Idiomas::Inglés::Verbos"], among: setAsideDecks)
                 == ["Idiomas::Inglés::Verbos"])
-        #expect(CardStanding.setAsideDecks(of: "Idiomas::Inglés", among: setAsideDecks).isEmpty)
-        #expect(CardStanding.setAsideDecks(of: "Historia Argentina", among: setAsideDecks).isEmpty)
-        #expect(CardStanding.setAsideDecks(of: "", among: setAsideDecks).isEmpty)
-        #expect(CardStanding.setAsideDecks(of: "", among: [""]) == [""])
+        #expect(CardStanding.setAsideDecks(of: ["Idiomas::Inglés"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: ["Historia Argentina"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: [""], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: [""], among: [""]) == [""])
+    }
+
+    @Test(
+        "a card in several decks is set aside by all of them when every one is set aside, and by none while any isn't",
+        .bug(id: 622))
+    func aCardInSeveralDecksIsSetAsideByAllOrNone() {
+        let setAsideDecks: Set = ["Filosofía", "Lenguaje", "Idiomas"]
+
+        #expect(
+            CardStanding.setAsideDecks(of: ["Filosofía", "Lenguaje"], among: setAsideDecks)
+                == ["Filosofía", "Lenguaje"])
+        #expect(CardStanding.setAsideDecks(of: ["Filosofía", "Historia"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: ["Idiomas::Inglés", "Lenguaje"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: ["Lenguaje"], among: setAsideDecks) == ["Lenguaje"])
     }
 
     @Test(

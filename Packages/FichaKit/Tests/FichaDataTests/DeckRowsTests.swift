@@ -154,6 +154,37 @@ struct DeckRowsTests {
         #expect(window.deckRows.first { $0.id == "Arte" }?.line == .first(met: 0, of: 1, finish: .day(.today)))
     }
 
+    // The day before, Historia came in with Coliseo, and a minute later Arte
+    // with La Gioconda and Las Meninas, both met then; La Gioconda is put in
+    // Historia too. Today Música comes in with Bach, which is put in
+    // Historia too, so it comes with Historia's turn, beside Coliseo, and
+    // today still brings both.
+    @Test(
+        "a card in two decks counts in each deck's \"x of y\" and new cards, and a deck whose cards are all met, one of them in another deck too, says it's met them all",
+        .bug(id: 622))
+    func aCardInTwoDecksCountsInEachDecksRow() throws {
+        time.move(to: try morning(of: 13, in: calendar))
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        time.advance(by: minutes(1))
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.meet(gioconda)
+        try engine.meet(try newCardInDeck("Las Meninas", deck: "Arte", in: engine))
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        time.move(to: try morning(of: 14, in: calendar))
+        let bach = try newCardInDeck("Bach", deck: "Música", in: engine)
+        try engine.addToDeck([bach.id], deck: "Historia")
+
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        let queue = try engine.queue(ReviewSettings.defaults)
+
+        #expect(queue.map(\.deck) == ["Historia", "Música"])
+        #expect(queue.map(\.newCards) == [2, 1])
+        #expect(window.deckRows.first { $0.id == "Historia" }?.line == .first(met: 1, of: 3, finish: .day(.today)))
+        #expect(window.deckRows.first { $0.id == "Arte" }?.line == .metThemAll(cards: 2, days: 1))
+        #expect(window.deckRows.first { $0.id == "Música" }?.line == .next(finish: .day(.today)))
+    }
+
     // The Wednesday the 14th is today; the 20th, a Tuesday, is the last day
     // less than 7 days from today's start. Days 1 to 10 of a month are its
     // early third, 11 to 20 its mid third, and 21 on its late third.

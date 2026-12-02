@@ -3,10 +3,10 @@ import Foundation
 internal import GRDB
 
 /// A card an agent drafted, as the `ficha` CLI reads it for `ficha add` or
-/// `ficha fix`: what it holds, its sides as text or as HTML,
-/// what becomes of each side's image and sound, the deck it lives in, and
-/// whether it goes both ways. The engine checks it as `CardContent` does once
-/// its files are in.
+/// `ficha fix`: what it holds, its sides as text or as HTML, what becomes of
+/// each side's image and sound, the deck it lives in, the other decks it's in
+/// too, and whether it goes both ways. The engine checks it as `CardContent`
+/// does once its files are in.
 public struct CardDraft: Sendable, Equatable {
     /// Its type, as the draft names it: one of the four Ficha comes with, by
     /// its raw value, or a user type, by its name, which the engine finds,
@@ -31,6 +31,11 @@ public struct CardDraft: Sendable, Equatable {
     /// `Deck.defaultName`; or nil when the draft leaves it out: a new card
     /// then lives in Default, and a fixed card stays in its own.
     public let deck: String?
+    /// The other decks a new card is in too, besides `deck`, each by its
+    /// whole name, made if it isn't there, or empty for none (#622). A fixed
+    /// card keeps its own, which `addToDeck(_:deck:)` and
+    /// `removeFromDeck(_:deck:)` change.
+    public let alsoIn: [String]
     /// Whether `front` and `back` are HTML, whose formatting each side keeps
     /// and whose plain text is its text (#619), in place of text alone. A
     /// fixed card whose draft gives text keeps a side's formatting while its
@@ -49,6 +54,7 @@ public struct CardDraft: Sendable, Equatable {
         backSound: FileChange,
         bothWays: Bool?,
         deck: String? = nil,
+        alsoIn: [String] = [],
         isHTML: Bool = false
     ) {
         self.type = type
@@ -62,6 +68,7 @@ public struct CardDraft: Sendable, Equatable {
         self.backSound = backSound
         self.bothWays = bothWays
         self.deck = deck
+        self.alsoIn = alsoIn
         self.isHTML = isHTML
     }
 
@@ -138,7 +145,8 @@ public enum RepeatedFront: Sendable, Equatable {
 extension Engine {
     /// Adds the cards `drafts` straight into their decks (ADR 0043): saves
     /// them as new cards, in the order given, each in the deck its draft
-    /// names, made if it isn't there, or in Default when it names none, going
+    /// names, made if it isn't there, or in Default when it names none, and
+    /// in the other decks it names too, each made so (#622), going
     /// both ways when its draft says so, with the images and sounds they put
     /// on their sides, and returns them. A user type a draft names that the user
     /// doesn't have comes in with its cards. When a draft's front repeats a
@@ -155,7 +163,9 @@ extension Engine {
                     return duplicate
                 }
                 let cardIDs = try newCards(drafts, with: files, in: db).map { card in
-                    try insertCard(card.content, deck: card.deck, bothWays: card.bothWays, at: createdAt, in: db)
+                    try insertCard(
+                        card.content, deck: card.deck, alsoIn: card.alsoIn, bothWays: card.bothWays, at: createdAt,
+                        in: db)
                 }
                 return .added(try cardIDs.map { try existingCard($0, in: db) })
             }
@@ -289,7 +299,8 @@ extension CardDraft {
 
 /// The cards `drafts` make, in the write `db` that saves them, with the
 /// images and sounds `files` holds for each, in the same order: each in the
-/// deck its draft names, or in Default when it names none, and going both
+/// deck its draft names, or in Default when it names none, and in the other
+/// decks it names too, and going both
 /// ways when its draft says so, and one way otherwise. A draft that leaves a
 /// side with neither text, an image nor a sound is refused by its position.
 private func newCards(_ drafts: [CardDraft], with files: [DraftFiles], in db: Database) throws -> [CardToAdd] {
@@ -297,7 +308,7 @@ private func newCards(_ drafts: [CardDraft], with files: [DraftFiles], in db: Da
         let content = try drafts[position].content(
             in: db, with: files[position].applied(to: nil), orIfBlank: .blankSideOnNewCard(position: position))
         return CardToAdd(
-            content: content, deck: drafts[position].deck ?? Deck.defaultName,
+            content: content, deck: drafts[position].deck ?? Deck.defaultName, alsoIn: drafts[position].alsoIn,
             bothWays: drafts[position].bothWays ?? false)
     }
 }

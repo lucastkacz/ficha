@@ -149,7 +149,7 @@ struct CardsWindowStateTests {
         #expect(shown.row.id == ubuntu.id)
         #expect(shown.row.card.flag?.note == "Falta un ejemplo")
         #expect(try shown.reviewLog?.get().map(\.entry.kind) == [.review(.again), .review(.good)])
-        #expect(window.actions == [.edit, .setAside, .changeDeck, .delete])
+        #expect(window.actions == [.edit, .setAside, .changeDeck, .addToDeck, .delete])
     }
 
     // A deck lists the cards set aside on their own too, dimmed (#539), so
@@ -172,9 +172,9 @@ struct CardsWindowStateTests {
         let offeredForOneSetAside = window.actions
         window.select([ubuntu.id, ojala.id])
 
-        #expect(offeredForNoneSetAside == [.setAside, .turnOnBothWays, .changeDeck, .delete])
-        #expect(offeredForOneSetAside == [.edit, .putBack, .changeDeck, .delete])
-        #expect(window.actions == [.turnOnBothWays, .changeDeck, .delete])
+        #expect(offeredForNoneSetAside == [.setAside, .turnOnBothWays, .changeDeck, .addToDeck, .delete])
+        #expect(offeredForOneSetAside == [.edit, .putBack, .changeDeck, .addToDeck, .delete])
+        #expect(window.actions == [.turnOnBothWays, .changeDeck, .addToDeck, .delete])
         #expect(window.listedCardIDs == [serendipia.id, ubuntu.id, ojala.id])
     }
 
@@ -198,13 +198,13 @@ struct CardsWindowStateTests {
         let offeredForBothWays = window.actions
         window.turnOffBothWays()
 
-        #expect(offeredForOne == [.edit, .flag, .setAside, .changeDeck, .delete])
-        #expect(offeredForOneWay == [.setAside, .turnOnBothWays, .changeDeck, .delete])
-        #expect(offeredForAMix == [.setAside, .turnOnBothWays, .changeDeck, .delete])
+        #expect(offeredForOne == [.edit, .flag, .setAside, .changeDeck, .addToDeck, .delete])
+        #expect(offeredForOneWay == [.setAside, .turnOnBothWays, .changeDeck, .addToDeck, .delete])
+        #expect(offeredForAMix == [.setAside, .turnOnBothWays, .changeDeck, .addToDeck, .delete])
         #expect(turnedOn == [true, true, true])
-        #expect(offeredForBothWays == [.setAside, .turnOffBothWays, .changeDeck, .delete])
+        #expect(offeredForBothWays == [.setAside, .turnOffBothWays, .changeDeck, .addToDeck, .delete])
         #expect(try engine.cards().map(\.bothWays) == [false, false, false])
-        #expect(window.actions == [.setAside, .turnOnBothWays, .changeDeck, .delete])
+        #expect(window.actions == [.setAside, .turnOnBothWays, .changeDeck, .addToDeck, .delete])
     }
 
     // The detail's Back-first interval and Back-first due rows show

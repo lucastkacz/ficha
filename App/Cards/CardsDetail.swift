@@ -25,7 +25,29 @@ private struct SetAsideCardIcon: View {
     }
 }
 
-/// The mark beside a card set aside with its deck in the detail.
+/// The decks a card in more than one is in, in the detail, each by its whole
+/// name, its home first, like “In Arte and Historia › Roma” (#622).
+private struct DecksLine: View {
+    let decks: [String]
+
+    var body: some View {
+        Label {
+            Text(
+                "In \(decks.map(Deck.shownName).formatted(.list(type: .and)))",
+                comment: """
+                    In the Cards window's detail, under a card in several decks: the decks it's in, each by its \
+                    whole name, its home first, like “In Arte and Historia › Roma”.
+                    """
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "rectangle.stack")
+        }
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// The mark beside a card set aside with its decks in the detail.
 private struct SetAsideIcon: View {
     var body: some View {
         Image(systemName: "rectangle.portrait.on.rectangle.portrait.slash")
@@ -36,11 +58,12 @@ private struct SetAsideIcon: View {
 
 /// The selected card, whole: Lucas's note on top when it's flagged, when he
 /// set it aside when it's set aside on its own, and its set-aside decks when
-/// it's set aside with its deck, whether it goes both ways, its front and
+/// it's set aside with its decks, whether it goes both ways, its front and
 /// back, each side's image above its text, with its formatting (`SideText`),
 /// and its sound below it, but not
 /// its source, which shows nowhere (#607); then, in words, that it's new, or
-/// when it's back and how many times he saw it (`CardWords`); and under
+/// when it's back and how many times he saw it (`CardWords`), and the decks
+/// it's in, its home first, when it's in more than one (#622); and under
 /// Details, closed until he opens it, where it stands as Anki's Card Info
 /// says it, and its review log, in a chart and in full (#537). Details is a
 /// disclosure triangle, which Tab reaches while macOS's Keyboard navigation
@@ -95,6 +118,9 @@ struct CardDetail: View {
                 }
                 Divider()
                 CardWords(wording: wording)
+                if let decks = row.decksShown {
+                    DecksLine(decks: decks)
+                }
                 DisclosureGroup(isExpanded: $isDetailsOpen) {
                     details
                         .padding(.top, 8)
@@ -425,8 +451,9 @@ private struct BothWaysMark: View {
 /// What the detail says on top of a card that's out of Lucas's reviews, as
 /// where it stands says: his note when it's flagged, and when he set it
 /// aside when it's set aside on its own, which the engine keeps as its
-/// burial, after the note it keeps, or its deck, when it's set aside with
-/// it, which no other deck does (ADR 0052). While he edits a
+/// burial, after the note it keeps, or its decks, when it's set aside with
+/// them, every deck it's in (#622), which no other deck does (ADR 0052).
+/// While he edits a
 /// flagged card, the note also says that saving fixes it.
 struct FlagAndSetAside: View {
     let standing: CardStanding
@@ -449,15 +476,15 @@ struct FlagAndSetAside: View {
         }
     }
 
-    /// The set-aside deck that keeps it out of Lucas's reviews, its own, by
-    /// its whole name: the list `CardStanding.setAside` holds.
+    /// The set-aside decks that keep it out of Lucas's reviews, its own,
+    /// each by its whole name: the list `CardStanding.setAside` holds.
     private func setAside(by decks: [String]) -> some View {
         Label {
             Text(
                 "Set aside with \(decks.map(Deck.shownName).formatted(.list(type: .and)))",
                 comment: """
-                    In the Cards window's detail: the card is out of Lucas's reviews for now, since its deck is set \
-                    aside, by its whole name, like “Set aside with Historia › Roma”.
+                    In the Cards window's detail: the card is out of Lucas's reviews for now, since its decks, every \
+                    one it's in, are set aside, by their whole names, like “Set aside with Historia › Roma”.
                     """
             )
             .fixedSize(horizontal: false, vertical: true)
@@ -619,7 +646,7 @@ enum DueText {
             localized: "set aside",
             comment: """
                 In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set \
-                aside, on its own or with its deck. Lowercase, like “now”.
+                aside, on its own or with its decks. Lowercase, like “now”.
                 """)
     }
 

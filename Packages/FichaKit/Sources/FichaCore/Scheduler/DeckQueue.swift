@@ -140,7 +140,10 @@ extension CardsInReviews {
     /// time, by the queue (ADR 0034).
     /// Each with its new ways, a card's back-first way still to come counting
     /// beside its front-first one, as the new cards a day count them, and how
-    /// many new ways come up to its last, its own and those ahead of it.
+    /// many new ways come up to its last, its own and those ahead of it. A
+    /// card in several decks counts in each, and comes once, with the first
+    /// of them whose turn comes, so a deck whose new cards all come with
+    /// another's is listed where they come, after that one (#622).
     func decksWithNewWays() -> [(deck: String, newWays: Int, through: Int)] {
         decksWithNewWays(queuedAs: queue)
     }
@@ -161,13 +164,13 @@ extension CardsInReviews {
     /// The decks met in full: those that hold cards in
     /// Lucas's reviews but no new way, as he met every new way they had
     /// there, so the queue new cards come from no longer lists them
-    /// (ADR 0034). A card buried, flagged or set aside with its deck leaves
+    /// (ADR 0034). A card buried, flagged or set aside with its decks leaves
     /// its ways out, and a card that goes both ways brings its
     /// back-first way once it's met. The review panel says "You've met them
     /// all" for a deck an answer puts here, and the Cards window's row of a
     /// deck here says "Met them all".
     public var decksMetInFull: Set<String> {
-        Set(queue.map(\.deck)).subtracting(newWays.compactMap { decks[$0.cardID] })
+        Set(queue.map(\.deck)).subtracting(newWays.flatMap { decks[$0.cardID] ?? [] })
     }
 
     /// The decks that hold cards in Lucas's reviews, by their whole names, or `""` for Default, in the queue's order
@@ -185,26 +188,30 @@ extension CardsInReviews {
     /// the decks in `queue`'s order,
     /// the queue's places.
     private func decksWithNewWays(queuedAs queue: [PlacedDeck]) -> [(deck: String, newWays: Int, through: Int)] {
-        let ranks = Dictionary(uniqueKeysWithValues: queue.enumerated().map { ($0.element.deck, $0.offset) })
-        // `ways` in the order of their decks in the queue, each deck's in
-        // the order they had.
-        func byDeck(_ ways: [CardWay]) -> [(way: CardWay, deck: String)] {
-            ways.enumerated()
-                .map { (way: $0.element, deck: decks[$0.element.cardID] ?? "", order: $0.offset) }
-                .sorted { (ranks[$0.deck] ?? Int.max, $0.order) < (ranks[$1.deck] ?? Int.max, $1.order) }
-                .map { (way: $0.way, deck: $0.deck) }
-        }
+        let rank = ranks(in: queue)
+        let deckRanks = Dictionary(uniqueKeysWithValues: queue.enumerated().map { ($0.element.deck, $0.offset) })
+        // The new ways in the order their cards' turns come, each card with
+        // the first of its decks in the queue, each turn's in the order they
+        // had.
+        let ordered = newWays.enumerated()
+            .sorted { (rank($0.element.cardID), $0.offset) < (rank($1.element.cardID), $1.offset) }
+            .map(\.element)
         var counts: [String: Int] = [:]
         var through: [String: Int] = [:]
         var total = 0
-        for (way, deck) in byDeck(newWays) {
+        for way in ordered {
             let count = countedAsNewCards(way)
             total += count
-            counts[deck, default: 0] += count
-            through[deck] = total
+            for deck in decks[way.cardID] ?? [""] {
+                counts[deck, default: 0] += count
+                through[deck] = total
+            }
         }
-        return through.sorted { $0.value < $1.value }
-            .map { (deck: $0.key, newWays: counts[$0.key] ?? 0, through: $0.value) }
+        return through.sorted { (first, second) in
+            (first.value, deckRanks[first.key] ?? Int.max, first.key)
+                < (second.value, deckRanks[second.key] ?? Int.max, second.key)
+        }
+        .map { (deck: $0.key, newWays: counts[$0.key] ?? 0, through: $0.value) }
     }
 
     /// How many new cards `way`, a new way, counts as, as the new cards a day
