@@ -80,8 +80,7 @@ struct EmojiSheet: View {
     private var explanation: Text {
         Text(
             """
-            It shows before the deck's name, and before the names of the decks inside it that have none. Leave the \
-            field empty for none.
+            It shows before the deck's name. Leave the field empty for none.
             """,
             comment: "Under the title of the Cards window's sheet that gives a deck an emoji.")
     }

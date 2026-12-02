@@ -7,7 +7,8 @@ import Testing
 @testable import FichaData
 
 /// Tests on renames and deletions of decks across devices (ADR 0024): each
-/// reaches every card the other device holds, those that don't sync too, also
+/// reaches every card the other device holds in that deck, and in no other
+/// deck (ADR 0052), those that don't sync too, also
 /// once a device comes back online, and a deletion deletes there every card
 /// the deleting device deleted, on two devices, a Mac and an iPhone, each an
 /// engine in memory in Buenos Aires on one clock, syncing through a fake
@@ -29,46 +30,44 @@ final class DeckChangesSyncTests {
             syncingThrough: iCloud)
     }
 
-    // Only Idiomas syncs, so La Gioconda stays on the iPhone; Arte is orange,
-    // and the Mac holds no card of it.
+    // Only Idiomas::Inglés syncs, so La Gioconda stays on the iPhone; Arte
+    // is orange, and the Mac holds no card of it.
     @Test(
-        "a rename reaches the cards the other device holds, those that don't sync too, and each deck keeps what it has of its own there"
-    )
+        "a rename reaches the cards the other device holds, those that don't sync too, and each deck keeps what it has of its own there",
+        .bug(id: 620))
     func aRenameReachesACardThatDoesntSync() async throws {
         try mac.engine.syncOnlyChosenDecks(true)
-        try mac.engine.setChosenToSync(true, ofDeck: "Idiomas")
+        try mac.engine.setChosenToSync(true, ofDeck: "Idiomas::Inglés")
         try mac.engine.create(card(.word, front: "hello", back: "Hola."), deck: "Idiomas::Inglés")
         try mac.engine.makeDeck(named: "Arte")
         try mac.engine.setColor(.orange, ofDeck: "Arte")
         try await syncBoth()
-        try iPhone.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte::Pintura")
+        try iPhone.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte")
         try await syncBoth()
 
         time.advance(by: minutes(1))
-        try mac.engine.renameDeck("Idiomas", to: "Lenguas")
+        try mac.engine.renameDeck("Idiomas::Inglés", to: "Lenguas::Inglés")
         time.advance(by: minutes(1))
         try mac.engine.renameDeck("Arte", to: "Cultura::Arte")
         try await syncBoth()
 
-        #expect(try iPhone.engine.card(fronted: "La Gioconda").deck == "Cultura::Arte::Pintura")
+        #expect(try iPhone.engine.card(fronted: "La Gioconda").deck == "Cultura::Arte")
         for device in [mac, iPhone] {
             #expect(try device.engine.card(fronted: "hello").deck == "Lenguas::Inglés")
             #expect(
                 try device.engine.decks() == [
-                    Deck(name: "Cultura"), Deck(name: "Cultura::Arte", color: .orange),
-                    Deck(name: "Cultura::Arte::Pintura", inheritedColor: .orange),
-                    Deck(name: "Lenguas", chosenToSync: true), Deck(name: "Lenguas::Inglés"),
+                    Deck(name: "Cultura::Arte", color: .orange), Deck(name: "Lenguas::Inglés", chosenToSync: true),
                 ])
             #expect(try device.engine.changesToSend().isEmpty)
         }
         #expect(try records(ofType: .card).map { try $0.text("deck") } == ["Lenguas::Inglés"])
     }
 
-    // Only Arte::Pintura syncs: La Gioconda and Guernica do, La Piedad stays
-    // on the iPhone. The Mac reviewed La Gioconda.
+    // Only Arte::Pintura syncs: La Gioconda and Guernica do, La Piedad, in
+    // Arte::Escultura, stays on the iPhone. The Mac reviewed La Gioconda.
     @Test(
-        "a deletion deletes the cards the other device holds that sync, with their review logs, and moves to Default those that don't, which the deleting device never held"
-    )
+        "a deletion deletes the cards the other device holds in the deck that sync, with their review logs, and no card of another deck in its folder",
+        .bug(id: 620))
     func aDeletionReachesTheOtherDevice() async throws {
         try mac.engine.syncOnlyChosenDecks(true)
         try mac.engine.setChosenToSync(true, ofDeck: "Arte::Pintura")
@@ -81,15 +80,15 @@ final class DeckChangesSyncTests {
         try await syncBoth()
 
         time.advance(by: minutes(1))
-        try mac.engine.deleteDeck("Arte")
+        try mac.engine.deleteDeck("Arte::Pintura")
         try await syncBoth()
 
         #expect(try mac.engine.cards().isEmpty)
         #expect(try mac.engine.decks().isEmpty)
-        #expect(try iPhone.engine.cards().map { "\($0.front) \($0.deck)" } == ["La Piedad "])
-        #expect(try iPhone.engine.decks().map(\.name) == [Deck.defaultName])
+        #expect(try iPhone.engine.cards().map { "\($0.front) \($0.deck)" } == ["La Piedad Arte::Escultura"])
+        #expect(try iPhone.engine.decks().map(\.name) == ["Arte::Escultura"])
         #expect(try iPhone.engine.reviewLog().isEmpty)
-        for type in [SyncedRow.RecordType.card, .reviewLogEntry, .deck] {
+        for type in [SyncedRow.RecordType.card, .reviewLogEntry] {
             #expect(records(ofType: type).isEmpty)
         }
         for device in [mac, iPhone] {
@@ -109,12 +108,12 @@ final class DeckChangesSyncTests {
         try mac.engine.syncOnlyChosenDecks(true)
         try mac.engine.setChosenToSync(true, ofDeck: Deck.defaultName)
         try mac.engine.setChosenToSync(true, ofDeck: "Arte")
-        try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte::Pintura")
+        try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte")
         try await syncBoth()
         let gioconda = try #require(records(ofType: .card).only).id
         try mac.engine.setChosenToSync(false, ofDeck: "Arte")
         try await syncBoth()
-        #expect(try iPhone.engine.card(fronted: "La Gioconda").deck == "Arte::Pintura")
+        #expect(try iPhone.engine.card(fronted: "La Gioconda").deck == "Arte")
         let timesSent = iCloud.timesSent(gioconda)
 
         time.advance(by: minutes(1))
@@ -129,8 +128,8 @@ final class DeckChangesSyncTests {
         #expect(iCloud.timesSent(gioconda) == timesSent)
     }
 
-    // As above, and the iPhone adds La Piedad to Arte::Escultura once Arte
-    // no longer syncs, so the Mac never holds it.
+    // As above, and the iPhone adds La Piedad to Arte once Arte no longer
+    // syncs, so the Mac never holds it.
     @Test(
         "a deletion moves to Default a card the other device holds that the deleting one never did and that doesn't sync, which then syncs there as Default does"
     )
@@ -138,11 +137,11 @@ final class DeckChangesSyncTests {
         try mac.engine.syncOnlyChosenDecks(true)
         try mac.engine.setChosenToSync(true, ofDeck: Deck.defaultName)
         try mac.engine.setChosenToSync(true, ofDeck: "Arte")
-        try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte::Pintura")
+        try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte")
         try await syncBoth()
         try mac.engine.setChosenToSync(false, ofDeck: "Arte")
         try await syncBoth()
-        try iPhone.engine.create(card(.concept, front: "La Piedad", back: "De Miguel Ángel."), deck: "Arte::Escultura")
+        try iPhone.engine.create(card(.concept, front: "La Piedad", back: "De Miguel Ángel."), deck: "Arte")
         try await syncBoth()
         #expect(try mac.engine.cards().map(\.front) == ["La Gioconda"])
 
@@ -152,6 +151,67 @@ final class DeckChangesSyncTests {
 
         for device in [mac, iPhone] {
             #expect(try device.engine.cards().map { "\($0.front) \($0.deck)" } == ["La Piedad "])
+            #expect(try device.engine.changesToSend().isEmpty)
+        }
+    }
+
+    // Every card syncs. Arte is a deck beside the folder Arte, which holds
+    // Arte::Pintura; the iPhone adds Guernica to it.
+    @Test(
+        "a deletion of a deck whose name is a folder's keeps on the other device the cards of the folder's decks",
+        .bug(id: 620))
+    func aDeletionKeepsTheFoldersDecksOnTheOtherDevice() async throws {
+        try mac.engine.create(card(.concept, front: "Las Meninas", back: "De Velázquez."), deck: "Arte")
+        try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte::Pintura")
+        try await syncBoth()
+        try iPhone.engine.create(card(.concept, front: "Guernica", back: "De Picasso."), deck: "Arte::Pintura")
+        try await syncBoth()
+
+        time.advance(by: minutes(1))
+        try mac.engine.deleteDeck("Arte")
+        try await syncBoth()
+
+        for device in [mac, iPhone] {
+            #expect(
+                try Set(device.engine.cards().map { "\($0.front) \($0.deck)" }) == [
+                    "La Gioconda Arte::Pintura", "Guernica Arte::Pintura",
+                ])
+            #expect(try device.engine.decks().map(\.name) == ["Arte::Pintura"])
+            #expect(try device.engine.changesToSend().isEmpty)
+        }
+    }
+
+    // A device from before folders (ADR 0052) deleted Idiomas with the decks
+    // inside it, and its record names hola, in Idiomas, and hello, in
+    // Idiomas::Inglés, the cards it held. The iPhone added goodbye to
+    // Idiomas::Inglés while it was offline, so the record doesn't name it.
+    @Test(
+        "a deletion of a deck from a device before folders deletes on this one the cards its record names, and no other card of a deck in the folder",
+        .bug(id: 620))
+    func aDeletionFromBeforeFoldersDeletesOnlyTheCardsItNames() async throws {
+        try mac.engine.create(card(.word, front: "hola", back: "Un saludo."), deck: "Idiomas")
+        try mac.engine.create(card(.word, front: "hello", back: "Hola."), deck: "Idiomas::Inglés")
+        try await syncBoth()
+        iPhone.iCloud.isOffline = true
+        try iPhone.engine.create(card(.word, front: "goodbye", back: "Adiós."), deck: "Idiomas::Inglés")
+
+        time.advance(by: minutes(1))
+        // As the device before folders deleted Idiomas, which reached the
+        // decks inside it.
+        try mac.engine.write { db in
+            let cards =
+                try cardsLiving(inDeck: "Idiomas", in: db) + cardsLiving(inDeck: "Idiomas::Inglés", in: db)
+            for card in cards {
+                _ = try deleteCard(card.id, in: db)
+            }
+            try recordDeckChange(.deletion("Idiomas"), deletedCards: cards.map(\.uuid), in: db)
+        }
+        try await mac.syncNow()
+        iPhone.iCloud.isOffline = false
+        try await syncBoth()
+
+        #expect(try iPhone.engine.cards().map { "\($0.front) \($0.deck)" } == ["goodbye Idiomas::Inglés"])
+        for device in [mac, iPhone] {
             #expect(try device.engine.changesToSend().isEmpty)
         }
     }
@@ -170,7 +230,7 @@ final class DeckChangesSyncTests {
 
     // Every card syncs. The Mac renames Historia, and deletes Música, while
     // the iPhone is offline, and syncs again meanwhile; the iPhone, offline,
-    // adds Partenón to Historia::Grecia.
+    // adds Partenón to Historia.
     @Test("each change reaches the other device once it comes back online, also to a card it added offline")
     func aChangeHeardAfterComingBackOnline() async throws {
         try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."), deck: "Historia")
@@ -183,10 +243,10 @@ final class DeckChangesSyncTests {
         time.advance(by: minutes(1))
         try mac.engine.deleteDeck("Música")
         try await mac.syncNow()
-        try iPhone.engine.create(card(.concept, front: "Partenón", back: "Un templo."), deck: "Historia::Grecia")
+        try iPhone.engine.create(card(.concept, front: "Partenón", back: "Un templo."), deck: "Historia")
         await #expect(throws: FakeICloudError.self) { try await self.iPhone.syncNow() }
         try await mac.syncNow()
-        #expect(try Set(iPhone.engine.cards().map(\.deck)) == ["Historia", "Música", "Historia::Grecia"])
+        #expect(try Set(iPhone.engine.cards().map(\.deck)) == ["Historia", "Música"])
 
         iPhone.iCloud.isOffline = false
         try await syncBoth()
@@ -194,9 +254,9 @@ final class DeckChangesSyncTests {
         for device in [mac, iPhone] {
             #expect(
                 try Set(device.engine.cards().map { "\($0.front) \($0.deck)" }) == [
-                    "Coliseo Pasado", "Partenón Pasado::Grecia",
+                    "Coliseo Pasado", "Partenón Pasado",
                 ])
-            #expect(try device.engine.decks().map(\.name) == ["Pasado", "Pasado::Grecia"])
+            #expect(try device.engine.decks().map(\.name) == ["Pasado"])
             #expect(try device.engine.changesToSend().isEmpty)
         }
     }
@@ -248,27 +308,26 @@ final class DeckChangesSyncTests {
         }
     }
 
-    // Only Idiomas syncs, and none of its decks has a card. The iPhone made
-    // Idiomas::Latín and the Mac Idiomas::Griego; the Mac moves both to the
-    // top, where they no longer sync. Each device lists those made on it
-    // there: the Mac both, as it moved them, the iPhone Latín alone.
+    // Only chosen decks sync, and none is chosen, nor has a card. The iPhone
+    // made Idiomas::Latín and the Mac Idiomas::Griego; the Mac moves both out
+    // of the folder Idiomas. Each device lists those made on it there: the
+    // Mac both, as it moved them, the iPhone Latín alone.
     @Test(
-        "under selective sync, an empty deck moved out of a chosen one stays listed on the device that moved it, and on the one that made it"
-    )
-    func aDeckMovedOutOfAChosenOneStaysListed() async throws {
+        "under selective sync, an empty deck that doesn't sync moved out of its folder stays listed on the device that moved it, and on the one that made it",
+        .bug(id: 620))
+    func aDeckMovedOutOfItsFolderStaysListed() async throws {
         try mac.engine.syncOnlyChosenDecks(true)
-        try mac.engine.setChosenToSync(true, ofDeck: "Idiomas")
         try iPhone.engine.makeDeck(named: "Idiomas::Latín")
         try mac.engine.makeDeck(named: "Idiomas::Griego")
         try await syncBoth()
 
         time.advance(by: minutes(1))
-        try mac.engine.moveDeck("Idiomas::Latín", into: nil)
-        try mac.engine.moveDeck("Idiomas::Griego", into: nil)
+        try mac.engine.moveDeck("Idiomas::Latín", toFolder: nil)
+        try mac.engine.moveDeck("Idiomas::Griego", toFolder: nil)
         try await syncBoth()
 
-        #expect(try mac.engine.decks().map(\.name) == ["Griego", "Idiomas", "Latín"])
-        #expect(try iPhone.engine.decks().map(\.name) == ["Idiomas", "Latín"])
+        #expect(try mac.engine.decks().map(\.name) == ["Griego", "Latín"])
+        #expect(try iPhone.engine.decks().map(\.name) == ["Latín"])
         for device in [mac, iPhone] {
             #expect(try device.engine.changesToSend().isEmpty)
         }
@@ -306,8 +365,8 @@ final class DeckChangesSyncTests {
         }
     }
 
-    // Only Arte syncs. The iPhone adds Guernica to Arte::Pintura once the
-    // Mac deleted Arte, before it hears of it, so the Mac never holds it.
+    // Only Arte syncs. The iPhone adds Guernica to Arte once the Mac deleted
+    // it, before it hears of it, so the Mac never holds it.
     // The iPhone hears of the deletion of Arte's record in one event of its
     // fetch, and of the deck's deletion in another, before or after it, and
     // of La Gioconda's deletion last.
@@ -324,7 +383,7 @@ final class DeckChangesSyncTests {
         time.advance(by: minutes(1))
         try mac.engine.deleteDeck("Arte")
         try await mac.syncNow()
-        try iPhone.engine.create(card(.concept, front: "Guernica", back: "De Picasso."), deck: "Arte::Pintura")
+        try iPhone.engine.create(card(.concept, front: "Guernica", back: "De Picasso."), deck: "Arte")
         try await iPhone.syncNow()
         let guernica = try #require(try records(ofType: .card).first { try $0.text("front") == "Guernica" }).id
         // What its deletion changed, before the Mac fetches.

@@ -91,8 +91,8 @@ public struct ReviewPanelState: Sendable {
     }
 
     /// What the panel says once Lucas went through its cards, under its done
-    /// title, after an answer in it met the last new card of a deck at the
-    /// top of the tree, which was in the queue new cards come from and no
+    /// title, after an answer in it met the last new card of a deck, which
+    /// was in the queue new cards come from and no
     /// longer is once the answer's in (ADR 0034, #491): "You've met them
     /// all", for each such deck, and then what comes next.
     public struct MetThemAll: Sendable, Equatable {
@@ -181,7 +181,7 @@ public struct ReviewPanelState: Sendable {
     /// What Lucas did with each card he went through, in order, and how he
     /// left it: ⌘Z undoes the last one, and shows the card that way again.
     private var wentThrough: [Visit] = []
-    /// The deck at the top of the tree whose last new card Lucas's answer to
+    /// The deck whose last new card Lucas's answer to
     /// the card he's on met, by its whole name, until he moves on, as when
     /// the panel offers to flag the card first: his visit to it keeps it.
     private var answerMetInFull: String?
@@ -553,14 +553,14 @@ public struct ReviewPanelState: Sendable {
     /// how many times he forgot it the way it showed, and the card's time
     /// stopped at his answer. The panel's buttons answer through
     /// `rate(_:)`, which times him on the steady clock,
-    /// and say what failed. When a new way's first review puts the deck at
-    /// the top of the tree its card lives in among those met in full, out of
+    /// and say what failed. When a new way's first review puts the deck its
+    /// card lives in among those met in full, out of
     /// the queue new cards come from (`Engine.decksMetInFull()`), the answer
     /// met the deck in full, which the panel says once it's done
     /// (`metThemAll`).
     public mutating func answer(_ kind: ReviewLogEntry.Kind, responseTime: Duration) throws(EngineError) {
         guard outcome == nil, let answering = current else { return }
-        let deck = TagPath.top(of: answering.card.deck)
+        let deck = answering.card.deck
         var wasQueued = false
         if case .new = answering {
             wasQueued = decksMetInFull()?.contains(deck) == false
@@ -720,7 +720,7 @@ public struct ReviewPanelState: Sendable {
         }
     }
 
-    /// The decks at the top of the tree met in full now, out of the queue new
+    /// The decks met in full now, out of the queue new
     /// cards come from, by their whole names, as the Cards window's rows say
     /// "Met them all" (`Engine.decksMetInFull()`): nil when they can't be
     /// read, and the log says why.
@@ -827,7 +827,7 @@ private struct Visit: Sendable {
     var actions: [PanelAction]
     let showedLowerSide: Bool
     let timeOnCard: Duration
-    /// The deck at the top of the tree whose last new card his answer met,
+    /// The deck whose last new card his answer met,
     /// by its whole name, or nil.
     let metInFull: String?
 }

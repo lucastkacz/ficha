@@ -78,8 +78,8 @@ public struct SyncTabState: Sendable {
     /// Whether only the cards in a deck the user chose sync, rather than
     /// every card, as the choice under the switch shows it.
     public private(set) var onlyChosenDecks: Bool
-    /// The decks the user can choose to sync, as a tree, which the list
-    /// under the choice shows, in `deckLines`, while only the cards in a
+    /// The decks the user can choose to sync, each alone, which the list
+    /// under the choice shows, in their order, while only the cards in a
     /// chosen deck sync, and none otherwise: as `Engine.decksToChooseFrom()`
     /// says.
     public private(set) var decks: [DeckToChoose]
@@ -110,13 +110,6 @@ public struct SyncTabState: Sendable {
     /// switch.
     public var canChoose: Bool {
         canTurnSwitch
-    }
-
-    /// The lines of the list of decks to choose from, as the tab shows them:
-    /// each deck of `decks`, followed by the decks inside it, in the order
-    /// the tree lists them, each with how deep it sits, which indents it.
-    public var deckLines: [DeckLine<DeckToChoose>] {
-        decks.lines
     }
 
     /// Whether the menu says iCloud is full, with a line that opens the tab.
@@ -193,10 +186,10 @@ public struct SyncTabState: Sendable {
     /// Chooses the deck named `deck`, by its whole name, or Default by
     /// `Deck.defaultName`, to sync, or stops choosing it, as `chosen` says,
     /// as the user ticks or unticks it in the list, while they can, or keeps
-    /// why it couldn't. A deck inside a chosen deck syncs with it, and its
-    /// checkbox changes nothing meanwhile.
+    /// why it couldn't. Each deck is chosen alone, a deck in a folder too
+    /// (ADR 0052).
     public mutating func choose(_ deck: String, _ chosen: Bool) {
-        guard canChoose, deckLines.first(where: { $0.id == deck })?.node.canChoose != false else { return }
+        guard canChoose else { return }
         let engine = engine
         change(.choosing) { () throws(EngineError) in try engine.setChosenToSync(chosen, ofDeck: deck) }
     }

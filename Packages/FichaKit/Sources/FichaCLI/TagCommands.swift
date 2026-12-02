@@ -260,7 +260,7 @@ struct ConvertTagsToDecksCommand: EngineCommand {
             "cardsWithTwoTags" the cards that carry two tags of the list, neither inside the other, each with its \
             "id", its "front", those "tags", and the "deck" it goes to. With --preview it prints the same, and \
             changes nothing. While sync is on and only the cards in chosen decks sync, a card that moves to a deck \
-            that isn't chosen, nor inside one that is, leaves iCloud and stays on every device: another device \
+            that isn't chosen leaves iCloud and stays on every device: another device \
             keeps its copy with its tags, in Default unless Default was chosen. For example:
 
               ficha tag convert-to-decks Idiomas historia --preview

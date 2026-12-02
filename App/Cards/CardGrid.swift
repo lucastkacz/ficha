@@ -107,10 +107,16 @@ struct CardGrid: View {
     }
 
     /// What VoiceOver names the grid: the cards of the deck the sidebar
-    /// chose, by its whole name. The grid lists a deck's cards alone, since
-    /// tags and types left the window (#538), so the sidebar always chose a
-    /// deck while it shows; Default's name stands for none.
+    /// chose, by its whole name, or of the folder it chose, by its name
+    /// (ADR 0052). The grid lists a deck's or a folder's cards alone, since
+    /// tags and types left the window (#538), so the sidebar always chose
+    /// one while it shows; Default's name stands for none.
     private var accessibilityName: String {
+        if case .cards(.folder(let folder))? = state.sidebarItem {
+            return String(
+                localized: "Cards in the folder \(folder)",
+                comment: "What VoiceOver names the Cards window's grid while it lists a folder's cards, with its name.")
+        }
         guard let deck = state.selectedDeck, deck != Deck.defaultName else {
             return String(
                 localized: "Cards in Default",
@@ -122,8 +128,8 @@ struct CardGrid: View {
         return String(
             localized: "Cards in \(TagPath.shown(deck))",
             comment: """
-                What VoiceOver names the Cards window's grid while it lists a deck's cards, those of the decks \
-                inside it too, with the deck's whole name, like “Idiomas › Inglés”.
+                What VoiceOver names the Cards window's grid while it lists a deck's cards, with the deck's whole \
+                name, like “Idiomas › Inglés”.
                 """)
     }
 
@@ -133,8 +139,8 @@ struct CardGrid: View {
         let isSelected = state.selection.contains(tile.id)
         let images = state.tileImages
         return CardTile(
-            tile: tile, isSelected: isSelected, thumbnails: thumbnails, images: images, readAt: state.now,
-            thumbnailSide: thumbnailLongestSide(at: cardSize)
+            face: tile.face, front: tile.front, mark: tile.mark, isSelected: isSelected, thumbnails: thumbnails,
+            images: images, readAt: state.now, thumbnailSide: thumbnailLongestSide(at: cardSize)
         )
         .id(tile.id)
         .onTapGesture {
@@ -213,8 +219,10 @@ private struct GridLegend: View {
 /// grid's `TileThumbnails` keeps while there's room, and the tile while it's
 /// in sight; it reads it again each time the window reads the cards while it
 /// couldn't show it, as while it's on its way from another device, and never
-/// while it shows it, even once the grid let its thumbnail go.
-private struct CardTile: View {
+/// while it shows it, even once the grid let its thumbnail go. A tile of one
+/// of Ficha's decks not added has no dot, mark or dimming, since its card
+/// isn't the user's yet (`FichaDeckGrid`).
+struct CardTile: View {
     /// A picture a tile shows, as it is.
     enum Picture {
         case shown(CGImage)
@@ -234,7 +242,14 @@ private struct CardTile: View {
         let side: Int
     }
 
-    let tile: CardsWindowState.Tile
+    /// What fills the tile.
+    let face: CardsWindowState.Tile.Face
+    /// The front's text, empty when it has none, which names the tile for
+    /// VoiceOver.
+    let front: String
+    /// Where the card stands, or nil for a card of one of Ficha's decks not
+    /// added, which has no dot.
+    let mark: CardsWindowState.Tile.Mark?
     let isSelected: Bool
     /// The thumbnails the grid's tiles made, which this one's picture comes
     /// from while they keep it.
@@ -250,12 +265,26 @@ private struct CardTile: View {
     /// makes another at a new card size.
     @State private var made: (name: ImageName, side: Int, picture: Picture)? = nil
 
+    init(
+        face: CardsWindowState.Tile.Face, front: String, mark: CardsWindowState.Tile.Mark?, isSelected: Bool,
+        thumbnails: TileThumbnails, images: CardsWindowState.TileImages, readAt: Date, thumbnailSide: Int
+    ) {
+        self.face = face
+        self.front = front
+        self.mark = mark
+        self.isSelected = isSelected
+        self.thumbnails = thumbnails
+        self.images = images
+        self.readAt = readAt
+        self.thumbnailSide = thumbnailSide
+    }
+
     private var isNew: Bool {
-        tile.mark == .new
+        mark == .new
     }
 
     private var isSetAside: Bool {
-        tile.mark == .setAside
+        mark == .setAside
     }
 
     /// Whether the tile is dimmed: while its card is new, or set aside on
@@ -284,7 +313,7 @@ private struct CardTile: View {
         Color.clear
             .aspectRatio(4.0 / 3.0, contentMode: .fit)
             .overlay {
-                face
+                faceView
             }
             .background(isDimmed ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.background), in: shape)
             .clipShape(shape)
@@ -302,7 +331,7 @@ private struct CardTile: View {
             .contentShape(shape)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
-            .accessibilityValue(tile.mark.name)
+            .accessibilityValue(mark?.name ?? Text(verbatim: ""))
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .task(id: pictureRead) {
                 guard let pictureRead else { return }
@@ -315,7 +344,7 @@ private struct CardTile: View {
 
     /// What the tile reads its picture for, while its face is one.
     private var pictureRead: PictureRead? {
-        guard case .picture(let name) = tile.face else { return nil }
+        guard case .picture(let name) = face else { return nil }
         return PictureRead(name: name, readAt: readAt, side: thumbnailSide)
     }
 
@@ -358,8 +387,8 @@ private struct CardTile: View {
 
     /// What fills the tile.
     @ViewBuilder
-    private var face: some View {
-        switch tile.face {
+    private var faceView: some View {
+        switch face {
         case .picture(let name):
             switch picture(named: name) {
             case .shown(let image):
@@ -420,13 +449,13 @@ private struct CardTile: View {
                 .background(.background, in: .circle)
                 .padding(.top, 4)
                 .padding(.trailing, 5)
-        } else if tile.mark == .flagged {
+        } else if mark == .flagged {
             FlaggedMark(size: 10)
                 .padding(2)
                 .background(.background, in: .circle)
                 .padding(.top, 4)
                 .padding(.trailing, 5)
-        } else if let color = tile.mark.dotColor {
+        } else if let color = mark?.dotColor {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
@@ -440,13 +469,13 @@ private struct CardTile: View {
     /// What VoiceOver names the tile: its front's text, or, for a front
     /// without text, the word the Cards window says in its place.
     private var label: Text {
-        switch tile.face {
+        switch face {
         case .text(let text):
             Text(verbatim: text)
         case .picture:
-            tile.front.isEmpty
+            front.isEmpty
                 ? Text("Image", comment: "The Cards window, in place of a card's front that has an image and no text.")
-                : Text(verbatim: tile.front)
+                : Text(verbatim: front)
         case .sound:
             soundWord
         }
@@ -552,7 +581,7 @@ private struct FlaggedMark: View {
 /// own: the cache's limits. A class, so the tiles fill it as they make
 /// thumbnails, which changes nothing SwiftUI watches.
 @MainActor
-private final class TileThumbnails {
+final class TileThumbnails {
     private let cache = NSCache<NSString, CGImage>()
 
     init() {
@@ -583,7 +612,7 @@ private final class TileThumbnails {
 /// narrower than two of the least ones and the room between them, some 234
 /// points at 100%, which a Retina display draws with twice the pixels, so 480
 /// pixels times the size.
-private func thumbnailLongestSide(at size: CardSize) -> Int {
+func thumbnailLongestSide(at size: CardSize) -> Int {
     Int(size.scaled(480))
 }
 

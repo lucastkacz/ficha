@@ -152,15 +152,18 @@ final class ExportingTests {
         #expect(try other.cards().map(\.bothWays) == [true, false])
     }
 
-    // As the sidebar lists a parent deck's cards (ADR 0024).
-    @Test("exporting a deck's cards holds those of the decks inside it, buried ones too")
-    func exportingADecksCardsHoldsThoseOfTheDecksInsideIt() async throws {
+    // As the sidebar lists a deck's cards, its own alone (ADR 0052).
+    @Test(
+        "exporting a deck's cards holds its own, buried ones too, and none of a deck in a folder of its name",
+        .bug(id: 620))
+    func exportingADecksCardsHoldsItsOwnAlone() async throws {
         let inflation = try addCard("inflación", tags: [])
         let peso = try addCard("cepo", tags: [])
+        let dollar = try addCard("dólar blue", tags: [])
         let economist = try addCard("economista", tags: [])
         try addCard("petricor", tags: [])
-        try engine.changeDeck(of: [inflation.id], to: "Economía")
-        try engine.changeDeck(of: [peso.id], to: "Economía::Argentina")
+        try engine.changeDeck(of: [inflation.id, peso.id], to: "Economía")
+        try engine.changeDeck(of: [dollar.id], to: "Economía::Argentina")
         try engine.changeDeck(of: [economist.id], to: "EconomíaX")
         try engine.bury(peso.id)
         let economy = folder.appending(path: "Economía.ficha")
@@ -168,8 +171,7 @@ final class ExportingTests {
         let count = try engine.export(.deck("Economía"), to: economy)
 
         #expect(count == 2)
-        #expect(
-            try await anotherFicha(adding: economy).cards().map(\.deck) == ["Economía", "Economía::Argentina"])
+        #expect(try await anotherFicha(adding: economy).cards().map(\.deck) == ["Economía", "Economía"])
     }
 
     // Saludos holds a card whose front and back have formatting and one with

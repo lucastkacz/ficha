@@ -21,10 +21,12 @@ struct CardsWindowDecksTests {
 
     // Each card met the day before is due but guernica, set aside on its
     // own, which Pintura's grid lists and its count holds, though not among
-    // those due (#539). Música::Tango has no card.
+    // those due (#539). Música::Tango has no card. The three cards came in
+    // at once, so the queue has Default, Arte and Arte::Pintura by their
+    // names, and the folder Arte sits where Arte::Pintura would.
     @Test(
-        "the Your Decks section, first in the sidebar, lists every deck as a tree, Default first while it holds cards, each with its due cards, those inside it counted",
-        .bug(id: 540))
+        "the Your Decks section, first in the sidebar, lists every deck, Default first while it holds cards, each with its own due cards alone, and a folder for each first level of a deck's whole name, beside a deck of the same name",
+        .bug(id: 540), .bug(id: 620))
     func theDecksSection() throws {
         let gioconda = try engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."))
         let guernica = try engine.create(card(.concept, front: "Guernica", back: "De Picasso."))
@@ -42,17 +44,19 @@ struct CardsWindowDecksTests {
         let window = openWindow()
 
         #expect(window.sidebarSections.map(\.id) == [.decks])
-        #expect(window.deckRows.outline == ["Default 1", "Arte 2", "  Pintura 1", "Música 0", "  Tango 0"])
+        #expect(
+            window.sidebarRows.outline == ["Default 1", "Arte 1", "[Arte] 1", "  Pintura 1", "[Música] 0", "  Tango 0"])
         #expect(
             window.sidebarSections[0].items
-                == [Deck.defaultName, "Arte", "Arte::Pintura", "Música", "Música::Tango"].map {
-                    .cards(.deck($0))
-                })
+                == [
+                    CardGroup.deck(Deck.defaultName), .deck("Arte"), .folder("Arte"), .deck("Arte::Pintura"),
+                    .folder("Música"), .deck("Música::Tango"),
+                ].map { .cards($0) })
     }
 
     @Test(
-        "choosing a deck lists its cards and those of the decks inside it; once Default holds none, the sidebar goes back to the first deck of the queue new cards come from",
-        .bug(id: 536))
+        "choosing a deck lists its own cards alone, and choosing a folder those of its decks; once Default holds none, the sidebar goes back to the first deck of the queue new cards come from",
+        .bug(id: 536), .bug(id: 620))
     func choosingADeck() throws {
         let gioconda = try engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."))
         let pieta = try engine.create(card(.concept, front: "La Piedad", back: "De Miguel Ángel."))
@@ -63,31 +67,36 @@ struct CardsWindowDecksTests {
 
         window.choose(.cards(.deck("Arte")))
         let arte = window.listedCardIDs
+        window.choose(.cards(.folder("Arte")))
+        let folder = window.listedCardIDs
         window.choose(.cards(.deck(Deck.defaultName)))
         let defaults = window.listedCardIDs
         try engine.changeDeck(of: [petricor.id], to: "Lenguaje")
         window.read(with: scheduler)
 
-        #expect(arte == [gioconda.id, pieta.id])
+        #expect(arte == [pieta.id])
+        #expect(folder == [gioconda.id])
         #expect(defaults == [petricor.id])
         #expect(window.sidebarItem == .cards(.deck("Arte")))
-        #expect(window.deckRows.map(\.id) == ["Arte", "Lenguaje"])
+        #expect(window.deckRows.map(\.id) == ["Arte", "Arte::Pintura", "Lenguaje"])
     }
 
-    @Test("each parent in the sidebar starts open, and stays closed once Lucas closes it, until he opens it")
-    func parentsOpenAndClose() throws {
+    @Test(
+        "each folder in the sidebar starts open, and stays closed once Lucas closes it, until he opens it",
+        .bug(id: 620))
+    func foldersOpenAndClose() throws {
         try engine.makeDeck(named: "Arte::Pintura")
         var window = openWindow()
-        let atFirst = window.isDeckOpen("Arte")
+        let atFirst = window.isFolderOpen("Arte")
 
-        window.setDeckOpen(false, "Arte")
+        window.setFolderOpen(false, "Arte")
         window.read(with: scheduler)
-        let closed = window.isDeckOpen("Arte")
-        window.setDeckOpen(true, "Arte")
+        let closed = window.isFolderOpen("Arte")
+        window.setFolderOpen(true, "Arte")
 
         #expect(atFirst)
         #expect(!closed)
-        #expect(window.isDeckOpen("Arte"))
+        #expect(window.isFolderOpen("Arte"))
     }
 
     @Test("Change Deck… is offered with one card or several selected, and not with none")
@@ -107,8 +116,8 @@ struct CardsWindowDecksTests {
     }
 
     @Test(
-        "Change Deck… asks with the deck tree, Default in it, on the deck the cards all live in, and Move moves them, keeping their progress"
-    )
+        "Change Deck… asks with every deck by its whole name, Default too, on the deck the cards all live in, and Move moves them, keeping their progress",
+        .bug(id: 620))
     func changeDeckMovesTheCards() throws {
         let gioconda = try engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."))
         let pieta = try engine.create(card(.concept, front: "La Piedad", back: "De Miguel Ángel."))
@@ -128,12 +137,14 @@ struct CardsWindowDecksTests {
         window.changeDeck()
 
         #expect(asked == DeckChangeAsked(cardIDs: [gioconda.id, pieta.id], chosen: "Arte"))
-        #expect(choices == ["Default 0", "Arte 2", "  Escultura 0"])
+        #expect(choices == ["Default 0", "Arte 2", "Arte › Escultura 0"])
         #expect(window.question == nil)
         #expect(window.failure == nil)
         #expect(try engine.cards().map(\.deck) == ["Arte::Escultura", "Arte::Escultura"])
         #expect(try engine.standing(of: gioconda.id, with: scheduler) == standing)
-        #expect(window.deckRows.outline == ["Arte 2", "  Escultura 2"])
+        // Arte, emptied, is named as the folder, so Your Decks no longer
+        // lists it.
+        #expect(window.sidebarRows.outline == ["[Arte] 2", "  Escultura 2"])
     }
 
     @Test("Change Deck… starts on no deck for cards that live in several, and Move does nothing until Lucas picks one")
@@ -141,9 +152,9 @@ struct CardsWindowDecksTests {
         let gioconda = try engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."))
         let petricor = try engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))
         try engine.changeDeck(of: [gioconda.id], to: "Arte::Pintura")
-        try engine.changeDeck(of: [petricor.id], to: "Arte")
+        try engine.changeDeck(of: [petricor.id], to: "Arte::Escultura")
         var window = openWindow()
-        window.choose(.cards(.deck("Arte")))
+        window.choose(.cards(.folder("Arte")))
         window.select([gioconda.id, petricor.id])
 
         window.askToChangeDeck()
@@ -159,8 +170,8 @@ struct CardsWindowDecksTests {
     }
 
     @Test(
-        "New Deck… in Change Deck refuses Default's name, lists the deck it names, with its parent, chosen, and Move makes it; Cancel makes none"
-    )
+        "New Deck… in Change Deck refuses Default's name, lists the deck it names, by its whole name, chosen, and Move makes it alone; Cancel makes none",
+        .bug(id: 620))
     func newDeckInChangeDeck() throws {
         let petricor = try engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))
         try engine.makeDeck(named: "Arte")
@@ -189,7 +200,7 @@ struct CardsWindowDecksTests {
         #expect(blank == .blankName)
         #expect(defaultsName == .refused(.defaultDeckName("default")))
         #expect(afterRefusal == DeckChangeAsked(cardIDs: [petricor.id], chosen: "", isNamingNewDeck: true))
-        #expect(choices == ["Default 0", "Arte 0", "Idiomas 0", "  Inglés 0"])
+        #expect(choices == ["Default 0", "Arte 0", "Idiomas › Inglés 0"])
         #expect(
             asked
                 == DeckChangeAsked(cardIDs: [petricor.id], chosen: "Idiomas::Inglés", newDecks: ["Idiomas::Inglés"]))
@@ -197,12 +208,12 @@ struct CardsWindowDecksTests {
         #expect(afterCancellingTheName == DeckChangeAsked(cardIDs: [petricor.id], chosen: ""))
         #expect(window.question == nil)
         #expect(try engine.cards().map(\.deck) == ["Idiomas::Inglés"])
-        #expect(try engine.decks().map(\.name) == ["Arte", "Idiomas", "Idiomas::Inglés"])
+        #expect(try engine.decks().map(\.name) == ["Arte", "Idiomas::Inglés"])
     }
 
     @Test(
-        "New Deck… in the sidebar refuses Default's name, OK makes a deck with no card at the top, not inside any deck, and A::B makes B inside A, each OK followed by How fast?, whose Cancel leaves the deck made; Cancel makes none",
-        .bug(id: 491))
+        "New Deck… in the sidebar refuses Default's name, OK makes a deck with no card in no folder, and A::B makes B in the folder A, each OK followed by How fast? on that deck, whose Cancel leaves the deck made; Cancel makes none",
+        .bug(id: 491), .bug(id: 620))
     func newDeckFromTheSidebar() throws {
         let petricor = try engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))
         var window = openWindow()
@@ -232,17 +243,71 @@ struct CardsWindowDecksTests {
         #expect(defaultsName == .refused(.defaultDeckName("default")))
         #expect(afterRefusal == .makeDeck)
         #expect(afterFirst == ["Default 0", "Arte 0"])
-        // How fast? asks for the deck at the queue's top level (#491).
+        // How fast? asks for the deck itself, which takes its own turn in
+        // the queue, in a folder too (#491, ADR 0052).
         #expect(afterFirstHowFast == .deck("Arte"))
-        #expect(afterSecondHowFast == .deck("Idiomas"))
+        #expect(afterSecondHowFast == .deck("Idiomas::Inglés"))
         #expect(window.question == nil)
         #expect(window.failure == nil)
-        #expect(window.deckRows.outline == ["Default 0", "Arte 0", "Idiomas 0", "  Inglés 0"])
-        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Arte", "Idiomas", "Idiomas::Inglés"])
+        #expect(window.sidebarRows.outline == ["Default 0", "Arte 0", "[Idiomas] 0", "  Inglés 0"])
+        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Arte", "Idiomas::Inglés"])
         // The sidebar stays where it was, and no card moved.
         #expect(window.sidebarItem == .cards(.deck(Deck.defaultName)))
         #expect(window.listedCardIDs == [petricor.id])
         #expect(try engine.cards().map(\.deck) == [Deck.defaultName])
+    }
+
+    // Arte::Pintura is there; Idiomas holds no deck yet, and a folder exists
+    // through its decks alone (ADR 0052).
+    @Test(
+        "New Folder… asks for a folder's name and its first deck's, refuses a blank one, a folder's name with levels or Default's, and OK makes the deck in the folder, asking How fast? about it, or chooses a deck already there, asking nothing",
+        .bug(id: 620))
+    func newFolderMakesItsFirstDeck() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        var window = openWindow()
+
+        window.askToMakeFolder()
+        let asked = window.question
+        let entries = [
+            window.newFolderEntry(folder: "", deck: ""), window.newFolderEntry(folder: "Idiomas", deck: " :: "),
+            window.newFolderEntry(folder: "Idiomas :: Lenguas", deck: "Inglés"),
+            window.newFolderEntry(folder: "default", deck: "Inglés"),
+            window.newFolderEntry(folder: " Idiomas ", deck: " Inglés "),
+        ]
+        window.chooseNewFolder(folder: "Default", deck: "Inglés")
+        let afterRefusal = window.question
+        window.chooseNewFolder(folder: "Idiomas", deck: "Inglés")
+        let howFast = window.howFast?.subject
+        window.cancelQuestion()
+        window.askToMakeFolder()
+        window.chooseNewFolder(folder: "Arte", deck: "Pintura")
+
+        #expect(asked == .makeFolder)
+        #expect(
+            entries == [
+                .blankName, .blankName, .refused(.folderNameWithLevels("Idiomas::Lenguas")),
+                .refused(.defaultDeckName("default")), .name("Idiomas::Inglés"),
+            ])
+        #expect(afterRefusal == .makeFolder)
+        #expect(howFast == .deck("Idiomas::Inglés"))
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(window.sidebarRows.map(\.id) == [.cards(.folder("Arte")), .cards(.folder("Idiomas"))])
+        #expect(window.folderRow("Idiomas")?.decks.map(\.title) == ["Inglés"])
+        #expect(try engine.decks().map(\.name) == ["Arte::Pintura", "Idiomas::Inglés"])
+    }
+
+    @Test("a folder's row is grayed while every deck in it is set aside, and only then", .bug(id: 620))
+    func aFolderIsGrayedWhileAllItsDecksAreSetAside() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("La Piedad", deck: "Arte::Escultura", in: engine)
+        try engine.setAside(deck: "Arte::Pintura")
+        let oneSetAside = openWindow().folderRow("Arte")?.isGrayed
+        try engine.setAside(deck: "Arte::Escultura")
+        let bothSetAside = openWindow().folderRow("Arte")?.isGrayed
+
+        #expect(oneSetAside == false)
+        #expect(bothSetAside == true)
     }
 
     @Test("New Deck… from the Your Decks title makes the first deck of a window that lists none")
@@ -258,21 +323,22 @@ struct CardsWindowDecksTests {
         #expect(try engine.decks().map(\.name) == ["Arte"])
     }
 
-    @Test("New Deck… in the sidebar opens the closed decks the new one sits inside, so it shows, and no other")
-    func newDeckInsideAClosedDeck() throws {
+    @Test(
+        "New Deck… in the sidebar opens the closed folder the new deck goes in, so it shows, and no other",
+        .bug(id: 620))
+    func newDeckInAClosedFolder() throws {
         try engine.makeDeck(named: "Idiomas::Inglés")
         try engine.makeDeck(named: "Arte::Pintura")
         var window = openWindow()
-        window.setDeckOpen(false, "Idiomas")
-        window.setDeckOpen(false, "Idiomas::Inglés")
-        window.setDeckOpen(false, "Arte")
+        window.setFolderOpen(false, "Idiomas")
+        window.setFolderOpen(false, "Arte")
 
         window.askToMakeDeck()
         window.chooseNewDeck("Idiomas::Inglés::Phrasal verbs")
 
-        #expect(window.isDeckOpen("Idiomas"))
-        #expect(window.isDeckOpen("Idiomas::Inglés"))
-        #expect(!window.isDeckOpen("Arte"))
+        #expect(window.isFolderOpen("Idiomas"))
+        #expect(!window.isFolderOpen("Arte"))
+        #expect(window.folderRow("Idiomas")?.decks.map(\.title) == ["Inglés", "Inglés › Phrasal verbs"])
     }
 
     @Test("New Deck… in the sidebar with the name of a deck already there takes nothing from it")
@@ -375,6 +441,102 @@ struct CardsWindowDecksTests {
         }
         #expect(groups.count == 2)
         #expect(Set(groups) == [.deck("Historia"), .deck("Arte")])
+    }
+
+    // Idiomas is a deck of its own, with hola, beside the folder its name
+    // makes for Idiomas::Inglés, with hello, and Idiomas::Francés::Verbos,
+    // with no card; Lenguaje, with no card, is in no folder.
+    @Test(
+        "Your Decks lists, from the decks' whole names, folders with their decks, each titled by its name past the folder and with its own line, and the decks out of any, a deck named as a folder beside it",
+        .bug(id: 620))
+    func yourDecksListsFoldersAndDecks() throws {
+        try engine.makeDeck(named: "Lenguaje")
+        try newCardInDeck("hola", deck: "Idiomas", in: engine)
+        try engine.makeDeck(named: "Idiomas::Francés::Verbos")
+        try newCardInDeck("hello", deck: "Idiomas::Inglés", in: engine)
+
+        let window = openWindow()
+        let rows = window.sidebarRows.compactMap { described($0) }
+        let folders = window.sidebarRows.compactMap { folderRow(of: $0) }
+        let folder = try #require(folders.first)
+        let linesInTheFolder = folder.decks.map { $0.line != nil }
+
+        #expect(rows.count == 3)
+        #expect(
+            Set(rows) == [
+                "deck Idiomas as Idiomas", "deck Lenguaje as Lenguaje",
+                "folder Idiomas holding Idiomas::Inglés as Inglés, Idiomas::Francés::Verbos as Francés › Verbos",
+            ])
+        #expect(folder.counts.cards == 1)
+        #expect(linesInTheFolder == [true, true])
+    }
+
+    // Before folders, Arte was the parent of Arte::Pintura, with La Gioconda,
+    // and red; with no card of its own, it would only stand for the folder
+    // Arte. Música, beside the folder Música, is one the window makes.
+    @Test(
+        "a deck named as a folder, with no card of its own, isn't listed in Your Decks, the Change Deck sheet or the Deck field, and keeps its row, unless the window made it",
+        .bug(id: 620))
+    func anEmptyDeckNamedAsAFolderIsntListed() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.setColor(.red, ofDeck: "Arte")
+        try newCardInDeck("Libertango", deck: "Música::Tango", in: engine)
+        var window = openWindow()
+        let rows = window.sidebarRows.compactMap { described($0) }
+        window.openNewCardForm()
+        let choices = window.deckFieldChoices(.form).map(\.name)
+
+        window.askToMakeDeck()
+        window.chooseNewDeck("Música")
+        window.read(with: scheduler)
+
+        #expect(
+            Set(rows) == [
+                "folder Arte holding Arte::Pintura as Pintura", "folder Música holding Música::Tango as Tango",
+            ])
+        #expect(choices == [Deck.defaultName, "Arte::Pintura", "Música::Tango"])
+        #expect(try engine.decks().contains(Deck(name: "Arte", color: .red)))
+        #expect(window.menu(forDeck: "Música") != nil)
+        #expect(window.menu(forDeck: "Arte") == nil)
+    }
+
+    // Arte::Pintura holds La Gioconda; Escultura, with no card, was made
+    // before the window opened, and Lucas renames it Arte, the folder's name.
+    @Test(
+        "an empty deck the window renames to a folder's name stays listed in Your Decks, beside the folder",
+        .bug(id: 620))
+    func anEmptyDeckRenamedAsAFolderStaysListed() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.makeDeck(named: "Escultura")
+        var window = openWindow()
+
+        window.askToRenameDeck("Escultura")
+        window.chooseNewName("Arte")
+        window.read(with: scheduler)
+        let rows = window.sidebarRows.compactMap { described($0) }
+
+        #expect(window.failure == nil)
+        #expect(Set(rows) == ["deck Arte as Arte", "folder Arte holding Arte::Pintura as Pintura"])
+        #expect(window.menu(forDeck: "Arte") != nil)
+        #expect(window.menu(forDeck: "Escultura") == nil)
+    }
+
+    /// A row of Your Decks in words: a deck's whole name and title, or a
+    /// folder's name with its decks', in their order; nil for Default.
+    private func described(_ row: CardsWindowState.SidebarRow) -> String? {
+        switch row {
+        case .deck(let deck):
+            return deck.deck.isDefault ? nil : "deck \(deck.deck.name) as \(deck.title)"
+        case .folder(let folder):
+            let decks = folder.decks.map { "\($0.deck.name) as \($0.title)" }
+            return "folder \(folder.name) holding " + decks.joined(separator: ", ")
+        }
+    }
+
+    /// The folder `row` is, or nil for a deck.
+    private func folderRow(of row: CardsWindowState.SidebarRow) -> CardsWindowState.FolderRow? {
+        guard case .folder(let folder) = row else { return nil }
+        return folder
     }
 
     /// The window as it opens, with the cards read.

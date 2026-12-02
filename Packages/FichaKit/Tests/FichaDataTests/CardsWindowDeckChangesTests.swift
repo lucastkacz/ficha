@@ -26,13 +26,13 @@ final class CardsWindowDeckChangesTests {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    // The window opened with the last card added to Arte::Pintura; the
-    // sidebar chose Arte, which is closed. The card form's Deck field holds
-    // Arte::Escultura, which New Deck… named, and La Gioconda's editor its
-    // own deck.
+    // The window opened with the last card added to Arte::Pintura, which
+    // the sidebar chose. The card form's Deck field holds it too, and La
+    // Gioconda's editor its own deck, the same. The CLI moves it to the
+    // folder Cultura, the deck alone.
     @Test(
-        "a rename the CLI makes is followed once the window reads again: the sidebar, the decks it closed, the card form's deck, the editor's and the last deck added to, so Add never makes the old deck again"
-    )
+        "a rename the CLI makes is followed once the window reads again: the sidebar, the card form's deck, the editor's and the last deck added to, so Add never makes the old deck again",
+        .bug(id: 620))
     func aRenameTheCLIMakes() throws {
         let app = try Engine(location: .folder(folder), time: time, calendar: calendar)
         let cli = try Engine(location: .folder(folder), time: time, calendar: calendar)
@@ -40,39 +40,34 @@ final class CardsWindowDeckChangesTests {
         try newCardInDeck("Coliseo", deck: "Historia", in: app)
         var window = app.openCardsWindow(with: scheduler, lastDeckAddedTo: "Arte::Pintura")
         window.read(with: scheduler)
-        window.choose(.cards(.deck("Arte")))
-        window.setDeckOpen(false, "Arte")
+        window.choose(.cards(.deck("Arte::Pintura")))
         window.openNewCardForm()
         var draft = try #require(window.cardForm?.draft)
-        draft.deck = "Arte::Escultura"
+        draft.deck = "Arte::Pintura"
         window.changeDraft(draft)
         window.select([gioconda.id])
         window.startEditing()
 
-        try cli.renameDeck("Arte", to: "Cultura::Arte")
+        try cli.renameDeck("Arte::Pintura", to: "Cultura::Pintura")
         window.read(with: scheduler)
 
-        #expect(window.sidebarItem == .cards(.deck("Cultura::Arte")))
-        #expect(!window.isDeckOpen("Cultura::Arte"))
-        #expect(window.cardForm?.draft.deck == "Cultura::Arte::Escultura")
-        #expect(window.editedDeck == "Cultura::Arte::Pintura")
-        #expect(window.lastDeckAddedTo == "Cultura::Arte::Pintura")
+        #expect(window.sidebarItem == .cards(.deck("Cultura::Pintura")))
+        #expect(window.cardForm?.draft.deck == "Cultura::Pintura")
+        #expect(window.editedDeck == "Cultura::Pintura")
+        #expect(window.lastDeckAddedTo == "Cultura::Pintura")
         draft = try #require(window.cardForm?.draft)
         draft.front.text = "El David"
         draft.back.text = "De Miguel Ángel."
         window.changeDraft(draft)
         window.addCard()
         #expect(window.failure == nil)
-        #expect(
-            try app.decks().map(\.name) == [
-                "Cultura", "Cultura::Arte", "Cultura::Arte::Escultura", "Cultura::Arte::Pintura", "Historia",
-            ])
+        #expect(try app.decks().map(\.name) == ["Cultura::Pintura", "Historia"])
     }
 
     // The window opened with the last card added to Arte::Pintura, which the
     // sidebar chose, so the card form started there, and Show Card set it
     // aside on petricor. The sidebar then chose Historia, and Coliseo's
-    // editor holds Arte::Escultura, which New Deck… named.
+    // editor holds Arte::Pintura too.
     @Test(
         "a deletion the CLI makes is let go of once the window reads again: the form Show Card set aside goes to the deck a new card starts in, and the editor and the last deck added to go to Default"
     )
@@ -93,9 +88,9 @@ final class CardsWindowDeckChangesTests {
         window.choose(.cards(.deck("Historia")))
         window.select([coliseo.id])
         window.startEditing()
-        window.setDeckInEditor("Arte::Escultura")
+        window.setDeckInEditor("Arte::Pintura")
 
-        try cli.deleteDeck("Arte")
+        try cli.deleteDeck("Arte::Pintura")
         window.read(with: scheduler)
 
         #expect(window.editedDeck == Deck.defaultName)
@@ -133,7 +128,7 @@ final class CardsWindowDeckChangesTests {
         window.setDeckInEditor("Arte")
 
         time.advance(by: minutes(1))
-        try iPhone.engine.renameDeck("Idiomas", to: "Lenguas")
+        try iPhone.engine.renameDeck("Idiomas::Inglés", to: "Lenguas::Inglés")
         try iPhone.engine.deleteDeck("Arte")
         try await syncBoth(mac, iPhone)
         window.read(with: scheduler)

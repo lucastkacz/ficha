@@ -12,14 +12,18 @@ extension CardGroup {
             ""
         case .deck(let deck):
             Deck.shownName(deck)
+        case .folder(let folder):
+            folder
         }
     }
 
-    /// The group's icon, in the sidebar and when it has no cards.
+    /// The group's icon, in the sidebar and when it has no cards: a folder's
+    /// is Finder's (ADR 0052).
     var symbol: String {
         switch self {
         case .all: "rectangle.stack"
         case .deck: "rectangle.portrait.on.rectangle.portrait"
+        case .folder: "folder"
         }
     }
 
@@ -38,9 +42,13 @@ extension CardGroup {
             String(
                 localized: "No cards in \(TagPath.shown(deck))",
                 comment: """
-                    In the Cards window: no card lives in this deck, or a deck inside it, set-aside ones too, with \
-                    the deck's whole name, like “Idiomas › Inglés”.
+                    In the Cards window: no card lives in this deck, set-aside ones too, with the deck's whole name, \
+                    like “Idiomas › Inglés”.
                     """)
+        case .folder(let folder):
+            String(
+                localized: "No cards in the folder \(folder)",
+                comment: "In the Cards window: no card lives in a deck of this folder, set-aside ones too.")
         }
     }
 }
@@ -57,16 +65,15 @@ extension Deck {
 
 /// A deck, as the app names and draws it where it stands alone, in a menu,
 /// the sidebar or the bar above the grid: its emoji before its name, and its
-/// group's symbol, filled and tinted with its color, each its own or else
-/// that of the decks it sits inside.
+/// group's symbol, filled and tinted with its color, each its own, as a deck
+/// takes nothing from another (ADR 0052).
 protocol GroupWithLook {
     /// The cards it groups, as the sidebar names them and draws their
     /// symbol.
     var group: CardGroup { get }
-    /// The color it shows: its own, or else that of the nearest it sits
-    /// inside that has one.
+    /// The color it shows: its own, or nil for none.
     var shownColor: TagColor? { get }
-    /// The emoji it shows, found the same way.
+    /// The emoji it shows: its own, or nil for none.
     var shownEmoji: String? { get }
 }
 
@@ -79,8 +86,8 @@ extension GroupWithLook {
         title(shown: group.title)
     }
 
-    /// How it's named when `shown` names it, as in a tree, by its last
-    /// level: its emoji, when it shows one, before `shown`.
+    /// How it's named when `shown` names it, as in a folder, by its name
+    /// past the folder: its emoji, when it shows one, before `shown`.
     func title(shown: String) -> String {
         shownEmoji.map { "\($0) \(shown)" } ?? shown
     }
@@ -109,11 +116,10 @@ extension Deck: GroupWithLook {
     }
 }
 
-extension DeckInTree {
-    /// What it says in a tree of decks, in the sidebar, the Change Deck sheet
-    /// and the Sync tab: its emoji, its own or else the decks' it sits inside,
-    /// when it shows one, before its last level, or before Default's name as
-    /// the app shows it.
+extension DeckInList {
+    /// What it says in a list of decks, in the sidebar, the Change Deck sheet
+    /// and the Sync tab: its emoji, when it has one, before its title, or
+    /// before Default's name as the app shows it.
     var shownTitle: String {
         deck.title(shown: deck.isDefault ? Deck.shownName(deck.name) : title)
     }

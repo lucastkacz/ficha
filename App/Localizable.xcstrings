@@ -177,7 +177,7 @@
       }
     },
     "%lld cards go too, with their review logs, here and on your other devices." : {
-      "comment" : "In the Cards window's question before it deletes a deck: the cards in it and in the decks inside it, counted on this Mac.",
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, and never those of another deck in its folder.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -400,11 +400,18 @@
     "A card you forget waits each step in turn before it graduates again. With none, it gets FSRS's interval at once." : {
       "comment" : "Settings, under Advanced: below the relearning steps; a card forgotten is a lapse."
     },
-    "A deck needs a name, so nothing changed. Write one, with “::” between a deck and a deck inside it, as in “Idiomas::Inglés”." : {
+    "A deck needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
     "A deck's description can't be longer than 160 characters, so nothing changed. Shorten it." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "A folder holds decks. Name its first one too." : {
+      "comment" : "Under the title of the Cards window's sheet that makes a folder, which is there only while a deck is in it: so the sheet asks for its first deck's name too."
+    },
+    "A folder needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
@@ -440,7 +447,7 @@
       "extractionState" : "manual"
     },
     "Actions" : {
-      "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck: the deck's menu, as on its row in the sidebar."
+      "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: its menu, as on its row in the sidebar."
     },
     "Add" : {
       "comment" : "The button of the Cards window's card form that saves the card."
@@ -664,10 +671,16 @@
       "comment" : "The Cards window's title."
     },
     "Cards in %@" : {
-      "comment" : "What VoiceOver names the Cards window's grid while it lists a deck's cards, those of the decks inside it too, with the deck's whole name, like “Idiomas › Inglés”."
+      "comment" : "What VoiceOver names the Cards window's grid while it lists a deck's cards, with the deck's whole name, like “Idiomas › Inglés”."
+    },
+    "Cards in %@, one of Ficha's decks" : {
+      "comment" : "What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards window and the Welcome page's Preview sheet, with the deck's name."
     },
     "Cards in Default" : {
       "comment" : "What VoiceOver names the Cards window's grid while it lists Default's cards, the deck of cards with no other."
+    },
+    "Cards in the folder %@" : {
+      "comment" : "What VoiceOver names the Cards window's grid while it lists a folder's cards, with its name."
     },
     "Cards per appearance" : {
 
@@ -706,7 +719,7 @@
       "comment" : "How an appearance closed, in Diagnostics."
     },
     "Color" : {
-      "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's color, which the decks inside it show while they have none."
+      "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's own color, which no other deck shows."
     },
     "Continue" : {
       "comment" : "The Welcome page's last button when the app already opens at login, which closes the page: on How fast?, or on the last step, to try again once getting the deck ready failed."
@@ -767,6 +780,9 @@
         }
       }
     },
+    "Couldn't delete the folder “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Delete Folder… in a folder's menu and its question, with the folder's name."
+    },
     "Couldn't delete “%@”" : {
       "comment" : "An alert's title in the Cards window, after Delete… in a deck's menu or its question, with the deck's whole name."
     },
@@ -787,6 +803,9 @@
     },
     "Couldn't make the deck" : {
       "comment" : "An alert's title in the Cards window's New Deck sheet, after New Deck… in the sidebar and OK."
+    },
+    "Couldn't make the folder" : {
+      "comment" : "An alert's title in the Cards window's New Folder sheet, after New Folder… in the sidebar and OK."
     },
     "Couldn't move %lld cards to another deck" : {
       "comment" : "An alert's title in the Cards window's Change Deck sheet, after Move.",
@@ -835,7 +854,7 @@
       }
     },
     "Couldn't move “%@”" : {
-      "comment" : "An alert's title in the Cards window, after dragging a deck in the sidebar onto another or onto the Your Decks section's title, with the deck's whole name."
+      "comment" : "An alert's title in the Cards window, after Move to Folder in a deck's menu, or dragging a deck in the sidebar onto a folder, a deck in one or the Your Decks section's title, with the deck's whole name."
     },
     "Couldn't open “%@”" : {
       "comment" : "An alert's title in the Cards window, after Open Deck… or a file opened from Finder, or How fast?'s Start on the deck of a deck's .ficha file, with the file's name."
@@ -868,6 +887,9 @@
     },
     "Couldn't read Ficha's deck “%@”" : {
       "comment" : "An alert's title in the Cards window as it opens, when the file of one of the decks that come with Ficha couldn't be read, with the deck's name."
+    },
+    "Couldn't rename the folder “%@”" : {
+      "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the folder's name."
     },
     "Couldn't rename “%@”" : {
       "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the deck's whole name."
@@ -1031,14 +1053,23 @@
         }
       }
     },
+    "Delete Folder" : {
+      "comment" : "The button that deletes the folder the Cards window asks about, keeping its decks."
+    },
+    "Delete Folder…" : {
+      "comment" : "An item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the folder, which leaves its decks out of any, deleting none."
+    },
     "Delete the deck “%@”?" : {
       "comment" : "The title of the Cards window's question before it deletes a deck, with its whole name."
+    },
+    "Delete the folder “%@”?" : {
+      "comment" : "The title of the Cards window's question before it deletes a folder, with its name."
     },
     "Delete “%@”?" : {
       "comment" : "The title of the Cards window's question before it deletes a card, with its front."
     },
     "Delete…" : {
-      "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with the decks inside it and their cards.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
+      "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with its cards.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
     },
     "Delete… (⌘⌫)" : {
       "comment" : "The tooltip of Settings' Backups button that deletes copies.\nThe tooltip of the Cards window's button that deletes the cards."
@@ -1207,6 +1238,9 @@
     "Finished" : {
       "comment" : "How an appearance closed, in Diagnostics."
     },
+    "First deck" : {
+      "comment" : "The second field of the Cards window's sheet that makes a folder: the name of the deck it makes in it."
+    },
     "Flag" : {
       "comment" : "The button that flags the card with the note written above it."
     },
@@ -1229,7 +1263,7 @@
       "comment" : "In Diagnostics: Ficha's filter in a Focus of macOS, which the user adds in System Settings."
     },
     "Folder" : {
-      "comment" : "Settings, under Backups: the folder the copies are in."
+      "comment" : "Settings, under Backups: the folder the copies are in.\nThe first field of the Cards window's sheet that makes a folder: the folder's name."
     },
     "Forgot" : {
       "comment" : "The review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
@@ -1453,14 +1487,37 @@
     "Interval %@" : {
       "comment" : "For VoiceOver, a point of the Cards window's chart: how long the card waited after Lucas's answer, like “Interval 5 days”."
     },
-    "It shows before the deck's name, and before the names of the decks inside it that have none. Leave the field empty for none." : {
+    "It shows before the deck's name. Leave the field empty for none." : {
       "comment" : "Under the title of the Cards window's sheet that gives a deck an emoji."
-    },
-    "It syncs with the ticked deck it sits inside." : {
-      "comment" : "Settings, under Sync: the tooltip of a deck's checkbox, ticked and waiting, inside a ticked deck."
     },
     "It waits in its deck, out of your reviews, until it's fixed." : {
       "comment" : "Under the title of the Cards window's sheet that flags a card."
+    },
+    "Its %lld decks stay, with their cards, out of any folder, here and on your other devices." : {
+      "comment" : "Under the title of the Cards window's question before it deletes a folder: its decks, counted on this Mac, stay, each under its name past the folder.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its deck stays, with its cards, out of any folder, here and on your other devices."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its %lld decks stay, with their cards, out of any folder, here and on your other devices."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Its decks move with it, each keeping its name in it." : {
+      "comment" : "Under the title of the Cards window's sheet that renames a folder."
     },
     "Its review log goes too, and you can't bring it back." : {
       "comment" : "Under the title of the Cards window's question before it deletes a card."
@@ -1649,11 +1706,14 @@
         }
       }
     },
+    "Move to Folder" : {
+      "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: None and the user's folders, the deck's ticked, to move it to another."
+    },
     "Move to Trash" : {
       "comment" : "The button that moves the copies Settings' Backups asks about to the Trash."
     },
     "Name" : {
-      "comment" : "The field of the Cards window's sheet that names a new deck, or of the Change Deck sheet while it names one.\nThe field of the sheet that renames a deck, its whole name."
+      "comment" : "The field of the Cards window's sheet that names a new deck, or of the Change Deck sheet while it names one.\nThe field of the sheet that renames a deck, its whole name, or a folder, its name."
     },
     "Never" : {
       "comment" : "Settings: the review panel never takes the keyboard on its own."
@@ -1675,6 +1735,12 @@
     },
     "New Deck… (⌘N)" : {
       "comment" : "The tooltip of the Change Deck sheet's button that asks for a new deck's name."
+    },
+    "New Folder" : {
+      "comment" : "The title of the Cards window's sheet that makes a folder, after New Folder…."
+    },
+    "New Folder…" : {
+      "comment" : "A button at the foot of the Cards window's sidebar, beside New Deck…, a folder with a plus: it asks for a new folder's name and its first deck's, and OK makes the deck in the folder.\nAn item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new folder's name and its first deck's, and OK makes the deck in the folder."
     },
     "New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck." : {
       "comment" : "Settings, under Up next, in the Pace tab: below the queue of decks."
@@ -1769,10 +1835,13 @@
 
     },
     "No cards in %@" : {
-      "comment" : "In the Cards window: no card lives in this deck, or a deck inside it, set-aside ones too, with the deck's whole name, like “Idiomas › Inglés”."
+      "comment" : "In the Cards window: no card lives in this deck, set-aside ones too, with the deck's whole name, like “Idiomas › Inglés”."
     },
     "No cards in Default" : {
       "comment" : "In the Cards window: no card lives in Default, the deck of cards with no other."
+    },
+    "No cards in the folder %@" : {
+      "comment" : "In the Cards window: no card lives in a deck of this folder, set-aside ones too."
     },
     "No cards to review right now." : {
 
@@ -1796,7 +1865,7 @@
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."
     },
     "None" : {
-      "comment" : "The empty field of the sheet that gives a deck an emoji."
+      "comment" : "The empty field of the sheet that gives a deck an emoji.\nThe first item of the Move to Folder submenu of a deck's menu in the Cards window: it takes the deck out of its folder, ticked while it's in none."
     },
     "None yet" : {
       "comment" : "Settings, under Backups: no backup was saved yet."
@@ -1928,7 +1997,7 @@
     "Only cards in the decks you choose" : {
       "comment" : "Settings, under Sync: the choice that syncs only the cards in ticked decks."
     },
-    "Only the cards in a ticked deck, or in a deck inside it, go up to iCloud, with their images and sounds. Unticking a deck deletes nothing: its cards stay on each of your devices." : {
+    "Only the cards in a ticked deck go up to iCloud, with their images and sounds. Unticking a deck deletes nothing: its cards stay on each of your devices." : {
       "comment" : "Settings, under Sync, below the list of decks: what ticking and unticking a deck does."
     },
     "Open %@ when you log in?" : {
@@ -1951,6 +2020,10 @@
     },
     "Orange" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
+    },
+    "Out of its folder, “%@” would take Default's name, so nothing changed. Rename it first, then take it out of the folder." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
     "Out of your reviews" : {
       "comment" : "In the Cards window's detail, in place of when the card is back: it's out of the user's reviews, and the box above the card says why, so it isn't due until it's back in them."
@@ -1975,6 +2048,12 @@
     },
     "Play or Stop Sound" : {
       "comment" : "A hidden button of the review panel: R, which plays the sound of the side that shows, or stops the one that plays."
+    },
+    "Preview %@" : {
+      "comment" : "What VoiceOver reads for the Preview… button on a tile of one of Ficha's decks on the Welcome page, with the deck's name."
+    },
+    "Preview…" : {
+      "comment" : "A button on a tile of one of Ficha's decks on the Welcome page: opens a sheet with all the deck's cards, without picking or adding it."
     },
     "Privacy Policy" : {
 
@@ -2021,11 +2100,14 @@
     "Remove Step %lld" : {
       "comment" : "Settings, under Advanced: removes a learning or relearning step."
     },
+    "Rename the folder “%@”" : {
+      "comment" : "The title of the Cards window's sheet that renames a folder, with the folder's name."
+    },
     "Rename “%@”" : {
       "comment" : "The title of the Cards window's sheet that renames a deck, with the deck's whole name."
     },
     "Rename…" : {
-      "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the deck's whole name, which moves it too."
+      "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the deck's whole name, which can put it in a folder too.\nAn item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the folder's new name, which its decks move to."
     },
     "Restore" : {
       "comment" : "The button that restores the copy Settings' Backups asks about."
@@ -2114,7 +2196,7 @@
       }
     },
     "Set Aside" : {
-      "comment" : "A button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards, and those of the decks inside it, are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
+      "comment" : "A button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
     },
     "Set Aside (⌘E)" : {
       "comment" : "The tooltip of the Cards window's button that sets the cards aside."
@@ -2126,7 +2208,7 @@
       "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
     },
     "Set aside with %@" : {
-      "comment" : "In the Cards window's detail: the card is out of Lucas's reviews for now, since these decks are set aside, its own or decks it sits inside, outermost first, each by its whole name, like “Set aside with Historia and Historia › Roma”."
+      "comment" : "In the Cards window's detail: the card is out of Lucas's reviews for now, since its deck is set aside, by its whole name, like “Set aside with Historia › Roma”."
     },
     "Set aside · %lld of %lld met" : {
       "comment" : "Under a set-aside deck's name in the Cards window's sidebar: how many of its cards are met.",
@@ -2267,29 +2349,6 @@
         }
       }
     },
-    "The %lld decks inside it go with it." : {
-      "comment" : "In the Cards window's question before it deletes a deck: the decks inside it.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The deck inside it goes with it."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The %lld decks inside it go with it."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "The camera or the microphone in use" : {
 
     },
@@ -2308,6 +2367,10 @@
     },
     "Then wait" : {
       "comment" : "Settings, under Hold appearances back during: how long an appearance waits once a meeting, a video, a full-screen app or a Focus ends."
+    },
+    "There's a deck “%@” already, so nothing changed. Rename one of the two first, then try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
     "There's no card with the id %lld: it was deleted, or it never existed. Check the card's id." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
@@ -2425,10 +2488,7 @@
     "With review now" : {
       "comment" : "In Diagnostics: Lucas opened the review panel with Review now, from the menu or the Shortcuts app."
     },
-    "Write “::” between a deck and a deck inside it, as in “Idiomas::Inglés”." : {
-      "comment" : "Under the title of the Cards window's sheet that names a new deck, after New Deck…, or of the Change Deck sheet while it names one."
-    },
-    "Write “::” between a deck and a deck inside it, as in “Idiomas::Inglés”. The decks inside this one move with it, and a name another deck has joins the two." : {
+    "Write “::” between a folder and the deck's name in it, as in “Idiomas::Inglés”. A name another deck has joins the two." : {
       "comment" : "Under the title of the Cards window's sheet that renames a deck."
     },
     "Yellow" : {
@@ -2457,7 +2517,7 @@
       "comment" : "In the review panel, once it went through its cards, for each deck whose last new card an answer in it met, with the deck's emoji and name."
     },
     "Your Decks" : {
-      "comment" : "A section of the Cards window's sidebar: the user's decks, as a tree."
+      "comment" : "A section of the Cards window's sidebar: the user's decks, in folders or in none."
     },
     "Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups." : {
       "comment" : "Settings, under Sync, below the switch: what sync does."
@@ -2572,8 +2632,20 @@
     "now" : {
       "comment" : "In the Cards window's detail's Due and Back-first due rows: the card is due, front first or back first."
     },
+    "preview.done" : {
+      "comment" : "The button that closes the Welcome page's Preview sheet of one of Ficha's decks, back to the decks to pick from.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "set aside" : {
-      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its deck, or a deck it sits inside. Lowercase, like “now”."
+      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its deck. Lowercase, like “now”."
     },
     "space" : {
       "comment" : "The Space key's name, next to the button it presses."
@@ -2604,15 +2676,15 @@
       "comment" : "A name in a message of an error of Ficha's engine, EngineError, which the app and the widget show, in the quotes the language's messages put around one name, like “Historia”: each name of a list of decks or files a message gives, like “Historia” and “Roma”, shows so. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks it's here.",
       "extractionState" : "manual"
     },
-    "“%@” can't go inside Default, which holds the cards no other deck does and has no decks inside it, so nothing changed. Move it inside another deck, or to the top." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” can't go inside itself, or inside a deck inside it, so nothing changed. Pick a deck outside it." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
     "“%@” can't go inside itself, or inside a tag inside it, so nothing changed. Pick a tag outside it." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” can't name a folder, since a folder holds decks and no other folder, so nothing changed. Write a name without “::”." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” has more than one level past its folder, so nothing changed. Rename it first, then take it out of the folder." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },

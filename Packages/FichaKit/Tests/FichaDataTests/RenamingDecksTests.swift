@@ -4,11 +4,12 @@ import Foundation
 import Testing
 
 /// Tests on renaming decks (ADR 0024), which moves them too, as a deck's
-/// whole name carries the decks it sits inside, as Anki does: a deck renamed
-/// takes the decks inside it and their cards along, each card keeping its
-/// progress, its review log and its tags, and a deck renamed onto one that
-/// exists joins it. On the default scheduler; they start at 9 in the morning in
-/// Buenos Aires, when active hours start.
+/// whole name carries the folder it's in (ADR 0052): a deck renamed takes its
+/// own cards along, and no other deck's, each card keeping its progress, its
+/// review log and its tags, and a deck renamed onto one that exists joins it;
+/// and on moving a deck to a folder, renaming a folder and deleting one. On
+/// the default scheduler; they start at 9 in the morning in Buenos Aires,
+/// when active hours start.
 struct RenamingDecksTests {
     let time: ManualTimeSource
     let engine: Engine
@@ -20,13 +21,15 @@ struct RenamingDecksTests {
         engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
     }
 
-    // Arte::Escultura has no card, and Historia stays where it is.
+    // Arte is a deck of its own beside the folder Arte, whose decks
+    // Arte::Pintura and Arte::Escultura, with no card, stay where they are,
+    // as Historia does.
     @Test(
-        "renaming a deck moves it with the decks inside it and their cards, each card keeping its progress, its review log and its tags"
-    )
+        "renaming a deck moves it alone with its cards, never a deck whose name starts with its own, each card keeping its progress, its review log and its tags",
+        .bug(id: 620))
     func renamingADeck() throws {
-        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte::Pintura", tags: ["italia"], in: engine)
-        try newCardInDeck("La Piedad", deck: "Arte", in: engine)
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", tags: ["italia"], in: engine)
+        try newCardInDeck("La Piedad", deck: "Arte::Pintura", in: engine)
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         try engine.makeDeck(named: "Arte::Escultura")
         try engine.climb(gioconda, goods: 2, movingForward: time)
@@ -36,12 +39,10 @@ struct RenamingDecksTests {
         #expect(try engine.renameDeck("Arte", to: " Cultura :: Artes ") == "Cultura::Artes")
 
         #expect(
-            try engine.decks().map(\.name) == [
-                "Cultura", "Cultura::Artes", "Cultura::Artes::Escultura", "Cultura::Artes::Pintura", "Historia",
-            ])
+            try engine.decks().map(\.name) == ["Arte::Escultura", "Arte::Pintura", "Cultura::Artes", "Historia"])
         #expect(
             try engine.cards().map { "\($0.front) \($0.deck)" } == [
-                "La Gioconda Cultura::Artes::Pintura", "La Piedad Cultura::Artes", "Coliseo Historia",
+                "La Gioconda Cultura::Artes", "La Piedad Arte::Pintura", "Coliseo Historia",
             ])
         #expect(try engine.cards().map(\.tags) == [["italia"], [], []])
         #expect(try engine.reviewLog() == log)
@@ -49,11 +50,11 @@ struct RenamingDecksTests {
     }
 
     // Arte::Pintura is purple, set aside and chosen to sync; Pinturas is
-    // orange, not set aside and not chosen. Pintura::Óleo has nothing
-    // there and moves in, as Escultura did.
+    // orange, not set aside and not chosen. Pinturas::Óleo, a deck of the
+    // folder Pinturas, stays where it is.
     @Test(
-        "renaming a deck onto one that exists joins them, the deck there keeping what it has of its own, its switch and its choice to sync too, and so for each deck inside it"
-    )
+        "renaming a deck onto one that exists joins them, the deck there keeping what it has of its own, its switch and its choice to sync too",
+        .bug(id: 620))
     func renamingADeckOntoOneThatExists() throws {
         try newCardInDeck("La Gioconda", deck: "Pinturas::Óleo", in: engine)
         try newCardInDeck("Guernica", deck: "Pinturas", in: engine)
@@ -69,55 +70,119 @@ struct RenamingDecksTests {
 
         #expect(
             try engine.decks() == [
-                Deck(name: "Arte"), Deck(name: "Arte::Escultura"),
+                Deck(name: "Arte::Escultura"),
                 Deck(name: "Arte::Pintura", switchedOn: .setAside, color: .purple, chosenToSync: true),
-                Deck(name: "Arte::Pintura::Óleo", emoji: "🖌️", inheritedColor: .purple),
+                Deck(name: "Pinturas::Óleo", emoji: "🖌️"),
             ])
         #expect(
             try engine.cards().map { "\($0.front) \($0.deck)" } == [
-                "La Gioconda Arte::Pintura::Óleo", "Guernica Arte::Pintura", "La Piedad Arte::Escultura",
+                "La Gioconda Pinturas::Óleo", "Guernica Arte::Pintura", "La Piedad Arte::Escultura",
             ])
     }
 
-    // Arte existed only through Arte::Pintura, so it goes once Pintura
-    // leaves it, as a tag's parent does (ADR 0021).
+    // Pintura::Óleo is a deck of the folder Pintura, which a deck Pintura
+    // never takes along.
     @Test(
-        "a deck moves inside another, onto the deck it sits inside, and to the top, and one already there stays as it is"
-    )
+        "a deck moves into a folder, the folder of the deck it's dropped on, and out of any, and one already there stays as it is",
+        .bug(id: 620))
     func movingADeck() throws {
-        try newCardInDeck("La Gioconda", deck: "Arte::Pintura::Óleo", in: engine)
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("El Greco", deck: "Arte::Pintura::Óleo", in: engine)
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
 
-        #expect(try engine.moveDeck("Arte::Pintura", into: "Historia") == "Historia::Pintura")
-        #expect(try engine.moveDeck("Historia::Pintura", into: nil) == "Pintura")
-        #expect(try engine.moveDeck("Pintura", into: nil) == "Pintura")
-        #expect(try engine.renameDeck("Pintura::Óleo", to: "Pintura") == "Pintura")
+        #expect(try engine.moveDeck("Arte::Pintura", toFolder: " Historia ") == "Historia::Pintura")
+        #expect(try engine.moveDeck("Historia::Pintura", toFolder: nil) == "Pintura")
+        #expect(try engine.moveDeck("Pintura", toFolder: nil) == "Pintura")
+        #expect(try engine.moveDeck("Arte::Pintura::Óleo", toFolder: "Pintura") == "Pintura::Pintura::Óleo")
 
-        #expect(try engine.decks().map(\.name) == ["Historia", "Pintura"])
-        #expect(try engine.cards().map(\.deck) == ["Pintura", "Historia"])
+        #expect(try engine.decks().map(\.name) == ["Historia", "Pintura", "Pintura::Pintura::Óleo"])
+        #expect(try engine.cards().map(\.deck) == ["Pintura", "Pintura::Pintura::Óleo", "Historia"])
     }
 
-    // Música isn't there; Arte::Pintura is.
+    // Arte::Pintura is purple; Arte, a deck beside the folder, stays.
+    // Cultura::Escultura::Mármol, the deck "Escultura › Mármol", would make
+    // a folder of Escultura out of Cultura, so Delete Folder… refuses until
+    // it's renamed, changing no deck meanwhile.
     @Test(
-        "a rename is refused for Default, a deck that isn't there, a blank name, Default's name, the deck inside itself or a deck inside it, and a move inside Default"
-    )
+        "renaming a folder renames each of its decks' first level, keeping what each has of its own, and deleting one leaves its decks out of any folder, deleting no deck and no card, once none has more than one level past it",
+        .bug(id: 620))
+    func renamingAndDeletingAFolder() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("La Piedad", deck: "Arte::Escultura::Mármol", in: engine)
+        try newCardInDeck("Guernica", deck: "Arte", in: engine)
+        try engine.setColor(.purple, ofDeck: "Arte::Pintura")
+
+        #expect(try engine.renameFolder("Arte", to: " Cultura ") == "Cultura")
+        let renamed = try engine.decks()
+        #expect(throws: EngineError.deckWithLevelsLeavingFolder("Cultura::Escultura::Mármol")) {
+            try engine.deleteFolder("Cultura")
+        }
+        let refused = try engine.decks()
+        try engine.renameDeck("Cultura::Escultura::Mármol", to: "Cultura::Mármol")
+        try engine.deleteFolder("Cultura")
+
+        #expect(
+            renamed == [
+                Deck(name: "Arte"), Deck(name: "Cultura::Escultura::Mármol"),
+                Deck(name: "Cultura::Pintura", color: .purple),
+            ])
+        #expect(refused == renamed)
+        #expect(
+            try engine.decks() == [Deck(name: "Arte"), Deck(name: "Mármol"), Deck(name: "Pintura", color: .purple)])
+        #expect(try engine.cards().map(\.deck) == ["Pintura", "Mármol", "Arte"])
+    }
+
+    // Música isn't there; Arte::Pintura is, and Historia::Pintura, so moving
+    // Arte::Pintura to Historia, renaming Arte to Historia, or deleting
+    // Historia while Pintura is there would join two decks. Out of Arte,
+    // Arte::Default and Teatro::Default would take Default's name, and
+    // Arte::Barroco::Italia would make a folder of Barroco.
+    @Test(
+        "a rename is refused for Default, a deck that isn't there, a blank name or Default's name; a move, a folder's rename and a folder's deletion are refused for a name another deck has, a folder's name with levels, a blank one or Default's, and out of a folder for a deck with more than one level past it or Default's name past it",
+        .bug(id: 620))
     func renamingRefuses() throws {
         try newCardInDeck("petricor", in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("Las Meninas", deck: "Historia::Pintura", in: engine)
+        try engine.makeDeck(named: "Pintura")
+        try engine.makeDeck(named: "Arte::Default")
+        try engine.makeDeck(named: "Arte::Barroco::Italia")
+        try engine.makeDeck(named: "Teatro::Default")
         let decks = try engine.decks()
 
         #expect(throws: EngineError.defaultDeckStays) { try engine.renameDeck(Deck.defaultName, to: "Varios") }
         #expect(throws: EngineError.deckNotFound("Música")) { try engine.renameDeck("Música", to: "Sonidos") }
-        #expect(throws: EngineError.blankDeckName) { try engine.renameDeck("Arte", to: " :: ") }
-        #expect(throws: EngineError.defaultDeckName("Default")) { try engine.renameDeck("Arte", to: "Default::Arte") }
-        #expect(throws: EngineError.deckInsideItself("Arte")) {
-            try engine.renameDeck("Arte", to: "Arte::Pintura::Arte")
+        #expect(throws: EngineError.deckNotFound("Arte")) { try engine.renameDeck("Arte", to: "Cultura") }
+        #expect(throws: EngineError.blankDeckName) { try engine.renameDeck("Arte::Pintura", to: " :: ") }
+        #expect(throws: EngineError.defaultDeckName("Default")) {
+            try engine.renameDeck("Arte::Pintura", to: "Default::Pintura")
         }
-        #expect(throws: EngineError.deckInsideItself("Arte")) { try engine.moveDeck("Arte", into: "Arte") }
-        #expect(throws: EngineError.deckInsideDefault("Arte::Pintura")) {
-            try engine.moveDeck("Arte::Pintura", into: Deck.defaultName)
+        #expect(throws: EngineError.defaultDeckStays) { try engine.moveDeck(Deck.defaultName, toFolder: "Arte") }
+        #expect(throws: EngineError.deckNameTaken("Historia::Pintura")) {
+            try engine.moveDeck("Arte::Pintura", toFolder: "Historia")
+        }
+        #expect(throws: EngineError.blankFolderName) { try engine.moveDeck("Arte::Pintura", toFolder: " :: ") }
+        #expect(throws: EngineError.folderNameWithLevels("Cultura::Arte")) {
+            try engine.moveDeck("Arte::Pintura", toFolder: "Cultura :: Arte")
+        }
+        #expect(throws: EngineError.defaultDeckName("default")) { try engine.renameFolder("Arte", to: "default") }
+        #expect(throws: EngineError.deckNameTaken("Historia::Pintura")) {
+            try engine.renameFolder("Arte", to: "Historia")
+        }
+        #expect(throws: EngineError.deckNameTaken("Pintura")) { try engine.deleteFolder("Historia") }
+        #expect(throws: EngineError.deckNamedAsDefaultLeavingFolder("Arte::Default")) {
+            try engine.moveDeck("Arte::Default", toFolder: nil)
+        }
+        #expect(throws: EngineError.deckWithLevelsLeavingFolder("Arte::Barroco::Italia")) {
+            try engine.moveDeck("Arte::Barroco::Italia", toFolder: nil)
+        }
+        #expect(throws: EngineError.deckWithLevelsLeavingFolder("Arte::Barroco::Italia")) {
+            try engine.deleteFolder("Arte")
+        }
+        #expect(throws: EngineError.deckNamedAsDefaultLeavingFolder("Teatro::Default")) {
+            try engine.deleteFolder("Teatro")
         }
         #expect(try engine.decks() == decks)
-        #expect(try engine.cards().map(\.deck) == [Deck.defaultName, "Arte::Pintura"])
+        #expect(try engine.cards().map(\.deck) == [Deck.defaultName, "Arte::Pintura", "Historia::Pintura"])
     }
 }

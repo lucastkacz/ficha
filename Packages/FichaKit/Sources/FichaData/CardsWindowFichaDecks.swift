@@ -5,9 +5,12 @@ import Foundation
 // lists the decks of Ficha's the user hasn't added (`FichaDecks.swift`), each
 // with its emoji, name and how many cards it holds, until all are added.
 // Choosing one shows it in the grid's and the detail's place: its emoji,
-// name and "40 cards · one of Ficha's decks", its first card, front and
-// back, and Add Deck…, which asks How fast? for it before it comes in
-// (`HowFast.swift`). Start adds it, sets the pace and its place, and the
+// name and "40 cards · one of Ficha's decks", its description and Add
+// Deck…, and under them all its cards, as tiles in its file's order, as an
+// added deck's grid shows them, with no dot (#598): choosing one shows it
+// whole in the detail, front and back, with nothing to edit, and writes
+// nothing (`FichaDeckPreview`). Add Deck… asks How fast? for it before it
+// comes in (`HowFast.swift`). Start adds it, sets the pace and its place, and the
 // sidebar then chooses the deck in Your Decks. The review panel's "You've met
 // them all" asks for one too, which opens the window on it with How fast?.
 
@@ -33,12 +36,44 @@ extension CardsWindowState {
     }
 
     /// The one of Ficha's decks the sidebar chose, as its file holds it,
-    /// which the window shows in the grid's and the detail's place, with its
-    /// first card's images among the images it shows (`images`): nil while
-    /// the sidebar chose something else.
+    /// which the window shows in the grid's and the detail's place
+    /// (`fichaDeckPreview`): nil while the sidebar chose something else.
     public var shownFichaDeck: FichaDeckFile? {
         guard case .fichaDeck(let deck) = sidebarItem else { return nil }
         return fichaDecksNotAdded.first { $0.deck == deck }
+    }
+
+    /// The one of Ficha's decks the sidebar chose, seen whole (#598): its
+    /// cards as tiles, in its file's order, and the card chosen among them,
+    /// with its images among those the window shows (`images`); nil while
+    /// the sidebar chose something else.
+    public var fichaDeckPreview: FichaDeckPreview? {
+        guard let file = shownFichaDeck else { return nil }
+        var preview = FichaDeckPreview(file)
+        if let chosen = fichaDeckCardChosen, chosen.deck == file.deck {
+            preview.choose(chosen.index)
+        }
+        return preview
+    }
+
+    /// Chooses the card at `index` in the file of the one of Ficha's decks
+    /// the window shows, which the detail shows whole, with its images,
+    /// writing nothing.
+    public mutating func chooseFichaDeckCard(_ index: Int) {
+        guard let file = shownFichaDeck, file.preview.cards.indices.contains(index) else { return }
+        fichaDeckCardChosen = (file.deck, index)
+        showFiles()
+    }
+
+    /// Chooses the card an arrow key goes to in the grid of the one of
+    /// Ficha's decks the window shows, its tiles laid out `tilesPerRow` a
+    /// row, or its first card while none is chosen, writing nothing.
+    public mutating func moveFichaDeckChoice(_ move: TileMove, tilesPerRow: Int) {
+        guard var preview = fichaDeckPreview else { return }
+        preview.move(move, tilesPerRow: tilesPerRow)
+        if let index = preview.chosenIndex {
+            chooseFichaDeckCard(index)
+        }
     }
 
     /// Asks How fast? for the one of Ficha's decks the sidebar chose, after
@@ -53,7 +88,7 @@ extension CardsWindowState {
         guard let file = shownFichaDeck else { return }
         do throws(EngineError) {
             question = .howFast(
-                try engine.howFast(adding: file, amongTopDecks: listedTopDecks, activeHours: activeHours))
+                try engine.howFast(adding: file, amongDecks: listedDecks, activeHours: activeHours))
         } catch {
             record(error, for: .addFichaDeck(file.deck))
         }
@@ -117,20 +152,19 @@ extension CardsWindowState {
 
 extension Engine {
     /// How fast? as it opens about `file`, one of Ficha's decks, before it
-    /// comes in, among `topDecks`, the decks at the top of the tree the user
-    /// has, with the queue the Cards window reads with `activeHours`: its
+    /// comes in, among `listed`, the decks the user has, with the queue the Cards window reads with `activeHours`: its
     /// emoji, "40 cards · one of Ficha's decks", counting the cards that
     /// would come in, and each pace's finish date. After its Add Deck… in
     /// the Cards window, and once the Welcome page's Next leaves the deck
     /// picked for How fast? (`WelcomePage.swift`).
-    func howFast(adding file: FichaDeckFile, amongTopDecks topDecks: [Deck], activeHours: ActiveHours)
+    func howFast(adding file: FichaDeckFile, amongDecks listed: [Deck], activeHours: ActiveHours)
         throws(EngineError) -> CardsWindowState.HowFast
     {
         let cards = try cardsForHowFast(adding: file.file)
         let settings = try cardsWindowQueueSettings(activeHours: activeHours)
         return CardsWindowState.HowFast(
             about: [file.deck.name], fromFile: .fichaDeck(file.deck), emoji: file.emoji,
-            line: .fichaDeck(cardCount: cards.cardCount), amongTopDecks: topDecks, cards: cards.inReviews,
+            line: .fichaDeck(cardCount: cards.cardCount), amongDecks: listed, cards: cards.inReviews,
             settings: settings, now: now, calendar: calendar)
     }
 

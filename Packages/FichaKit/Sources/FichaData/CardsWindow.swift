@@ -108,8 +108,7 @@ public struct WayProgress: Sendable, Equatable {
         /// new.
         case due(Date)
         /// That the card is set aside, on its own or with its deck, so it
-        /// won't show up until it's put back, or until neither its deck nor
-        /// any deck that deck sits inside is.
+        /// won't show up until it's put back, or until its deck isn't.
         case setAside
         /// Nothing: the way is new, or the card flagged, which the detail's
         /// Interval row and the note above the card say.
@@ -160,21 +159,26 @@ public struct ReviewLogRow: Sendable, Equatable {
     public let interval: Duration
 }
 
-/// A group of cards the engine lists: a deck the Cards window's sidebar offers,
-/// which the window lists one at a time, or every card, which the sidebar
-/// doesn't offer. No group of a tag or a type: the database keeps the cards'
+/// A group of cards the engine lists: a deck or a folder the Cards window's
+/// sidebar offers, which the window lists one at a time, or every card, which
+/// the sidebar doesn't offer. No group of a tag or a type: the database keeps the cards'
 /// tags and types, which the window doesn't show (#538).
 public enum CardGroup: Sendable, Hashable {
     /// Every card that isn't set aside on its own, which the engine keeps as
     /// its burial, flagged ones and those set aside with their decks too,
     /// which the engine counts each tag's cards from (`Engine.countedTags`).
     case all
-    /// Every card that lives in the deck with this whole name, or in a deck
-    /// inside it, flagged ones and set-aside ones too, on their own or with
-    /// their decks, as the deck's grid lists them and the engine counts them
-    /// (`Engine.countedDecks`) (#539): Default's, by `Deck.defaultName`, are
-    /// those that live in Default alone.
+    /// Every card that lives in the deck with this whole name, flagged ones
+    /// and set-aside ones too, on their own or with their deck, as the
+    /// deck's grid lists them and the engine counts them
+    /// (`Engine.countedDecks`) (#539): the deck alone, never a deck whose name
+    /// starts with its own (ADR 0052). Default's, by `Deck.defaultName`, are
+    /// those that live in Default.
     case deck(String)
+    /// Every card that lives in a deck in the folder with this name, the
+    /// first level of their whole names, as the folder's grid lists them
+    /// (ADR 0052): a deck named as the folder, in none, isn't in it.
+    case folder(String)
 }
 
 extension Engine {
@@ -257,7 +261,8 @@ extension CardGroup {
     fileprivate func holds(_ row: CardRow) -> Bool {
         switch self {
         case .all: row.cardStanding.isInAllCards
-        case .deck(let deck): TagPath.isTag(row.card.deck, within: deck)
+        case .deck(let deck): row.card.deck == deck
+        case .folder(let folder): Deck.folder(of: row.card.deck) == folder
         }
     }
 }

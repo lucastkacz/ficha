@@ -33,6 +33,19 @@ extension CardsWindowState {
             /// A front that holds a sound alone, which the tile names with a
             /// word.
             case sound
+
+            /// What fills the tile of a card whose front holds `text`,
+            /// `image` and `sound`: its picture, or a sound alone, or else
+            /// its text.
+            init(front text: String, image: ImageName?, sound: SoundName?) {
+                if let image {
+                    self = .picture(image)
+                } else if text.isEmpty, sound != nil {
+                    self = .sound
+                } else {
+                    self = .text(text)
+                }
+            }
         }
 
         /// Where a tile's card stands, which its dot, or its mark, says.
@@ -80,13 +93,7 @@ extension CardsWindowState {
             id = row.id
             let card = row.card
             front = card.front
-            if let image = card.frontImage {
-                face = .picture(image)
-            } else if card.front.isEmpty, card.frontSound != nil {
-                face = .sound
-            } else {
-                face = .text(card.front)
-            }
+            face = Face(front: card.front, image: card.frontImage, sound: card.frontSound)
             switch row.cardStanding {
             case .buried:
                 mark = .setAside
@@ -134,16 +141,33 @@ extension CardsWindowState {
     /// reads none of them as it lists the cards or as Lucas selects one,
     /// which, for a deck of photos, would read them all at their full size
     /// on the main actor each time. Which image a tile shows is its face's
-    /// (`Tile.Face.picture`).
+    /// (`Tile.Face.picture`). The tiles of one of Ficha's decks not added
+    /// read theirs from its file instead, which holds them in memory
+    /// (`FichaDeckPreview.tileImages`).
     public struct TileImages: Sendable {
-        let engine: Engine
+        /// Where the images come from.
+        enum Source: Sendable {
+            /// Where Ficha keeps them, which the engine reads.
+            case engine(Engine)
+            /// The file of one of Ficha's decks, as it came in.
+            case fichaDeck([ImageName: CardImage])
+        }
+
+        let source: Source
 
         /// The image named `name`, as Ficha keeps it, or why it couldn't be
         /// read, or nil while it's on its way from another device, which the
         /// tile shows without, with no error, until it's read again once the
-        /// window reads the cards again.
+        /// window reads the cards again; or, for one of Ficha's decks, as its
+        /// file holds it, or nil when it holds none by that name.
         public func image(_ name: ImageName) -> Result<Data, EngineError>? {
-            engine.imageToShow(name)
+            switch source {
+            case .engine(let engine):
+                return engine.imageToShow(name)
+            case .fichaDeck(let images):
+                guard let image = images[name] else { return nil }
+                return .success(image.data)
+            }
         }
     }
 
@@ -167,7 +191,7 @@ extension CardsWindowState {
 
     /// What reads the pictures of the grid's tiles.
     public var tileImages: TileImages {
-        TileImages(engine: engine)
+        TileImages(source: .engine(engine))
     }
 
     /// The ids of the cards the grid lists, in its order.
@@ -284,7 +308,7 @@ extension CardsWindowState {
     /// `count` tiles laid out `perRow` a row: the same one at an edge. Down
     /// from a tile with none right below it, in the row before the last,
     /// goes to the last tile, as in the Finder.
-    private static func index(after move: TileMove, from index: Int, among count: Int, perRow: Int) -> Int {
+    static func index(after move: TileMove, from index: Int, among count: Int, perRow: Int) -> Int {
         switch move {
         case .backward:
             return max(index - 1, 0)

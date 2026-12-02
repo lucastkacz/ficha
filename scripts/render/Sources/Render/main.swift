@@ -40,20 +40,23 @@ enum Window: String, CaseIterable {
     /// sidebar's Ficha's Decks section lists the three, read from the repo's
     /// `App/FichaDecks/`.
     case cardsEmpty = "cards-empty"
-    /// The Cards window on Idiomas, one of the decks the sample's cards sit in,
-    /// with its sidebar's Your Decks section: Default first, then every deck as
-    /// a tree, those at the top with cards in the reviews in the order of the
-    /// queue new cards come from, the rest after them and those set aside last,
-    /// each with how many of its cards are due, Idiomas and Ciencias with a
-    /// color and an emoji, which the decks inside them show too, Ciencias,
-    /// Humanidades and Idiomas › Español closed, so that Sociedad shows, set
-    /// aside and grayed; the bar above the grid, with Idiomas's name and its
-    /// Actions menu; and two of Idiomas's cards selected, which `--key cmd+d`
-    /// asks to move in the Change Deck sheet.
+    /// The Cards window on the folder Idiomas, which holds three of the
+    /// decks the sample's cards sit in, with its sidebar's Your Decks
+    /// section: Default first, then every deck with cards in the reviews in
+    /// the order of the queue new cards come from, the rest after them and
+    /// those set aside last, a folder where its first deck would be, one
+    /// level, with its decks under it by their names past it, as Español ›
+    /// Rioplatense; each deck with how many of its cards are due, Idiomas ›
+    /// Español and Ciencias › Naturales with a color and an emoji of their
+    /// own, which no other deck shows; Ciencias and Humanidades closed, so
+    /// that the deck Sociedad shows, set aside and grayed, beside the folder
+    /// Sociedad, whose deck isn't (ADR 0052); and two of the folder's cards
+    /// selected, from two of its decks, which `--key cmd+d` asks to move in
+    /// the Change Deck sheet.
     case cardsDecks = "cards-decks"
-    /// The same on Idiomas, with the question Delete… in its menu asks,
-    /// which the tool can't open, counting the cards it deletes and the
-    /// decks inside it.
+    /// The Cards window on Idiomas › Español, with the question Delete… in
+    /// its menu asks, which the tool can't open, counting the cards it
+    /// deletes, the deck's alone.
     case cardsDeleteDeck = "cards-delete-deck"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, the focus in its front: its Deck
@@ -83,12 +86,31 @@ enum Window: String, CaseIterable {
     /// cards are meeting, with each pace's finish date, where it goes in the
     /// queue, and Put it first.
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
-    /// A deck's menu in the Cards window, Idiomas's, as its row's context
-    /// menu in the sidebar and the Actions menu above the grid hold it, its
-    /// content drawn in a window, since the tool can't open the menu: only
-    /// the deck's own actions, Description… and Share Deck… among them, with
-    /// neither New Deck… nor Open Deck… (#606).
+    /// A deck's menu in the Cards window, Idiomas › Español's, as its row's
+    /// context menu in the sidebar and the Actions menu above the grid hold
+    /// it, its content drawn in a window, since the tool can't open the menu:
+    /// only the deck's own actions, Move to Folder ▸, Description… and Share
+    /// Deck… among them, with neither New Deck… nor Open Deck… (#606, ADR
+    /// 0052).
     case cardsDeckMenu = "cards-deck-menu"
+    /// The Cards window on the folder Idiomas with the New Folder sheet over
+    /// it, which New Folder… opens, whose button the tool's clicks don't
+    /// press: the folder's name field, which has the focus, and its first
+    /// deck's (ADR 0052).
+    case cardsNewFolder = "cards-new-folder"
+    /// The Cards window on the folder Idiomas with the rename sheet over it,
+    /// which the folder's Rename… opens, which the tool can't open, its field
+    /// on the folder's name.
+    case cardsRenameFolder = "cards-rename-folder"
+    /// The Cards window on the folder Idiomas with the question its Delete
+    /// Folder… asks, which the tool can't open: its decks leave it, deleting
+    /// none.
+    case cardsDeleteFolder = "cards-delete-folder"
+    /// A folder's menu in the Cards window, Idiomas', as its row's context
+    /// menu in the sidebar and the Actions menu above the grid hold it, its
+    /// content drawn in a window, as `cards-deck-menu` draws a deck's:
+    /// Rename… and Delete Folder… (ADR 0052).
+    case cardsFolderMenu = "cards-folder-menu"
     /// The Cards window on Arte argentino, one of Ficha's decks, which the
     /// tool adds to the sample cards from the repo's `App/FichaDecks/`: its
     /// description, from its `deck.json`, in the bar above its cards.
@@ -101,16 +123,19 @@ enum Window: String, CaseIterable {
     /// two, all three read from the repo's `App/FichaDecks/`, its sidebar
     /// scrolled to the deck's row: its emoji, its name and how many cards it
     /// brings in the grid's place, with Add Deck…, which `--key return` asks
-    /// How fast? for, and its first card, a word, front and back, in the
-    /// detail's.
+    /// How fast? for, and under them all its cards as tiles, in its file's
+    /// order, with no dot (#598), the first chosen, and shown whole, a word,
+    /// front and back, in the detail's.
     case cardsFichaDeckWords = "cards-ficha-deck-words"
     /// The same on Arte argentino, with its description under its name,
-    /// whose first card's front is a painting, and its back the painting's
-    /// title, painter, year and museum, and its credit.
+    /// whose tiles are paintings, and the first chosen: its front the
+    /// painting, and its back the painting's title, painter, year and museum,
+    /// and its credit.
     case cardsFichaDeckPicture = "cards-ficha-deck-picture"
-    /// The same on Flores de Buenos Aires, whose first card's front is a
-    /// photo of a rose alone, with no text, and its back the flower's name, a
-    /// line about it and the photo's credit.
+    /// The same on Flores de Buenos Aires, whose tiles are photos of flowers,
+    /// and the first chosen: its front a photo of a rose alone, with no text,
+    /// and its back the flower's name, a line about it and the photo's
+    /// credit.
     case cardsFichaDeckFlower = "cards-ficha-deck-flower"
     /// Settings, on its Advanced tab, scrolled to its foot, where Backups
     /// shows, as "Last backup failed" in the menu opens it.
@@ -153,8 +178,9 @@ enum Window: String, CaseIterable {
     /// turned sync off.
     case syncRestored = "sync-restored"
     /// Settings, on its Sync tab, once the Mac synced only the cards in the
-    /// decks the user chose, in the tree of every deck: Ciencias, and so the
-    /// decks inside it, and Idiomas::Español, and so Rioplatense.
+    /// decks the user chose, among every deck, each alone: Ciencias ›
+    /// Naturales and Idiomas › Español, and not Idiomas › Español ›
+    /// Rioplatense, whose name starts with its (ADR 0052).
     case syncChosenDecks = "sync-chosen-decks"
     /// Settings, on its Sync tab, off since the Mac held cards before it ever
     /// synced, as the update that brought selective sync leaves Lucas's.
@@ -173,8 +199,8 @@ enum Window: String, CaseIterable {
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step: that Ficha lives in the menu bar, and "What
     /// do you want to remember?", with Ficha's decks as tiles, read from the
-    /// repo's `App/FichaDecks/`, each with its emoji, name, description and
-    /// how many cards it brings, Make my own deck, Skip, and Next, off until
+    /// repo's `App/FichaDecks/`, each with its emoji, name, description, how
+    /// many cards it brings and Preview…, Make my own deck, Skip, and Next, off until
     /// a deck is picked. Its last step asks whether Ficha opens at login.
     case welcome
     /// The Welcome page on How fast? when macOS already starts the real Ficha
@@ -187,6 +213,12 @@ enum Window: String, CaseIterable {
     /// changes it, and Back and Next, which `--key return` presses, on to
     /// whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
+    /// The Welcome page's first step with the Preview sheet over it, which
+    /// Preview… on Flores de Buenos Aires' tile opens, since the tool's clicks
+    /// don't press buttons (#598): the deck's emoji and name, its cards as
+    /// tiles, its fifth chosen, shown whole beside them, and Done, which
+    /// `--key return` presses, back to the first step with nothing picked.
+    case welcomePreview = "welcome-preview"
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
@@ -636,9 +668,12 @@ func newUsersEngine() throws -> Engine {
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`, the first or,
 /// past it, How fast?, once Palabras lindas, the first of them, was picked
-/// and Next went on. A button's keyboard shortcut prints what the page did,
-/// as the app would take it.
-func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start) throws -> NSWindow {
+/// and Next went on; with the Preview sheet open on `previewing`, its fifth
+/// card chosen, when it names a deck. A button's keyboard shortcut prints
+/// what the page did, as the app would take it.
+func welcomeWindow(
+    model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start, previewing: FichaDeck? = nil
+) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     var page = model.engine.openWelcomePage(
         opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), activeHours: model.settings.activeHours)
@@ -657,6 +692,17 @@ func welcomeWindow(model: AppModel, asks: Bool, on step: WelcomePageState.Step =
         page.goOn()
         guard page.step == .howFast else {
             throw RenderError(description: "The Welcome page didn't go on to How fast?: fix goOn().")
+        }
+    }
+    if let previewing {
+        page.previewFichaDeck(previewing)
+        page.choosePreviewCard(4)
+        guard page.preview?.chosenCard != nil else {
+            throw RenderError(
+                description: """
+                    The Welcome page's Preview sheet didn't open on \(previewing.name) with a card chosen: fix \
+                    previewFichaDeck(_:) or choosePreviewCard(_:).
+                    """)
         }
     }
     return WelcomeWindow(app: .real, page: page) {
@@ -855,24 +901,36 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
-/// The menu of the sample's Idiomas in the Cards window, its content in a
-/// window, as SwiftUI lays it out there, as `menuWindow(model:)` draws the
-/// menu under Ficha's icon: its items as buttons and checkboxes, its Color
-/// submenu as a pop-up button and its separators as lines. AppKit draws a
-/// context menu only while it's open, and opening it takes the mouse: its
-/// content shows which lines the menu has, and in what order, not how it
-/// looks.
+/// The menu of the sample's Idiomas › Español in the Cards window, its
+/// content in a window, as SwiftUI lays it out there, as `menuWindow(model:)`
+/// draws the menu under Ficha's icon: its items as buttons and checkboxes,
+/// its Move to Folder ▸ and Color submenus as pop-up buttons and its
+/// separators as lines. AppKit draws a context menu only while it's open,
+/// and opening it takes the mouse: its content shows which lines the menu
+/// has, and in what order, not how it looks.
 func deckMenuWindow(model: AppModel) throws -> NSWindow {
-    let state = cardsWindow(onSampleDeck: "Idiomas", of: model)
+    let state = cardsWindow(on: .deck("Idiomas::Español"), of: model)
     guard let menu = state.chosenDeckMenu else {
-        throw RenderError(description: "The Cards window has no menu for Idiomas: fix SampleCards.swift.")
+        throw RenderError(description: "The Cards window has no menu for Idiomas › Español: fix SampleCards.swift.")
     }
-    let content = VStack(alignment: .leading) {
-        DeckMenuItems(menu: menu, state: .constant(state))
+    return menuContentWindow(VStack(alignment: .leading) { DeckMenuItems(menu: menu, state: .constant(state)) })
+}
+
+/// The menu of the sample's folder Idiomas in the Cards window, its content
+/// in a window, as `deckMenuWindow(model:)` draws a deck's: its items as
+/// buttons.
+func folderMenuWindow(model: AppModel) throws -> NSWindow {
+    let state = cardsWindow(on: .folder("Idiomas"), of: model)
+    guard let menu = state.chosenFolderMenu else {
+        throw RenderError(description: "The Cards window has no menu for the folder Idiomas: fix SampleCards.swift.")
     }
-    .padding()
-    .fixedSize()
-    let window = AppWindow(title: "Menu", content: content)
+    return menuContentWindow(VStack(alignment: .leading) { FolderMenuItems(menu: menu, state: .constant(state)) })
+}
+
+/// A window titled Menu holding `items`, a menu's content, padded and as
+/// big as it needs.
+func menuContentWindow(_ items: some View) -> NSWindow {
+    let window = AppWindow(title: "Menu", content: items.padding().fixedSize())
     if let view = window.contentView {
         window.setContentSize(view.fittingSize)
     }
@@ -1011,32 +1069,32 @@ func syncModel(
 }
 
 /// Sets Sociedad aside, as Set Aside in a deck's menu does (ADR 0024), so
-/// that the sidebar grays it and Sociedad › Economía, the deck inside it.
+/// that the sidebar grays it, and not the folder Sociedad's deck Economía
+/// (ADR 0052).
 func setSampleDeckAside(in engine: Engine) throws {
     try engine.setAside(deck: "Sociedad")
 }
 
-/// Gives Idiomas the color purple and an emoji, and Ciencias the color green
-/// and an emoji, as Color and Emoji… in a deck's menu do, which the decks
-/// inside them show too.
+/// Gives Idiomas › Español the color purple and an emoji, and Ciencias ›
+/// Naturales the color green and an emoji, as Color and Emoji… in a deck's
+/// menu do, which no other deck shows (ADR 0052).
 func giveSampleDecksLooks(in engine: Engine) throws {
-    try engine.setColor(.purple, ofDeck: "Idiomas")
-    try engine.setEmoji(try Emoji("🗣️"), ofDeck: "Idiomas")
-    try engine.setColor(.green, ofDeck: "Ciencias")
-    try engine.setEmoji(try Emoji("🔬"), ofDeck: "Ciencias")
+    try engine.setColor(.purple, ofDeck: "Idiomas::Español")
+    try engine.setEmoji(try Emoji("🗣️"), ofDeck: "Idiomas::Español")
+    try engine.setColor(.green, ofDeck: "Ciencias::Naturales")
+    try engine.setEmoji(try Emoji("🔬"), ofDeck: "Ciencias::Naturales")
 }
 
-/// The Cards window of `model` on the sample cards' deck `deck`, its cards
-/// read, with Ciencias, Humanidades and Idiomas › Español closed in the
-/// sidebar, as `cards-decks` and `cards-delete-deck` start, so that
-/// Sociedad shows below the top decks' lines.
-func cardsWindow(onSampleDeck deck: String, of model: AppModel) -> CardsWindowState {
+/// The Cards window of `model` on the sample cards' deck or folder `group`,
+/// its cards read, with the folders Ciencias and Humanidades closed in the
+/// sidebar, as `cards-decks` and `cards-delete-deck` start, so that the
+/// deck Sociedad and the folder Sociedad show below the decks' lines.
+func cardsWindow(on group: CardGroup, of model: AppModel) -> CardsWindowState {
     var state = model.openCardsWindow()
     state.read(with: state.scheduler)
-    state.setDeckOpen(false, "Ciencias")
-    state.setDeckOpen(false, "Humanidades")
-    state.setDeckOpen(false, "Idiomas::Español")
-    state.choose(.cards(.deck(deck)))
+    state.setFolderOpen(false, "Ciencias")
+    state.setFolderOpen(false, "Humanidades")
+    state.choose(.cards(group))
     return state
 }
 
@@ -1196,9 +1254,9 @@ func model(for name: Window) throws -> AppModel {
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
     case .cardsEmpty, .panelMetThemAllOffer, .panelDone:
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
-    case .welcome, .welcomeOneButton, .welcomeHowFast:
+    case .welcome, .welcomeOneButton, .welcomeHowFast, .welcomePreview:
         return try AppModel(engine: try newUsersEngine())
-    case .cardsDecks, .cardsDeleteDeck:
+    case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
         try setSampleDeckAside(in: engine)
         try giveSampleDecksLooks(in: engine)
@@ -1268,7 +1326,7 @@ func model(for name: Window) throws -> AppModel {
         return try syncModel(showing: "when the Mac last synced, syncing only the cards in chosen decks") {
             engine, sync in
             try engine.syncOnlyChosenDecks(true)
-            try engine.setChosenToSync(true, ofDeck: "Ciencias")
+            try engine.setChosenToSync(true, ofDeck: "Ciencias::Naturales")
             try engine.setChosenToSync(true, ofDeck: "Idiomas::Español")
             try sync.finishAFetchWithoutAnError(with: RenderICloud())
         } isShown: {
@@ -1369,30 +1427,51 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         var state = model.openCardsWindow()
         state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
         state.choose(.fichaDeck(deck))
-        guard state.shownFichaDeck?.firstCard != nil else {
-            throw RenderError(description: "The Cards window shows none of Ficha's decks: fix offerFichaDecks(_:).")
+        state.chooseFichaDeckCard(0)
+        guard state.fichaDeckPreview?.chosenCard != nil else {
+            throw RenderError(
+                description: """
+                    The Cards window shows none of Ficha's decks, or no card of it chosen: fix offerFichaDecks(_:) \
+                    or chooseFichaDeckCard(_:).
+                    """)
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
     case .cardsDecks:
-        var state = cardsWindow(onSampleDeck: "Idiomas", of: model)
+        var state = cardsWindow(on: .folder("Idiomas"), of: model)
         guard case .success(.cards(let rows)) = state.listing else {
-            throw RenderError(description: "The Cards window lists no cards in Idiomas: fix SampleCards.swift.")
+            throw RenderError(
+                description: "The Cards window lists no cards in the folder Idiomas: fix SampleCards.swift.")
         }
         state.select(Set(rows.filter { ["serendipia", "hygge"].contains($0.card.front) }.map(\.id)))
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
     case .cardsDeleteDeck:
-        var state = cardsWindow(onSampleDeck: "Idiomas", of: model)
-        state.askToDeleteDeck("Idiomas")
+        var state = cardsWindow(on: .deck("Idiomas::Español"), of: model)
+        state.askToDeleteDeck("Idiomas::Español")
         guard case .deleteDeck? = state.question else {
-            throw RenderError(description: "Delete… on Idiomas asked nothing: fix SampleCards.swift.")
+            throw RenderError(description: "Delete… on Idiomas › Español asked nothing: fix SampleCards.swift.")
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
+    case .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder:
+        var state = cardsWindow(on: .folder("Idiomas"), of: model)
+        switch name {
+        case .cardsNewFolder: state.askToMakeFolder()
+        case .cardsRenameFolder: state.askToRenameFolder("Idiomas")
+        default: state.askToDeleteFolder("Idiomas")
+        }
+        guard state.question != nil else {
+            throw RenderError(description: "The folder Idiomas's sheet asked nothing: fix SampleCards.swift.")
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
+    case .cardsFolderMenu:
+        return try folderMenuWindow(model: model)
     case .cardsNewCard, .cardsNewDeck:
         var state = model.openCardsWindow()
         state.read(with: state.scheduler)
@@ -1425,6 +1504,7 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .welcome: return try welcomeWindow(model: model, asks: true)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
+    case .welcomePreview: return try welcomeWindow(model: model, asks: true, previewing: .floresDeBuenosAires)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)

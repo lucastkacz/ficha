@@ -12,7 +12,7 @@ struct SetCardAsideCommand: EngineCommand {
             A card set aside is out of your reviews until you put it back, flagged or not; it keeps its progress, \
             its review log and its flag, with its note, and its deck still lists it. Put back, it goes back to \
             your reviews, or waits in its deck to be fixed when it's flagged, or it stays set aside with its deck \
-            while that deck, or a deck it sits inside, is. `ficha deck set-aside` sets a whole deck aside.
+            while that deck is. `ficha deck set-aside` sets a whole deck aside.
             """
     )
 
@@ -41,12 +41,11 @@ struct CardsCommand: EngineCommand {
             whole name, as "Idiomas::Inglés", or "" for Default, where a card lives when it has no other deck; \
             `ficha add`, `ficha fix` and `ficha change-deck` set it. A flagged card has your note on what to fix in \
             "flag", one set aside on its own says when you set it aside in "buriedAt", as `ficha set-aside` and the \
-            Cards window set it aside, and one set aside with its deck lists in "setAsideBy" the set-aside decks it's \
-            set aside by, the outermost first: its own deck, or decks it sits inside, as the Cards window and \
-            `ficha deck set-aside` set them aside. A card's "type" is word, concept, quote or question, or a type of \
-            your own, by its name. A card leaves out "type" or "source" when it has no type or no source. A card with \
-            an image or a sound on its front or back names it in "frontImage", "backImage", "frontSound" or \
-            "backSound", left out when that side has none; a side with only an image or a sound has an empty text. \
+            Cards window set it aside, and one set aside with its deck lists its deck in "setAsideBy", as the Cards \
+            window and `ficha deck set-aside` set it aside. A card's "type" is word, concept, quote or question, or \
+            a type of your own, by its name. A card leaves out "type" or "source" when it has no type or no \
+            source. A card with an image or a sound on its front or back names it in "frontImage", "backImage", \
+            "frontSound" or "backSound", left out when that side has none; a side with only an image or a sound has an empty text. \
             `ficha attach` puts one on a side and `ficha detach` takes one off, and `ficha add` and `ficha fix` take \
             them too. A card whose front or back has formatting, such as bold, italics, a color or a list, holds it \
             as HTML in "frontHTML" or "backHTML", left out when that side has none, beside the side's text, which \

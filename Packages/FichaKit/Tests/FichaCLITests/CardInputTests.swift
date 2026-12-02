@@ -59,7 +59,7 @@ struct CardInputTests {
         let added = try engine.cards()
         #expect(result == .added(added))
         #expect(added.map(\.deck) == ["Medicina::Farmacología", Deck.defaultName, Deck.defaultName])
-        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Medicina", "Medicina::Farmacología"])
+        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Medicina::Farmacología"])
     }
 
     // ibuprofeno lives in Medicina; the first fix moves it, and the second,

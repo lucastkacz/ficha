@@ -26,7 +26,7 @@ struct FixCommand: EngineCommand {
             stays in its own.
 
             Only a flagged card can be fixed. Its flag goes, and it goes back to your reviews, with its progress, \
-            unless its deck, or a deck it sits inside, is set aside, and the command prints it.
+            unless its deck is set aside, and the command prints it.
             """
     )
 

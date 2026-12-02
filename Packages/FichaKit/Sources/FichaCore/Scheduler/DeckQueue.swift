@@ -16,8 +16,8 @@ public struct FinishDate: Sendable, Hashable, Codable {
     }
 }
 
-/// A deck in the queue new cards come from (ADR 0034): a deck at the top of
-/// the tree, with the decks inside it, which still has new cards.
+/// A deck in the queue new cards come from (ADR 0034), which still has new
+/// cards: a deck alone, never a folder (ADR 0052).
 public struct QueuedDeck: Sendable, Hashable {
     /// The deck's whole name, or `""` for Default.
     public let deck: String
@@ -49,7 +49,7 @@ public enum QueuePosition: Sendable, Hashable {
 
 extension ReviewSettings {
     /// The queue new cards come from at `now`, out of `cards` (ADR 0034):
-    /// each deck at the top of the tree that has new ways, in the order its
+    /// each deck that has new ways, in the order its
     /// last new way comes, as `pickCards` brings them, one deck at a time.
     /// A card that goes both ways counts its back-first way, still to come,
     /// beside its front-first one.
@@ -70,8 +70,8 @@ extension ReviewSettings {
         }
     }
 
-    /// When the user will have met every new card of `deck`, a deck at the
-    /// top of the tree, out of `cards`, at `now`, by `calendar`, as
+    /// When the user will have met every new card of `deck`, by its whole
+    /// name, out of `cards`, at `now`, by `calendar`, as
     /// `queue(of:now:calendar:)` says it (ADR 0034): where the deck is in the
     /// queue, or, when `first`, once it's first, at the places
     /// `CardsInReviews.places(putting:at:now:)` gives it and the decks it
@@ -136,8 +136,7 @@ extension ReviewSettings {
 }
 
 extension CardsInReviews {
-    /// The decks at the top of the tree that have new ways, in the order
-    /// their last new ways come, as `pickCards` brings them: one deck at a
+    /// The decks that have new ways, in the order their last new ways come, as `pickCards` brings them: one deck at a
     /// time, by the queue (ADR 0034).
     /// Each with its new ways, a card's back-first way still to come counting
     /// beside its front-first one, as the new cards a day count them, and how
@@ -146,9 +145,8 @@ extension CardsInReviews {
         decksWithNewWays(queuedAs: queue)
     }
 
-    /// The decks at the top of the tree that have new ways, as
-    /// `decksWithNewWays()` lists them, once `deck`, a deck at the top of the
-    /// tree, is at `position` in the queue, at the places
+    /// The decks that have new ways, as `decksWithNewWays()` lists them, once
+    /// `deck`, by its whole name, is at `position` in the queue, at the places
     /// `places(putting:at:now:)` gives it and the decks it passes or parts, as
     /// `Engine.moveInQueue(deck:to:)` saves them, and the other decks at
     /// theirs.
@@ -160,31 +158,31 @@ extension CardsInReviews {
             queuedAs: queue.map { PlacedDeck(deck: $0.deck, place: moved[$0.deck] ?? $0.place) }.sorted())
     }
 
-    /// The decks at the top of the tree met in full: those that hold cards in
+    /// The decks met in full: those that hold cards in
     /// Lucas's reviews but no new way, as he met every new way they had
     /// there, so the queue new cards come from no longer lists them
-    /// (ADR 0034). A card buried, flagged or set aside with a deck inside
-    /// one leaves its ways out, and a card that goes both ways brings its
+    /// (ADR 0034). A card buried, flagged or set aside with its deck leaves
+    /// its ways out, and a card that goes both ways brings its
     /// back-first way once it's met. The review panel says "You've met them
     /// all" for a deck an answer puts here, and the Cards window's row of a
     /// deck here says "Met them all".
     public var decksMetInFull: Set<String> {
-        Set(queue.map(\.deck)).subtracting(newWays.compactMap { topDecks[$0.cardID] })
+        Set(queue.map(\.deck)).subtracting(newWays.compactMap { decks[$0.cardID] })
     }
 
-    /// The decks at the top of the tree that hold cards in Lucas's reviews,
-    /// by their whole names, or `""` for Default, in the queue's order
+    /// The decks that hold cards in Lucas's reviews, by their whole names, or `""` for Default, in the queue's order
     /// (ADR 0034), in the order of their places, those met in full too, which
     /// keep theirs though the queue no longer lists them. So every deck with
     /// new cards comes where `ReviewSettings.queue(of:now:calendar:)` lists
-    /// it, and a deck met in full at its place among them. The Cards window's Your Decks lists its decks
-    /// at the top of the tree in this order (#491).
-    public var topDecksInQueueOrder: [String] {
+    /// it, and a deck met in full at its place among them. The Cards window's
+    /// Your Decks lists its decks in this order (#491), those in a folder too
+    /// (ADR 0052).
+    public var decksInQueueOrder: [String] {
         queue.map(\.deck)
     }
 
-    /// The decks at the top of the tree that have new ways, as
-    /// `decksWithNewWays()` lists them, with the decks in `queue`'s order,
+    /// The decks that have new ways, as `decksWithNewWays()` lists them, with
+    /// the decks in `queue`'s order,
     /// the queue's places.
     private func decksWithNewWays(queuedAs queue: [PlacedDeck]) -> [(deck: String, newWays: Int, through: Int)] {
         let ranks = Dictionary(uniqueKeysWithValues: queue.enumerated().map { ($0.element.deck, $0.offset) })
@@ -192,7 +190,7 @@ extension CardsInReviews {
         // the order they had.
         func byDeck(_ ways: [CardWay]) -> [(way: CardWay, deck: String)] {
             ways.enumerated()
-                .map { (way: $0.element, deck: topDecks[$0.element.cardID] ?? "", order: $0.offset) }
+                .map { (way: $0.element, deck: decks[$0.element.cardID] ?? "", order: $0.offset) }
                 .sorted { (ranks[$0.deck] ?? Int.max, $0.order) < (ranks[$1.deck] ?? Int.max, $1.order) }
                 .map { (way: $0.way, deck: $0.deck) }
         }
@@ -216,7 +214,7 @@ extension CardsInReviews {
         way.way == .frontFirst && backFirstWaysToCome.contains(way.cardID) ? 2 : 1
     }
 
-    /// The places that put `deck`, a deck at the top of the tree, at
+    /// The places that put `deck`, by its whole name, at
     /// `position` among the other decks that have new ways, as
     /// `ReviewSettings.queue(of:now:calendar:)` lists them, as of `now`
     /// (ADR 0034): `deck` and the decks it passes take each other's places,

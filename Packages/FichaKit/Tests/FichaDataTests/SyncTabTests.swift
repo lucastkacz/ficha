@@ -218,21 +218,20 @@ final class SyncTabTests {
         tab.choose("Historia", true)
 
         #expect(tab.onlyChosenDecks)
-        #expect(tab.deckLines.map(\.id) == [Deck.defaultName, "Geografía", "Historia", "Lenguaje", "Mapas"])
-        #expect(tab.deckLines.map(\.node.isChosen) == [false, false, true, false, false])
-        #expect(tab.deckLines.map(\.node.weight) == [nil, 1_500_000, nil, nil, 1_500_000])
+        #expect(tab.decks.map(\.id) == [Deck.defaultName, "Geografía", "Historia", "Lenguaje", "Mapas"])
+        #expect(tab.decks.map(\.isChosen) == [false, false, true, false, false])
+        #expect(tab.decks.map(\.weight) == [nil, 1_500_000, nil, nil, 1_500_000])
         #expect(tab.failure == nil)
     }
 
-    // The map is on Argentina's card and on Banderas', and counts once in
-    // Geografía. Argentina is ticked, then América, which it sits inside, so
-    // unticking Argentina changes nothing while América is, nor does Chile,
-    // never ticked, which syncs with América. Historia::Roma is chosen while
-    // no card lives in it, and Historia is listed with it.
+    // The map is on Argentina's card and on Banderas', and counts in each.
+    // Argentina and Chile are ticked, then Argentina is unticked, which
+    // leaves Chile ticked. Historia::Roma is chosen while no card lives in
+    // it, and no deck Historia is listed with it.
     @Test(
-        "the tab lists the decks as a tree, Default first, a deck inside a chosen one as syncing, which can't be unticked, and a parent's weight counting the decks inside it"
-    )
-    func theTabListsTheDecksAsATree() throws {
+        "the tab lists every deck by its whole name, Default first, each ticked on its own alone, whatever its folder, with what its own cards' files weigh",
+        .bug(id: 620))
+    func theTabListsEachDeckOnItsOwn() throws {
         let map = try heavyImage(weighing: 1_500_000, named: "a", in: mac.engine)
         let flag = try heavyImage(weighing: 500_000, named: "b", in: mac.engine)
         try mac.engine.create(
@@ -247,20 +246,18 @@ final class SyncTabTests {
         tab.syncOnlyChosenDecks(true)
 
         tab.choose("Geografía::América::Argentina", true)
-        tab.choose("Geografía::América", true)
+        tab.choose("Geografía::América::Chile", true)
         tab.choose("Historia::Roma", true)
         tab.choose("Geografía::América::Argentina", false)
-        tab.choose("Geografía::América::Chile", false)
 
         #expect(
-            tab.deckLines.map(\.node.title)
-                == ["", "Geografía", "América", "Argentina", "Chile", "Banderas", "Historia", "Roma"])
-        #expect(tab.deckLines.map(\.depth) == [0, 0, 1, 2, 2, 1, 0, 1])
-        #expect(tab.deckLines.map(\.node.isTicked) == [false, false, true, true, true, false, false, true])
-        #expect(tab.deckLines.map(\.node.canChoose) == [true, true, true, false, false, true, true, true])
-        #expect(tab.deckLines.map(\.node.isChosen) == [false, false, true, true, false, false, false, true])
-        #expect(
-            tab.deckLines.map(\.node.weight) == [nil, 2_000_000, 1_500_000, 1_500_000, nil, 2_000_000, nil, nil])
+            tab.decks.map(\.title) == [
+                "", "Geografía › América › Argentina", "Geografía › América › Chile", "Geografía › Banderas",
+                "Historia › Roma",
+            ])
+        #expect(tab.decks.map(\.isTicked) == [false, false, true, false, true])
+        #expect(tab.decks.map(\.isChosen) == [false, false, true, false, true])
+        #expect(tab.decks.map(\.weight) == [nil, 1_500_000, nil, 2_000_000, nil])
         #expect(tab.failure == nil)
     }
 

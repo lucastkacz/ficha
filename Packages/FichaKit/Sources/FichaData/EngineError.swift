@@ -46,9 +46,9 @@ public enum EngineError: Error, Equatable {
     /// The card with this id isn't set aside on its own, so it can't be put
     /// back: it never was, or it was put back, or only its deck is set aside.
     case cardNotBuried(Int64)
-    /// The card with this id is set aside by these decks, its own or decks
-    /// it sits inside, the outermost first, so it can't be answered until
-    /// none of them is set aside. Everything else treats it as a card in
+    /// The card with this id is set aside by these decks, its own alone
+    /// since a deck takes nothing from another (ADR 0052), so it can't be
+    /// answered until none of them is set aside. Everything else treats it as a card in
     /// Lucas's reviews.
     case cardSetAside(Int64, decks: [String])
     /// What Lucas gave a tag, a deck or a user type as its emoji isn't one
@@ -71,17 +71,31 @@ public enum EngineError: Error, Equatable {
     /// A deck was to be made, or cards moved to one, with a name with no
     /// level, blank or only `::`, so nothing changed.
     case blankDeckName
-    /// A deck was to be made, or cards moved to one, with a name whose top
-    /// level is this one, one of the names Default goes by, so nothing
-    /// changed: Default is a deck of its own, and no deck sits inside it.
+    /// A deck was to be made, or cards moved to one, or a folder named, with
+    /// a name whose top level is this one, one of the names Default goes by,
+    /// so nothing changed: Default is a deck of its own, in no folder.
     case defaultDeckName(String)
-    /// The deck with this name was to be renamed, or moved, inside itself or
-    /// inside a deck inside it, which would make the tree loop, so nothing
-    /// changed.
-    case deckInsideItself(String)
-    /// The deck with this name was to be moved inside Default, which no deck
-    /// sits inside, so nothing changed.
-    case deckInsideDefault(String)
+    /// A deck was to be moved to a folder, or a folder renamed or deleted,
+    /// which would give a deck this whole name, another deck's, so nothing
+    /// changed: the two would join (ADR 0052).
+    case deckNameTaken(String)
+    /// A folder was to be named with a name with no level, blank or only
+    /// `::`, so nothing changed.
+    case blankFolderName
+    /// A folder was to be named with this name, which has more than one
+    /// level, as a folder holds decks and no other folder (ADR 0052), so
+    /// nothing changed.
+    case folderNameWithLevels(String)
+    /// The deck with this whole name was to leave its folder, moved out of
+    /// it or with its folder deleted, and it has more than one level past
+    /// the folder, so it would make a folder of its second level, so nothing
+    /// changed: the user renames it first (ADR 0052).
+    case deckWithLevelsLeavingFolder(String)
+    /// The deck with this whole name was to leave its folder, moved out of
+    /// it or with its folder deleted, and its name past the folder is one of
+    /// the names Default goes by, so nothing changed: the user renames it
+    /// first.
+    case deckNamedAsDefaultLeavingFolder(String)
     /// Default was to be renamed, moved or deleted, which it never is: it
     /// holds the cards no other deck does. Nothing changed.
     case defaultDeckStays
@@ -323,8 +337,7 @@ extension EngineError: LocalizedError {
         case .blankDeckName:
             LocalizedStringResource(
                 """
-                A deck needs a name, so nothing changed. Write one, with “::” between a deck and a deck inside \
-                it, as in “Idiomas::Inglés”.
+                A deck needs a name, so nothing changed. Write one.
                 """
             )
         case .defaultDeckName(let name):
@@ -334,18 +347,34 @@ extension EngineError: LocalizedError {
                 To move cards there, pick Default; to make a deck, write another name.
                 """
             )
-        case .deckInsideItself(let deck):
+        case .deckNameTaken(let deck):
             LocalizedStringResource(
                 """
-                “\(Deck.shownName(deck))” can't go inside itself, or inside a deck inside it, so nothing changed. \
-                Pick a deck outside it.
+                There's a deck “\(Deck.shownName(deck))” already, so nothing changed. Rename one of the two \
+                first, then try again.
                 """
             )
-        case .deckInsideDefault(let deck):
+        case .blankFolderName:
+            LocalizedStringResource("A folder needs a name, so nothing changed. Write one.")
+        case .folderNameWithLevels(let name):
             LocalizedStringResource(
                 """
-                “\(Deck.shownName(deck))” can't go inside Default, which holds the cards no other deck does and \
-                has no decks inside it, so nothing changed. Move it inside another deck, or to the top.
+                “\(Deck.shownName(name))” can't name a folder, since a folder holds decks and no other folder, \
+                so nothing changed. Write a name without “::”.
+                """
+            )
+        case .deckWithLevelsLeavingFolder(let deck):
+            LocalizedStringResource(
+                """
+                “\(Deck.titleInFolder(of: deck))” has more than one level past its folder, so nothing changed. \
+                Rename it first, then take it out of the folder.
+                """
+            )
+        case .deckNamedAsDefaultLeavingFolder(let deck):
+            LocalizedStringResource(
+                """
+                Out of its folder, “\(Deck.shownName(deck))” would take Default's name, so nothing changed. \
+                Rename it first, then take it out of the folder.
                 """
             )
         case .defaultDeckStays:

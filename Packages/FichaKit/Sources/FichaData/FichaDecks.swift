@@ -90,22 +90,107 @@ public struct FichaDeckFile: Sendable, Equatable {
         file.cardCount
     }
 
-    /// The card the Cards window shows of the deck, front and back: the
-    /// file's first, with its front's image, which the window shows along
-    /// with it (`firstCardImages`).
-    public var firstCard: CardContent? {
-        preview.cards.first?.content
-    }
-
-    /// The images on the first card's sides, as the file holds them, which
-    /// the Cards window shows with it while they aren't the user's.
-    var firstCardImages: [CardImage] {
-        (firstCard?.images ?? []).sorted { $0.rawValue < $1.rawValue }.compactMap { preview.images[$0] }
-    }
-
     /// What importing the file would do, as the import read it.
     var preview: ImportPreview {
         file.preview
+    }
+}
+
+/// One of Ficha's decks seen whole before it's added (#598), as the Cards
+/// window and the Welcome page's Preview sheet show it: its cards as tiles,
+/// in its file's order, as an added deck's grid shows them, but with no dot
+/// or mark, since they aren't the user's yet, and the card chosen among them,
+/// whole, front and back, which nothing edits. Its cards and their images
+/// come from the file in memory: seeing them writes nothing to the database.
+public struct FichaDeckPreview: Sendable {
+    /// A card of the file as a tile shows it, by its place in the file,
+    /// counted from 0, since a card in a file has no row yet.
+    public struct Tile: Sendable, Equatable, Identifiable {
+        /// The card's place in the file, counted from 0.
+        public let id: Int
+        /// What fills the tile, as an added deck's tile.
+        public let face: CardsWindowState.Tile.Face
+        /// The front's text, empty when it has none, which names the tile
+        /// for VoiceOver, a picture's too.
+        public let front: String
+    }
+
+    /// The deck.
+    public let deck: FichaDeck
+    /// Its cards as tiles, in its file's order.
+    public let tiles: [Tile]
+    /// The chosen card's place in the file, or nil until one is chosen.
+    public internal(set) var chosenIndex: Int?
+    /// The deck's file, which holds its cards and their images.
+    private let file: FichaDeckFile
+
+    /// What names it above its cards, as the Welcome page's Preview sheet's
+    /// title: its emoji, when its file has one, and its name, as its file
+    /// writes them, in Spanish for now (ADR 0040), so verbatim.
+    public var title: String {
+        [file.emoji, deck.name].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// The chosen card, whole, or nil until one is chosen.
+    public var chosenCard: CardContent? {
+        chosenIndex.map { file.preview.cards[$0].content }
+    }
+
+    /// What reads the pictures of the tiles, from the file, as the grid of
+    /// an added deck reads its tiles' (`CardsWindowState.TileImages`).
+    public var tileImages: CardsWindowState.TileImages {
+        CardsWindowState.TileImages(source: .fichaDeck(file.preview.images))
+    }
+
+    /// The images on the chosen card's sides, as the file holds them: none
+    /// until one is chosen.
+    var chosenCardImages: [CardImage] {
+        (chosenCard?.images ?? []).sorted { $0.rawValue < $1.rawValue }.compactMap { file.preview.images[$0] }
+    }
+
+    /// The image named `name` on the chosen card, as the file holds it, or
+    /// nil when the card has none by that name.
+    public func image(_ name: ImageName) -> Result<Data, EngineError>? {
+        guard chosenCard?.images.contains(name) == true, let image = file.preview.images[name] else { return nil }
+        return .success(image.data)
+    }
+
+    /// The preview of `file`, with no card chosen.
+    init(_ file: FichaDeckFile) {
+        self.file = file
+        deck = file.deck
+        tiles = file.preview.cards.enumerated().map { index, card in
+            let content = card.content
+            let face = CardsWindowState.Tile.Face(
+                front: content.front, image: content.frontImage, sound: content.frontSound)
+            return Tile(id: index, face: face, front: content.front)
+        }
+    }
+
+    /// Chooses the card at `index` in the file, when it holds one there.
+    mutating func choose(_ index: Int) {
+        guard tiles.indices.contains(index) else { return }
+        chosenIndex = index
+    }
+
+    /// Chooses the card an arrow key goes to from the one chosen, its tiles
+    /// laid out `tilesPerRow` a row, as the grid of an added deck moves its
+    /// selection, or the first card while none is chosen.
+    mutating func move(_ move: CardsWindowState.TileMove, tilesPerRow: Int) {
+        guard !tiles.isEmpty else { return }
+        guard let from = chosenIndex else {
+            chosenIndex = 0
+            return
+        }
+        chosenIndex = CardsWindowState.index(after: move, from: from, among: tiles.count, perRow: max(tilesPerRow, 1))
+    }
+}
+
+extension FichaDeckPreview: Equatable {
+    /// Two previews are the same when they show the same deck's tiles with
+    /// the same card chosen, without comparing their files' images.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.deck == rhs.deck && lhs.tiles == rhs.tiles && lhs.chosenIndex == rhs.chosenIndex
     }
 }
 

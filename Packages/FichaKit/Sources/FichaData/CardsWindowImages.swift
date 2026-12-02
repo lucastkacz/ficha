@@ -46,8 +46,8 @@ public struct SideImages: Sendable, Equatable {
 /// holds it, while the window shows the deck.
 public struct ShownImages: Sendable, Equatable {
     private var images: [ImageName: Result<Data, EngineError>] = [:]
-    /// The images that came in and aren't kept yet, and those of the first
-    /// card of the one of Ficha's decks the window shows, as its file holds
+    /// The images that came in and aren't kept yet, and those of the card
+    /// chosen in the one of Ficha's decks the window shows, as its file holds
     /// them.
     private var held: [ImageName: Data] = [:]
 
@@ -250,7 +250,7 @@ extension CardsWindowState {
     }
 
     /// Shows the images and sounds of the card the detail shows, of the card
-    /// the user edits, of the card the form makes, and of the first card of
+    /// the user edits, of the card the form makes, and of the card chosen in
     /// the one of Ficha's decks the window shows, held as its file holds
     /// them, and lets go of the others. The grid's tiles read their pictures
     /// on their own, as each appears (`TileImages`).
@@ -259,7 +259,7 @@ extension CardsWindowState {
         if case .card(let row, _) = detail {
             names.formUnion(row.card.images)
         }
-        for image in shownFichaDeck?.firstCardImages ?? [] {
+        for image in fichaDeckPreview?.chosenCardImages ?? [] {
             images.hold(image)
             names.insert(image.name)
         }

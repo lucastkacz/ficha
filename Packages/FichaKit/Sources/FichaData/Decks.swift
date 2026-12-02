@@ -2,12 +2,18 @@ import FichaCore
 import Foundation
 internal import GRDB
 
-// Decks (ADR 0024, `GLOSSARY.md`'s Deck and Default): each card lives in
-// exactly one, which it names by the deck's whole name, its levels joined by
-// `::` and cleaned up as `TagPath` cleans up a tag's, or by Default's,
-// `Deck.defaultName`. A parent exists through the decks inside it, as a tag's
-// does (ADR 0021), and holds their cards. A deck has a row of its own in the
-// `deck` table while it exists (`Schema`'s "v31 decks"), so one the user makes
+// Decks (ADR 0024, `GLOSSARY.md`'s Deck, Folder and Default): each card lives
+// in exactly one, which it names by the deck's whole name, its levels joined
+// by `::` and cleaned up as `TagPath` cleans up a tag's, or by Default's,
+// `Deck.defaultName`. A name with more than one level puts its deck in a
+// folder, its first level (ADR 0052): "Idiomas::Inglés" is the deck Inglés in
+// the folder Idiomas, and "A::B::C" the deck "B › C" in the folder A. A folder
+// exists through its decks' names alone, holds no card and no other folder,
+// and has nothing of its own, so the database, sync, a deck's `.ficha` and
+// `ficha` know none (`CardsWindowDecks.swift`). A deck whose whole name is
+// a folder's, Idiomas beside Idiomas::Inglés, is a deck of its own, and each
+// deck stands alone: none takes anything from another. A deck has a row of
+// its own in the `deck` table while it exists (`Schema`'s "v31 decks"), so one the user makes
 // stays while it has no cards; it holds the deck's switch, color, emoji,
 // description (ADR 0044), choice to sync and place in the queue new cards come
 // from (ADR 0034), which sync as a tag's do (`SyncedDecks.swift`), and whether
@@ -29,17 +35,17 @@ public enum DeckSwitch: String, Sendable {
     /// and sync decode and keep, but nothing reads it, so the deck reads as
     /// one with no switch on.
     case priority
-    /// Its cards, and those of every deck inside it, are out of the user's
-    /// reviews for now, each keeping whether it's set aside on its own.
+    /// Its cards are out of the user's reviews for now, each keeping whether
+    /// it's set aside on its own: the deck's alone, never those of a deck
+    /// whose name starts with its own (ADR 0052).
     case setAside
 }
 
-/// A deck of the user's cards, by its whole name, with the decks it sits
-/// inside, and what it has of its own: the switch it has on, its color, its
-/// emoji and its description, each optional, whether the user chose it to
-/// sync, and its place in the queue. It carries the color and the emoji it
-/// takes from the decks it sits inside too, which it shows while it has none
-/// of its own.
+/// A deck of the user's cards, by its whole name, and what it has of its
+/// own: the switch it has on, its color, its emoji and its description, each
+/// optional, whether the user chose it to sync, and its place in the queue.
+/// It takes nothing from another deck, nor from its folder, which has
+/// nothing (ADR 0052).
 public struct Deck: Sendable, Hashable {
     /// Default's name, as a card names it and the `deck` table keeps it:
     /// empty, which no name the user types is, since a blank one is refused
@@ -47,8 +53,9 @@ public struct Deck: Sendable, Hashable {
     /// own, from its String Catalog, as `Deck.defaultNames` lists it.
     public static let defaultName = ""
 
-    /// Its whole name, its levels joined by `::`, as `TagPath` reads it, or
-    /// `defaultName` for Default.
+    /// Its whole name, its levels joined by `::`, as `TagPath` reads it, its
+    /// first its folder's when it has more than one, or `defaultName` for
+    /// Default.
     public let name: String
     /// The switch it has on, or nil for none: only `.setAside` counts, as
     /// `DeckSwitch.priority` is kept unread.
@@ -57,8 +64,7 @@ public struct Deck: Sendable, Hashable {
     public var color: TagColor?
     /// Its emoji, or nil for none.
     public var emoji: String?
-    /// One or two lines on what it holds, or nil for none (ADR 0044): its
-    /// own alone, which the decks inside it never take.
+    /// One or two lines on what it holds, or nil for none (ADR 0044).
     public var description: String?
     /// Whether the user chose it to sync, for selective sync (ADR 0020). A
     /// deck isn't, until the user ticks it.
@@ -66,20 +72,13 @@ public struct Deck: Sendable, Hashable {
     /// Its place in the queue new cards come from (ADR 0034), where a move
     /// put it, the user's of this deck, or another's that passed it or parted
     /// it from a deck that came in at once, or nil while it takes when its
-    /// first card came in. A deck inside another has none that counts: it
-    /// comes with the deck at the top.
+    /// first card came in. A deck in a folder has its own, as any deck: a
+    /// folder takes no place (ADR 0052).
     public var queuePlace: Date?
-    /// The color of the nearest deck it sits inside that has one, or nil when
-    /// none does: never its own, and never stored.
-    public let inheritedColor: TagColor?
-    /// The emoji of the nearest deck it sits inside that has one, or nil when
-    /// none does: never its own, and never stored.
-    public let inheritedEmoji: String?
 
     public init(
         name: String, switchedOn: DeckSwitch? = nil, color: TagColor? = nil, emoji: String? = nil,
-        description: String? = nil, chosenToSync: Bool = false, queuePlace: Date? = nil,
-        inheritedColor: TagColor? = nil, inheritedEmoji: String? = nil
+        description: String? = nil, chosenToSync: Bool = false, queuePlace: Date? = nil
     ) {
         self.name = name
         self.switchedOn = switchedOn
@@ -88,8 +87,6 @@ public struct Deck: Sendable, Hashable {
         self.description = description
         self.chosenToSync = chosenToSync
         self.queuePlace = queuePlace
-        self.inheritedColor = inheritedColor
-        self.inheritedEmoji = inheritedEmoji
     }
 
     /// Whether it's Default.
@@ -97,16 +94,52 @@ public struct Deck: Sendable, Hashable {
         name == Self.defaultName
     }
 
-    /// The color it shows: its own, or else the nearest deck's it sits inside
-    /// that has one, or nil for none.
+    /// The color it shows: its own, or nil for none, as a deck takes none
+    /// from another (ADR 0052).
     public var shownColor: TagColor? {
-        color ?? inheritedColor
+        color
     }
 
-    /// The emoji it shows: its own, or else the nearest deck's it sits inside
-    /// that has one, or nil for none.
+    /// The emoji it shows: its own, or nil for none.
     public var shownEmoji: String? {
-        emoji ?? inheritedEmoji
+        emoji
+    }
+
+    /// The folder it sits in, its whole name's first level, or nil for a
+    /// deck in none, whose name has one level, and Default (ADR 0052).
+    public var folder: String? {
+        Self.folder(of: name)
+    }
+
+    /// What it's titled in its folder, its whole name past the folder, levels
+    /// joined with " › ", as "B › C" for "A::B::C"; or its whole name, written
+    /// so, in none (ADR 0052).
+    public var titleInFolder: String {
+        Self.titleInFolder(of: name)
+    }
+
+    /// The folder of the deck named `name`, the first of its levels when it
+    /// has more than one, or nil.
+    public static func folder(of name: String) -> String? {
+        let levels = TagPath.levels(of: name)
+        return levels.count > 1 ? levels[0] : nil
+    }
+
+    /// The title of the deck named `name` in its folder, as
+    /// `titleInFolder` says.
+    public static func titleInFolder(of name: String) -> String {
+        let levels = TagPath.levels(of: name)
+        return levels.count > 1 ? levels.dropFirst().joined(separator: " › ") : TagPath.shown(name)
+    }
+
+    /// The whole name of the deck named `name` once it's in `folder`, or in
+    /// none for nil: its title in its folder now, its levels kept, under
+    /// `folder`'s name, so "Arte::Pintura" goes to "Pintura" out of any, and
+    /// "Pintura" to "Arte::Pintura" (ADR 0052).
+    public static func wholeName(_ name: String, inFolder folder: String?) -> String {
+        let levels = TagPath.levels(of: name)
+        let past = levels.count > 1 ? Array(levels.dropFirst()) : levels
+        return ((folder.map { [$0] } ?? []) + past).joined(separator: TagPath.separator)
     }
 
     /// The deck named `name` as the app names it on its own, in a message
@@ -139,83 +172,37 @@ public struct Deck: Sendable, Hashable {
     }
 }
 
-/// A deck in a tree of decks, as `deckTree(of:named:_:)` builds them: a
+/// A deck in a list of decks, as `deckList(of:named:_:)` builds them: a
 /// `CardsWindowState.DeckRow` in the Cards window's sidebar and the Change
-/// Deck sheet, and a `DeckToChoose` in the Sync tab.
-public protocol DeckInTree {
-    /// The deck, with what it has of its own and takes from the decks it
-    /// sits inside.
+/// Deck sheet, and a `DeckToChoose` in the Sync tab. Each deck stands alone,
+/// with no deck inside it (ADR 0052).
+public protocol DeckInList {
+    /// The deck, with what it has of its own.
     var deck: Deck { get }
-    /// What it says: its last level under its parent, or nothing for
-    /// Default, which the app names from its String Catalog.
+    /// What it says: its whole name, written with " › ", or, in a folder of
+    /// the sidebar, its name past the folder; nothing for Default, which the
+    /// app names from its String Catalog.
     var title: String { get }
-    /// The decks right inside it, in the order a tree lists them.
-    var children: [Self] { get }
 }
 
-extension DeckInTree {
-    /// It, and every deck inside it, in the order a tree lists them.
-    var flattened: [Self] {
-        [self] + children.flatMap(\.flattened)
-    }
-}
-
-/// A deck of a tree of decks, with how deep it sits in it, as a list shows
-/// the tree when it indents each deck by its depth: the Change Deck sheet
-/// and the Sync tab.
-public struct DeckLine<Node: DeckInTree>: Identifiable {
-    /// The deck, as the tree holds it.
-    public let node: Node
-    /// How many decks of the tree it sits inside: 0 at the top.
-    public let depth: Int
-
-    public var id: String {
-        node.deck.name
-    }
-}
-
-extension DeckLine: Sendable where Node: Sendable {}
-
-extension DeckLine: Equatable where Node: Equatable {}
-
-extension Array where Element: DeckInTree {
-    /// Each deck of these trees, followed by the decks inside it, in the
-    /// order a tree lists them, each with how deep it sits.
-    public var lines: [DeckLine<Element>] {
-        lines(depth: 0)
-    }
-
-    /// The lines of these trees, whose tops sit `depth` decks in.
-    private func lines(depth: Int) -> [DeckLine<Element>] {
-        flatMap { node in [DeckLine(node: node, depth: depth)] + node.children.lines(depth: depth + 1) }
-    }
-}
-
-/// `elements`, each of which `name` names a deck, as a tree, in the order a
-/// tree lists them (`TagTree.forest(of:)`): each made by `node` from the
-/// element, its title, its last level under its parent, and the nodes of the
-/// decks right inside it. A deck whose parent isn't among them heads a tree
-/// of its own. The one builder of the trees of decks the app lists.
-func deckTree<Element, Node>(
-    of elements: [Element], named name: (Element) -> String, _ node: (Element, String, [Node]) -> Node
+/// `elements`, each of which `name` names a deck, in their order, each made
+/// by `node` from the element and its title, its whole name as
+/// `TagPath.shown(_:)` writes it, or nothing for Default: the one builder of
+/// the lists of decks the app shows, but for the sidebar's folders, which
+/// title a deck by its name past the folder (`CardsWindowDecks.swift`).
+func deckList<Element, Node>(
+    of elements: [Element], named name: (Element) -> String, _ node: (Element, String) -> Node
 ) -> [Node] {
-    let byName = Dictionary(elements.map { (name($0), $0) }, uniquingKeysWith: { first, _ in first })
-    /// The nodes of `trees`, listed under `parent`.
-    func nodes(of trees: [TagTree], under parent: String?) -> [Node] {
-        trees.compactMap { tree in
-            // The forest holds `elements`' names alone, so each tree finds
-            // its own.
-            guard let element = byName[tree.name] else { return nil }
-            return node(element, TagPath.shown(tree.name, under: parent), nodes(of: tree.children, under: tree.name))
-        }
+    elements.map { element in
+        let deck = name(element)
+        return node(element, deck == Deck.defaultName ? "" : TagPath.shown(deck))
     }
-    return nodes(of: TagTree.forest(of: elements.map(name)), under: nil)
 }
 
 /// A deck's counts, as the Cards window's sidebar shows them.
 public struct DeckCounts: Sendable, Equatable {
-    /// How many cards the deck lists when it's chosen: those that live in it
-    /// or in a deck inside it, set-aside ones too (#539).
+    /// How many cards the deck lists when it's chosen: those that live in
+    /// it, set-aside ones too (#539); or a folder's, those of its decks.
     public let cards: Int
     /// How many of those are due now and in the user's reviews.
     public let due: Int
@@ -228,8 +215,7 @@ public struct DeckCounts: Sendable, Equatable {
 
 /// A deck with its counts, read together, so that every deck has its own.
 public struct CountedDeck: Sendable, Equatable {
-    /// The deck, with what it has of its own and takes from the decks it sits
-    /// inside.
+    /// The deck, with what it has of its own.
     public let deck: Deck
     /// How many cards it lists, and how many of those are due.
     public let counts: DeckCounts
@@ -241,13 +227,14 @@ public struct CountedDeck: Sendable, Equatable {
 }
 
 extension Engine {
-    /// Every deck this device lists, in the order a tree lists them, Default
-    /// first: every deck with a row, or under selective sync, while sync is
-    /// on, those of them that sync and those made on this device; every deck
-    /// a card lives in, set-aside cards too; and every deck those sit inside,
-    /// each with what it has of its own and takes from the decks it sits
-    /// inside; and Default only while it holds cards or is set aside, so
-    /// that it can be put back.
+    /// Every deck this device lists, by name, as `TagPath.sortedAsTree(_:)`
+    /// sorts them, so a folder's decks come together, Default first: every
+    /// deck with a row, or under selective sync, while sync is on, those of
+    /// them that sync and those made on this device; and every deck a card
+    /// lives in, set-aside cards too; each with what it has of its own; and
+    /// Default only while it holds cards or is set aside, so that it can be
+    /// put back. A folder is no deck, so a name's first level is listed only
+    /// when it's a deck of its own too (ADR 0052).
     public func decks() throws(EngineError) -> [Deck] {
         try read { db in
             let own = try OwnDecks(in: db)
@@ -260,8 +247,8 @@ extension Engine {
     /// no card lives in counts none. With `asTheSyncTabLists`, as `ficha
     /// decks` lists them, it lists every deck the Sync tab lists to choose
     /// from instead, whatever selective sync hides here: Default first,
-    /// whether or not it holds cards, then every deck with a row, every deck
-    /// a card lives in, and every deck those sit inside.
+    /// whether or not it holds cards, then every deck with a row and every
+    /// deck a card lives in.
     public func countedDecks(with scheduler: Scheduler, asTheSyncTabLists: Bool = false) throws(EngineError)
         -> [CountedDeck]
     {
@@ -271,11 +258,8 @@ extension Engine {
             var counts: [String: (cards: Int, due: Int)] = [:]
             // Every card, as each deck's grid lists every card in it.
             for row in try everyCardRow(with: scheduler, at: now, in: db) {
-                let isDue = row.isDue(at: now)
-                for deck in TagPath.lineage(of: row.card.deck) {
-                    counts[deck, default: (0, 0)].cards += 1
-                    counts[deck, default: (0, 0)].due += isDue ? 1 : 0
-                }
+                counts[row.card.deck, default: (0, 0)].cards += 1
+                counts[row.card.deck, default: (0, 0)].due += row.isDue(at: now) ? 1 : 0
             }
             let cards = try allCards(in: db)
             let names =
@@ -290,7 +274,7 @@ extension Engine {
 
     /// Makes the deck named `name` on this device, its levels cleaned up as
     /// `TagPath` cleans up a tag's, and returns that name: it stays, also
-    /// while no card lives in it, with the decks it sits inside. A deck
+    /// while no card lives in it, and so does its folder, if any. A deck
     /// that's there already keeps what it has of its own, and is made on
     /// this device from then on. Refuses a blank name, and one whose top
     /// level is one of Default's names (`checkedDeckName(_:)`).
@@ -318,8 +302,8 @@ extension Engine {
 /// `TagPath.normalized(_:)` cleans up a tag's: or an error when no level is
 /// left, or when its top level is one of the names Default goes by
 /// (`Deck.defaultNames`), ignoring case and accents, as a user type's name is
-/// compared, so that no deck looks like Default in the sidebar. A deck inside
-/// another can be named so: “Arte › Default”.
+/// compared, so that no deck or folder looks like Default in the sidebar. A
+/// deck in a folder can be named so: “Arte › Default”.
 func checkedDeckName(_ name: String) throws(EngineError) -> String {
     guard let name = TagPath.normalized(name) else {
         throw .blankDeckName
@@ -394,8 +378,8 @@ func move(_ card: Card, to deck: String?, in db: Database) throws {
 }
 
 /// What every deck has of its own, as the `deck` table keeps it, read at
-/// once: a deck the table has no row for, one a card lives in or one other
-/// decks sit inside, has nothing of its own. It knows which of them the user
+/// once: a deck the table has no row for, one a card lives in, has nothing
+/// of its own. It knows which of them the user
 /// made on this device too, which the table keeps beside them.
 struct OwnDecks: Sendable {
     /// Every deck the `deck` table has a row for, by name.
@@ -431,48 +415,41 @@ struct OwnDecks: Sendable {
     }
 
     /// The deck with this name, with what it has of its own, which is nothing
-    /// when the `deck` table has no row for it, and the color and the emoji of
-    /// the nearest decks it sits inside that have one.
+    /// when the `deck` table has no row for it.
     func deck(_ name: String) -> Deck {
-        let ancestors = TagPath.ancestors(of: name).compactMap { byName[$0] }
-        let own = byName[name] ?? Deck(name: name)
-        return Deck(
-            name: name, switchedOn: own.switchedOn, color: own.color, emoji: own.emoji,
-            description: own.description, chosenToSync: own.chosenToSync, queuePlace: own.queuePlace,
-            inheritedColor: ancestors.lazy.compactMap(\.color).first,
-            inheritedEmoji: ancestors.lazy.compactMap(\.emoji).first)
+        byName[name] ?? Deck(name: name)
     }
 }
 
 /// The name of every deck this device lists, as `Engine.decks()` lists them,
-/// in the order a tree lists them, with `own` as the `deck` table of `db`
-/// keeps it: Default first, while one of `cards` lives in it or it's set
-/// aside, so that it can always be put back, then every deck
-/// one of `cards` lives in, every deck with a row this device lists
-/// (`decksListedWithRows(of:in:)`), which selective sync decides, and every
-/// deck those sit inside.
+/// in its order, with `own` as the `deck` table of `db` keeps it: Default
+/// first, while one of `cards` lives in it or it's set aside, so that it can
+/// always be put back, then every deck one of `cards` lives in and every
+/// deck with a row this device lists (`decksListedWithRows(of:in:)`), which
+/// selective sync decides.
 func listedDeckNames(of own: OwnDecks, livedInBy cards: [Card], in db: Database) throws -> [String] {
     let listsDefault =
         cards.contains { $0.deck == Deck.defaultName } || own.deck(Deck.defaultName).isSetAside
-    return deckNamesAsTree(cards.map(\.deck) + (try decksListedWithRows(of: own, in: db)), withDefault: listsDefault)
+    return sortedDeckNames(cards.map(\.deck) + (try decksListedWithRows(of: own, in: db)), withDefault: listsDefault)
 }
 
-/// The name of every deck the user has, in the order a tree lists them, as
-/// the Sync tab lists them to choose from and `ficha decks` lists them,
-/// whatever selective sync hides on this device, with `own` as the `deck`
-/// table keeps it: Default first, whether or not one of `cards` lives in it,
-/// then every deck with a row, which every device has, every deck one of
-/// `cards` lives in, and every deck those sit inside.
+/// The name of every deck the user has, in `Engine.decks()`'s order, as the
+/// Sync tab lists them to choose from and `ficha decks` lists them, whatever
+/// selective sync hides on this device, with `own` as the `deck` table keeps
+/// it: Default first, whether or not one of `cards` lives in it, then every
+/// deck with a row, which every device has, and every deck one of `cards`
+/// lives in.
 func everyDeckName(of own: OwnDecks, livedInBy cards: [Card]) -> [String] {
-    deckNamesAsTree(cards.map(\.deck) + own.names, withDefault: true)
+    sortedDeckNames(cards.map(\.deck) + own.names, withDefault: true)
 }
 
-/// The decks `names` names, and every deck they sit inside, each once, in the
-/// order a tree lists them: Default first when `withDefault` says so, and
-/// nowhere else.
-func deckNamesAsTree(_ names: [String], withDefault: Bool) -> [String] {
-    let named = TagPath.lineages(of: names).subtracting([Deck.defaultName])
-    return (withDefault ? [Deck.defaultName] : []) + TagPath.sortedAsTree(named)
+/// The decks `names` names, each once, as `TagPath.sortedAsTree(_:)` sorts
+/// them, so that a folder's decks come together, right after the deck named
+/// as the folder, if any: Default first when `withDefault` says so, and
+/// nowhere else. No name's first level is listed as a deck for the decks in
+/// its folder (ADR 0052).
+func sortedDeckNames(_ names: [String], withDefault: Bool) -> [String] {
+    (withDefault ? [Deck.defaultName] : []) + TagPath.sortedAsTree(Set(names).subtracting([Deck.defaultName]))
 }
 
 /// The deck with this name, with what it has of its own, which is nothing
@@ -493,8 +470,8 @@ func deckWithRow(_ name: String, in db: Database) throws -> Deck? {
 /// switches, colors, emoji, descriptions, choices to sync and places in the
 /// queue, in one write, which an error `change` throws undoes whole. A deck
 /// `change` leaves as it was stays as it is, without a row when it had none,
-/// so that unticking a switch or choosing no color never makes a deck of a
-/// parent that exists through the decks inside it (ADR 0021).
+/// so that unticking a switch or choosing no color never gives a row to a
+/// deck that had none.
 func changeOwnDecks(_ decks: [String], in db: Database, _ change: (inout Deck) throws -> Void) throws {
     for name in decks {
         let before = try ownDeck(name, in: db)

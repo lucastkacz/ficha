@@ -16,22 +16,23 @@ import Foundation
 /// window asks before it deletes or flags, it sets cards aside and puts them
 /// back at once, turns Both ways on or off for
 /// several cards at once, and moves them to the deck Lucas picks in the Change Deck sheet,
-/// whose tree the sidebar lists too, where a deck's menu sets it aside,
-/// and gives it a color or asks for its emoji
-/// (`CardsWindowDecks.swift`), and renames and deletes it, as dropping cards
-/// or a deck on a deck there moves them (`CardsWindowDeckEdits.swift`), and it
+/// whose decks the sidebar lists too, in folders, where a deck's menu sets it
+/// aside, and gives it a color or asks for its emoji
+/// (`CardsWindowDecks.swift`), and renames it, moves it to a folder and
+/// deletes it, as dropping cards on a deck there moves them, and a deck on a
+/// folder, and a folder's menu renames it and deletes it
+/// (`CardsWindowDeckEdits.swift`), and it
 /// records what couldn't be saved, for the window to say. A card shows its
 /// deck alone: the database keeps each card's tags and type, which editing
 /// it keeps, but the window shows neither (#538). It also holds the
 /// form that creates cards while it's open, which `CardForm.swift` decides,
 /// with its Deck field and the editor's (`CardsWindowDeckField.swift`). As a
-/// deck at the top of the tree comes in, made by New Deck… in the sidebar,
-/// with the deck it names or one inside it, or from a deck's `.ficha`
-/// (`CardsWindowOpenDeck.swift`), it asks How fast? new cards
+/// deck comes in, made by New Deck… or New Folder… in the sidebar, or from a
+/// deck's `.ficha` (`CardsWindowOpenDeck.swift`), it asks How fast? new cards
 /// come, and where the deck goes in the queue new cards come from
-/// (`HowFast.swift`), and each deck at the top of the tree says under its
-/// title how far it is and when it's all met (`CardsWindowDecks.swift`). It
-/// offers Ficha's decks the user hasn't added, each with its first card, which
+/// (`HowFast.swift`), and each deck says under its title how far it is and
+/// when it's all met (`CardsWindowDecks.swift`). It
+/// offers Ficha's decks the user hasn't added, each with all its cards, which
 /// Add Deck… adds after How fast? (`CardsWindowFichaDecks.swift`). A deck's
 /// description shows above its cards, and Description… edits it in place
 /// (`CardsWindowDeckDescription.swift`); Share Deck… writes its `.ficha` for
@@ -50,9 +51,9 @@ public struct CardsWindowState: Sendable {
     /// A section of the sidebar, as `sidebarSections` lists them, with what
     /// it offers.
     public enum SidebarSection: Sendable, Equatable, Identifiable {
-        /// The Your Decks section: every deck as a tree, as `deckRows` lists
-        /// them (`CardsWindowDecks.swift`).
-        case decks([DeckRow])
+        /// The Your Decks section: the folders and the decks in none, as
+        /// `sidebarRows` lists them (`CardsWindowDecks.swift`).
+        case decks([SidebarRow])
         /// The Ficha's Decks section: the decks of Ficha's the user hasn't
         /// added, in `FichaDeck`'s order (`CardsWindowFichaDecks.swift`).
         case fichaDecks([FichaDeckFile])
@@ -73,7 +74,7 @@ public struct CardsWindowState: Sendable {
         /// What it offers, in its order.
         public var items: [SidebarItem] {
             switch self {
-            case .decks(let rows): rows.flatMap(\.flattened).map(\.item)
+            case .decks(let rows): rows.flatMap(\.items)
             case .fichaDecks(let files): files.map(\.deck).map(SidebarItem.fichaDeck)
             }
         }
@@ -170,6 +171,11 @@ public struct CardsWindowState: Sendable {
         /// A new deck's whole name, in the New Deck sheet, after New Deck… in
         /// the sidebar, whose OK makes the deck: `CardsWindowDecks.swift`.
         case makeDeck
+        /// A new folder's name and its first deck's, in the New Folder sheet,
+        /// after New Folder… in the sidebar, whose OK makes the deck in the
+        /// folder, as a folder exists through its decks alone (ADR 0052):
+        /// `CardsWindowDecks.swift`.
+        case makeFolder
         /// Which emoji this deck gets, Default too, in the emoji sheet, whose
         /// field starts with the one it has of its own:
         /// `CardsWindowDecks.swift`.
@@ -178,10 +184,15 @@ public struct CardsWindowState: Sendable {
         /// with its whole name, written with `::`:
         /// `CardsWindowDeckEdits.swift`.
         case renameDeck(Deck)
-        /// Whether to delete this deck, with every deck inside it and every
-        /// card in them, which does what the deletion says:
-        /// `CardsWindowDeckEdits.swift`.
+        /// Whether to delete this deck, with every card in it, which does
+        /// what the deletion says: `CardsWindowDeckEdits.swift`.
         case deleteDeck(DeckDeletion)
+        /// Which name this folder gets, in the rename sheet, whose field
+        /// starts with its name: `CardsWindowDeckEdits.swift`.
+        case renameFolder(String)
+        /// Whether to delete this folder, as the sidebar lists it, whose
+        /// decks leave it, deleting none: `CardsWindowDeckEdits.swift`.
+        case deleteFolder(FolderRow)
         /// How fast new cards come, and where a deck goes in the queue, as
         /// it comes in: `HowFast.swift`.
         case howFast(HowFast)
@@ -216,11 +227,12 @@ public struct CardsWindowState: Sendable {
 
     /// What OK in the rename sheet makes of what its field holds.
     public enum RenameEntry: Sendable, Equatable {
-        /// The deck's new whole name, its levels cleaned up.
+        /// The deck's new whole name, its levels cleaned up, or the folder's
+        /// new name.
         case name(String)
         /// A name OK refuses, and why, for the sheet to say: a blank one, one
-        /// inside the deck itself, or one whose top level is one of
-        /// Default's.
+        /// whose top level is one of Default's, or a folder's with more than
+        /// one level.
         case refused(EngineError)
     }
 
@@ -272,15 +284,23 @@ public struct CardsWindowState: Sendable {
         case setDeckEmoji(deck: String)
         /// He renamed this deck, in the rename sheet.
         case renameDeck(deck: String)
-        /// He dragged this deck, in the sidebar, onto another or onto the
-        /// Your Decks section's title, to move it.
+        /// He moved this deck to a folder, or out of any, with Move to
+        /// Folder ▸ in its menu, or by dragging it, in the sidebar, onto a
+        /// folder, a deck in one or the Your Decks section's title.
         case moveDeck(deck: String)
+        /// He renamed this folder, in the rename sheet.
+        case renameFolder(folder: String)
+        /// He deleted this folder, after Delete Folder… and its question.
+        case deleteFolder(folder: String)
         /// He deleted this deck, or chose Delete… on it, which counts what
         /// goes first.
         case deleteDeck(deck: String)
         /// He made a deck, in the New Deck sheet, after New Deck… in the
         /// sidebar.
         case makeDeck
+        /// He made a folder with its first deck, in the New Folder sheet,
+        /// after New Folder… in the sidebar.
+        case makeFolder
         /// He chose Start in How fast?, which saves the pace and, when Put it
         /// first is ticked, puts the deck first in the queue.
         case startHowFast
@@ -345,21 +365,28 @@ public struct CardsWindowState: Sendable {
     /// started.
     public private(set) var offersFirstCards = false
     /// Every deck the sidebar's Your Decks section lists, with what each has of
-    /// its own and its counts, in the order a tree lists them, Default first
-    /// while it holds cards or is set aside: `CardsWindowDecks.swift`.
+    /// its own and its counts, in `Engine.decks()`'s order, Default first
+    /// while it holds cards or is set aside, and a deck named as a folder
+    /// only while it holds cards or the window made it
+    /// (`listed(_:madeInWindow:)`): `CardsWindowDecks.swift`.
     public private(set) var decks: [CountedDeck] = []
-    /// What the row of each of those decks at the top of the tree says under
-    /// its title, by its whole name, read with them (#491).
+    /// What the row of each of those decks says under its title, by its
+    /// whole name, read with them (#491).
     var deckLines: [String: DeckRow.Line] = [:]
-    /// The decks at the top of the tree that hold cards in the user's
-    /// reviews, by their whole names, in the order of the queue new cards
-    /// come from, as `CardsInReviews.topDecksInQueueOrder` gives them, those
-    /// met in full at their places, read with them, which the sidebar lists
-    /// in that order (#491).
-    var placedTopDecks: [String] = []
-    /// The sidebar's decks Lucas closed, which each start open, and the
-    /// window remembers while it's open.
-    var closedDecks: Set<String> = []
+    /// The decks that hold cards in the user's reviews, by their whole
+    /// names, in the order of the queue new cards come from, as
+    /// `CardsInReviews.decksInQueueOrder` gives them, those met in full at
+    /// their places, read with them, which the sidebar lists in that order
+    /// (#491).
+    var placedDecks: [String] = []
+    /// The sidebar's folders Lucas closed, by name, which each start open,
+    /// and the window remembers while it's open.
+    var closedFolders: Set<String> = []
+    /// The decks New Deck… and New Folder… made in the window, and those it
+    /// renamed or moved while they held no card, by their whole names, which
+    /// the sidebar lists with no card even when named as a folder, while the
+    /// window is open.
+    var decksMadeInWindow: Set<String> = []
     /// The row id of the last change to decks the window followed, or nil
     /// until it first reads the cards: it follows those after it each time
     /// it reads them again (`CardsWindowDeckEdits.swift`).
@@ -440,6 +467,10 @@ public struct CardsWindowState: Sendable {
     /// decks, and until what's open closes
     /// (`askForTheFichaDeckAskedToAdd()`).
     var fichaDeckAskedToAdd: FichaDeck?
+    /// The card chosen in the grid of one of Ficha's decks, by the deck and
+    /// its place in the deck's file, which the detail shows while the sidebar
+    /// chooses the deck (`fichaDeckPreview`).
+    var fichaDeckCardChosen: (deck: FichaDeck, index: Int)?
     /// The work reading the `.ficha` Open Deck… or Finder opened last, while
     /// the window waits for it (`CardsWindowOpenDeck.swift`).
     var deckFileAwaited: UUID?
@@ -466,14 +497,14 @@ public struct CardsWindowState: Sendable {
         now = engine.now
     }
 
-    /// The sidebar's sections, in its order: the decks as a tree, and Ficha's
+    /// The sidebar's sections, in its order: the folders and decks, and Ficha's
     /// decks the user hasn't added, while there are some. No group of cards by
     /// where they stand, such as every card, the new ones or those set aside: a
     /// deck's cards show where each stands on its tile (ADR 0041). Nor by what
     /// labels them: the cards' tags and types stay in the database, which the
     /// sidebar no longer lists (#538).
     public var sidebarSections: [SidebarSection] {
-        var sections: [SidebarSection] = [.decks(deckRows)]
+        var sections: [SidebarSection] = [.decks(sidebarRows)]
         if !fichaDecksNotAdded.isEmpty {
             sections.append(.fichaDecks(fichaDecksNotAdded))
         }
@@ -481,8 +512,8 @@ public struct CardsWindowState: Sendable {
     }
 
     /// The deck the sidebar chose, by its whole name, or Default by
-    /// `Deck.defaultName`, whose cards the grid lists, those of the decks
-    /// inside it too: nil while it chose something else, or nothing.
+    /// `Deck.defaultName`, whose cards the grid lists: nil while it chose
+    /// something else, a folder too, or nothing.
     public var selectedDeck: String? {
         guard case .cards(.deck(let deck))? = sidebarItem else { return nil }
         return deck
@@ -795,24 +826,34 @@ public struct CardsWindowState: Sendable {
     }
 
     /// What OK in the rename sheet makes of `text`, what its field holds, for
-    /// the deck the window asks about: the deck's new whole name, or a
-    /// refusal of a blank name, one whose top level is one of Default's, or
-    /// one inside the deck itself, as the engine refuses them. Nil while the
-    /// window asks about no name.
+    /// the deck or the folder the window asks about: the deck's new whole
+    /// name, or the folder's new name, or a refusal of a blank name, one
+    /// whose top level is one of Default's, or a folder's with more than one
+    /// level, as the engine refuses them. Nil while the window asks about no
+    /// name.
     public func renameEntry(_ text: String) -> RenameEntry? {
-        guard case .renameDeck(let deck) = question else { return nil }
-        return deckNameEntry(text, renaming: deck.name)
+        switch question {
+        case .renameDeck(let deck): deckNameEntry(text, renaming: deck.name)
+        case .renameFolder: folderNameEntry(text)
+        default: nil
+        }
     }
 
     /// Chooses OK in the rename sheet, whose field holds `text`: renames the
-    /// deck the window asks about, and every deck inside it, as
-    /// `Engine.renameDeck(_:to:)` does, and reads the cards again, the
-    /// sidebar following the deck it chose to its new name; or records why
-    /// it couldn't and goes on asking. While OK refuses `text`, it does
-    /// nothing, and the sheet says why.
+    /// deck the window asks about, as `Engine.renameDeck(_:to:)` does, or the
+    /// folder, as `Engine.renameFolder(_:to:)` does, and reads the cards
+    /// again, the sidebar following the deck it chose to its new name; or
+    /// records why it couldn't and goes on asking. While OK refuses `text`,
+    /// it does nothing, and the sheet says why.
     public mutating func chooseNewName(_ text: String) {
-        guard case .name(let name)? = renameEntry(text), case .renameDeck(let deck) = question else { return }
-        if renameDeck(deck.name, to: name, as: .renameDeck(deck: deck.name)) {
+        guard case .name(let name)? = renameEntry(text) else { return }
+        let done: Bool
+        switch question {
+        case .renameDeck(let deck): done = renameDeck(deck.name, to: name, as: .renameDeck(deck: deck.name))
+        case .renameFolder(let folder): done = renameFolder(folder, to: name)
+        default: return
+        }
+        if done {
             question = nil
             askForTheFichaDeckAskedToAdd()
         }
@@ -891,7 +932,7 @@ public struct CardsWindowState: Sendable {
         offersFirstCards = false
         do throws(EngineError) {
             let deckChanges = try engine.deckChanges(after: lastDeckChangeFollowed)
-            decks = try engine.countedDecks(with: scheduler)
+            decks = Self.listed(try engine.countedDecks(with: scheduler), madeInWindow: decksMadeInWindow)
             try readDeckLines()
             follow(deckChanges)
             if case .cards(let group) = sidebarItem, !offers(group) {
@@ -925,11 +966,12 @@ public struct CardsWindowState: Sendable {
     }
 
     /// Whether the sidebar offers `group`, as last read: a deck while the
-    /// Your Decks section lists it. It never offers every card, which only
-    /// the engine's counts read.
+    /// Your Decks section lists it, and a folder while it lists a deck in
+    /// it. It never offers every card, which only the engine's counts read.
     private func offers(_ group: CardGroup) -> Bool {
         switch group {
         case .deck(let deck): listedDeck(deck) != nil
+        case .folder(let folder): decks.contains { $0.deck.folder == folder }
         case .all: false
         }
     }

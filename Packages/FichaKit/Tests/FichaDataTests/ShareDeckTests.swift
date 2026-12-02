@@ -60,16 +60,17 @@ struct ShareDeckTests {
         #expect(decks.map(\.description) == [description])
     }
 
-    // The user's Idiomas has an emoji and a description, and no cards of its
-    // own: its two cards are in Idiomas › Inglés, which has neither. Another
-    // Ficha, with no cards, reads the file back.
+    // The user's Idiomas has an emoji, a description and a card of its own;
+    // two more cards are in Inglés, in the folder Idiomas, which has neither.
+    // Another Ficha, with no cards, reads the file back.
     @Test(
-        "Share Deck… on a deck whose cards all sit in one deck inside it reads back as that deck, which takes its emoji and description, and the deck inside it takes neither",
-        .bug(id: 557))
-    func aDeckWhoseCardsSitInsideItReadsBackAsItself() async throws {
+        "Share Deck… on a deck named as a folder holds its own cards alone, which read back as that deck, with its emoji and description",
+        .bug(id: 557), .bug(id: 620))
+    func aDeckNamedAsAFolderSharesItsOwnCardsAlone() async throws {
         let name = "Idiomas"
         let inside = "Idiomas::Inglés"
         let description = "Lo que aprendo de otros idiomas."
+        try engine.create(card(nil, front: "idioma", back: "La lengua de un pueblo."), deck: name)
         try engine.create(card(nil, front: "serendipity", back: "Un hallazgo feliz, por azar."), deck: inside)
         try engine.create(card(nil, front: "wistful", back: "Con nostalgia."), deck: inside)
         try engine.setEmoji(Emoji("🌍"), ofDeck: name)
@@ -88,10 +89,10 @@ struct ShareDeckTests {
         let idiomas = decks.first { $0.name == name }
         let ingles = decks.first { $0.name == inside }
         #expect(read.deck == name)
-        #expect(try other.cards().map(\.deck) == [inside, inside])
+        #expect(try other.cards().map(\.front) == ["idioma"])
+        #expect(try other.cards().map(\.deck) == [name])
         #expect(idiomas?.emoji == "🌍")
         #expect(idiomas?.description == description)
-        #expect(ingles?.emoji == nil)
-        #expect(ingles?.description == nil)
+        #expect(ingles == nil)
     }
 }

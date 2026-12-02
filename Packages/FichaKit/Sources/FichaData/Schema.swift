@@ -1996,6 +1996,180 @@ enum Schema {
                     END;
                     """)
         }
+        migrator.registerMigration("v38 folders") { db in
+            // Folders hold decks, one level (ADR 0052): a name's first level
+            // is its deck's folder when it has more than one, and each deck
+            // stands alone, taking nothing from a deck whose name its own
+            // starts with, as a deck took from the decks it sat inside
+            // before: their switch, color, emoji, choice to sync and place
+            // in the queue new cards come from. So that the user sees what
+            // they saw, each deck that sat inside another takes for its own
+            // what it took (`copyWhatDecksTook(in:)`), and the deletion
+            // triggers of "v31 decks", and "v33 the scheduler replaces the
+            // ladder" for the review log, are made again with the rule that
+            // a card syncs when its deck alone is chosen, as
+            // `cardSyncs(deck:)` in `SelectiveSync.swift` says. The names
+            // stay: nothing renames a deck or a card.
+            try copyWhatDecksTook(in: db)
+            let recording = "(SELECT recordsChanges FROM syncWrite)"
+            /// Whether the card whose deck is `deck` syncs.
+            func cardSyncs(deck: String) -> String {
+                """
+                (NOT (SELECT onlyChosenTags FROM syncChoice) OR EXISTS (
+                    SELECT 1 FROM deck AS chosen WHERE chosen.chosenToSync AND chosen.name = \(deck)))
+                """
+            }
+            let synced = [
+                ("card", "card", cardSyncs(deck: "OLD.deck")),
+                (
+                    "reviewLog", "reviewLogEntry",
+                    "EXISTS (SELECT 1 FROM card WHERE card.id = OLD.cardId AND \(cardSyncs(deck: "card.deck")))"
+                ),
+                (
+                    "capture", "capture",
+                    """
+                    NOT EXISTS (
+                        SELECT 1 FROM card WHERE card.id IN (OLD.expandsCardId, OLD.followsUpCardId)
+                        AND NOT \(cardSyncs(deck: "card.deck")))
+                    """
+                ),
+            ]
+            for (table, type, rowSynced) in synced {
+                let forgetsFieldTimes =
+                    table == "reviewLog"
+                    ? "" : "DELETE FROM syncFieldTime WHERE recordType = '\(type)' AND recordName = OLD.uuid;"
+                try db.execute(
+                    sql: """
+                        DROP TRIGGER sync_\(table)_deleted;
+                        CREATE TRIGGER sync_\(table)_deleted AFTER DELETE ON \(table) BEGIN
+                        \(forgetsFieldTimes)
+                        DELETE FROM syncPending WHERE recordType = '\(type)' AND recordName = OLD.uuid;
+                        INSERT INTO syncPending (recordType, recordName, isDeletion)
+                        SELECT '\(type)', OLD.uuid, 1 WHERE \(recording) AND \(rowSynced);
+                        END;
+                        """)
+            }
+        }
         return migrator
     }()
+}
+
+/// What "v38 folders" copies, in `db`, to each deck whose name sits inside
+/// another's, as a deck sat inside another before folders (ADR 0052), from
+/// the nearest deck it sat inside that has it, a deck with a row of the
+/// `deck` table or one a card lives in: set aside, when it isn't, as a deck
+/// set aside set aside every deck inside it; chosen to sync, when it isn't,
+/// as a card synced when a deck its deck sat inside was chosen; and a color
+/// and an emoji, when it has none of its own, as it showed the nearest.
+/// Each deck that holds cards also takes the place in the queue of the deck
+/// at the top it sat inside, or of itself at the top: the one a move put it
+/// at, or else when the first card of that deck, or of a deck inside it,
+/// came in. It takes it whatever place of its own it had, since a deck
+/// inside another took its top's turn and its own place counted for
+/// nothing, and needs no row for it when the place it would go to without
+/// one, its own or its first card's, is already that one. Decks at the same
+/// place go by name, as on every device, so the queue keeps its order, each
+/// deck at the top first and the decks that sat inside it right after it,
+/// unless two decks at the top came in at once and one's name sorts between
+/// the other's and its decks', as "Arte 2" does between "Arte" and
+/// "Arte::Pintura". A deck that gets something gets its row, made on no
+/// device, and waits to be sent while sync is on, as a change of the user's
+/// does, with each field it took changed when the deck it took it from last
+/// changed it, if that deck's field ever changed, so that any later change
+/// wins. Every device that migrates copies the same, so they agree. Nothing
+/// else changes, and the triggers record nothing meanwhile.
+private func copyWhatDecksTook(in db: Database) throws {
+    guard let recordsChanges = try Bool.fetchOne(db, sql: "SELECT recordsChanges FROM syncWrite") else {
+        throw unreadable("The database doesn't say whether it records changes to sync")
+    }
+    let isOn = try isSyncOn(in: db)
+    try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
+    /// What a deck has of its own, as the migration reads and copies it.
+    struct Own {
+        var switchedOn: String?
+        var color: String?
+        var emoji: String?
+        var chosenToSync = false
+        var queuePlace: Date?
+    }
+    var own: [String: Own] = [:]
+    for row in try Row.fetchAll(db, sql: "SELECT name, switchedOn, color, emoji, chosenToSync, queuePlace FROM deck") {
+        own[try row.decode(forColumn: "name")] = Own(
+            switchedOn: try row.decode(forColumn: "switchedOn"), color: try row.decode(forColumn: "color"),
+            emoji: try row.decode(forColumn: "emoji"), chosenToSync: try row.decode(forColumn: "chosenToSync"),
+            queuePlace: try row.decode(forColumn: "queuePlace"))
+    }
+    // When each deck's first card came in, and each deck's at the top, its
+    // own and those of the decks inside it.
+    var firstCameIn: [String: Date] = [:]
+    var topFirstCameIn: [String: Date] = [:]
+    for row in try Row.fetchAll(db, sql: "SELECT deck, MIN(createdAt) AS first FROM card GROUP BY deck") {
+        let deck: String = try row.decode(forColumn: "deck")
+        let first: Date = try row.decode(forColumn: "first")
+        firstCameIn[deck] = first
+        let top = TagPath.levels(of: deck).first ?? deck
+        topFirstCameIn[top] = min(topFirstCameIn[top] ?? first, first)
+    }
+    let names = Set(own.keys).union(firstCameIn.keys).subtracting([""])
+    for name in names.sorted() {
+        let ancestors = TagPath.ancestors(of: name)
+        let top = ancestors.last ?? name
+        let before = own[name] ?? Own()
+        var after = before
+        // Each field it takes, with the deck it takes it from.
+        var taken: [(field: String, from: String)] = []
+        /// The nearest deck it sat inside whose own `holds`.
+        func nearest(_ holds: (Own) -> Bool) -> String? {
+            ancestors.first { own[$0].map(holds) ?? false }
+        }
+        if before.switchedOn != "setAside", let from = nearest({ $0.switchedOn == "setAside" }) {
+            after.switchedOn = "setAside"
+            taken.append(("switchedOn", from))
+        }
+        if !before.chosenToSync, let from = nearest(\.chosenToSync) {
+            after.chosenToSync = true
+            taken.append(("chosenToSync", from))
+        }
+        if before.color == nil, let from = nearest({ $0.color != nil }) {
+            after.color = own[from]?.color
+            taken.append(("color", from))
+        }
+        if before.emoji == nil, let from = nearest({ $0.emoji != nil }) {
+            after.emoji = own[from]?.emoji
+            taken.append(("emoji", from))
+        }
+        if let first = firstCameIn[name], let place = own[top]?.queuePlace ?? topFirstCameIn[top],
+            (before.queuePlace ?? first) != place
+        {
+            after.queuePlace = place
+            taken.append(("queuePlace", top))
+        }
+        guard !taken.isEmpty else { continue }
+        try db.execute(
+            sql: """
+                INSERT INTO deck (name, switchedOn, color, emoji, chosenToSync, queuePlace) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (name) DO UPDATE SET
+                    switchedOn = excluded.switchedOn, color = excluded.color, emoji = excluded.emoji,
+                    chosenToSync = excluded.chosenToSync, queuePlace = excluded.queuePlace
+                """,
+            arguments: [name, after.switchedOn, after.color, after.emoji, after.chosenToSync, after.queuePlace])
+        for (field, from) in taken {
+            try db.execute(
+                sql: """
+                    INSERT INTO syncFieldTime (recordType, recordName, field, changedAt)
+                    SELECT 'deck', ?, field, changedAt FROM syncFieldTime
+                    WHERE recordType = 'deck' AND recordName = ? AND field = ?
+                    ON CONFLICT (recordType, recordName, field) DO UPDATE SET changedAt = excluded.changedAt
+                    """,
+                arguments: [name, from, field])
+        }
+        if isOn {
+            try db.execute(
+                sql: "DELETE FROM syncPending WHERE recordType = 'deck' AND recordName = ?", arguments: [name])
+            try db.execute(
+                sql: "INSERT INTO syncPending (recordType, recordName, isDeletion) VALUES ('deck', ?, 0)",
+                arguments: [name])
+        }
+    }
+    try db.execute(sql: "UPDATE syncWrite SET recordsChanges = ?", arguments: [recordsChanges])
 }

@@ -426,8 +426,8 @@ private struct BothWaysMark: View {
 /// What the detail says on top of a card that's out of Lucas's reviews, as
 /// where it stands says: his note when it's flagged, and when he set it
 /// aside when it's set aside on its own, which the engine keeps as its
-/// burial, after the note it keeps, or which decks set it aside, its own or
-/// decks it sits inside, when it's set aside with its deck. While he edits a
+/// burial, after the note it keeps, or its deck, when it's set aside with
+/// it, which no other deck does (ADR 0052). While he edits a
 /// flagged card, the note also says that saving fixes it.
 struct FlagAndSetAside: View {
     let standing: CardStanding
@@ -450,16 +450,15 @@ struct FlagAndSetAside: View {
         }
     }
 
-    /// Which set-aside decks, the card's own or decks it sits inside, keep it
-    /// out of Lucas's reviews, outermost first, each by its whole name.
+    /// The set-aside deck that keeps it out of Lucas's reviews, its own, by
+    /// its whole name: the list `CardStanding.setAside` holds.
     private func setAside(by decks: [String]) -> some View {
         Label {
             Text(
                 "Set aside with \(decks.map(Deck.shownName).formatted(.list(type: .and)))",
                 comment: """
-                    In the Cards window's detail: the card is out of Lucas's reviews for now, since these decks are \
-                    set aside, its own or decks it sits inside, outermost first, each by its whole name, like “Set \
-                    aside with Historia and Historia › Roma”.
+                    In the Cards window's detail: the card is out of Lucas's reviews for now, since its deck is set \
+                    aside, by its whole name, like “Set aside with Historia › Roma”.
                     """
             )
             .fixedSize(horizontal: false, vertical: true)
@@ -621,7 +620,7 @@ enum DueText {
             localized: "set aside",
             comment: """
                 In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set \
-                aside, on its own or with its deck, or a deck it sits inside. Lowercase, like “now”.
+                aside, on its own or with its deck. Lowercase, like “now”.
                 """)
     }
 

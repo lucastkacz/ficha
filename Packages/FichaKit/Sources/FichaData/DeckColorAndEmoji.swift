@@ -3,16 +3,16 @@ import Foundation
 
 // A deck's color and emoji (ADR 0024), as a tag's (`TagColorAndEmoji.swift`):
 // each optional, kept in the deck's row, which syncs them
-// (`SyncedDecks.swift`), and taken by a deck without its own from the
-// nearest deck it sits inside (`Deck.shownColor`, `Deck.shownEmoji`). The
+// (`SyncedDecks.swift`), and the deck's own alone, which no other deck
+// takes (`Deck.shownColor`, `Deck.shownEmoji`, ADR 0052). The
 // Cards window's deck menu sets them, Default's too, and the sidebar and the
 // bar above the grid show them.
 
 extension Engine {
     /// Gives the deck `deck`, by its whole name, or Default by
     /// `Deck.defaultName`, `color`, one of Finder's seven, or takes its color
-    /// away when `color` is nil, so that it shows the nearest one of a deck
-    /// it sits inside again. A deck that isn't there is made, as Change Deck
+    /// away when `color` is nil, so that it shows none. A deck that isn't
+    /// there is made, as Change Deck
     /// makes one, but no color for a deck with none changes nothing. A name
     /// `makeDeck(named:)` refuses is refused.
     public func setColor(_ color: TagColor?, ofDeck deck: String) throws(EngineError) {

@@ -65,12 +65,14 @@ final class SelectiveSyncTests {
         #expect(try mac.engine.changesToSend().isEmpty)
     }
 
-    // Idiomas is chosen; Idiomas antiguos only starts with its name. lunfardo
-    // comes once Idiomas is chosen, in a deck made then, two levels in.
+    // Idiomas and Idiomas::Español are chosen, each on its own; Idiomas
+    // antiguos only starts with Idiomas's name, and Idiomas::Español's name
+    // only starts Idiomas::Español::Rioplatense's. lunfardo comes once they're
+    // chosen, in a deck made then, in the folder Idiomas.
     @Test(
-        "a card in a deck inside a chosen deck syncs, however deep, a new deck's too, and one in a deck whose name only starts the same doesn't"
-    )
-    func aDeckInsideAChosenDeckSyncs() async throws {
+        "a card syncs while its own deck is chosen, in a folder too, and never through another deck whose name starts its own or the same",
+        .bug(id: 620))
+    func aCardSyncsWithItsOwnDeckAlone() async throws {
         try mac.engine.create(card(.word, front: "idioma", back: "La lengua de un pueblo."), deck: "Idiomas")
         try mac.engine.create(
             card(.word, front: "sobremesa", back: "La charla después de comer."), deck: "Idiomas::Español")
@@ -79,13 +81,14 @@ final class SelectiveSyncTests {
         try mac.engine.create(card(.word, front: "rosa", back: "Rosa, rosae."), deck: "Idiomas antiguos")
         try mac.engine.syncOnlyChosenDecks(true)
         try mac.engine.setChosenToSync(true, ofDeck: "Idiomas")
+        try mac.engine.setChosenToSync(true, ofDeck: "Idiomas::Español")
         try mac.engine.create(
             card(.word, front: "lunfardo", back: "La jerga porteña."), deck: "Idiomas::Jergas::Porteñas")
 
         try await syncBoth()
 
-        #expect(try Set(iPhone.engine.cards().map(\.front)) == ["idioma", "sobremesa", "fiaca", "lunfardo"])
-        #expect(try iPhone.engine.card(fronted: "fiaca").deck == "Idiomas::Español::Rioplatense")
+        #expect(try Set(iPhone.engine.cards().map(\.front)) == ["idioma", "sobremesa"])
+        #expect(try iPhone.engine.card(fronted: "sobremesa").deck == "Idiomas::Español")
         #expect(try mac.engine.changesToSend().isEmpty)
     }
 
@@ -93,13 +96,13 @@ final class SelectiveSyncTests {
     // can write it as an i and an accent, which Swift takes for the same name
     // and the database's SQL doesn't: a deck's name is kept as the one
     // character.
-    @Test("a deck whose accent is written apart syncs with the chosen deck it sits inside")
+    @Test("a deck whose accent is written apart syncs once it's chosen with the accent written as one character")
     func aDeckWithItsAccentWrittenApartSyncs() async throws {
         try mac.engine.create(
             card(.concept, front: "cepo", back: "Un límite a la compra de dólares."),
             deck: "Economi\u{301}a::Argentina")
         try mac.engine.syncOnlyChosenDecks(true)
-        try mac.engine.setChosenToSync(true, ofDeck: "Econom\u{ED}a")
+        try mac.engine.setChosenToSync(true, ofDeck: "Econom\u{ED}a::Argentina")
         try await syncBoth()
 
         #expect(try iPhone.engine.cards().map(\.front) == ["cepo"])
@@ -107,12 +110,12 @@ final class SelectiveSyncTests {
 
     // The deletion is recorded as the card goes, by the database's triggers,
     // with what syncs then.
-    @Test("deleting a card in a deck inside a chosen deck deletes it on every device")
-    func deletingACardInsideAChosenDeck() async throws {
+    @Test("deleting a card in a chosen deck in a folder deletes it on every device")
+    func deletingACardInAChosenDeck() async throws {
         let cepo = try mac.engine.create(
             card(.concept, front: "cepo", back: "Un límite a la compra de dólares."), deck: "Economía::Argentina")
         try mac.engine.syncOnlyChosenDecks(true)
-        try mac.engine.setChosenToSync(true, ofDeck: "Economía")
+        try mac.engine.setChosenToSync(true, ofDeck: "Economía::Argentina")
         try await syncBoth()
         #expect(try iPhone.engine.cards().map(\.front) == ["cepo"])
 
@@ -215,14 +218,14 @@ final class SelectiveSyncTests {
         #expect(try iPhone.logAsSeen() == mac.logAsSeen())
     }
 
-    // The file proposes Idiomas::Latín, inside the chosen Idiomas, and
+    // The file proposes Idiomas::Latín, chosen before it held a card, and
     // Himnos, which no device chose.
     @Test(
-        "a card an import brings into a new deck inside a chosen one syncs, and one in any other new deck stays on its device"
-    )
-    func aNewDeckInsideAChosenOneSyncs() async throws {
+        "a card an import brings into a chosen deck syncs, though the deck held no card, and one in a new deck stays on its device",
+        .bug(id: 620))
+    func anImportedCardSyncsWithItsChosenDeck() async throws {
         try mac.engine.syncOnlyChosenDecks(true)
-        try mac.engine.setChosenToSync(true, ofDeck: "Idiomas")
+        try mac.engine.setChosenToSync(true, ofDeck: "Idiomas::Latín")
         let read = [
             ImportedCard(
                 content: try card(.word, front: "rosa", back: "Rosa, rosae."), line: 1, deck: "Idiomas::Latín"),
@@ -236,7 +239,7 @@ final class SelectiveSyncTests {
         #expect(try mac.engine.card(fronted: "¿Qué himno es?").deck == "Himnos")
         #expect(try iPhone.engine.cards().map(\.front) == ["rosa"])
         for device in [mac, iPhone] {
-            #expect(try chosenDecks(on: device) == ["Idiomas"])
+            #expect(try chosenDecks(on: device) == ["Idiomas::Latín"])
         }
     }
 
@@ -520,13 +523,13 @@ final class SelectiveSyncTests {
         #expect(!coliseo.hasLeft)
         #expect(coliseo.value(of: SyncedField.deck.rawValue) == .string("historia::Roma"))
         expectOnlyLeft(records(ofType: .card).filter { $0.value(of: "front") != .string("Coliseo") }, keeping: [.deck])
-        #expect(try chosenDecks(on: iPhone) == [Deck.defaultName, "historia"])
+        #expect(try chosenDecks(on: iPhone) == [Deck.defaultName, "historia", "historia::Roma"])
     }
 
     // The Mac makes Arte and Historia empty, holds cards in Lenguaje and in
-    // Default, which aren't chosen, and makes Idiomas::Latín, inside the
-    // Idiomas the iPhone chose; the iPhone makes Música empty, and Filosofía's
-    // cards come to it.
+    // Default, which aren't chosen, and makes Idiomas::Latín, which isn't
+    // chosen though the Idiomas the iPhone chose is (ADR 0052); the iPhone
+    // makes Música empty, and Filosofía's cards come to it.
     @Test(
         "under selective sync, each device lists the decks that sync, those it holds cards of and those made on it, and every deck once every card syncs, as `ficha decks` does all along"
     )
@@ -547,7 +550,7 @@ final class SelectiveSyncTests {
         #expect(
             try mac.engine.decks().map(\.name)
                 == [Deck.defaultName, "Arte", "Filosofía", "Historia", "Idiomas", "Idiomas::Latín", "Lenguaje"])
-        #expect(try iPhone.engine.decks().map(\.name) == ["Filosofía", "Idiomas", "Idiomas::Latín", "Música"])
+        #expect(try iPhone.engine.decks().map(\.name) == ["Filosofía", "Idiomas", "Música"])
         let every = [
             Deck.defaultName, "Arte", "Filosofía", "Historia", "Idiomas", "Idiomas::Latín", "Lenguaje", "Música",
         ]
@@ -589,9 +592,9 @@ final class SelectiveSyncTests {
         #expect(try iPhone.engine.decks().map(\.name) == ["Música"])
     }
 
-    // Every card syncs while the iPhone colors Historia, which it knows from
-    // coliseo's deck, Historia::Roma; then only Idiomas syncs, and the Mac
-    // moves coliseo there.
+    // Every card syncs while the iPhone colors Historia::Roma, which it knows
+    // from coliseo's deck; then only Idiomas syncs, and the Mac moves coliseo
+    // there.
     @Test(
         "under selective sync, a deck a device only colored, which it knew from a card, isn't listed there once the card leaves it"
     )
@@ -599,7 +602,7 @@ final class SelectiveSyncTests {
         let coliseo = try mac.engine.create(
             card(.concept, front: "Coliseo", back: "Un anfiteatro."), deck: "Historia::Roma")
         try await syncBoth()
-        try iPhone.engine.setColor(.blue, ofDeck: "Historia")
+        try iPhone.engine.setColor(.blue, ofDeck: "Historia::Roma")
         try await syncBoth()
 
         try mac.engine.syncOnlyChosenDecks(true)
@@ -608,7 +611,7 @@ final class SelectiveSyncTests {
         try await syncBoth()
 
         #expect(try iPhone.engine.decks().map(\.name) == ["Idiomas"])
-        #expect(try mac.engine.decks().map(\.name) == ["Historia", "Historia::Roma", "Idiomas"])
+        #expect(try mac.engine.decks().map(\.name) == ["Historia::Roma", "Idiomas"])
     }
 
     // The iPhone holds petricor in Lenguaje, which doesn't sync, and colors
@@ -665,7 +668,7 @@ final class SelectiveSyncTests {
     /// lists them once every card syncs, or as the Sync tab does.
     private func chosenDecks(on device: Device) throws -> Set<String> {
         let tab = device.engine.openSyncTab()
-        let listed = tab.onlyChosenDecks ? tab.deckLines.map(\.node.deck) : try device.engine.decks()
+        let listed = tab.onlyChosenDecks ? tab.decks.map(\.deck) : try device.engine.decks()
         return Set(listed.filter(\.chosenToSync).map(\.name))
     }
 
