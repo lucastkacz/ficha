@@ -1657,6 +1657,9 @@
     "More" : {
       "comment" : "The review panel's ⋯ menu, which asks about the card, flags it or sets it aside, undoes the last thing the user did, or closes the panel."
     },
+    "More tomorrow, from %@." : {
+      "comment" : "At the review panel's end, under “That's all for today.”: the next cards come in Ficha's next day, from the time its active hours start, like “More tomorrow, from 9:00 AM.”."
+    },
     "Move" : {
       "comment" : "The button of the Cards window's Change Deck sheet that moves the cards to the chosen deck."
     },
@@ -1756,6 +1759,12 @@
     },
     "Next" : {
       "comment" : "A button of the Welcome page: on to its next step."
+    },
+    "Next card around %@" : {
+      "comment" : "The menu's line at its top while no card waits: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM”."
+    },
+    "Next card around %@." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. Around, since a meeting or a full-screen app can hold it back."
     },
     "Next day starts at" : {
       "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
@@ -2315,6 +2324,18 @@
     "That would leave card %lld with a blank front or back, so nothing changed: give each side text, an image or a sound." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "That's all for now" : {
+      "comment" : "The menu's line at its top while no card waits: no card comes until the user does something, such as add cards."
+    },
+    "That's all for now." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: no card comes until the user does something, such as add cards."
+    },
+    "That's all for today" : {
+      "comment" : "The menu's line at its top while no card waits: no other card comes before Ficha's next day."
+    },
+    "That's all for today." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: no other card comes before Ficha's next day, which starts at 4:00, or the hour the user set."
     },
     "That's today's %lld. %lld more are waiting." : {
       "comment" : "In the review panel, under See more? once it went through its cards, when the user had all of today's reviews a day: how many those are, and how many due cards wait for another day, which See more brings.",

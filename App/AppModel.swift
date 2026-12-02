@@ -75,6 +75,11 @@ final class AppModel {
     /// What the menu shows of Lucas's progress, or nil when it couldn't be
     /// counted (the engine logs why).
     private(set) var progress: ProgressCounts?
+    /// When the next card comes, which the menu's line at its top says while
+    /// no card waits (ADR 0052, #601), read with the database's last closing
+    /// as the progress is counted, or nil when it couldn't be read (the
+    /// engine logs why).
+    private(set) var nextCard: NextCard?
     /// The menu's deck line: the deck in progress, the queue's first deck
     /// with new cards left, with how far it is, as the engine reads it with
     /// the app's active hours (#541), or nil while no deck has new cards
@@ -264,11 +269,14 @@ final class AppModel {
         }
     }
 
-    /// Counts again what the menu shows of Lucas's progress. Changes to the
-    /// database and the passing of time count it on their own; Ficha Dev's
-    /// debug menu asks for it when it moves the time.
+    /// Counts again what the menu shows of Lucas's progress, and reads again
+    /// when the next card comes, which the menu's line says with it. Changes
+    /// to the database and the settings, such as a panel's closing, and the
+    /// passing of time count it on their own; Ficha Dev's debug menu asks for
+    /// it when it moves the time.
     func countProgress() {
         progress = try? engine.progress(settings)
+        nextCard = try? engine.nextCardComing(settings)
     }
 
     /// Reads again the menu's deck line, the deck in progress, whenever the
