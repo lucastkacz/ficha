@@ -60,8 +60,8 @@ enum Window: String, CaseIterable {
     case cardsDeleteDeck = "cards-delete-deck"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, the focus in its front: its Deck
-    /// field, front and back and Both ways, with no type, no tags and no
-    /// source (#538, #607).
+    /// field, the formatting bar, front and back and Both ways, with no
+    /// type, no tags and no source (#538, #607).
     case cardsNewCard = "cards-new-card"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, and the New Deck sheet that New Deck…
@@ -270,6 +270,21 @@ enum Window: String, CaseIterable {
     /// last of its tiles, its detail showing it, which `--key cmd+l` edits
     /// in the detail's fields.
     case cardsArabic = "cards-arabic"
+    /// The review panel on a new card with formatting, which the tool adds
+    /// to the sample cards (#621): its front in Serif at Title, bold, and in
+    /// italics, and, once `--key space` flips it, its back, a numbered list
+    /// in four colors, lightened in dark mode, and a line in Mono and in
+    /// Small.
+    case panelFormatted = "panel-formatted"
+    /// The Cards window on Default with that card selected, the last of its
+    /// tiles, which shows its front's formatting, centered, its detail
+    /// showing both sides', which `--key cmd+l` edits in the editor, with the
+    /// formatting bar.
+    case cardsFormatted = "cards-formatted"
+    /// The Cards window on Default with the card form on a new card whose
+    /// front and back hold that card's text and formatting, as the bar makes
+    /// them, the focus in its front, under the formatting bar.
+    case cardsNewCardFormatted = "cards-new-card-formatted"
     /// The Cards window on the deck of the sample's card set aside on its
     /// own, with that card selected: its tile dimmed, with an eye crossed out
     /// in its dot's place, the legend above the grid naming it, and its
@@ -503,9 +518,11 @@ let namedKeys = [
 ]
 
 /// The modifier keys the tool holds down for a key or a click, by name.
-/// Option and Control are left out: what a key types with them depends on the
-/// keyboard, and no window's shortcut uses them.
-let modifiersByName: [String: NSEvent.ModifierFlags] = ["cmd": .command, "shift": .shift]
+/// Option goes only with a key that types the same in every keyboard layout,
+/// like Return, for the card form's Option-Return: with a letter or a digit,
+/// what it types depends on the keyboard. Control is left out: no window's
+/// shortcut uses it.
+let modifiersByName: [String: NSEvent.ModifierFlags] = ["cmd": .command, "shift": .shift, "option": .option]
 
 /// The Edit menu's items that have a shortcut, as SwiftUI gives them to the
 /// app on macOS 26: each one's title, action, key and the modifier keys held
@@ -538,8 +555,9 @@ let usage = """
       --dark     dark mode instead of light
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
-      --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab
-                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift
+      --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab, option+return
+                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift, option, which
+                 goes only with return, escape, tab, space and delete
       --type     text typed into what holds the focus, like a text field
       --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
@@ -592,6 +610,14 @@ func keyPress(named name: String) throws(RenderError) -> KeyPress {
     }
     guard let code = characterKeyCodes[key] else {
         throw RenderError(description: "Unknown key \(key) in --key \(name).\n\(usage)")
+    }
+    guard !modifiers.contains(.option) else {
+        throw RenderError(
+            description: """
+                --key \(name): Option with a letter, a digit, = or - types a symbol that depends on the keyboard: \
+                hold it with return, escape, tab, space or delete.
+                \(usage)
+                """)
     }
     guard !modifiers.contains(.shift) || key.allSatisfy(\.isLetter) else {
         throw RenderError(
@@ -1307,6 +1333,13 @@ func model(for name: Window) throws -> AppModel {
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
         return try AppModel(engine: engine)
+    case .panelFormatted, .cardsFormatted:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try engine.create(try sampleFormattedCard())
+        return try AppModel(engine: engine)
+    // Without the card whose text the form holds, which its front would
+    // repeat.
+    case .cardsNewCardFormatted: return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .sync:
         return try syncModel(showing: "when the Mac last synced") { _, sync in
             try sync.finishAFetchWithoutAnError(with: RenderICloud())
@@ -1563,6 +1596,13 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         return try cardsWindow(
             of: model, selectingFirst: { $0.card.front == sampleArabicFront },
             orElse: "The Cards window doesn't list the card in Arabic: fix addSampleArabicCard(in:).")
+    case .panelFormatted: return try panelWindow(model: model, on: try sampleFormattedCard().front)
+    case .cardsFormatted:
+        let front = try sampleFormattedCard().front
+        return try cardsWindow(
+            of: model, selectingFirst: { $0.card.front == front },
+            orElse: "The Cards window doesn't list the card with formatting: fix sampleFormattedCard().")
+    case .cardsNewCardFormatted: return try formattedCardFormWindow(model: model)
     case .cardsSetAside:
         return try markedCardWindow(
             of: model, .setAside, choosing: { $0.buriedAt != nil }, named: "card set aside on its own")
@@ -1640,8 +1680,9 @@ func markedCardWindow(
 /// The Cards window of `model`, its cards read, on the deck of the first
 /// card `isWanted` picks among all of them, with that card selected, its
 /// detail showing it, with Details open when `openingDetails` says so, as
-/// `cards-card`, `cards-card-details`, `cards-both-ways` and `cards-arabic`
-/// open; `missing`, a failure that says what to fix, when no card is.
+/// `cards-card`, `cards-card-details`, `cards-both-ways`, `cards-arabic` and
+/// `cards-formatted` open; `missing`, a failure that says what to fix, when no
+/// card is.
 func cardsWindow(
     of model: AppModel, selectingFirst isWanted: (CardRow) -> Bool, openingDetails: Bool = false,
     orElse missing: String
@@ -1696,6 +1737,54 @@ func addSampleArabicCard(in engine: Engine) throws {
                 "The sample's card in Arabic has a blank front or back: give it both in addSampleArabicCard(in:).")
     }
     try engine.create(content)
+}
+
+/// The card with formatting the tool adds to the sample cards (#621), made
+/// by hand, so that it lives in Default with them, the last to come in: its
+/// front in Serif at Title and bold, then in italics; its back a numbered
+/// list, each item in a color of its own, two of them dark enough that dark
+/// mode lightens them, then a line in Mono and in Small.
+func sampleFormattedCard() throws -> CardContent {
+    let frontHTML = """
+        <span style="font-family: serif; font-size: large"><b>Vivaldi</b></span>, <i>Las cuatro estaciones</i>
+        """
+    let backHTML = """
+        <ol><li><span style="color: #2e7d32">La primavera</span></li><li><span style="color: #c62828">El verano\
+        </span></li><li><span style="color: #ef6c00">El otoño</span></li><li><span style="color: #1565c0">El \
+        invierno</span></li></ol><span style="font-family: monospace; font-size: small">RV 269, 315, 293 y 297 · \
+        Venecia, 1725</span>
+        """
+    guard
+        let content = CardContent(
+            type: nil, front: "", back: "", tags: [], source: nil, frontHTML: frontHTML, backHTML: backHTML),
+        content.frontHTML != nil, content.backHTML != nil
+    else {
+        throw RenderError(
+            description: "The sample's card with formatting has no formatting or no text: fix sampleFormattedCard().")
+    }
+    return content
+}
+
+/// The Cards window on Default with the card form on a new card whose front
+/// and back hold `sampleFormattedCard()`'s text and formatting, as the form's
+/// bar makes them, as `cards-new-card-formatted` opens it.
+func formattedCardFormWindow(model: AppModel) throws -> NSWindow {
+    let card = try sampleFormattedCard()
+    var state = model.openCardsWindow()
+    state.read(with: state.scheduler)
+    state.choose(.cards(.deck(Deck.defaultName)))
+    state.openNewCardForm()
+    guard var draft = state.cardForm?.draft else {
+        throw RenderError(description: "The card form didn't open: fix CardsWindowState.openNewCardForm().")
+    }
+    draft.front.text = card.front
+    draft.front.formatting = card.frontHTML.map { Formatting(html: $0) }
+    draft.back.text = card.back
+    draft.back.formatting = card.backHTML.map { Formatting(html: $0) }
+    state.changeDraft(draft)
+    let window = CardsWindow(model: model)
+    window.makeContent(opening: state)
+    return window
 }
 
 /// The row of the sample's graduated card in the reviews that waits longest,
@@ -2086,7 +2175,10 @@ func typeText(_ text: String, in window: NSWindow) throws(RenderError) {
 /// What holds the focus in the key window, the window or the sheet it has
 /// open: its first responder, by class. For a field editor, which types into
 /// a text field, also the field and its placeholder, which tell the fields
-/// apart.
+/// apart; for another text view, such as a side's text in the card form, the
+/// accessibility label of the first view from it up its superviews that has
+/// one, which VoiceOver reads and tells them apart: SwiftUI may give the
+/// label to a view that holds the text view rather than to it.
 func focus(in window: NSWindow) -> String {
     let target = keyWindow(of: window)
     let place = target === window ? "" : ", in the sheet"
@@ -2094,9 +2186,17 @@ func focus(in window: NSWindow) -> String {
         return target === window ? "the window itself" : "the sheet itself"
     }
     let name = String(describing: type(of: responder))
-    guard let editor = responder as? NSTextView, editor.isFieldEditor, let field = editor.delegate as? NSTextField
-    else {
+    guard let editor = responder as? NSTextView else {
         return name + place
+    }
+    guard editor.isFieldEditor, let field = editor.delegate as? NSTextField else {
+        var label: String?
+        var view: NSView? = editor
+        while let current = view, label == nil {
+            label = current.accessibilityLabel().flatMap { $0.isEmpty ? nil : $0 }
+            view = current.superview
+        }
+        return name + (label.map { " \"\($0)\"" } ?? "") + place
     }
     let placeholder = field.placeholderString.map { " \"\($0)\"" } ?? ""
     return "\(name), the field editor of \(type(of: field))\(placeholder)\(place)"

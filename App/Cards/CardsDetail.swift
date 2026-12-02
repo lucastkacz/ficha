@@ -59,7 +59,8 @@ private struct SetAsideIcon: View {
 /// The selected card, whole: Lucas's note on top when it's flagged, when he
 /// set it aside when it's set aside on its own, and its set-aside decks when
 /// it's set aside with its decks, whether it goes both ways, its front and
-/// back, each side's image above its text and its sound below it, but not
+/// back, each side's image above its text, with its formatting (`SideText`),
+/// and its sound below it, but not
 /// its source, which shows nowhere (#607); then, in words, that it's new, or
 /// when it's back and how many times he saw it (`CardWords`), and the decks
 /// it's in, its home first, when it's in more than one (#622); and under
@@ -94,8 +95,7 @@ struct CardDetail: View {
                     SideImage(image: images[image], maximumHeight: cardSize.scaled(320))
                 }
                 if !row.card.front.isEmpty {
-                    TextAsItReads(row.card.front)
-                        .cardFont(.title)
+                    SideText(text: row.card.front, formatting: row.card.textFormatting(on: .front), style: .title)
                 }
                 if row.card.frontSound != nil {
                     soundControls(.front)
@@ -111,8 +111,7 @@ struct CardDetail: View {
                     SideImage(image: images[image], maximumHeight: cardSize.scaled(320))
                 }
                 if !row.card.back.isEmpty {
-                    TextAsItReads(row.card.back)
-                        .cardFont(.body)
+                    SideText(text: row.card.back, formatting: row.card.textFormatting(on: .back), style: .body)
                 }
                 if row.card.backSound != nil {
                     soundControls(.back)

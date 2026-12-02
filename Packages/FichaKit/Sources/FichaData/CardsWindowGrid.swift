@@ -81,6 +81,10 @@ extension CardsWindowState {
         /// The front's text, empty when it has none, which names the tile
         /// for VoiceOver, a picture's too.
         public let front: String
+        /// The formatting of the front's text, which a tile of its text
+        /// shows it with, or nil when it has none
+        /// (`Card.textFormatting(on:)`).
+        public let frontFormatting: Formatting?
 
         /// The tile of the card in `row`, which stands at `now`, marked in the
         /// order the card's standing is decided (`CardStanding`): a card set
@@ -94,6 +98,7 @@ extension CardsWindowState {
             let card = row.card
             front = card.front
             face = Face(front: card.front, image: card.frontImage, sound: card.frontSound)
+            frontFormatting = card.textFormatting(on: .front)
             switch row.cardStanding {
             case .buried:
                 mark = .setAside

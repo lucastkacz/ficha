@@ -375,7 +375,7 @@ public struct Formatting: Sendable, Equatable {
     }
 
     /// A list's kind: bulleted, `ul`, or numbered, `ol`.
-    public enum ListStyle: Sendable, Equatable {
+    public enum ListStyle: Sendable, Hashable, Codable {
         case bulleted
         case numbered
     }
@@ -392,8 +392,12 @@ public struct Formatting: Sendable, Equatable {
     }
 
     /// A run's marks: none by default, with the system's font at the body's
-    /// size.
-    public struct Marks: Sendable, Equatable {
+    /// size. The Mac's card form and editor keep them on the text the user
+    /// types, as an attribute of its own (FichaData's `FichaMarksAttribute`),
+    /// whose value an `AttributedString` asks to be hashable and, to encode
+    /// it, codable, as their parts are. AppKit's rich text on the pasteboard
+    /// can't carry it, so text copied there may come back without them.
+    public struct Marks: Sendable, Hashable, Codable {
         public let isBold: Bool
         public let isItalic: Bool
         public let color: Color?
@@ -459,7 +463,7 @@ public struct Formatting: Sendable, Equatable {
     /// One of the four fonts, the system's own designs, as HTML's
     /// `font-family` names them: `system-ui`, by default, `serif`,
     /// `ui-rounded` and `monospace`.
-    public enum FontDesign: Sendable, Equatable, CaseIterable {
+    public enum FontDesign: Sendable, Hashable, Codable, CaseIterable {
         case system
         case serif
         case rounded
@@ -504,7 +508,7 @@ public struct Formatting: Sendable, Equatable {
 
     /// One of the three sizes, as HTML's `font-size` names them: `large`,
     /// `medium`, by default, and `small`.
-    public enum TextSize: Sendable, Equatable, CaseIterable {
+    public enum TextSize: Sendable, Hashable, Codable, CaseIterable {
         case title
         case body
         case small
@@ -531,7 +535,7 @@ public struct Formatting: Sendable, Equatable {
     }
 
     /// A run's color, in sRGB, 0 to 255 for each channel, its alpha too.
-    public struct Color: Sendable, Hashable {
+    public struct Color: Sendable, Hashable, Codable {
         public let red: UInt8
         public let green: UInt8
         public let blue: UInt8
@@ -545,8 +549,9 @@ public struct Formatting: Sendable, Equatable {
         }
 
         /// The card's background in dark mode, which a color reads on at
-        /// night: macOS's dark window background, `#1e1e1e` (provisional,
-        /// #621 draws it).
+        /// night: macOS's dark window background, `#1e1e1e` (provisional),
+        /// near those the review panel and the Cards window draw a side's
+        /// formatting on in dark mode.
         public static let darkCard = Color(red: 0x1E, green: 0x1E, blue: 0x1E)
 
         /// The contrast ratio WCAG 2 asks of text on its background, which

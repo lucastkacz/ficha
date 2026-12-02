@@ -59,7 +59,7 @@ The steps, how sure you want to be to remember a card, the longest it may wait, 
 
 Ficha's Cards window shows your decks, and each deck's cards as cards, with their front's picture or text and a dot for the ones you've met and the ones due, and it's where you add them, and open a deck someone shares; an AI agent can also add them from a terminal. A card you select says when it's back, such as "Back on Tue, Dec 15", and how many times you've seen it, with FSRS's numbers, when it was created and last edited, and its reviews under Details. ⌘+ and ⌘− grow or shrink the window's cards, fewer to a row as they grow, and ⌘0 returns them to their normal size, apart from the review panel's.
 
-**New Card.** Write a card yourself: its front and back, the deck it goes in, and Both ways, so that it comes back first too. As in Anki's Add window, the deck starts as the one you're looking at in the sidebar, or else the one you last added a card to on this Mac, and New Deck… there makes another. New Deck… at the foot of the sidebar, or ⇧⌘N, makes a new one before it has any card. The form stays open for the next card, and tells you when a front repeats one of your cards. Editing a card can move it to another deck too.
+**New Card.** Write a card yourself: its front and back, each with its formatting if you like, bold, italics, a color, a list, a font and a size, the deck it goes in, and Both ways, so that it comes back first too. The review panel and the Cards window show a card with its formatting, its colors lightened in dark mode. As in Anki's Add window, the deck starts as the one you're looking at in the sidebar, or else the one you last added a card to on this Mac, and New Deck… there makes another. New Deck… at the foot of the sidebar, or ⇧⌘N, makes a new one before it has any card. The form stays open for the next card, and tells you when a front repeats one of your cards. Editing a card can move it to another deck too.
 
 **Open Deck.** Someone sends you a deck as a `.ficha` file, its cards with their pictures and sounds, its emoji and its description: double-click it in Finder, or choose Open Deck… in the Cards window, by right-clicking the Your Decks title, or with ⌘O. Ficha asks how fast its new cards come before it comes in, and Start brings it in with its emoji and description. When you already have a deck by its name, yours keeps its own emoji and description, and takes only the cards it lacks: your cards and your progress stay as they were. Ficha opens a deck's `.ficha` file alone. Ficha's own decks come the same way.
 
@@ -80,7 +80,7 @@ flowchart LR
     aside -- "Put back" --> reviews
 ```
 
-**New Card.** When you have a moment, open the Cards window and add it with New Card, in the deck you choose: a front, a back, and where you found it if you like. If its front repeats a card you already have, the form says so, and shows you that card.
+**New Card.** When you have a moment, open the Cards window and add it with New Card, in the deck you choose: a front and a back. If its front repeats a card you already have, the form says so, and shows you that card.
 
 **Flag and fix.** A card that needs fixing, flagged in the review panel or in the Cards window, stays in its deck with its flag, and your note in its detail, out of your reviews until you fix it.
 

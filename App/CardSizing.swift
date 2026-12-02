@@ -34,15 +34,26 @@ enum CardTextStyle {
 
     /// The font at `size`, scaled from the size AppKit gives the style.
     fileprivate func font(at size: CardSize) -> Font {
+        .system(size: pointSize(at: size), weight: weight)
+    }
+
+    /// The style's size at `size`, in points, scaled from the size AppKit
+    /// gives it, which a side's formatting draws its sizes from
+    /// (`FormattedSideText`).
+    func pointSize(at size: CardSize) -> CGFloat {
         let style: NSFont.TextStyle =
             switch self {
             case .title: .title2
             case .title3: .title3
             case .body: .body
             }
-        return .system(
-            size: size.scaled(NSFont.preferredFont(forTextStyle: style).pointSize),
-            weight: self == .title || self == .title3 ? .semibold : .regular)
+        return size.scaled(NSFont.preferredFont(forTextStyle: style).pointSize)
+    }
+
+    /// The style's weight: semibold for an upper side, regular for a lower
+    /// one.
+    var weight: Font.Weight {
+        self == .title || self == .title3 ? .semibold : .regular
     }
 }
 

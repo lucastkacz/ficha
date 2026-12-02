@@ -3,15 +3,22 @@ import FichaData
 import SwiftUI
 
 /// The fields the user edits a card in, in place of its detail: its deck, which
-/// Save moves it to, front and back, each with its text, its image and its
-/// sound, dragged or pasted under it, an image also with ⌘V in its text while
-/// the clipboard holds no text, and Both ways, under the flag's note when it's
-/// flagged. No type, no tags and no source: Save keeps the card's own, which
-/// the database holds (#538, #607). Return saves, Option-Return starts a new
-/// line, and Escape cancels, unless the search field has the focus. Save is
-/// off while a sound converts. Saving with a side that has neither text, an
-/// image nor a sound says, under it, what's missing. When the card can't be saved, the
-/// window's alert says why, and the fields stay as the user left them.
+/// Save moves it to, the formatting bar (`FormattingBar`), which formats the
+/// side the user last typed in, front and back, each with its text and its
+/// formatting, the card's own when the edit starts (`FormattedTextEditor`),
+/// its image and its sound, dragged or pasted under it, an image also with ⌘V
+/// in its text while the clipboard holds no text, and Both ways, under the
+/// flag's note when it's flagged. No type, no tags and no source: Save keeps
+/// the card's own, which the database holds (#538, #607). Return saves,
+/// Option-Return and Shift-Return start a new line, or a new item in a list,
+/// and Escape cancels, unless the search field has the focus. Save is off while a sound
+/// converts. Saving with a side that has neither text, an image nor a sound
+/// says, under it, what's missing. The editor keeps the text the user types in
+/// each side, and hands the window each side's formatting as it changes, and
+/// again as Save saves, which gives it to the side
+/// (`CardsWindowState.setFormattingInEditor(_:on:)`).
+/// When the card can't be saved, the window's alert says why, and the fields
+/// stay as the user left them.
 struct CardEditor: View {
     /// The card as it was when Lucas started editing it.
     let card: Card
@@ -45,14 +52,19 @@ struct CardEditor: View {
     let setBothWays: (Bool) -> Void
     /// Picks its deck, as Save will move it to.
     let setDeck: (String) -> Void
+    /// Gives a side the formatting the user gave it, nil for none, as Save
+    /// will.
+    let setFormatting: (Formatting?, CardSide) -> Void
     /// New Deck… in its Deck field.
     let newDeck: () -> Void
     /// Saves the card with `content`, which ends the edit once it's saved.
     let save: (CardContent) -> Void
     /// Ends the edit without saving it.
     let cancel: () -> Void
-    @State private var front: String
-    @State private var back: String
+    /// The front and the back as the user types them.
+    @State private var sides: EditedSides
+    /// The side the bar formats: the one the user last typed in.
+    @State private var barSide = CardSide.front
     /// Whether Lucas tried to save with the front or the back blank, so that
     /// the blank one says it's missing.
     @State private var showsMissingSides = false
@@ -66,6 +78,7 @@ struct CardEditor: View {
         sounds: SideSounds,
         bothWays: Bool,
         deck: String,
+        formatting: SideFormatting,
         decks: [Deck],
         canSave: Bool,
         isSearching: Bool,
@@ -74,6 +87,7 @@ struct CardEditor: View {
         soundWell: @escaping (CardSide) -> SoundWell,
         setBothWays: @escaping (Bool) -> Void,
         setDeck: @escaping (String) -> Void,
+        setFormatting: @escaping (Formatting?, CardSide) -> Void,
         newDeck: @escaping () -> Void,
         save: @escaping (CardContent) -> Void,
         cancel: @escaping () -> Void
@@ -92,11 +106,16 @@ struct CardEditor: View {
         self.soundWell = soundWell
         self.setBothWays = setBothWays
         self.setDeck = setDeck
+        self.setFormatting = setFormatting
         self.newDeck = newDeck
         self.save = save
         self.cancel = cancel
-        _front = State(initialValue: card.front)
-        _back = State(initialValue: card.back)
+        // Its sides' formatting when the edit starts, the card's own, which
+        // the window holds.
+        _sides = State(
+            initialValue: EditedSides(
+                front: EditedSide(text: card.front, formatting: formatting.front),
+                back: EditedSide(text: card.back, formatting: formatting.back)))
     }
 
     var body: some View {
@@ -114,6 +133,17 @@ struct CardEditor: View {
         .onAppear {
             focusedText = .front
         }
+        .onChange(of: sides.front.text) {
+            setFormatting(sides.front.reading.formatting, .front)
+        }
+        .onChange(of: sides.back.text) {
+            setFormatting(sides.back.reading.formatting, .back)
+        }
+        .onChange(of: focusedText) {
+            if let focusedText {
+                barSide = focusedText
+            }
+        }
     }
 
     private var fields: some View {
@@ -125,17 +155,17 @@ struct CardEditor: View {
                 DeckPicker(deck: deck, decks: decks, label: label, choose: setDeck, newDeck: newDeck)
             }
             GridRow {
-                gridLabel(
-                    Text("Front", comment: "In the Cards window, the label of a card's front, while Lucas edits it."))
+                Color.clear
+                    .gridCellUnsizedAxes([.horizontal, .vertical])
+                FormattingBar(side: $sides[barSide])
+            }
+            GridRow {
+                let label = Text(
+                    "Front", comment: "In the Cards window, the label of a card's front, while Lucas edits it.")
+                gridLabel(label)
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField("Front", text: $front, axis: .vertical)
-                        .lineLimit(1...4)
-                        .alignedAsItReads(front)
-                        .focused($focusedText, equals: .front)
-                        .pastesImages(while: focusedText == .front) { image in
-                            putImage(image, .front)
-                        }
-                    if showsMissingSides && CardContent.isBlank(front, image: images.front, sound: sounds.front) {
+                    sideEditor(.front, label: label, height: 56)
+                    if isMissing(.front) {
                         missing(
                             Text(
                                 "A card needs a front.",
@@ -146,17 +176,12 @@ struct CardEditor: View {
                 }
             }
             GridRow {
-                gridLabel(
-                    Text("Back", comment: "In the Cards window, the label of a card's back, while Lucas edits it."))
+                let label = Text(
+                    "Back", comment: "In the Cards window, the label of a card's back, while Lucas edits it.")
+                gridLabel(label)
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField("Back", text: $back, axis: .vertical)
-                        .lineLimit(4...12)
-                        .alignedAsItReads(back)
-                        .focused($focusedText, equals: .back)
-                        .pastesImages(while: focusedText == .back) { image in
-                            putImage(image, .back)
-                        }
-                    if showsMissingSides && CardContent.isBlank(back, image: images.back, sound: sounds.back) {
+                    sideEditor(.back, label: label, height: 132)
+                    if isMissing(.back) {
                         missing(
                             Text(
                                 "A card needs a back.",
@@ -176,9 +201,28 @@ struct CardEditor: View {
                     })
             }
         }
-        .textFieldStyle(.roundedBorder)
-        // A focused text field keeps Return from reaching the default button.
-        .onSubmit(submit)
+    }
+
+    /// The text of `side`, named `label` for VoiceOver, `height` tall, whose
+    /// Return saves and Escape cancels, as Save and Cancel do, since a
+    /// focused text view keeps them from reaching them.
+    private func sideEditor(_ side: CardSide, label: Text, height: CGFloat) -> some View {
+        FormattedTextEditor(side: $sides[side], label: label, height: height, submit: submit, cancel: cancel)
+            .focused($focusedText, equals: side)
+            .pastesImages(while: focusedText == side) { image in
+                putImage(image, side)
+            }
+    }
+
+    /// Whether `side` says it's missing: once Lucas tried to save, while it
+    /// has neither text, an image nor a sound.
+    private func isMissing(_ side: CardSide) -> Bool {
+        showsMissingSides && CardContent.isBlank(text(on: side), image: images[side], sound: sounds[side])
+    }
+
+    /// The plain text of `side`, as the user typed it.
+    private func text(on side: CardSide) -> String {
+        sides[side].reading.text
     }
 
     /// The place for the image on `side`.
@@ -193,13 +237,19 @@ struct CardEditor: View {
     /// Saves the card with what the fields hold and the images and sounds on
     /// its sides, while Save is on, unless a side has neither text, an image
     /// nor a sound. The content has no type, no tags and no source, and the
-    /// card keeps its own (`CardsWindowState.saveCard(_:)`).
+    /// card keeps its own, and its sides get the formatting the window holds
+    /// for them (`CardsWindowState.saveCard(_:)`), handed to it here again,
+    /// so that a change the sides' `onChange` hasn't handed it yet still goes
+    /// in, with its text.
     private func submit() {
         guard canSave else { return }
+        for side in CardSide.allCases {
+            setFormatting(sides[side].reading.formatting, side)
+        }
         guard
             let content = CardContent(
-                type: nil, front: front, back: back, tags: [], source: nil, frontImage: images.front,
-                backImage: images.back, frontSound: sounds.front, backSound: sounds.back)
+                type: nil, front: text(on: .front), back: text(on: .back), tags: [], source: nil,
+                frontImage: images.front, backImage: images.back, frontSound: sounds.front, backSound: sounds.back)
         else {
             showsMissingSides = true
             return
