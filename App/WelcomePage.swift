@@ -113,6 +113,9 @@ private struct WelcomePage: View {
             case .start: start
             case .howFast: howFast
             case .openAtLogin: openAtLogin
+            // The tests first's stubs: the page never shows these steps yet,
+            // and the code round draws them (#597).
+            case .intro, .shallWeBegin: EmptyView()
             }
         }
         .padding(24)

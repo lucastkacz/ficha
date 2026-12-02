@@ -27,6 +27,11 @@ import Foundation
 public struct WelcomePageState: Sendable {
     /// The page's steps, in their order.
     public enum Step: Sendable, Equatable {
+        /// The first step (#597): an animation of Ficha at work, a card
+        /// dropping from its menu-bar icon and answered, with where to look
+        /// for the icon, and Next. Stub of the tests first: the page doesn't
+        /// open on it yet.
+        case intro
         /// "What do you want to remember?": Ficha's decks, Make my own deck,
         /// and Skip.
         case start
@@ -36,6 +41,11 @@ public struct WelcomePageState: Sendable {
         /// asks (`AppOpening.asks`), or, when it doesn't, to try again once
         /// getting the deck ready failed, with Continue alone.
         case openAtLogin
+        /// The last step, once one of Ficha's decks was added (#597): "Shall
+        /// we begin?", with Show Me a Card, which ends the page on a review
+        /// now, and Later. Stub of the tests first: the page doesn't go to
+        /// it yet.
+        case shallWeBegin
     }
 
     /// What the user picked on the page's first step.
@@ -77,6 +87,14 @@ public struct WelcomePageState: Sendable {
     /// The deck the Cards window opens on once the page ends, by its whole
     /// name: the user's own deck, once the page made it; nil otherwise.
     public internal(set) var deckToOpenOn: String?
+    /// The one of Ficha's decks the page added, which Shall we begin? names:
+    /// "Your first card from <deck> is ready."; nil while it added none.
+    /// Stub of the tests first: for now it's never set.
+    public internal(set) var addedFichaDeck: FichaDeck?
+    /// Whether the page ended with Show Me a Card, for the app to open the
+    /// review panel on a review now, in place of the Cards window (#597).
+    /// Stub of the tests first: for now it's never set.
+    public internal(set) var startsReviewNow = false
     /// Why Next or the last button couldn't read How fast?, or add or make
     /// the deck, which the page says until the user closes it, or nil.
     public internal(set) var failure: EngineError?
@@ -176,7 +194,9 @@ public struct WelcomePageState: Sendable {
             if !opening.asks {
                 answer(.continued)
             }
-        case .openAtLogin:
+        case .intro, .openAtLogin, .shallWeBegin:
+            // Stub of the tests first: the intro's Next will go on to the
+            // first step's decks (#597).
             return
         }
     }
@@ -240,6 +260,17 @@ public struct WelcomePageState: Sendable {
         deckToOpenOn = made
         isOver = true
     }
+
+    /// Show Me a Card, on Shall we begin?: will end the page with
+    /// `startsReviewNow`, for the app to open the review panel on a review
+    /// now, which brings the added deck's first new card (#597). Stub of the
+    /// tests first: for now it does nothing.
+    public mutating func showMeACard() {}
+
+    /// Later, on Shall we begin?: will end the page as its last button did
+    /// before Shall we begin? (#597). Stub of the tests first: for now it
+    /// does nothing.
+    public mutating func later() {}
 
     /// Preview…, on a tile of the first step: opens the sheet on `deck`, one
     /// of Ficha's decks the page offers, with no card chosen, picking and
