@@ -109,7 +109,7 @@ struct RenameDeckCommand: EngineCommand {
     }
 }
 
-/// `ficha deck delete`: deletes a deck with its cards.
+/// `ficha deck delete`: deletes a deck with its cards in no other deck.
 struct DeleteDeckCommand: EngineCommand {
     static let configuration = CommandConfiguration(
         commandName: "delete",

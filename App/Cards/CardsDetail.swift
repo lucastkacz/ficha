@@ -47,7 +47,7 @@ private struct DecksLine: View {
     }
 }
 
-/// The mark beside a card set aside with its deck in the detail.
+/// The mark beside a card set aside with its decks in the detail.
 private struct SetAsideIcon: View {
     var body: some View {
         Image(systemName: "rectangle.portrait.on.rectangle.portrait.slash")
@@ -58,7 +58,7 @@ private struct SetAsideIcon: View {
 
 /// The selected card, whole: Lucas's note on top when it's flagged, when he
 /// set it aside when it's set aside on its own, and its set-aside decks when
-/// it's set aside with its deck, whether it goes both ways, its front and
+/// it's set aside with its decks, whether it goes both ways, its front and
 /// back, each side's image above its text and its sound below it, but not
 /// its source, which shows nowhere (#607); then, in words, that it's new, or
 /// when it's back and how many times he saw it (`CardWords`), and the decks
@@ -647,7 +647,7 @@ enum DueText {
             localized: "set aside",
             comment: """
                 In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set \
-                aside, on its own or with its deck. Lowercase, like “now”.
+                aside, on its own or with its decks. Lowercase, like “now”.
                 """)
     }
 

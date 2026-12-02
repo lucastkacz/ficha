@@ -190,7 +190,8 @@ public struct CardsWindowState: Sendable {
         /// with its whole name, written with `::`:
         /// `CardsWindowDeckEdits.swift`.
         case renameDeck(Deck)
-        /// Whether to delete this deck, with every card in it, which does
+        /// Whether to delete this deck, with every card in it and in no
+        /// other deck, those in another too staying there (#622), which does
         /// what the deletion says: `CardsWindowDeckEdits.swift`.
         case deleteDeck(DeckDeletion)
         /// Which name this folder gets, in the rename sheet, whose field
@@ -603,7 +604,7 @@ public struct CardsWindowState: Sendable {
     /// What Lucas can do with one card standing where `standing` says, beyond
     /// editing and deleting it: flag it while it's in his reviews, as in the
     /// review panel; set it aside unless it's set aside on its own, which the
-    /// engine keeps as its burial, also when it's set aside with its deck;
+    /// engine keeps as its burial, also when it's set aside with its decks;
     /// and put it back when it's set aside on its own.
     private static func actions(for standing: CardStanding) -> Set<Action> {
         switch standing {
@@ -774,7 +775,7 @@ public struct CardsWindowState: Sendable {
     /// Puts the selected cards the window lists back, all at once, while Put
     /// Back is offered, or records why it couldn't: each goes back where it
     /// stood, in the user's reviews with the progress it had, flagged when
-    /// it has a flag, or set aside with its deck when that deck is, as the
+    /// it has a flag, or set aside with its decks when all of them are, as the
     /// engine unburies it.
     public mutating func putBack() {
         guard actions.contains(.putBack) else { return }

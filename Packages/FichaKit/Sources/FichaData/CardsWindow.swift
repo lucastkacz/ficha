@@ -114,8 +114,9 @@ public struct WayProgress: Sendable, Equatable {
         /// When it's due: the card is in Lucas's reviews, and the way isn't
         /// new.
         case due(Date)
-        /// That the card is set aside, on its own or with its deck, so it
-        /// won't show up until it's put back, or until its deck isn't.
+        /// That the card is set aside, on its own or with its decks, so it
+        /// won't show up until it's put back, or until one of its decks
+        /// isn't.
         case setAside
         /// Nothing: the way is new, or the card flagged, which the detail's
         /// Interval row and the note above the card say.

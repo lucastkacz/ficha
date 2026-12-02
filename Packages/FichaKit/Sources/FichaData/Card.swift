@@ -72,7 +72,7 @@ public struct Card: Sendable, Equatable, Encodable {
     public let bothWays: Bool
 
     /// Where the card stands: in Lucas's reviews, flagged and waiting in its
-    /// deck to be fixed, or set aside, on its own or with its deck.
+    /// deck to be fixed, or set aside, on its own or with its decks.
     public var standing: CardStanding {
         CardStanding(flag: flag, buriedAt: buriedAt, setAsideBy: setAsideBy ?? [])
     }

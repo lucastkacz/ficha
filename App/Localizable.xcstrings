@@ -177,7 +177,7 @@
       }
     },
     "%lld cards go too, with their review logs, here and on your other devices." : {
-      "comment" : "In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, and never those of another deck in its folder.",
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it and in no other deck, counted on this Mac, and never those of another deck in its folder.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1151,7 +1151,7 @@
       "comment" : "The title of the Cards window's question before it deletes a card, with its front."
     },
     "Delete…" : {
-      "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with its cards.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
+      "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with its cards in no other deck.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
     },
     "Delete… (⌘⌫)" : {
       "comment" : "The tooltip of Settings' Backups button that deletes copies.\nThe tooltip of the Cards window's button that deletes the cards."
@@ -1920,13 +1920,13 @@
 
     },
     "No cards in %@" : {
-      "comment" : "In the Cards window: no card lives in this deck, set-aside ones too, with the deck's whole name, like “Idiomas › Inglés”."
+      "comment" : "In the Cards window: no card is in this deck, set-aside ones too, with the deck's whole name, like “Idiomas › Inglés”."
     },
     "No cards in Default" : {
-      "comment" : "In the Cards window: no card lives in Default, the deck of cards with no other."
+      "comment" : "In the Cards window: no card is in Default, the deck of cards with no other."
     },
     "No cards in the folder %@" : {
-      "comment" : "In the Cards window: no card lives in a deck of this folder, set-aside ones too."
+      "comment" : "In the Cards window: no card is in a deck of this folder, set-aside ones too."
     },
     "No cards to review right now." : {
 
@@ -2756,7 +2756,7 @@
       }
     },
     "set aside" : {
-      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its deck. Lowercase, like “now”."
+      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its decks. Lowercase, like “now”."
     },
     "space" : {
       "comment" : "The Space key's name, next to the button it presses."

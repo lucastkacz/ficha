@@ -11,8 +11,8 @@ struct SetCardAsideCommand: EngineCommand {
         discussion: """
             A card set aside is out of your reviews until you put it back, flagged or not; it keeps its progress, \
             its review log and its flag, with its note, and its deck still lists it. Put back, it goes back to \
-            your reviews, or waits in its deck to be fixed when it's flagged, or it stays set aside with its deck \
-            while that deck is. `ficha deck set-aside` sets a whole deck aside.
+            your reviews, or waits in its deck to be fixed when it's flagged, or it stays set aside with its decks \
+            while every one of them is. `ficha deck set-aside` sets a whole deck aside.
             """
     )
 

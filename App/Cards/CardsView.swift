@@ -311,8 +311,8 @@ struct CardsView: View {
                 localized:
                     "\(deletion.cards) cards go too, with their review logs, here and on your other devices.",
                 comment: """
-                    In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, \
-                    and never those of another deck in its folder.
+                    In the Cards window's question before it deletes a deck: the cards in it and in no other deck, \
+                    counted on this Mac, and never those of another deck in its folder.
                     """))
         if deletion.saysWhatStays {
             sentences.append(

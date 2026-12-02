@@ -185,8 +185,9 @@ extension CardsWindowState {
         }
     }
 
-    /// Asks whether to delete the deck `deck`, with every card in it, saying
-    /// what that does on this device, after
+    /// Asks whether to delete the deck `deck`, with every card in it and in
+    /// no other deck, saying what that does on this device, how many cards
+    /// stay in another of their decks too (#622), after
     /// Delete… in its menu, while the menu offers it; or records why it
     /// couldn't count them.
     public mutating func askToDeleteDeck(_ deck: String) {
@@ -201,7 +202,9 @@ extension CardsWindowState {
     }
 
     /// Deletes the deck of `deletion`, which the window asked about and Lucas
-    /// confirmed, with every card in it, and reads the cards again, the window letting go of them; or records why
+    /// confirmed, with every card in it and in no other deck, those in
+    /// another too staying there (#622), and reads the cards again, the
+    /// window letting go of those it deleted; or records why
     /// it couldn't. The dialog hands `deletion` back, as Delete's hands its
     /// cards.
     public mutating func deleteDeck(_ deletion: DeckDeletion) {

@@ -7,7 +7,7 @@ internal import GRDB
 // own, its switch, its color, its emoji, its description (ADR 0044), whether
 // the user chose it to sync (ADR 0020) and its place in the queue new cards
 // come from (ADR 0034), each of which keeps its latest change. Its record says
-// that the deck exists, also while it has nothing of its own and no card lives
+// that the deck exists, also while it has nothing of its own and no card is
 // in it, so a deck the user made reaches every device. A deck that two devices
 // made with the same name is one deck, since its record is named after its
 // name.

@@ -303,7 +303,7 @@ struct DeckMenuItems: View {
                     "Delete…",
                     comment: """
                         An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                        above the grid: it asks whether to delete the deck, with its cards.
+                        above the grid: it asks whether to delete the deck, with its cards in no other deck.
                         """)
             }
         }

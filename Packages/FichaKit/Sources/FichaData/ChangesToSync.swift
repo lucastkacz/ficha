@@ -359,7 +359,7 @@ func fieldTimes(of row: SyncedRow, in db: Database) throws -> [SyncedField: Date
 /// device made or heard of goes too, so that one made while sync was off
 /// reaches the cards the other devices hold that don't sync, and a device
 /// that heard of one already never applies it again, and so does every change
-/// to a deck. Every deck with a row goes, also one no card lives in. The
+/// to a deck. Every deck with a row goes, also one no card is in. The
 /// deletions that wait still do. The user's card types go first: iCloud's
 /// engine sends in batches, and a device that fetches a card before its type
 /// reads it as one with no type, which a fix there, as `ficha fix` makes,
