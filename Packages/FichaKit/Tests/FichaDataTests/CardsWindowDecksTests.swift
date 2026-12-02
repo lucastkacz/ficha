@@ -142,7 +142,9 @@ struct CardsWindowDecksTests {
         #expect(window.failure == nil)
         #expect(try engine.cards().map(\.deck) == ["Arte::Escultura", "Arte::Escultura"])
         #expect(try engine.standing(of: gioconda.id, with: scheduler) == standing)
-        #expect(window.sidebarRows.outline == ["[Arte] 2", "  Escultura 2", "Arte 0"])
+        // Arte, emptied, is named as the folder, so Your Decks no longer
+        // lists it.
+        #expect(window.sidebarRows.outline == ["[Arte] 2", "  Escultura 2"])
     }
 
     @Test("Change Deck… starts on no deck for cards that live in several, and Move does nothing until Lucas picks one")
@@ -388,16 +390,15 @@ struct CardsWindowDecksTests {
         #expect(Set(groups) == [.deck("Historia"), .deck("Arte")])
     }
 
-    // Idiomas is a deck of its own, with no card, beside the folder its
-    // name makes for Idiomas::Inglés, with hello, and
-    // Idiomas::Francés::Verbos, with no card; Lenguaje, with no card, is in
-    // no folder.
+    // Idiomas is a deck of its own, with hola, beside the folder its name
+    // makes for Idiomas::Inglés, with hello, and Idiomas::Francés::Verbos,
+    // with no card; Lenguaje, with no card, is in no folder.
     @Test(
         "Your Decks lists, from the decks' whole names, folders with their decks, each titled by its name past the folder and with its own line, and the decks out of any, a deck named as a folder beside it",
         .bug(id: 620))
     func yourDecksListsFoldersAndDecks() throws {
         try engine.makeDeck(named: "Lenguaje")
-        try engine.makeDeck(named: "Idiomas")
+        try newCardInDeck("hola", deck: "Idiomas", in: engine)
         try engine.makeDeck(named: "Idiomas::Francés::Verbos")
         try newCardInDeck("hello", deck: "Idiomas::Inglés", in: engine)
 
@@ -415,6 +416,35 @@ struct CardsWindowDecksTests {
             ])
         #expect(folder.counts.cards == 1)
         #expect(linesInTheFolder == [true, true])
+    }
+
+    // Before folders, Arte was the parent of Arte::Pintura, with La Gioconda,
+    // and red; with no card of its own, it would only stand for the folder
+    // Arte. Música, beside the folder Música, is one the window makes.
+    @Test(
+        "a deck named as a folder, with no card of its own, isn't listed in Your Decks, the Change Deck sheet or the Deck field, and keeps its row, unless the window made it",
+        .bug(id: 620))
+    func anEmptyDeckNamedAsAFolderIsntListed() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.setColor(.red, ofDeck: "Arte")
+        try newCardInDeck("Libertango", deck: "Música::Tango", in: engine)
+        var window = openWindow()
+        let rows = window.sidebarRows.compactMap { described($0) }
+        window.openNewCardForm()
+        let choices = window.deckFieldChoices(.form).map(\.name)
+
+        window.askToMakeDeck()
+        window.chooseNewDeck("Música")
+        window.read(with: scheduler)
+
+        #expect(
+            Set(rows) == [
+                "folder Arte holding Arte::Pintura as Pintura", "folder Música holding Música::Tango as Tango",
+            ])
+        #expect(choices == [Deck.defaultName, "Arte::Pintura", "Música::Tango"])
+        #expect(try engine.decks().contains(Deck(name: "Arte", color: .red)))
+        #expect(window.menu(forDeck: "Música") != nil)
+        #expect(window.menu(forDeck: "Arte") == nil)
     }
 
     /// A row of Your Decks in words: a deck's whole name and title, or a

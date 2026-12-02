@@ -10,6 +10,9 @@ import Foundation
 // the whole names of the decks in it, sits where the first of its decks
 // would, with its decks inside it in that same order, one level: a folder
 // holds no cards of its own and no other folder, and counts its decks' cards.
+// A deck whose whole name is a folder's shows beside it while it holds cards,
+// or once the window made it, as a parent emptied by folders would otherwise
+// stand for the folder (`listed(_:madeInWindow:)`).
 // Each deck has how many of its cards are due, and a line under its title
 // that says how far it is and when it's all met, from the queue new cards
 // come from, where each deck takes its own turn, a deck in a folder too
@@ -315,6 +318,21 @@ extension CardsWindowState {
         return sidebar
     }
 
+    /// The decks of `counted`, every deck `Engine.decks()` lists, that the
+    /// sidebar lists, and so the Change Deck sheet and the Deck field: all
+    /// but a deck whose whole name is a folder's, such as Idiomas beside
+    /// Idiomas::Inglés, while it holds no card of its own and isn't among
+    /// `madeInWindow`, the decks the window made. Before folders, such a deck
+    /// was a parent, which listed its decks' cards (ADR 0052); empty, it would
+    /// only stand for the folder. Its row stays, with what it has of its own,
+    /// and syncs as it did; it shows again once a card moves in.
+    static func listed(_ counted: [CountedDeck], madeInWindow: Set<String>) -> [CountedDeck] {
+        let folders = Set(counted.compactMap(\.deck.folder))
+        return counted.filter { deck in
+            deck.counts.cards > 0 || !folders.contains(deck.deck.name) || madeInWindow.contains(deck.deck.name)
+        }
+    }
+
     /// The folders Your Decks lists, as last read, in alphabetical order, as
     /// the Mac sorts text.
     public var folders: [String] {
@@ -610,6 +628,7 @@ extension CardsWindowState {
         }
         guard done else { return }
         question = nil
+        decksMadeInWindow.insert(name)
         if let folder = Deck.folder(of: name) {
             closedFolders.remove(folder)
         }

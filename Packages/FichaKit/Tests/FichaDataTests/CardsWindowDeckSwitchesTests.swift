@@ -19,12 +19,13 @@ struct CardsWindowDeckSwitchesTests {
         engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
     }
 
-    // Arte is set aside, a deck beside the folder Arte, whose Arte::Pintura
-    // takes nothing from it (ADR 0052).
+    // Arte, with Las Meninas, is set aside, a deck beside the folder Arte,
+    // whose Arte::Pintura takes nothing from it (ADR 0052).
     @Test(
         "a deck's menu, Default's too, ticks Set Aside while the deck is set aside on its own", .bug(id: 541))
     func aDecksMenu() throws {
         try newCardInDeck("petricor", deck: Deck.defaultName, in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         try newCardInDeck("Revolución de Mayo", deck: "Historia", in: engine)
         try engine.setAside(deck: "Arte")

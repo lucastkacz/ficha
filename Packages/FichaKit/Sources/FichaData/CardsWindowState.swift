@@ -366,7 +366,9 @@ public struct CardsWindowState: Sendable {
     public private(set) var offersFirstCards = false
     /// Every deck the sidebar's Your Decks section lists, with what each has of
     /// its own and its counts, in `Engine.decks()`'s order, Default first
-    /// while it holds cards or is set aside: `CardsWindowDecks.swift`.
+    /// while it holds cards or is set aside, and a deck named as a folder
+    /// only while it holds cards or the window made it
+    /// (`listed(_:madeInWindow:)`): `CardsWindowDecks.swift`.
     public private(set) var decks: [CountedDeck] = []
     /// What the row of each of those decks says under its title, by its
     /// whole name, read with them (#491).
@@ -380,6 +382,10 @@ public struct CardsWindowState: Sendable {
     /// The sidebar's folders Lucas closed, by name, which each start open,
     /// and the window remembers while it's open.
     var closedFolders: Set<String> = []
+    /// The decks New Deck… and New Folder… made in the window, by their whole
+    /// names, which the sidebar lists with no card even when named as a
+    /// folder, while the window is open.
+    var decksMadeInWindow: Set<String> = []
     /// The row id of the last change to decks the window followed, or nil
     /// until it first reads the cards: it follows those after it each time
     /// it reads them again (`CardsWindowDeckEdits.swift`).
@@ -925,7 +931,7 @@ public struct CardsWindowState: Sendable {
         offersFirstCards = false
         do throws(EngineError) {
             let deckChanges = try engine.deckChanges(after: lastDeckChangeFollowed)
-            decks = try engine.countedDecks(with: scheduler)
+            decks = Self.listed(try engine.countedDecks(with: scheduler), madeInWindow: decksMadeInWindow)
             try readDeckLines()
             follow(deckChanges)
             if case .cards(let group) = sidebarItem, !offers(group) {
