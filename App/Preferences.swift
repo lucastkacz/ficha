@@ -165,8 +165,9 @@ enum Preferences {
         set { write(newValue, for: .lastDeckAddedTo, unless: Deck.defaultName) }
     }
 
-    /// Whether start at login is set up: the user closed the real Ficha's
-    /// Welcome page, which asks whether it opens at login (`AppOpening`),
+    /// Whether start at login is set up: the user answered the real Ficha's
+    /// Welcome page, which asks whether it opens at login (`AppOpening`), as
+    /// soon as they answered, also while Shall we begin? still followed,
     /// answered the alert that asked before the page, or, before it asked, it
     /// turned start at login on at its first launch. From then on, it's as the
     /// user leaves it, and the page never shows again.

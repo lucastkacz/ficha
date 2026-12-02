@@ -805,6 +805,12 @@ func welcomeWindow(
     }
     return WelcomeWindow(app: .real, page: page, animation: animation) {
         nil
+    } answered: { opening in
+        print(
+            """
+            The Welcome page answered whether Ficha opens at login, which the app keeps at once\
+            \(opening.turnsOnStartAtLogin ? ", turning start at login on" : "").
+            """)
     } ended: { page in
         if page.startsReviewNow {
             print(

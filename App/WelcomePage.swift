@@ -26,11 +26,15 @@ final class WelcomeWindow: NSWindow {
     /// app's language, with its animation moving as `animation` says, which
     /// only `make render` stills, and taking Ficha's decks once
     /// `readFichaDecks` read them, away from the main actor, nil when `make
-    /// render` gave `page` them itself. `ended` takes the page once it ended
-    /// (`WelcomePageState.isOver`).
+    /// render` gave `page` them itself. `answered` takes the page's opening as
+    /// soon as the page answered whether Ficha opens at login
+    /// (`AppOpening.isSetUp`), which can come a step before its end, Shall we
+    /// begin?, for the app to keep the answer then. `ended` takes the page
+    /// once it ended (`WelcomePageState.isOver`).
     init(
         app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion = .loops,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
+        answered: @escaping (AppOpening) -> Void,
         ended: @escaping (WelcomePageState) -> Void
     ) {
         super.init(contentRect: .zero, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: true)
@@ -52,7 +56,8 @@ final class WelcomeWindow: NSWindow {
         isRestorable = false
         let content = NSHostingView(
             rootView: WelcomePage(
-                app: app, page: page, animation: animation, readFichaDecks: readFichaDecks, ended: ended))
+                app: app, page: page, animation: animation, readFichaDecks: readFichaDecks, answered: answered,
+                ended: ended))
         // The title bar shows nothing, so the page starts at the window's top.
         content.safeAreaRegions = []
         // The window takes each step's size, which the page fixes, as the
@@ -102,6 +107,7 @@ private struct WelcomePage: View {
     /// How the animation moves: in its loop, but for `make render`.
     let animation: WelcomeAnimation.Motion
     let readFichaDecks: () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?
+    let answered: (AppOpening) -> Void
     let ended: (WelcomePageState) -> Void
     @FocusState private var isNameFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
@@ -109,12 +115,14 @@ private struct WelcomePage: View {
     init(
         app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
+        answered: @escaping (AppOpening) -> Void,
         ended: @escaping (WelcomePageState) -> Void
     ) {
         self.app = app
         _page = State(initialValue: page)
         self.animation = animation
         self.readFichaDecks = readFichaDecks
+        self.answered = answered
         self.ended = ended
     }
 
@@ -212,10 +220,7 @@ private struct WelcomePage: View {
         .frame(width: Self.textWidth, alignment: .leading)
         HStack {
             Button {
-                page.skip()
-                if page.isOver {
-                    ended(page)
-                }
+                act { $0.skip() }
             } label: {
                 Text(
                     "Skip",
@@ -477,10 +482,7 @@ private struct WelcomePage: View {
     /// follows then (`WelcomePageState.howFastEndsThePage`).
     private var nextButton: some View {
         Button {
-            page.goOn()
-            if page.isOver {
-                ended(page)
-            }
+            act { $0.goOn() }
         } label: {
             if page.howFastEndsThePage {
                 Text(
@@ -530,20 +532,20 @@ private struct WelcomePage: View {
         HStack {
             if page.opening.asks {
                 Button {
-                    answer(.notNow)
+                    act { $0.answer(.notNow) }
                 } label: {
                     Text("Not Now", comment: "A button of the Welcome page: the app doesn't open at login.")
                 }
                 .keyboardShortcut(.cancelAction)
                 Button {
-                    answer(.openAtLogin)
+                    act { $0.answer(.openAtLogin) }
                 } label: {
                     Text("Open at Login", comment: "A button of the Welcome page: the app opens at login.")
                 }
                 .keyboardShortcut(.defaultAction)
             } else {
                 Button {
-                    answer(.continued)
+                    act { $0.answer(.continued) }
                 } label: {
                     Text(
                         "Continue",
@@ -560,9 +562,17 @@ private struct WelcomePage: View {
         .frame(minWidth: Self.textWidth, alignment: .trailing)
     }
 
-    /// Answers `answer` on the page, and hands it over once that ended it.
-    private func answer(_ answer: AppOpening.Answer) {
-        page.answer(answer)
+    /// Does `action` on the page, as one of its buttons does, then hands
+    /// over the page's opening as soon as that answered whether Ficha opens
+    /// at login, for the app to keep the answer and turn start at login on
+    /// at once, also when Shall we begin? still follows, and the page once
+    /// that ended it.
+    private func act(_ action: (inout WelcomePageState) -> Void) {
+        let wasAnswered = page.opening.isSetUp
+        action(&page)
+        if !wasAnswered, page.opening.isSetUp {
+            answered(page.opening)
+        }
         if page.isOver {
             ended(page)
         }
@@ -593,10 +603,7 @@ private struct WelcomePage: View {
         .fixedSize(horizontal: false, vertical: true)
         HStack {
             Button {
-                page.later()
-                if page.isOver {
-                    ended(page)
-                }
+                act { $0.later() }
             } label: {
                 Text(
                     "Later",
@@ -607,10 +614,7 @@ private struct WelcomePage: View {
             }
             .keyboardShortcut(.cancelAction)
             Button {
-                page.showMeACard()
-                if page.isOver {
-                    ended(page)
-                }
+                act { $0.showMeACard() }
             } label: {
                 Text(
                     "Show Me a Card",

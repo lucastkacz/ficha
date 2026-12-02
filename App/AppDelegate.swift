@@ -308,8 +308,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Shows what opening the app shows as `launch` came, as `AppOpening`
     /// says: the Welcome page, which adds or makes the deck the user picked,
-    /// and keeps the answer, turns start at login on for Open at Login and
-    /// goes on once it ended, or else goes on at once.
+    /// keeps the answer and turns start at login on for Open at Login as
+    /// soon as it's answered, a step before Shall we begin? when that
+    /// follows, so quitting there loses neither, and goes on once it ended;
+    /// or else goes on at once.
     private func showWhatOpeningShows(_ launch: AppOpening.Launch) {
         let appOpening = AppOpening(
             appMayStartAtLogin: StartAtLogin.isAvailable, isSetUp: Preferences.startsAtLoginIsSetUp,
@@ -318,11 +320,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             finishOpening(opensCardsWindow: appOpening.opensCardsWindow)
             return
         }
-        openWelcomePage(appOpening) { [weak self] page in
-            Preferences.startsAtLoginIsSetUp = page.opening.isSetUp
-            if page.opening.turnsOnStartAtLogin {
+        openWelcomePage(appOpening) { opening in
+            Preferences.startsAtLoginIsSetUp = opening.isSetUp
+            if opening.turnsOnStartAtLogin {
                 StartAtLogin.turn(on: true)
             }
+        } ended: { [weak self] page in
             self?.finishOpening(
                 reviewingNow: page.startsReviewNow, startingWith: page.firstCard,
                 opensCardsWindow: page.opensCardsWindow, onDeck: page.deckToOpenOn)
@@ -375,8 +378,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the Welcome page as `opening` shows it, on the model's engine,
     /// with the app's settings and Ficha's decks, which it reads from the
     /// app's resources as it opens, or brings it forward when it's open:
-    /// `ended` takes the page once it ended, which closes it.
-    private func openWelcomePage(_ opening: AppOpening, ended: @escaping (WelcomePageState) -> Void) {
+    /// `answered` takes the page's opening as soon as the page answered
+    /// whether the app opens at login, and `ended` takes the page once it
+    /// ended, which closes it.
+    private func openWelcomePage(
+        _ opening: AppOpening, answered: @escaping (AppOpening) -> Void,
+        ended: @escaping (WelcomePageState) -> Void
+    ) {
         guard let model else { return }
         if let openWelcomeWindow {
             openWelcomeWindow.bringForwardWithTheApp()
@@ -385,6 +393,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let page = model.engine.openWelcomePage(opening, fichaDecks: [:], settings: model.settings)
         let window = WelcomeWindow(app: .current, page: page) {
             await model.readFichaDecks()
+        } answered: {
+            answered($0)
         } ended: { [weak self] page in
             self?.welcomeWindow?.close()
             ended(page)
@@ -395,13 +405,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Shows the Welcome page as the real Ficha asks it, for Ficha Dev's debug
     /// menu, which adds or makes the deck picked on Ficha Dev's cards. Its
-    /// answers change nothing else, since Ficha Dev never starts at login,
-    /// and its end opens the review panel on a review now that starts with
-    /// the deck's first new card after Show Me a Card, as the launch's page
-    /// does, or else the Cards window, on the deck it made when it made one.
+    /// answer to whether it opens at login changes nothing, since Ficha Dev
+    /// never starts at login, and its end opens the review panel on a review
+    /// now that starts with the deck's first new card after Show Me a Card,
+    /// as the launch's page does, or else the Cards window, on the deck it
+    /// made when it made one.
     func showWelcomePage() {
         let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: false, launch: .byHand)
-        openWelcomePage(opening) { [weak self] page in
+        openWelcomePage(opening) { _ in
+            // Ficha Dev never starts at login, so the answer changes nothing.
+        } ended: { [weak self] page in
             if page.startsReviewNow {
                 self?.panel?.openReviewNow(startingWith: page.firstCard)
             }
