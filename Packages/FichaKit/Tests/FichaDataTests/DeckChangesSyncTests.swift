@@ -155,6 +155,67 @@ final class DeckChangesSyncTests {
         }
     }
 
+    // Every card syncs. Arte is a deck beside the folder Arte, which holds
+    // Arte::Pintura; the iPhone adds Guernica to it.
+    @Test(
+        "a deletion of a deck whose name is a folder's keeps on the other device the cards of the folder's decks",
+        .bug(id: 620))
+    func aDeletionKeepsTheFoldersDecksOnTheOtherDevice() async throws {
+        try mac.engine.create(card(.concept, front: "Las Meninas", back: "De Velázquez."), deck: "Arte")
+        try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Arte::Pintura")
+        try await syncBoth()
+        try iPhone.engine.create(card(.concept, front: "Guernica", back: "De Picasso."), deck: "Arte::Pintura")
+        try await syncBoth()
+
+        time.advance(by: minutes(1))
+        try mac.engine.deleteDeck("Arte")
+        try await syncBoth()
+
+        for device in [mac, iPhone] {
+            #expect(
+                try Set(device.engine.cards().map { "\($0.front) \($0.deck)" }) == [
+                    "La Gioconda Arte::Pintura", "Guernica Arte::Pintura",
+                ])
+            #expect(try device.engine.decks().map(\.name) == ["Arte::Pintura"])
+            #expect(try device.engine.changesToSend().isEmpty)
+        }
+    }
+
+    // A device from before folders (ADR 0052) deleted Idiomas with the decks
+    // inside it, and its record names hola, in Idiomas, and hello, in
+    // Idiomas::Inglés, the cards it held. The iPhone added goodbye to
+    // Idiomas::Inglés while it was offline, so the record doesn't name it.
+    @Test(
+        "a deletion of a deck from a device before folders deletes on this one the cards its record names, and no other card of a deck in the folder",
+        .bug(id: 620))
+    func aDeletionFromBeforeFoldersDeletesOnlyTheCardsItNames() async throws {
+        try mac.engine.create(card(.word, front: "hola", back: "Un saludo."), deck: "Idiomas")
+        try mac.engine.create(card(.word, front: "hello", back: "Hola."), deck: "Idiomas::Inglés")
+        try await syncBoth()
+        iPhone.iCloud.isOffline = true
+        try iPhone.engine.create(card(.word, front: "goodbye", back: "Adiós."), deck: "Idiomas::Inglés")
+
+        time.advance(by: minutes(1))
+        // As the device before folders deleted Idiomas, which reached the
+        // decks inside it.
+        try mac.engine.write { db in
+            let cards =
+                try cardsLiving(inDeck: "Idiomas", in: db) + cardsLiving(inDeck: "Idiomas::Inglés", in: db)
+            for card in cards {
+                _ = try deleteCard(card.id, in: db)
+            }
+            try recordDeckChange(.deletion("Idiomas"), deletedCards: cards.map(\.uuid), in: db)
+        }
+        try await mac.syncNow()
+        iPhone.iCloud.isOffline = false
+        try await syncBoth()
+
+        #expect(try iPhone.engine.cards().map { "\($0.front) \($0.deck)" } == ["goodbye Idiomas::Inglés"])
+        for device in [mac, iPhone] {
+            #expect(try device.engine.changesToSend().isEmpty)
+        }
+    }
+
     // iCloud holds 1 MB in a record beside its files.
     @Test("a deletion's record names the first 60,000 cards it deleted, 16 bytes each, and reads them back in order")
     func aDeletionsRecordNamesAtMost60000Cards() throws {

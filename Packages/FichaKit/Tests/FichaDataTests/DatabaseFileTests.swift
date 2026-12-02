@@ -862,6 +862,28 @@ final class DatabaseFileTests {
         #expect(try engine.queue(.defaults).map(\.deck).prefix(2) == ["Música", "Música::Tango"])
     }
 
+    // Arte::Escultura took Arte's choice to sync; once only chosen decks
+    // sync, the deletion triggers the migration made again read it from
+    // Arte::Escultura alone. It's put back so La Piedad can be met.
+    @Test(
+        "after the migration to folders, deleting a card of a deck that took its choice to sync from the deck it sat inside sends its deletion and its review log's",
+        .bug(id: 620))
+    func aCardOfADeckThatTookItsChoiceSendsItsDeletion() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try saveDatabaseBeforeFolders(
+            at: folder.appending(path: "Ficha.sqlite"), at: time.now - days(1), place: time.now - days(2))
+        let engine = try Engine(location: .folder(folder), time: time)
+        try engine.syncOnlyChosenDecks(true)
+        try engine.stopSettingAside(deck: "Arte::Escultura")
+        let piedad = try #require(try engine.cards().first { $0.front == "La Piedad" })
+        try engine.meet(piedad)
+
+        let waiting = try engine.recorded { _ = try engine.delete([piedad.id]) }
+
+        #expect(Set(waiting.map(\.row.recordType)) == [.card, .reviewLogEntry])
+        #expect(waiting.map(\.kind) == [.deleted, .deleted])
+    }
+
     /// The path of a file in the data folder.
     private func path(of file: String) -> String {
         folder.appending(path: file).path(percentEncoded: false)

@@ -80,6 +80,23 @@ struct DeletingDecksTests {
         #expect(captures.map(\.followsUpCardID) == [nil, nil])
     }
 
+    // Arte is a deck beside the folder Arte, which holds Arte::Pintura, red.
+    @Test(
+        "deleting a deck whose name is a folder's deletes its own cards alone, and the folder's decks keep theirs and what they have of their own",
+        .bug(id: 620))
+    func deletingADeckBesideItsFolder() throws {
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.setColor(.red, ofDeck: "Arte::Pintura")
+
+        let deletion = try engine.deleteDeck("Arte")
+        let decks = try engine.decks()
+
+        #expect(deletion.cards == 1)
+        #expect(try engine.cards().map(\.id) == [gioconda.id])
+        #expect(decks == [Deck(name: "Arte::Pintura", color: .red)])
+    }
+
     @Test("deleting is refused for Default and for a deck that isn't there, deleting nothing")
     func deletingRefuses() throws {
         try newCardInDeck("petricor", in: engine)
