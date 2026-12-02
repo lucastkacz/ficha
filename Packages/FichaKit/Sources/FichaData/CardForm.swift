@@ -87,6 +87,12 @@ extension CardsWindowState.CardForm {
     /// (`CardsWindowImages.swift` and `CardsWindowSounds.swift`).
     public struct Side: Sendable, Equatable {
         public var text = ""
+        /// The formatting of the side's text, as the form's bar and the
+        /// user's typing make it (ADR 0052), whose plain text is `text`, or
+        /// nil while it has none. Add saves its canonical HTML as the side's,
+        /// through `CardContent` as every way in does. Until #621's code
+        /// round, Add leaves it out.
+        public var formatting: Formatting?
         public internal(set) var image: ImageName?
         public internal(set) var sound: SoundName?
     }

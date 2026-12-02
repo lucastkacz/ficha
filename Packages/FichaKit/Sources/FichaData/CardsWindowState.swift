@@ -449,6 +449,13 @@ public struct CardsWindowState: Sendable {
     /// they pick another in the Deck field, or name one with New Deck…
     /// (`CardsWindowDeckField.swift`).
     public internal(set) var editedDeck = Deck.defaultName
+    /// The formatting of the sides of the card the user edits, as Save will
+    /// give it to them, while they edit one: the card's own when the edit
+    /// starts, which the editor shows, until the editor changes a side's
+    /// with `setFormattingInEditor(_:on:)`, nil for a side with none now
+    /// (`CardsWindowFormatting.swift`). Until #621's code round, the edit
+    /// starts with none, and Save leaves it out.
+    public internal(set) var editedFormatting = SideFormatting()
     /// The sound that plays, while one does, which the app's player plays:
     /// `CardsWindowSounds.swift`.
     public internal(set) var playingSound: PlayingSound?

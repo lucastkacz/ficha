@@ -10,12 +10,17 @@ import Testing
 
 /// Tests on editing in the Cards window: a card changes its content and keeps
 /// its progress, and is fixed when it's flagged, and the window's save leaves
-/// its type and its tags as they are.
+/// its type and its tags as they are, and gives each side the formatting the
+/// editor holds for it.
 struct EditingTests {
     let calendar: Calendar
     let time: ManualTimeSource
     let engine: Engine
     let settings = ReviewSettings.defaults
+    /// The front's formatting, as canonical HTML.
+    let frontHTML = "<b>Hola</b> mundo"
+    /// The back's formatting, as canonical HTML.
+    let backHTML = "<ul><li>uno</li><li><i>dos</i></li></ul>"
 
     init() throws {
         calendar = try buenosAiresCalendar()
@@ -141,5 +146,80 @@ struct EditingTests {
         #expect(saved.type == nil)
         #expect(saved.tags == ["historia::Argentina", "política"])
         #expect(typeColumn == ley.uuidString)
+    }
+
+    // The editor shows each side's formatting, and Save gives each side what
+    // the editor holds for it, so a side it never changed keeps the card's.
+    @Test(
+        "an edit in the Cards window starts with the card's formatting and keeps a side's it didn't touch, and an edit of the deck alone keeps both",
+        .bug(id: 621))
+    func anEditKeepsTheFormattingItDidntTouch() throws {
+        let saludo = try formattedCard()
+        try engine.makeDeck(named: "Saludos")
+        var window = openWindow()
+        window.select([saludo.id])
+
+        window.startEditing()
+        let shown = window.editedFormatting
+        window.setDeckInEditor("Saludos")
+        window.saveCard(try card(nil, front: "Hola mundo", back: "uno\ndos"))
+        let movedOnly = try engine.card(saludo.id)
+        // Saludos lists its own cards, so the card, now in it, is chosen
+        // there. Lucas types a new back over the list, as plain text.
+        window.choose(.cards(.deck("Saludos")))
+        window.select([saludo.id])
+        window.startEditing()
+        window.setFormattingInEditor(nil, on: .back)
+        window.saveCard(try card(nil, front: "Hola mundo", back: "uno, dos"))
+        let backEdited = try engine.card(saludo.id)
+
+        #expect(shown.front == Formatting(html: frontHTML))
+        #expect(shown.back == Formatting(html: backHTML))
+        #expect(window.failure == nil)
+        #expect(movedOnly.deck == "Saludos")
+        #expect(movedOnly.frontHTML == frontHTML && movedOnly.backHTML == backHTML)
+        #expect(backEdited.back == "uno, dos")
+        #expect(backEdited.frontHTML == frontHTML)
+        #expect(backEdited.backHTML == nil)
+    }
+
+    // A content alone can't say it: a side given no HTML and its text as it
+    // was keeps the card's formatting (#619), as `ficha fix` without html
+    // still does.
+    @Test(
+        "an edit in the Cards window that takes a side's formatting off, keeping its text, leaves that side with none",
+        .bug(id: 621))
+    func anEditThatTakesASidesFormattingOffLeavesItWithNone() throws {
+        let saludo = try formattedCard()
+        var window = openWindow()
+        window.select([saludo.id])
+
+        window.startEditing()
+        window.setFormattingInEditor(nil, on: .front)
+        window.saveCard(try card(nil, front: "Hola mundo", back: "uno\ndos"))
+
+        let saved = try engine.card(saludo.id)
+        #expect(window.failure == nil)
+        #expect(saved.front == "Hola mundo")
+        #expect(saved.frontHTML == nil)
+        #expect(saved.back == "uno\ndos")
+        #expect(saved.backHTML == backHTML)
+    }
+
+    /// Opens the Cards window and reads the cards, as the window does once
+    /// it listens for the reasons to read them again.
+    private func openWindow() -> CardsWindowState {
+        var window = engine.openCardsWindow(with: settings.scheduler)
+        window.read(with: settings.scheduler)
+        return window
+    }
+
+    /// Makes a card whose front and back have formatting.
+    private func formattedCard() throws -> Card {
+        try engine.create(
+            try #require(
+                CardContent(
+                    type: nil, front: "Hola mundo", back: "uno\ndos", tags: [], source: nil, frontHTML: frontHTML,
+                    backHTML: backHTML)))
     }
 }
