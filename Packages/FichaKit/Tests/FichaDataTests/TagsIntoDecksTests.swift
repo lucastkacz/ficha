@@ -49,6 +49,24 @@ struct TagsIntoDecksTests {
         #expect(try engine.allTags().map(\.name) == ["lenguaje"])
     }
 
+    // Coliseo lives in Default, tagged historia, and is in a deck historia
+    // too, which Add to Deck… made; Partenón, also tagged historia, is in
+    // Viajes too.
+    @Test(
+        "a card in Default moves to its tag's deck with its other decks kept, and leaves them where its new home was one of them, never in a deck twice",
+        .bug(id: 622))
+    func aCardMovesHomeOntoOneOfItsOtherDecks() throws {
+        let coliseo = try newCardInDeck("Coliseo", tags: ["historia"], in: engine)
+        let partenon = try newCardInDeck("Partenón", tags: ["historia"], in: engine)
+        try engine.addToDeck([coliseo.id], deck: "historia")
+        try engine.addToDeck([partenon.id], deck: "Viajes")
+
+        try engine.convertTagsToDecks(["historia"])
+
+        #expect(try engine.cards().map(\.decks) == [["historia"], ["historia", "Viajes"]])
+        #expect(try engine.cards().map(\.tags) == [[], []])
+    }
+
     // historia isn't in the list, so the Coliseo keeps it, and it stays a tag.
     @Test("a card loses the listed tag and the tags inside it it carries, never one above the listed tag")
     func aTagAboveTheListedOneStays() throws {

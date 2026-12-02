@@ -576,10 +576,51 @@ struct CardsWindowDecksTests {
         #expect(historia == [gioconda.id, coliseo.id])
     }
 
+    // La Gioconda lives in Arte::Pintura, petricor in Default. The sidebar
+    // shows the folder Arte, and then Default.
+    @Test(
+        "Add to Deck… from a folder or from Default asks on no deck, Add stays off until a deck is chosen, Cancel changes no card, and New Deck… in its add mode chooses the deck it names, which Add makes and puts the cards in too",
+        .bug(id: 622))
+    func addToDeckFromAFolderOrDefaultWithNewDeck() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        let petricor = try newCardInDeck("petricor", in: engine)
+        var window = openWindow()
+        window.choose(.cards(.folder("Arte")))
+        window.select([gioconda.id])
+
+        window.askToAddToDeck()
+        let fromTheFolder = window.deckChange
+        window.chooseInDeckChange("Arte::Pintura")
+        window.cancelQuestion()
+        let afterCancel = try engine.cards().map(\.decks)
+        window.choose(.cards(.deck(Deck.defaultName)))
+        window.select([petricor.id])
+        window.askToAddToDeck()
+        let fromDefault = window.deckChange
+        window.askForNewDeck()
+        window.chooseNewDeck("Museos")
+        let withTheNewDeck = window.deckChange
+        window.changeDeck()
+
+        #expect(fromTheFolder?.mode == .add)
+        #expect(fromTheFolder?.chosenDeck == nil)
+        #expect(fromTheFolder?.canMove == false)
+        #expect(afterCancel == [["Arte::Pintura"], [Deck.defaultName]])
+        #expect(fromDefault?.mode == .add)
+        #expect(fromDefault?.chosenDeck == nil)
+        #expect(withTheNewDeck?.mode == .add)
+        #expect(withTheNewDeck?.chosenDeck == "Museos")
+        #expect(withTheNewDeck?.canMove == true)
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.decks) == [["Arte::Pintura"], [Deck.defaultName, "Museos"]])
+        #expect(try engine.decks().map(\.name).contains("Museos"))
+    }
+
     // La Gioconda lives in Arte and is in Historia too; the sidebar shows
     // Historia.
     @Test(
-        "Change Deck… with the sidebar on one of a card's other decks moves it out of that deck alone, keeping its home",
+        "Change Deck… with the sidebar on one of a card's other decks asks on that deck and moves it out of that deck alone, keeping its home",
         .bug(id: 622))
     func changeDeckFromOneOfACardsOtherDecks() throws {
         let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
@@ -590,9 +631,11 @@ struct CardsWindowDecksTests {
         window.select([gioconda.id])
 
         window.askToChangeDeck()
+        let asked = window.deckChangeAsked
         window.chooseInDeckChange("Museos")
         window.changeDeck()
 
+        #expect(asked == DeckChangeAsked(cardIDs: [gioconda.id], chosen: "Historia"))
         #expect(window.question == nil)
         #expect(window.failure == nil)
         #expect(try engine.cards().map(\.decks) == [["Arte", "Museos"]])

@@ -179,6 +179,31 @@ final class DeckChangesSyncTests {
         #expect(try iPhone.engine.changesToSend().isEmpty)
     }
 
+    // Only Historia syncs. The Mac makes Viajes; La Gioconda, which the
+    // iPhone adds to Viajes and puts in Arte too, stays on the iPhone. The
+    // Mac renames Viajes onto Arte, which it doesn't hold.
+    @Test(
+        "a rename from another device onto another of a card's decks there joins them, the card in the deck once",
+        .bug(id: 622))
+    func aRenameOntoAnotherOfACardsDecks() async throws {
+        try mac.engine.syncOnlyChosenDecks(true)
+        try mac.engine.setChosenToSync(true, ofDeck: "Historia")
+        try mac.engine.makeDeck(named: "Viajes")
+        try await syncBoth()
+        let gioconda = try iPhone.engine.create(
+            card(.concept, front: "La Gioconda", back: "De Leonardo."), deck: "Viajes")
+        try iPhone.engine.addToDeck([gioconda.id], deck: "Arte")
+        try await syncBoth()
+
+        time.advance(by: minutes(1))
+        try mac.engine.renameDeck("Viajes", to: "Arte")
+        try await syncBoth()
+
+        #expect(try mac.engine.cards().isEmpty)
+        #expect(try iPhone.engine.cards().map(\.decks) == [["Arte"]])
+        #expect(try iPhone.engine.changesToSend().isEmpty)
+    }
+
     // Only Historia syncs. Coliseo lives in Historia and is in Viajes too,
     // on both devices. La Gioconda, which the iPhone adds to Viajes and puts
     // in Arte too, stays on the iPhone, so the Mac never holds it.

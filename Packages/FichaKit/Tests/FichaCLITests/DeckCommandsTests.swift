@@ -186,7 +186,7 @@ struct DeckCommandsTests {
         #expect(decksAfterAdding == ["Libros", "Libros::Argentina"])
         #expect(removed.map(\.deck) == ["Libros::Argentina"])
         #expect(removed.map { $0.alsoIn ?? [] } == [[]])
-        await #expect(throws: EngineError.self) {
+        await #expect(throws: EngineError.cardInOneDeck(fierro.id, deck: "Libros::Argentina")) {
             try await ficha("remove-from-deck", "\(fierro.id)", "--from", "Libros::Argentina")
         }
         #expect(try engine.cards().map(\.decks) == [["Libros::Argentina"]])
