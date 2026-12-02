@@ -696,12 +696,13 @@ struct CardsView: View {
             } header: {
                 Text(
                     "Your Decks",
-                    comment: "A section of the Cards window's sidebar: the user's decks, in folders or in none.")
-                    // A deck dropped here leaves its folder.
-                    .takingSidebarDrops { state.dropOnDecksTitle($0) }
-                    .contextMenu {
-                        YourDecksTitleMenuItems(state: $state)
-                    }
+                    comment: "A section of the Cards window's sidebar: the user's decks, in folders or in none."
+                )
+                // A deck dropped here leaves its folder.
+                .takingSidebarDrops { state.dropOnDecksTitle($0) }
+                .contextMenu {
+                    YourDecksTitleMenuItems(state: $state)
+                }
             }
         case .fichaDecks(let files):
             Section {

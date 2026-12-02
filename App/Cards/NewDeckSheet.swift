@@ -167,7 +167,8 @@ struct NewFolderNames: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(
                     "New Folder",
-                    comment: "The title of the Cards window's sheet that makes a folder, after New Folder….")
+                    comment: "The title of the Cards window's sheet that makes a folder, after New Folder…."
+                )
                 .font(.headline)
                 Text(
                     "A folder holds decks. Name its first one too.",

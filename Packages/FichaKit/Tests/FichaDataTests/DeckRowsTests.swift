@@ -98,10 +98,10 @@ struct DeckRowsTests {
         window.read(with: scheduler)
 
         #expect(byTheQueue.map(\.id) == ["Zoología::Mar", "Botánica", "Arte", "Geografía", "Cocina"])
-        #expect(
-            sidebarByTheQueue
-                == [CardGroup.folder("Zoología"), .deck("Botánica"), .deck("Arte"), .deck("Geografía"), .deck("Cocina")]
-                .map { .cards($0) })
+        let groupsByTheQueue: [CardGroup] = [
+            .folder("Zoología"), .deck("Botánica"), .deck("Arte"), .deck("Geografía"), .deck("Cocina"),
+        ]
+        #expect(sidebarByTheQueue == groupsByTheQueue.map { CardsWindowState.SidebarItem.cards($0) })
         #expect(byTheQueue.first { $0.id == "Botánica" }?.line == .metThemAll(cards: 1, days: 1))
         #expect(window.deckRows.map(\.id) == ["Arte", "Botánica", "Zoología::Mar", "Geografía", "Cocina"])
     }
