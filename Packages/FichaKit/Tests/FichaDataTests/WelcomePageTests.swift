@@ -6,8 +6,8 @@ import Testing
 /// Tests on the Welcome page's state (ADR 0035, ADR 0041, ADR 0044, #467,
 /// #597): after its animation, it offers Ficha's decks, read from the repo's
 /// `App/FichaDecks/` as the app reads them from its bundle, or a deck of
-/// one's own; then How fast?; then whether Ficha opens at login; its last
-/// button adds the deck picked or makes the user's own; and after one of
+/// one's own; then How fast?; then whether Ficha opens at login, whose
+/// answer adds the deck picked or makes the user's own; and after one of
 /// Ficha's decks, Shall we begin? offers its first card. They start at 9 in
 /// the morning in Buenos Aires, when active hours start, on a new install,
 /// at Steady, in the real Ficha's first launch, by hand, with engines in
@@ -28,7 +28,7 @@ struct WelcomePageTests {
     // import, and saves Faster as `ficha pace faster` does, for the page's
     // engine to match. Shall we begin?'s Later then ends the page.
     @Test(
-        "picking one of Ficha's decks on the Welcome page asks How fast? for it, and the page's last button adds it through the engine's import of Ficha's deck files, at the pace chosen, with its emoji and description",
+        "picking one of Ficha's decks on the Welcome page asks How fast? for it, and answering whether Ficha opens at login adds it through the engine's import of Ficha's deck files, at the pace chosen, with its emoji and description",
         .bug(id: 467), .bug(id: 597))
     func pickingOneOfFichasDecksAddsItAtThePaceChosen() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .arteArgentino)
@@ -146,7 +146,7 @@ struct WelcomePageTests {
     // How fast?, and asks only whether Ficha opens at
     // login, or, when macOS already starts it then, ends the page.
     @Test(
-        "Skip on the Welcome page's first step goes straight to whether Ficha opens at login, and the page ends adding or making no deck and saving no pace",
+        "Skip on the Welcome page's decks step goes straight to whether Ficha opens at login, and the page ends adding or making no deck and saving no pace",
         .bug(id: 467))
     func skipAddsNoDeckAndSavesNoPace() async throws {
         let paceBefore = try engine.progressSettings()
@@ -191,7 +191,7 @@ struct WelcomePageTests {
     // Buenos Aires, whose cards come in in its file's order, for the card
     // chosen to match.
     @Test(
-        "the Welcome page's Preview… opens a sheet on one of Ficha's decks with all its cards, choosing one shows it whole, and Done closes it on the first step with the pick as it was, adding nothing",
+        "the Welcome page's Preview… opens a sheet on one of Ficha's decks with all its cards, choosing one shows it whole, and Done closes it on the decks step with the pick as it was, adding nothing",
         .bug(id: 598))
     func previewShowsADeckAndLeavesThePick() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
@@ -226,14 +226,14 @@ struct WelcomePageTests {
         #expect(try engine.cards() == [])
     }
 
-    // Arte argentino is picked, and How fast? asks for it; back on the first
+    // Arte argentino is picked, and How fast? asks for it; back on the decks
     // step, the page's engine adds Arte argentino, then Flores de Buenos
     // Aires while its Preview sheet is open, as another device's cards would
     // come in, and the page reads Ficha's decks again each time.
     @Test(
-        "the Welcome page's Preview… opens only on the first step, on a deck the page offers, an arrow key chooses its first card, and the sheet closes once the page no longer offers its deck",
+        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, an arrow key chooses its first card, and the sheet closes once the page no longer offers its deck",
         .bug(id: 598))
-    func previewOpensOnTheFirstStepOnADeckOffered() async throws {
+    func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
         let arte = try #require(try decks[.arteArgentino]?.get())
         let flores = try #require(try decks[.floresDeBuenosAires]?.get())
@@ -299,6 +299,7 @@ struct WelcomePageTests {
         #expect(page.addedFichaDeck == .floresDeBuenosAires)
         #expect(page.isOver)
         #expect(!page.startsReviewNow)
+        #expect(page.opensCardsWindow)
         #expect(page.deckToOpenOn == nil)
         #expect(page.failure == nil)
     }
@@ -317,10 +318,12 @@ struct WelcomePageTests {
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
         steps.append(page.step)
+        let howFastEndedThePage = page.howFastEndsThePage
         page.goOn()
         steps.append(page.step)
 
         #expect(steps == [.intro, .start, .howFast, .shallWeBegin])
+        #expect(!howFastEndedThePage)
         #expect(!page.isOver)
         #expect(page.opening.isSetUp)
         #expect(page.addedFichaDeck == .palabrasLindas)
@@ -347,6 +350,7 @@ struct WelcomePageTests {
         own.nameOwnDeck("Mis palabras")
         own.goOn()
         ownSteps.append(own.step)
+        let howFastEndedThePage = own.howFastEndsThePage
         own.goOn()
         ownSteps.append(own.step)
         own.answer(.notNow)
@@ -358,6 +362,7 @@ struct WelcomePageTests {
         skipping.answer(.notNow)
 
         #expect(ownSteps == [.intro, .start, .howFast, .openAtLogin])
+        #expect(howFastEndedThePage == startsAtLogin)
         #expect(own.isOver)
         #expect(own.step != .shallWeBegin)
         #expect(own.addedFichaDeck == nil)
@@ -401,6 +406,7 @@ struct WelcomePageTests {
         #expect(stepBefore == .shallWeBegin)
         #expect(page.isOver)
         #expect(page.startsReviewNow)
+        #expect(!page.opensCardsWindow)
         #expect(page.deckToOpenOn == nil)
         #expect(page.opening.turnsOnStartAtLogin)
         #expect(page.failure == nil)

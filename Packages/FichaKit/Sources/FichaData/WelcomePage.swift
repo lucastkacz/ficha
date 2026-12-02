@@ -1,39 +1,47 @@
 import FichaCore
 import Foundation
 
-// The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, #467): the page
-// offers Ficha's decks, each with its emoji, name and description, or a deck
-// of one's own, which asks for its name, with the New Deck sheet's checks
-// (`CardsWindowState.NewDeckEntry`). Each of Ficha's decks has Preview…,
-// which opens a sheet over the first step with all its cards, as the Cards
-// window shows one not added (`FichaDeckPreview`, #598), until its Done,
-// picking and adding nothing; then How fast?, for the deck picked, as
+// The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, #467,
+// #597): the page opens on an animation of Ficha at work, which the app draws,
+// whose Next goes on to Ficha's decks, each with its emoji, name and
+// description, or a deck of one's own, which asks for its name, with the New
+// Deck sheet's checks (`CardsWindowState.NewDeckEntry`). Each of Ficha's decks
+// has Preview…, which opens a sheet over the decks step with all its cards, as
+// the Cards window shows one not added (`FichaDeckPreview`, #598), until its
+// Done, picking and adding nothing; then How fast?, for the deck picked, as
 // the Cards window asks it (`HowFast.swift`): for one of Ficha's decks before
 // it comes in, as after its Add Deck… (`CardsWindowFichaDecks.swift`), and for
 // the user's own with the paces alone, as after New Deck…'s OK; then whether
-// Ficha opens at login, as `AppOpening` asks it. Its last button adds the
-// deck picked through the import of Ficha's deck files
-// (`Engine.addFichaDeck(_:)`), or makes the user's own deck with no card,
-// saves the pace chosen, and puts the deck first when Put it first is
-// ticked, as How fast?'s Start does (`Engine.startHowFast(_:)`), and names
-// the deck the Cards window opens on, the user's own. Skip passes the first
-// step with no deck and no pace, straight to whether Ficha opens at login,
-// or to the page's end when it doesn't ask.
+// Ficha opens at login, as `AppOpening` asks it. Its button adds the deck
+// picked through the import of Ficha's deck files (`Engine.addFichaDeck(_:)`),
+// or makes the user's own deck with no card, saves the pace chosen, and puts
+// the deck first when Put it first is ticked, as How fast?'s Start does
+// (`Engine.startHowFast(_:)`). After the user's own deck, that ends the page,
+// naming the deck the Cards window opens on; after one of Ficha's decks, the
+// page goes on to Shall we begin?, whose Show Me a Card ends it for the app to
+// open the review panel on a review now, which brings the deck's first new
+// card, in place of the Cards window, and whose Later ends it as the user's
+// own deck does. When the page doesn't ask whether Ficha opens at login, How
+// fast?'s Next does that question's work, with no question. Skip passes the
+// decks step with no deck and no pace, straight to whether Ficha opens at
+// login, or to the page's end when it doesn't ask.
 
 /// The Welcome page, as the app draws it (`App/WelcomePage.swift`): which
-/// step it's on, what it offers and what the user picked, and, once its last
-/// button ends it, or Skip when it doesn't ask, the deck the Cards window
-/// opens on.
+/// step it's on, what it offers and what the user picked, and, once it ended,
+/// whether the app opens the review panel on a review now, or the Cards
+/// window, and on which deck.
 public struct WelcomePageState: Sendable {
-    /// The page's steps, in their order.
+    /// The page's steps, in their order: the animation, the decks, How fast?
+    /// for the deck picked, whether Ficha opens at login, and Shall we
+    /// begin? after one of Ficha's decks. Skip goes from the decks to
+    /// whether Ficha opens at login; there's no Back but How fast?'s.
     public enum Step: Sendable, Equatable {
         /// The first step (#597): an animation of Ficha at work, a card
         /// dropping from its menu-bar icon and answered, with where to look
-        /// for the icon, and Next. Stub of the tests first: the page doesn't
-        /// open on it yet.
+        /// for the icon, and Next.
         case intro
-        /// "What do you want to remember?": Ficha's decks, Make my own deck,
-        /// and Skip.
+        /// The decks step, "What do you want to remember?": Ficha's decks,
+        /// Make my own deck, and Skip.
         case start
         /// How fast?, for the deck picked.
         case howFast
@@ -42,13 +50,12 @@ public struct WelcomePageState: Sendable {
         /// getting the deck ready failed, with Continue alone.
         case openAtLogin
         /// The last step, once one of Ficha's decks was added (#597): "Shall
-        /// we begin?", with Show Me a Card, which ends the page on a review
-        /// now, and Later. Stub of the tests first: the page doesn't go to
-        /// it yet.
+        /// we begin?", with Show Me a Card, which ends the page for a review
+        /// now, and Later.
         case shallWeBegin
     }
 
-    /// What the user picked on the page's first step.
+    /// What the user picked on the page's decks step.
     public enum Pick: Sendable, Equatable {
         /// One of Ficha's decks.
         case fichaDeck(FichaDeck)
@@ -56,21 +63,21 @@ public struct WelcomePageState: Sendable {
         case ownDeck
     }
 
-    /// The engine the page's last button adds or makes the deck with.
+    /// The engine the login step's buttons add or make the deck with.
     let engine: Engine
     /// The app's active hours, which How fast?'s finish dates count with.
     let activeHours: ActiveHours
-    /// Whether Ficha opens at login, as the page asks it, which its last
-    /// button answers.
+    /// Whether Ficha opens at login, as the page asks it, which the login
+    /// step's buttons answer.
     public internal(set) var opening: AppOpening
-    /// The step the page is on.
-    public internal(set) var step: Step = .start
+    /// The step the page is on, from its animation.
+    public internal(set) var step: Step = .intro
     /// Ficha's decks the page offers, as the app read them from its bundle,
     /// in `FichaDeck`'s order, each with its emoji, name and description:
     /// those the user hasn't added, as another device may have, and none
     /// whose file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
-    /// The Preview sheet over the first step (#598): one of Ficha's decks
+    /// The Preview sheet over the decks step (#598): one of Ficha's decks
     /// the page offers, seen whole, with the card chosen in it, or nil while
     /// it's closed.
     public internal(set) var preview: FichaDeckPreview?
@@ -78,26 +85,45 @@ public struct WelcomePageState: Sendable {
     public internal(set) var pick: Pick?
     /// What the name field of the user's own deck holds.
     public internal(set) var ownDeckName = ""
-    /// How fast?, for the deck picked, once Next left the first step: it
+    /// How fast?, for the deck picked, once Next left the decks step: it
     /// stays as Back goes back, and Next makes it again, for the deck picked
     /// then, keeping the pace chosen.
     public internal(set) var howFast: CardsWindowState.HowFast?
-    /// Whether the page's last button ended it, or Skip when it doesn't ask.
+    /// Whether the page ended: once the login step's buttons, or How fast?'s
+    /// Continue or Skip when it doesn't ask, made the user's own deck or
+    /// added none, or once Shall we begin?'s buttons were pressed.
     public internal(set) var isOver = false
     /// The deck the Cards window opens on once the page ends, by its whole
     /// name: the user's own deck, once the page made it; nil otherwise.
     public internal(set) var deckToOpenOn: String?
     /// The one of Ficha's decks the page added, which Shall we begin? names:
     /// "Your first card from <deck> is ready."; nil while it added none.
-    /// Stub of the tests first: for now it's never set.
     public internal(set) var addedFichaDeck: FichaDeck?
     /// Whether the page ended with Show Me a Card, for the app to open the
     /// review panel on a review now, in place of the Cards window (#597).
-    /// Stub of the tests first: for now it's never set.
     public internal(set) var startsReviewNow = false
-    /// Why Next or the last button couldn't read How fast?, or add or make
-    /// the deck, which the page says until the user closes it, or nil.
+    /// Why Next or the login step's buttons couldn't read How fast?, or add
+    /// or make the deck, which the page says until the user closes it, or
+    /// nil.
     public internal(set) var failure: EngineError?
+
+    /// Whether the Cards window opens once the page ended: as `AppOpening`
+    /// says, unless Show Me a Card ended it, since the review panel opens on
+    /// a review now then, and the first card is the point (#597).
+    public var opensCardsWindow: Bool {
+        opening.opensCardsWindow && !startsReviewNow
+    }
+
+    /// Whether How fast?'s Next ends the page, for the app to call it
+    /// Continue: when the page doesn't ask whether Ficha opens at login, and
+    /// no Shall we begin? follows, since none of Ficha's decks is picked.
+    public var howFastEndsThePage: Bool {
+        guard step == .howFast, !opening.asks else { return false }
+        if case .fichaDeck = pick {
+            return false
+        }
+        return true
+    }
 
     /// Whether the page asks for the name of the user's own deck: once Make
     /// my own deck is picked.
@@ -113,7 +139,7 @@ public struct WelcomePageState: Sendable {
         return CardsWindowState.NewDeckEntry(checking: ownDeckName)
     }
 
-    /// Whether Next is on, on the first step: once one of Ficha's decks is
+    /// Whether Next is on, on the decks step: once one of Ficha's decks is
     /// picked, or a name the checks take is typed for the user's own deck.
     public var canGoOn: Bool {
         switch pick {
@@ -174,13 +200,17 @@ public struct WelcomePageState: Sendable {
         ownDeckName = text
     }
 
-    /// Next: goes on to the next step, How fast? after the first, while
-    /// it's on, once it read How fast? for the deck picked, or records why
-    /// it couldn't and stays; and the last step after How fast?, or, when the
-    /// page doesn't ask whether Ficha opens at login, ends it from How fast?,
-    /// as Continue, so it never shows a last step with nothing to ask.
+    /// Next: goes on to the next step: the decks after the animation; How
+    /// fast? after the decks, while it's on, once it read How fast? for the
+    /// deck picked, or records why it couldn't and stays; and whether Ficha
+    /// opens at login after How fast?, or, when the page doesn't ask, does
+    /// that step's work from How fast?, as its Continue would, so it never
+    /// shows a step with nothing to ask: it gets the deck ready, then ends
+    /// the page, or goes on to Shall we begin? after one of Ficha's decks.
     public mutating func goOn() {
         switch step {
+        case .intro:
+            step = .start
         case .start:
             guard canGoOn, let asked = howFastForThePick() else { return }
             var chosen = asked
@@ -194,18 +224,16 @@ public struct WelcomePageState: Sendable {
             if !opening.asks {
                 answer(.continued)
             }
-        case .intro, .openAtLogin, .shallWeBegin:
-            // Stub of the tests first: the intro's Next will go on to the
-            // first step's decks (#597).
+        case .openAtLogin, .shallWeBegin:
             return
         }
     }
 
-    /// Skip, on the first step: passes the page without a deck, adding or
+    /// Skip, on the decks step: passes the page without a deck, adding or
     /// making none and saving no pace, as for someone whose cards come from
     /// another device. It goes straight to whether Ficha opens at login, or,
     /// when the page doesn't ask, ends it, as Continue would, with no deck
-    /// for the Cards window to open on.
+    /// for the Cards window to open on and no Shall we begin?.
     public mutating func skip() {
         guard step == .start, !isOver else { return }
         pick = nil
@@ -216,32 +244,33 @@ public struct WelcomePageState: Sendable {
         }
     }
 
-    /// Back, on How fast?: goes back to the first step, keeping what was
+    /// Back, on How fast?: goes back to the decks step, keeping what was
     /// picked. The other steps have no Back.
     public mutating func goBack() {
         guard step == .howFast else { return }
         step = .start
     }
 
-    /// Chooses `pace` in How fast?'s radio group, which the last button
-    /// saves.
+    /// Chooses `pace` in How fast?'s radio group, which the login step's
+    /// buttons save.
     public mutating func chooseHowFastPace(_ pace: Pace) {
         howFast?.choose(pace)
     }
 
     /// Ticks How fast?'s Put it first, or unticks it when `isFirst` is
-    /// false, while it's offered, which the last button does.
+    /// false, while it's offered, which the login step's buttons do.
     public mutating func putHowFastFirst(_ isFirst: Bool) {
         howFast?.putFirst(isFirst)
     }
 
-    /// The page's last button, Open at Login, Not Now or Continue, on the
-    /// last step: adds the deck picked or makes the user's own, saves the
-    /// pace chosen, and puts the deck first when Put it first is ticked, as
-    /// How fast?'s Start does; then answers whether Ficha opens at login and
-    /// ends the page, naming the user's own deck for the Cards window to
-    /// open on. Once Skip passed the first step, with nothing picked, it
-    /// only answers and ends the page. When the engine can't, it records why,
+    /// The login step's buttons, Open at Login, Not Now or Continue: adds the
+    /// deck picked or makes the user's own, saves the pace chosen, and puts
+    /// the deck first when Put it first is ticked, as How fast?'s Start
+    /// does; then answers whether Ficha opens at login. After one of Ficha's
+    /// decks, it goes on to Shall we begin?, which names the deck; otherwise
+    /// it ends the page, naming the user's own deck for the Cards window to
+    /// open on. Once Skip passed the decks step, with nothing picked, it only
+    /// answers and ends the page. When the engine can't, it records why,
     /// answers nothing and stays, for the button to try again, which adds or
     /// makes nothing twice.
     public mutating func answer(_ answer: AppOpening.Answer) {
@@ -257,22 +286,34 @@ public struct WelcomePageState: Sendable {
             return
         }
         opening.answer(answer)
+        if case .fichaDeck(let deck) = pick {
+            addedFichaDeck = deck
+            step = .shallWeBegin
+            return
+        }
         deckToOpenOn = made
         isOver = true
     }
 
-    /// Show Me a Card, on Shall we begin?: will end the page with
+    /// Show Me a Card, on Shall we begin?: ends the page with
     /// `startsReviewNow`, for the app to open the review panel on a review
-    /// now, which brings the added deck's first new card (#597). Stub of the
-    /// tests first: for now it does nothing.
-    public mutating func showMeACard() {}
+    /// now, which brings the added deck's first new card, in place of the
+    /// Cards window (#597).
+    public mutating func showMeACard() {
+        guard step == .shallWeBegin, !isOver else { return }
+        startsReviewNow = true
+        isOver = true
+    }
 
-    /// Later, on Shall we begin?: will end the page as its last button did
-    /// before Shall we begin? (#597). Stub of the tests first: for now it
-    /// does nothing.
-    public mutating func later() {}
+    /// Later, on Shall we begin?: ends the page, for the app to go on as
+    /// after the user's own deck, with the Cards window when `AppOpening`
+    /// says it opens, and the deck's first card in its first appearance.
+    public mutating func later() {
+        guard step == .shallWeBegin, !isOver else { return }
+        isOver = true
+    }
 
-    /// Preview…, on a tile of the first step: opens the sheet on `deck`, one
+    /// Preview…, on a tile of the decks step: opens the sheet on `deck`, one
     /// of Ficha's decks the page offers, with no card chosen, picking and
     /// adding nothing.
     public mutating func previewFichaDeck(_ deck: FichaDeck) {
@@ -293,7 +334,7 @@ public struct WelcomePageState: Sendable {
         preview?.move(move, tilesPerRow: tilesPerRow)
     }
 
-    /// The Preview sheet's Done: closes it, back on the first step, which it
+    /// The Preview sheet's Done: closes it, back on the decks step, which it
     /// opened from, with the pick as it was.
     public mutating func closePreview() {
         preview = nil
@@ -348,7 +389,7 @@ public struct WelcomePageState: Sendable {
 }
 
 extension Engine {
-    /// Opens the Welcome page as `opening` shows it, on its first step, with
+    /// Opens the Welcome page as `opening` shows it, on its animation, with
     /// Ficha's decks as the app read them from its bundle
     /// (`readFichaDeck(_:at:)`), as `WelcomePageState.offerFichaDecks(_:)`
     /// takes them, none while it hasn't read them yet, and `activeHours`,
