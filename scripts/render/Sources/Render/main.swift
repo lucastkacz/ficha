@@ -86,12 +86,31 @@ enum Window: String, CaseIterable {
     /// cards are meeting, with each pace's finish date, where it goes in the
     /// queue, and Put it first.
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
-    /// A deck's menu in the Cards window, Idiomas › Español's, as its row's context
-    /// menu in the sidebar and the Actions menu above the grid hold it, its
-    /// content drawn in a window, since the tool can't open the menu: only
-    /// the deck's own actions, Description… and Share Deck… among them, with
-    /// neither New Deck… nor Open Deck… (#606).
+    /// A deck's menu in the Cards window, Idiomas › Español's, as its row's
+    /// context menu in the sidebar and the Actions menu above the grid hold
+    /// it, its content drawn in a window, since the tool can't open the menu:
+    /// only the deck's own actions, Move to Folder ▸, Description… and Share
+    /// Deck… among them, with neither New Deck… nor Open Deck… (#606, ADR
+    /// 0052).
     case cardsDeckMenu = "cards-deck-menu"
+    /// The Cards window on the folder Idiomas with the New Folder sheet over
+    /// it, which New Folder… opens, whose button the tool's clicks don't
+    /// press: the folder's name field, which has the focus, and its first
+    /// deck's (ADR 0052).
+    case cardsNewFolder = "cards-new-folder"
+    /// The Cards window on the folder Idiomas with the rename sheet over it,
+    /// which the folder's Rename… opens, which the tool can't open, its field
+    /// on the folder's name.
+    case cardsRenameFolder = "cards-rename-folder"
+    /// The Cards window on the folder Idiomas with the question its Delete
+    /// Folder… asks, which the tool can't open: its decks leave it, deleting
+    /// none.
+    case cardsDeleteFolder = "cards-delete-folder"
+    /// A folder's menu in the Cards window, Idiomas', as its row's context
+    /// menu in the sidebar and the Actions menu above the grid hold it, its
+    /// content drawn in a window, as `cards-deck-menu` draws a deck's:
+    /// Rename… and Delete Folder… (ADR 0052).
+    case cardsFolderMenu = "cards-folder-menu"
     /// The Cards window on Arte argentino, one of Ficha's decks, which the
     /// tool adds to the sample cards from the repo's `App/FichaDecks/`: its
     /// description, from its `deck.json`, in the bar above its cards.
@@ -882,24 +901,36 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
-/// The menu of the sample's Idiomas › Español in the Cards window, its content in a
-/// window, as SwiftUI lays it out there, as `menuWindow(model:)` draws the
-/// menu under Ficha's icon: its items as buttons and checkboxes, its Color
-/// submenu as a pop-up button and its separators as lines. AppKit draws a
-/// context menu only while it's open, and opening it takes the mouse: its
-/// content shows which lines the menu has, and in what order, not how it
-/// looks.
+/// The menu of the sample's Idiomas › Español in the Cards window, its
+/// content in a window, as SwiftUI lays it out there, as `menuWindow(model:)`
+/// draws the menu under Ficha's icon: its items as buttons and checkboxes,
+/// its Move to Folder ▸ and Color submenus as pop-up buttons and its
+/// separators as lines. AppKit draws a context menu only while it's open,
+/// and opening it takes the mouse: its content shows which lines the menu
+/// has, and in what order, not how it looks.
 func deckMenuWindow(model: AppModel) throws -> NSWindow {
     let state = cardsWindow(on: .deck("Idiomas::Español"), of: model)
     guard let menu = state.chosenDeckMenu else {
         throw RenderError(description: "The Cards window has no menu for Idiomas › Español: fix SampleCards.swift.")
     }
-    let content = VStack(alignment: .leading) {
-        DeckMenuItems(menu: menu, state: .constant(state))
+    return menuContentWindow(VStack(alignment: .leading) { DeckMenuItems(menu: menu, state: .constant(state)) })
+}
+
+/// The menu of the sample's folder Idiomas in the Cards window, its content
+/// in a window, as `deckMenuWindow(model:)` draws a deck's: its items as
+/// buttons.
+func folderMenuWindow(model: AppModel) throws -> NSWindow {
+    let state = cardsWindow(on: .folder("Idiomas"), of: model)
+    guard let menu = state.chosenFolderMenu else {
+        throw RenderError(description: "The Cards window has no menu for the folder Idiomas: fix SampleCards.swift.")
     }
-    .padding()
-    .fixedSize()
-    let window = AppWindow(title: "Menu", content: content)
+    return menuContentWindow(VStack(alignment: .leading) { FolderMenuItems(menu: menu, state: .constant(state)) })
+}
+
+/// A window titled Menu holding `items`, a menu's content, padded and as
+/// big as it needs.
+func menuContentWindow(_ items: some View) -> NSWindow {
+    let window = AppWindow(title: "Menu", content: items.padding().fixedSize())
     if let view = window.contentView {
         window.setContentSize(view.fittingSize)
     }
@@ -1225,7 +1256,7 @@ func model(for name: Window) throws -> AppModel {
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
     case .welcome, .welcomeOneButton, .welcomeHowFast, .welcomePreview:
         return try AppModel(engine: try newUsersEngine())
-    case .cardsDecks, .cardsDeleteDeck:
+    case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
         try setSampleDeckAside(in: engine)
         try giveSampleDecksLooks(in: engine)
@@ -1426,6 +1457,21 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
+    case .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder:
+        var state = cardsWindow(on: .folder("Idiomas"), of: model)
+        switch name {
+        case .cardsNewFolder: state.askToMakeFolder()
+        case .cardsRenameFolder: state.askToRenameFolder("Idiomas")
+        default: state.askToDeleteFolder("Idiomas")
+        }
+        guard state.question != nil else {
+            throw RenderError(description: "The folder Idiomas's sheet asked nothing: fix SampleCards.swift.")
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
+    case .cardsFolderMenu:
+        return try folderMenuWindow(model: model)
     case .cardsNewCard, .cardsNewDeck:
         var state = model.openCardsWindow()
         state.read(with: state.scheduler)

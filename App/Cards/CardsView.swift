@@ -870,7 +870,8 @@ struct CardsView: View {
     }
 
     /// What the middle pane lists, as the state lists it: the cards of the
-    /// deck the sidebar chose, in the grid, under the deck's Actions menu.
+    /// deck the sidebar chose, or of the decks of the folder it chose, in the
+    /// grid, under the bar with the deck's or the folder's Actions menu.
     @ViewBuilder
     private var listing: some View {
         switch state.listing {
@@ -1301,7 +1302,7 @@ private struct FolderBar: View {
 /// Actions menu above the grid, as the state lists them
 /// (`CardsWindowState.FolderMenu.items`): Rename…, which opens the rename
 /// sheet on its name, and Delete Folder…, which asks first.
-private struct FolderMenuItems: View {
+struct FolderMenuItems: View {
     let menu: CardsWindowState.FolderMenu
     @Binding var state: CardsWindowState
 
