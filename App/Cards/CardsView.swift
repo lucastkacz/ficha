@@ -1221,8 +1221,8 @@ struct CardsView: View {
     }
 
     /// Add to Deck…, which asks which deck the selected cards are put in
-    /// too, where they are, in the Change Deck sheet's add mode: ⌥⌘D, beside
-    /// Change Deck…'s ⌘D (#622).
+    /// too, where they are, in the Change Deck sheet's add mode: ⇧⌘D, beside
+    /// Change Deck…'s ⌘D, since macOS keeps ⌥⌘D for hiding the Dock (#622).
     private var addToDeckButton: some View {
         Button(
             String(
@@ -1235,10 +1235,10 @@ struct CardsView: View {
         ) {
             state.askToAddToDeck()
         }
-        .keyboardShortcut("d", modifiers: [.command, .option])
+        .keyboardShortcut("d", modifiers: [.command, .shift])
         .help(
             Text(
-                "Add to Deck… (⌥⌘D)",
+                "Add to Deck… (⇧⌘D)",
                 comment: "The tooltip of the Cards window's button that puts the cards in another deck too."))
     }
 

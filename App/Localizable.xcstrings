@@ -490,7 +490,7 @@
     "Add to Deck…" : {
       "comment" : "A button of the Cards window that puts the selected cards in another deck too, where they are, asking which."
     },
-    "Add to Deck… (⌥⌘D)" : {
+    "Add to Deck… (⇧⌘D)" : {
       "comment" : "The tooltip of the Cards window's button that puts the cards in another deck too."
     },
     "Added “%@”" : {
