@@ -230,6 +230,14 @@
   .card-form .form-grid .popup { justify-self: start; }
   .card-form .side-fields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .card-form .field { box-sizing: border-box; }
+  /* A side's text with its formatting, and the bar over Front and Back
+     (#621), which formats the side last typed in. */
+  .card-form .rich { min-height: calc(var(--rows) * 1.4em + 10px); max-height: 9em; overflow: auto; white-space: pre-wrap; }
+  .card-form .rich ul, .card-form .rich ol { margin: 0; padding-inline-start: 1.4em; }
+  .card-form .format-bar { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .card-form .format-bar select { font: inherit; font-size: var(--text-callout); }
+  .card-form .format-bar input[type='color'] { width: 26px; height: 20px; padding: 0; border: none; background: none; }
+  .card-form .format-bar .bar-gap { width: 1px; height: 16px; margin: 0 4px; background: var(--separator); }
   .card-form .well {
     min-height: 30px; display: grid; place-items: center; border: 1.5px dashed var(--tertiary-label); border-radius: 6px;
     color: var(--secondary-label); font-size: var(--text-callout);
@@ -668,13 +676,58 @@
   }
 
   /**
+   * The bar over the card form's Front and Back (#621), as the app's
+   * `FormattingBar`: Bold (⌘B), Italic (⌘I), the font, System, Serif, Rounded
+   * or Mono, the size, Title, Body or Small, a color from the system's panel,
+   * or none, and a bulleted or a numbered list. Each acts on the side last
+   * typed in, on its selection, as the browser's editing commands do; the
+   * app keeps Ficha's marks alone, which the mock doesn't check.
+   */
+  function FormattingBar() {
+    // A press that keeps the focus, and the selection, in the side.
+    const run = (command, value) => (e) => {
+      e.preventDefault();
+      document.execCommand(command, false, value);
+    };
+    const pick = (command) => (e) => document.execCommand(command, false, e.target.value);
+    const tool = (label, tip, command, face) => html`<button type="button" className="icon-btn" title=${tip}
+      aria-label=${label} onMouseDown=${run(command)}>${face}</button>`;
+    const noColor = (e) => {
+      e.preventDefault();
+      document.execCommand('foreColor', false, getComputedStyle(e.currentTarget).color);
+    };
+    return html`<div className="format-bar" role="toolbar" aria-label="Formatting">
+      ${tool('Bold', 'Bold (⌘B)', 'bold', html`<b>B</b>`)}
+      ${tool('Italic', 'Italic (⌘I)', 'italic', html`<i>I</i>`)}
+      <select aria-label="Font" defaultValue="system-ui" onChange=${pick('fontName')}>
+        <option value="system-ui">System</option>
+        <option value="serif">Serif</option>
+        <option value="ui-rounded">Rounded</option>
+        <option value="monospace">Mono</option>
+      </select>
+      <select aria-label="Text Size" defaultValue="3" onChange=${pick('fontSize')}>
+        <option value="5">Title</option>
+        <option value="3">Body</option>
+        <option value="2">Small</option>
+      </select>
+      <input type="color" aria-label="Text Color" title="Text Color" onInput=${pick('foreColor')} />
+      <button type="button" className="icon-btn" title="No Color" aria-label="No Color" onMouseDown=${noColor}>⊘</button>
+      <span className="bar-gap" />
+      ${tool('Bulleted List', 'Bulleted List', 'insertUnorderedList', '•≡')}
+      ${tool('Numbered List', 'Numbered List', 'insertOrderedList', '1.≡')}
+    </div>`;
+  }
+
+  /**
    * The card form, a sheet over the window, as New Card opens it (#538): the
-   * deck, which starts at the one the sidebar chose; a front and a back, each
-   * with a place for its picture and one for its sound; and Both ways. No
+   * deck, which starts at the one the sidebar chose; the formatting bar
+   * (#621); a front and a back, each its text with its formatting, with a
+   * place for its picture and one for its sound; and Both ways. No
    * tags, no type and no source: ADR 0041 and ADR 0050 take them off the
    * app's face, and the database keeps a card's own. Add puts the card in its deck, new,
    * clears the front and the back for the next one and stays open, as Anki's
-   * Add window does; Return adds too, and Escape closes it.
+   * Add window does; Return adds too, Option-Return starts a new line, and
+   * Escape closes it. The mock's cards keep their text alone.
    */
   function CardForm({ app, decks, deckId, onClose }) {
     const [deck, setDeck] = useState(deckId);
@@ -683,6 +736,7 @@
     const [bothWays, setBothWays] = useState(false);
     const [added, setAdded] = useState(null);
     const first = useRef(null);
+    const second = useRef(null);
     useEffect(() => first.current && first.current.focus(), [added]);
     const canAdd = front.trim() !== '' && back.trim() !== '';
     const add = () => {
@@ -691,15 +745,17 @@
       setAdded(front.trim());
       setFront('');
       setBack('');
+      [first, second].forEach((ref) => ref.current && (ref.current.innerHTML = ''));
     };
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'Enter' && !e.altKey) (e.preventDefault(), add());
     };
-    const side = (id, label, text, setText, rows) => html`<label htmlFor=${id}>${label}</label>
+    const side = (id, label, ref, setText, rows) => html`<label htmlFor=${id}>${label}</label>
       <div className="side-fields">
-        <textarea ref=${id === 'form-front' ? first : null} id=${id} className="field" rows=${rows} value=${text}
-          onChange=${(e) => setText(e.target.value)} />
+        <div ref=${ref} id=${id} className="field rich" role="textbox" aria-multiline="true" aria-label=${label}
+          contentEditable="true" suppressContentEditableWarning=${true} style=${{ '--rows': rows }}
+          onInput=${(e) => setText(e.currentTarget.innerText)} />
         <div className="well">Drop or paste an image</div>
         <div className="well">Drop or paste a sound</div>
       </div>`;
@@ -709,8 +765,10 @@
         <label>Deck</label>
         <${Popup} label="Deck" value=${deck} onChange=${setDeck}
           options=${decks.map((d) => ({ value: d.id, label: `${d.emoji} ${d.name}` }))} />
-        ${side('form-front', 'Front', front, setFront, 1)}
-        ${side('form-back', 'Back', back, setBack, 3)}
+        <span />
+        <${FormattingBar} />
+        ${side('form-front', 'Front', first, setFront, 1)}
+        ${side('form-back', 'Back', second, setBack, 3)}
         <label>Review</label>
         <div className="side-fields">
           <label className="check"><input type="checkbox" checked=${bothWays} onChange=${(e) => setBothWays(e.target.checked)} />Both ways</label>

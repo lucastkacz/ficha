@@ -60,8 +60,8 @@ enum Window: String, CaseIterable {
     case cardsDeleteDeck = "cards-delete-deck"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, the focus in its front: its Deck
-    /// field, front and back and Both ways, with no type, no tags and no
-    /// source (#538, #607).
+    /// field, the formatting bar, front and back and Both ways, with no
+    /// type, no tags and no source (#538, #607).
     case cardsNewCard = "cards-new-card"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, and the New Deck sheet that New Deck…
@@ -270,6 +270,21 @@ enum Window: String, CaseIterable {
     /// last of its tiles, its detail showing it, which `--key cmd+l` edits
     /// in the detail's fields.
     case cardsArabic = "cards-arabic"
+    /// The review panel on a new card with formatting, which the tool adds
+    /// to the sample cards (#621): its front in Serif at Title, bold, and in
+    /// italics, and, once `--key space` flips it, its back, a numbered list
+    /// in four colors, lightened in dark mode, and a line in Mono and in
+    /// Small.
+    case panelFormatted = "panel-formatted"
+    /// The Cards window on Default with that card selected, the last of its
+    /// tiles, which shows its front's formatting, centered, its detail
+    /// showing both sides', which `--key cmd+l` edits in the editor, with the
+    /// formatting bar.
+    case cardsFormatted = "cards-formatted"
+    /// The Cards window on Default with the card form on a new card whose
+    /// front and back hold that card's text and formatting, as the bar makes
+    /// them, the focus in its front, under the formatting bar.
+    case cardsNewCardFormatted = "cards-new-card-formatted"
     /// The Cards window on the deck of the sample's card set aside on its
     /// own, with that card selected: its tile dimmed, with an eye crossed out
     /// in its dot's place, the legend above the grid naming it, and its
@@ -1281,6 +1296,10 @@ func model(for name: Window) throws -> AppModel {
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
         return try AppModel(engine: engine)
+    case .panelFormatted, .cardsFormatted, .cardsNewCardFormatted:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try engine.create(try sampleFormattedCard())
+        return try AppModel(engine: engine)
     case .sync:
         return try syncModel(showing: "when the Mac last synced") { _, sync in
             try sync.finishAFetchWithoutAnError(with: RenderICloud())
@@ -1537,6 +1556,13 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         return try cardsWindow(
             of: model, selectingFirst: { $0.card.front == sampleArabicFront },
             orElse: "The Cards window doesn't list the card in Arabic: fix addSampleArabicCard(in:).")
+    case .panelFormatted: return try panelWindow(model: model, on: try sampleFormattedCard().front)
+    case .cardsFormatted:
+        let front = try sampleFormattedCard().front
+        return try cardsWindow(
+            of: model, selectingFirst: { $0.card.front == front },
+            orElse: "The Cards window doesn't list the card with formatting: fix sampleFormattedCard().")
+    case .cardsNewCardFormatted: return try formattedCardFormWindow(model: model)
     case .cardsSetAside:
         return try markedCardWindow(
             of: model, .setAside, choosing: { $0.buriedAt != nil }, named: "card set aside on its own")
@@ -1630,6 +1656,54 @@ func addSampleArabicCard(in engine: Engine) throws {
                 "The sample's card in Arabic has a blank front or back: give it both in addSampleArabicCard(in:).")
     }
     try engine.create(content)
+}
+
+/// The card with formatting the tool adds to the sample cards (#621), made
+/// by hand, so that it lives in Default with them, the last to come in: its
+/// front in Serif at Title and bold, then in italics; its back a numbered
+/// list, each item in a color of its own, two of them dark enough that dark
+/// mode lightens them, then a line in Mono and in Small.
+func sampleFormattedCard() throws -> CardContent {
+    let frontHTML = """
+        <span style="font-family: serif; font-size: large"><b>Vivaldi</b></span>, <i>Las cuatro estaciones</i>
+        """
+    let backHTML = """
+        <ol><li><span style="color: #2e7d32">La primavera</span></li><li><span style="color: #c62828">El verano\
+        </span></li><li><span style="color: #ef6c00">El otoño</span></li><li><span style="color: #1565c0">El \
+        invierno</span></li></ol><span style="font-family: monospace; font-size: small">RV 269, 315, 293 y 297 · \
+        Venecia, 1725</span>
+        """
+    guard
+        let content = CardContent(
+            type: nil, front: "", back: "", tags: [], source: nil, frontHTML: frontHTML, backHTML: backHTML),
+        content.frontHTML != nil, content.backHTML != nil
+    else {
+        throw RenderError(
+            description: "The sample's card with formatting has no formatting or no text: fix sampleFormattedCard().")
+    }
+    return content
+}
+
+/// The Cards window on Default with the card form on a new card whose front
+/// and back hold `sampleFormattedCard()`'s text and formatting, as the form's
+/// bar makes them, as `cards-new-card-formatted` opens it.
+func formattedCardFormWindow(model: AppModel) throws -> NSWindow {
+    let card = try sampleFormattedCard()
+    var state = model.openCardsWindow()
+    state.read(with: state.scheduler)
+    state.choose(.cards(.deck(Deck.defaultName)))
+    state.openNewCardForm()
+    guard var draft = state.cardForm?.draft else {
+        throw RenderError(description: "The card form didn't open: fix CardsWindowState.openNewCardForm().")
+    }
+    draft.front.text = card.front
+    draft.front.formatting = card.frontHTML.map { Formatting(html: $0) }
+    draft.back.text = card.back
+    draft.back.formatting = card.backHTML.map { Formatting(html: $0) }
+    state.changeDraft(draft)
+    let window = CardsWindow(model: model)
+    window.makeContent(opening: state)
+    return window
 }
 
 /// The row of the sample's graduated card in the reviews that waits longest,

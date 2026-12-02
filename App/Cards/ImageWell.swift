@@ -105,19 +105,19 @@ struct ImageWell: View {
 
 extension View {
     /// Makes ⌘V, while `hasFocus`, put the image the clipboard holds on the
-    /// side whose text field this is, through `put`, when it holds an image
-    /// and no text. Otherwise the field pastes as it always does.
+    /// side whose text this is, through `put`, when it holds an image
+    /// and no text. Otherwise the text pastes as it always does.
     func pastesImages(while hasFocus: Bool, put: @escaping (DroppedImage) -> Void) -> some View {
         background {
             // A hidden button, as ⌘N's, whose shortcut comes before the Edit
-            // menu's Paste: that goes to the field's editor, which can't
+            // menu's Paste: that goes to the side's text view, which can't
             // paste an image.
             if hasFocus {
                 Button {
                     if let image = DroppedImage(pastedIntoText: AppKitPasteboardItem.items(of: .general)) {
                         put(image)
                     } else {
-                        // To the field's editor, as the Edit menu's Paste.
+                        // To the side's text view, as the Edit menu's Paste.
                         NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
                     }
                 } label: {

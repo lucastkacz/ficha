@@ -547,8 +547,9 @@ public struct Formatting: Sendable, Equatable {
         }
 
         /// The card's background in dark mode, which a color reads on at
-        /// night: macOS's dark window background, `#1e1e1e` (provisional,
-        /// #621 draws it).
+        /// night: macOS's dark window background, `#1e1e1e` (provisional),
+        /// near those the review panel and the Cards window draw a side's
+        /// formatting on in dark mode.
         public static let darkCard = Color(red: 0x1E, green: 0x1E, blue: 0x1E)
 
         /// The contrast ratio WCAG 2 asks of text on its background, which

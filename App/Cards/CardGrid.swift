@@ -99,8 +99,9 @@ struct CardGrid: View {
             return .handled
         }
         // Edit › Select All, from the menu or by ⌘A, sent to the grid while
-        // it has the keyboard: a text field that has it, as the search field
-        // or the editor's, selects its own text instead.
+        // it has the keyboard: a text field or a text editor that has it, as
+        // the search field or the editor's sides, selects its own text
+        // instead.
         .onCommand(#selector(NSResponder.selectAll(_:))) {
             state.selectAllTiles()
         }
