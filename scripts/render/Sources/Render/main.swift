@@ -199,6 +199,10 @@ enum Window: String, CaseIterable {
     /// Ficha's next day: "That's all for today" at its top, and the line of
     /// the deck in progress, with the third's deck (#601).
     case menuAllForToday = "menu-all-for-today"
+    /// The same on a new user's Mac, with no cards, at 9:00, so no
+    /// appearance is planned until the user adds some: "That's all for now"
+    /// at its top (#601).
+    case menuAllForNow = "menu-all-for-now"
     /// Settings, on its General tab, in Ficha Dev, which never starts at
     /// login, with About at its foot, and Photo credits… there.
     case general
@@ -210,10 +214,10 @@ enum Window: String, CaseIterable {
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step (#597): its animation at its first frame, the
     /// storm and the strip like the menu bar with Ficha's icon, the panel
-    /// still up in it, or at the time `--frame` gives, under it "A card
-    /// every so often, from the menu bar." and where to look for Ficha's
-    /// icon, which the sentence draws, and Next, which `--key return`
-    /// presses, on to Ficha's decks.
+    /// still up in it, or at the time `--frame` gives, which names the PNG,
+    /// under it "A card every so often, from the menu bar." and where to look
+    /// for Ficha's icon, which the sentence draws, and Next, which `--key
+    /// return` presses, on to Ficha's decks.
     case welcome
     /// The same with the animation at Reduce Motion's still frame, the card
     /// in the panel, nothing pressed, which the tool draws without turning
@@ -236,6 +240,13 @@ enum Window: String, CaseIterable {
     /// changes it, and Back and Next, which `--key return` presses, on to
     /// whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
+    /// The Welcome page past How fast?, once Flores de Buenos Aires was
+    /// picked and Next went on: "Open Ficha when you log in?", under it that
+    /// Ficha shows cards only while it's open and that Settings changes it,
+    /// and Not Now, which `--key escape` presses, and Open at Login, which
+    /// `--key return` presses, each printing that the app keeps the answer at
+    /// once, on to Shall we begin?.
+    case welcomeLogin = "welcome-login"
     /// The Welcome page's decks with the Preview sheet over them, which
     /// Preview… on Flores de Buenos Aires' tile opens, since the tool's clicks
     /// don't press buttons (#598): the deck's emoji and name, its cards as
@@ -263,13 +274,18 @@ enum Window: String, CaseIterable {
     case panelReview = "panel-review"
     /// The review panel done, as `panel-card` draws it, once its one card,
     /// the only one of Arte, a deck the tool adds to the sample and puts
-    /// first in the queue new cards come from, was met: "You've met them
-    /// all", with the sample's deck next in the queue.
+    /// first in the queue new cards come from, was met, at 17:00 on the
+    /// sample's last day: See more?, with the sample's cards to review ahead,
+    /// and under what it says "Next card around 17:30.", since those come
+    /// once the separation passed, and "You've met them all", with the
+    /// sample's deck next in the queue (#601).
     case panelMetThemAll = "panel-met-them-all"
-    /// The same on a Mac whose only cards are Arte's one, so nothing waits in
-    /// the queue once it's met: "Nothing waits in the queue. Another of
-    /// Ficha's decks?", with a button for Palabras lindas, the first of them,
-    /// which the panel reads from the repo's `App/FichaDecks/`.
+    /// The same at 9:00 on a new user's Mac, whose only cards are Arte's
+    /// one, so nothing waits in the queue once it's met: "Next card around
+    /// 13:00.", when Arte's card, met Got it, is due on its second learning
+    /// step, and "Nothing waits in the queue. Another of Ficha's decks?",
+    /// with a button for Palabras lindas, the first of them, which the panel
+    /// reads from the repo's `App/FichaDecks/` (#601).
     case panelMetThemAllOffer = "panel-met-them-all-offer"
     /// The review panel at its plain end, as `panel-card` draws it, on a Mac
     /// whose only card, met at 9:00, it brought due at 10:00 and was
@@ -282,6 +298,15 @@ enum Window: String, CaseIterable {
     /// waits for Ficha's next day: "That's all for today.", with "More
     /// tomorrow, from 9:00." under it (#601).
     case panelDoneTomorrow = "panel-done-tomorrow"
+    /// The same on a Mac with only those two cards, so none is left for
+    /// Ficha's next day, and both are due days later: "That's all for
+    /// today." alone (#601).
+    case panelDoneNotToday = "panel-done-not-today"
+    /// The review panel at its plain end, as `panel-done` draws it, on the
+    /// same Mac, once its only card, which the panel brought due at 10:00,
+    /// was set aside from the panel's ⋯ menu, so no appearance is planned
+    /// until the user does something: "That's all for now." (#601).
+    case panelDoneAllForNow = "panel-done-all-for-now"
     /// The review panel done, as `panel-card` draws it, on a Mac back from
     /// thirteen weeks away, with 78 cards due, once an appearance brought
     /// the last of the day's 20 reviews: "See more?", with "That's today's
@@ -570,7 +595,8 @@ let usage = """
       --type     text typed into what holds the focus, like a text field
       --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
-      --out      the PNG, by default .build/render/<window>-<light|dark>.png
+      --out      the PNG, by default .build/render/<window>-<light|dark>.png, or, with --frame,
+                 .build/render/<window>-<seconds>-<light|dark>.png, so each frame keeps its own
     --click, --key, --type, --copy-image and --copy-sound run in the order given, and after each one the tool
     prints what holds the focus.
     While the window has a sheet, an alert or a confirmation open, they go to it.
@@ -718,9 +744,10 @@ func newUsersEngine() throws -> Engine {
 /// moving as `animation` says; past it, Ficha's decks, with the Preview sheet
 /// open on `previewing`, its fifth card chosen, when it names a deck; How
 /// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the user's
-/// own deck, named Mis palabras, was picked and Next went on; or Shall we
-/// begin?, once Not Now added the deck picked. A button's keyboard shortcut
-/// prints what the page did, as the app would take it.
+/// own deck, named Mis palabras, was picked and Next went on; whether Ficha
+/// opens at login, once Next went on from How fast?, when the page asks; or
+/// Shall we begin?, once Not Now added the deck picked. A button's keyboard
+/// shortcut prints what the page did, as the app would take it.
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
@@ -740,11 +767,11 @@ func welcomeWindow(
         throw RenderError(
             description: "The Welcome page opens on \(page.step), not on its animation: fix WelcomePageState's step.")
     }
-    guard step != .openAtLogin else {
+    guard step != .openAtLogin || asks else {
         throw RenderError(
             description: """
-                The render tool draws the Welcome page's animation, its decks, How fast? or Shall we begin?, not \
-                \(step).
+                The render tool draws the Welcome page's question whether Ficha opens at login only when the page \
+                asks it: pass asks: true, since How fast?'s Next does that step's work otherwise.
                 """)
     }
     if step != .intro {
@@ -755,7 +782,7 @@ func welcomeWindow(
         }
     }
     let picked = deck?.name ?? "the user's own deck"
-    if step == .howFast || step == .shallWeBegin {
+    if [.howFast, .openAtLogin, .shallWeBegin].contains(step) {
         if let deck {
             page.pickFichaDeck(deck)
         } else {
@@ -779,8 +806,17 @@ func welcomeWindow(
                     """)
         }
     }
-    if step == .shallWeBegin {
+    if step == .openAtLogin || step == .shallWeBegin {
         page.goOn()
+        guard page.step == .openAtLogin, !page.isOver else {
+            throw RenderError(
+                description: """
+                    The Welcome page's Next on How fast? didn't go on to whether Ficha opens at login, though the \
+                    page asks it: it's on \(page.step). Fix goOn().
+                    """)
+        }
+    }
+    if step == .shallWeBegin {
         page.answer(.notNow)
         guard deck != nil, page.step == .shallWeBegin, page.addedFichaDeck == deck, page.firstCard != nil else {
             let why = page.failure.map { "since \($0.localizedDescription)" } ?? "with no failure"
@@ -1358,7 +1394,9 @@ func hours(_ count: Int) -> TimeInterval {
 /// (`backAfterABreakModel(reviewed:)`), and for the panel's plain ends and
 /// the menu's line on the next card on a few cards made by hand, at a time
 /// of the sample's first day (`oneCardModel(hoursLater:)`,
-/// `lateInTheDayModel(meetingTwo:)`).
+/// `lateInTheDayModel(meetingTwo:leavingANewCard:)`), and for
+/// `panel-met-them-all-offer` and `menu-all-for-now` on a new user's
+/// (`newUsersEngine()`).
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
@@ -1368,13 +1406,17 @@ func model(for name: Window) throws -> AppModel {
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
-    case .cardsEmpty, .panelMetThemAllOffer:
-        return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
-    case .panelDone: return try oneCardModel(hoursLater: 1)
+    case .cardsEmpty: return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
+    // On the sample's start, so that the end says the same next card on
+    // every run.
+    case .panelMetThemAllOffer, .menuAllForNow: return try AppModel(engine: try newUsersEngine())
+    case .panelDone, .panelDoneAllForNow: return try oneCardModel(hoursLater: 1)
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
+    case .panelDoneNotToday: return try lateInTheDayModel(meetingTwo: false, leavingANewCard: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeStill, .welcomeDecks, .welcomeOneButton, .welcomeHowFast, .welcomePreview, .welcomeBegin:
+    case .welcome, .welcomeStill, .welcomeDecks, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview,
+        .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -1608,7 +1650,16 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .sync, .syncNoAccount, .syncFull, .syncOff, .syncPurged, .syncRestored, .syncChosenDecks, .syncFirst:
         return settingsTabWindow(model: model, openingOn: .sync)
     case .menuICloudFull: return menuWindow(model: model)
-    case .menuNextCard, .menuAllForToday: return try nextCardMenuWindow(model: model)
+    case .menuNextCard:
+        return try nextCardMenuWindow(model: model, saying: "Next card around 10:00") {
+            if case .around = $0 { true } else { false }
+        }
+    case .menuAllForToday:
+        return try nextCardMenuWindow(model: model, saying: "That's all for today") {
+            if case .tomorrow = $0 { true } else { false }
+        }
+    case .menuAllForNow:
+        return try nextCardMenuWindow(model: model, saying: "That's all for now") { $0 == .allForNow }
     case .general: return settingsTabWindow(model: model, openingOn: .general)
     case .photoCredits:
         let credits = PhotoCredits(try fichaDecksInTheRepo(readBy: model.engine))
@@ -1628,6 +1679,8 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast, picking: nil)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
+    case .welcomeLogin:
+        return try welcomeWindow(model: model, asks: true, on: .openAtLogin, picking: .floresDeBuenosAires)
     case .welcomePreview:
         return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeBuenosAires)
     case .welcomeBegin:
@@ -1644,7 +1697,9 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .panelMetThemAll: return try metThemAllPanelWindow(model: model)
     case .panelMetThemAllOffer: return try metThemAllPanelWindow(model: model, offersFichaDeck: true)
     case .panelDone: return try donePanelWindow(model: model)
-    case .panelDoneTomorrow: return try doneForTodayPanelWindow(model: model)
+    case .panelDoneTomorrow: return try doneForTodayPanelWindow(model: model, withMoreTomorrow: true)
+    case .panelDoneNotToday: return try doneForTodayPanelWindow(model: model, withMoreTomorrow: false)
+    case .panelDoneAllForNow: return try allForNowPanelWindow(model: model)
     case .panelWaiting: return try waitingPanelWindow(model: model)
     case .panelReviewNowWaiting:
         let panel = model.startReviewNow()
@@ -1860,11 +1915,27 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
                 metThemAllPanelWindow(model:offersFichaDeck:).
                 """)
     }
+    let metAt = model.now
     try opened.state.answer(.review(.good), responseTime: .seconds(4))
+    // Got it puts Arte's new card on its second learning step, 4 hours
+    // later; on the sample's, its cards to review ahead come once the
+    // separation passed.
+    let nextCard = NextCard.around(metAt.adding(offersFichaDeck ? .seconds(4 * 60 * 60) : model.settings.separation))
+    guard opened.state.nextCard == nextCard else {
+        throw RenderError(
+            description: """
+                Meeting Arte's card didn't say the next card comes \(nextCard): it says \
+                \(String(describing: opened.state.nextCard)). Fix model(for:), or the window's description and its \
+                line in docs/development.md.
+                """)
+    }
     guard offersFichaDeck else {
-        guard opened.state.metThemAll?.nextInQueue != nil else {
+        guard opened.state.metThemAll?.nextInQueue != nil, opened.state.canSeeMore else {
             throw RenderError(
-                description: "Meeting Arte's card didn't say it met Arte, with the next deck: fix sampleEngine(at:).")
+                description: """
+                    Meeting Arte's card didn't say it met Arte, with the next deck, under See more? with the \
+                    sample's cards to review ahead: fix sampleEngine(at:).
+                    """)
         }
         return panelWindow(showing: panel)
     }
@@ -1905,10 +1976,11 @@ func oneCardModel(hoursLater: Int) throws -> AppModel {
 
 /// The app's model at 21:00 on the sample's first day, the 8th, an hour
 /// before active hours end, on a Mac with three new cards made by hand,
-/// ubuntu, petricor and serendipia, with the first two met then, Easy, as
-/// review now meets them, when `meetingTwo`: the day's two new cards at
-/// Steady, so serendipia waits for Ficha's next day, from 9:00.
-func lateInTheDayModel(meetingTwo: Bool) throws -> AppModel {
+/// ubuntu, petricor and serendipia, or the first two alone unless
+/// `leavingANewCard`, with the first two met then, Easy, as review now
+/// meets them, when `meetingTwo`: the day's two new cards at Steady, so
+/// serendipia waits for Ficha's next day, from 9:00.
+func lateInTheDayModel(meetingTwo: Bool, leavingANewCard: Bool = true) throws -> AppModel {
     let (calendar, start) = try sampleStart()
     let time = ManualTimeSource(now: start)
     let engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
@@ -1916,7 +1988,7 @@ func lateInTheDayModel(meetingTwo: Bool) throws -> AppModel {
         (front: "ubuntu", back: "Soy porque somos."), (front: "petricor", back: "El olor de la tierra mojada."),
         (front: "serendipia", back: "Un hallazgo feliz, por casualidad."),
     ]
-    let cards = try words.map { try makeCardByHand($0.front, $0.back, in: engine) }
+    let cards = try words.prefix(leavingANewCard ? 3 : 2).map { try makeCardByHand($0.front, $0.back, in: engine) }
     time.advance(by: hours(12))
     if meetingTwo {
         for card in cards.prefix(2) {
@@ -1954,11 +2026,13 @@ func donePanelWindow(model: AppModel) throws -> NSWindow {
 }
 
 /// The review panel at its plain end, on `model`, at 21:00 with three new
-/// cards (`lateInTheDayModel(meetingTwo:)`, none met): an appearance brings
-/// ubuntu and petricor, answered Easy, the day's two new cards, so
-/// serendipia waits for Ficha's next day, and the end says "That's all for
-/// today." with "More tomorrow, from 9:00." (#601).
-func doneForTodayPanelWindow(model: AppModel) throws -> NSWindow {
+/// cards, or two (`lateInTheDayModel(meetingTwo:leavingANewCard:)`, none
+/// met): an appearance brings ubuntu and petricor, answered Easy, the day's
+/// two new cards, so serendipia waits for Ficha's next day, and the end
+/// says "That's all for today." with "More tomorrow, from 9:00." when
+/// `withMoreTomorrow`, or, with no serendipia, "That's all for today." alone
+/// (#601).
+func doneForTodayPanelWindow(model: AppModel, withMoreTomorrow: Bool) throws -> NSWindow {
     let cards = try model.engine.cards().prefix(2)
     let panel = model.startAppearance(with: cards.map { PanelCard.new($0) })
     guard case .success(let opened) = panel, opened.state.cards.count == 2 else {
@@ -1971,13 +2045,44 @@ func doneForTodayPanelWindow(model: AppModel) throws -> NSWindow {
     for _ in cards {
         try opened.state.answer(.review(.easy), responseTime: .seconds(4))
     }
-    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.metThemAll == nil,
-        case .tomorrow? = opened.state.nextCard
-    else {
+    let saysIt =
+        switch opened.state.nextCard {
+        case .tomorrow?: withMoreTomorrow
+        case .notToday?: !withMoreTomorrow
+        case .around?, .allForNow?, nil: false
+        }
+    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.metThemAll == nil, saysIt else {
+        let end = withMoreTomorrow ? "says more come tomorrow" : "says that's all for today alone"
         throw RenderError(
             description: """
-                Answering the day's two new cards didn't reach the plain end that says more come tomorrow: it says \
-                \(String(describing: opened.state.nextCard)). Fix doneForTodayPanelWindow(model:).
+                Answering the day's two new cards didn't reach the plain end that \(end): it says \
+                \(String(describing: opened.state.nextCard)). Fix lateInTheDayModel(meetingTwo:leavingANewCard:) or \
+                doneForTodayPanelWindow(model:withMoreTomorrow:).
+                """)
+    }
+    return panelWindow(showing: panel)
+}
+
+/// The review panel at its plain end, on `model`, a Mac whose only card,
+/// ubuntu, met at 9:00, is due at 10:00 (`oneCardModel(hoursLater:)`): an
+/// appearance brings it, and it's set aside from the panel's ⋯ menu, so no
+/// card is left in the reviews, and the end says "That's all for now."
+/// (#601).
+func allForNowPanelWindow(model: AppModel) throws -> NSWindow {
+    guard let card = try model.engine.cards().first else {
+        throw RenderError(description: "The tool's Mac has no card: fix oneCardModel(hoursLater:).")
+    }
+    let panel = model.startAppearance(with: [.review(card)])
+    guard case .success(let opened) = panel else {
+        throw RenderError(
+            description: "The review panel didn't open on the tool's card: \(panel). Fix allForNowPanelWindow(model:).")
+    }
+    try opened.state.setAside()
+    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.nextCard == .allForNow else {
+        throw RenderError(
+            description: """
+                Setting the tool's one card aside didn't reach the plain end that says that's all for now: it says \
+                \(String(describing: opened.state.nextCard)). Fix allForNowPanelWindow(model:).
                 """)
     }
     return panelWindow(showing: panel)
@@ -2048,6 +2153,15 @@ func waitingPanelWindow(model: AppModel) throws -> NSWindow {
                 \(String(describing: opened.state.content)). Fix backAfterABreakModel(reviewed:).
                 """)
     }
+    // The 58 past the day's 20 wait for Ficha's next day, whose active hours
+    // start at 9:00.
+    guard case .tomorrow? = opened.state.nextCard else {
+        throw RenderError(
+            description: """
+                The panel's end doesn't say, under See more?, that more come tomorrow once the day's 20 were \
+                reviewed: it says \(String(describing: opened.state.nextCard)). Fix backAfterABreakModel(reviewed:).
+                """)
+    }
     return panelWindow(showing: panel)
 }
 
@@ -2075,14 +2189,15 @@ func menuWindow(model: AppModel) -> NSWindow {
 }
 
 /// The menu's content, as `menuWindow(model:)` draws it, once `model` says
-/// when the next card comes while no card waits, so the menu has its line
-/// on the next card at its top (#601).
-func nextCardMenuWindow(model: AppModel) throws -> NSWindow {
-    guard let due = model.progress?.due, model.nextCard?.menuLine(due: due) != nil else {
+/// when the next card comes while no card waits, as `isWanted` takes it,
+/// so the menu has its line on the next card at its top, which `line` gives
+/// as the window's description says it (#601).
+func nextCardMenuWindow(model: AppModel, saying line: String, as isWanted: (NextCard) -> Bool) throws -> NSWindow {
+    guard let due = model.progress?.due, let shown = model.nextCard?.menuLine(due: due), isWanted(shown) else {
         throw RenderError(
             description: """
-                The menu has no line on the next card: \(String(describing: model.progress?.due)) due, and the \
-                next card \(String(describing: model.nextCard)). Fix the window's case in model(for:).
+                The menu doesn't say “\(line)” at its top: \(String(describing: model.progress?.due)) due, and \
+                the next card \(String(describing: model.nextCard)). Fix the window's case in model(for:).
                 """)
     }
     return menuWindow(model: model)
@@ -2587,6 +2702,11 @@ do {
         throw RenderError(
             description: "--frame goes with welcome alone, whose animation it stills, not \(name.rawValue).\n\(usage)")
     }
+    // The times the windows show, such as "Next card around 14:00.", by the
+    // sample's calendar's time zone, Buenos Aires's, which the engines decide
+    // with, so a picture says what its description says on a Mac in any time
+    // zone, in the Mac's time format.
+    NSTimeZone.default = try sampleStart().calendar.timeZone
     try useTheAppsTexts()
     try useTheAppsSymbols()
     let pasteboard = try usePasteboardOfItsOwn()
@@ -2641,8 +2761,12 @@ do {
         try wait(0.5)
         print("\(action): the focus is on \(focus(in: window))")
     }
+    // A frame of the animation names the PNG, so that each frame keeps its
+    // own picture.
+    let frameName = request.frame.map { "-\($0)" } ?? ""
     let output =
-        request.output ?? URL(filePath: ".build/render/\(name.rawValue)-\(request.isDark ? "dark" : "light").png")
+        request.output
+        ?? URL(filePath: ".build/render/\(name.rawValue)\(frameName)-\(request.isDark ? "dark" : "light").png")
     try savePicture(of: window, to: output)
     print(
         "\(output.path(percentEncoded: false)): a \(Int(window.frame.width)) × \(Int(window.frame.height)) pt window"
