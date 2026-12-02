@@ -28,11 +28,12 @@ extension Engine {
     /// goes, and it goes back to Lucas's reviews, where its review log puts it,
     /// unless its deck is set aside. It keeps its
     /// images and sounds, as a draft that leaves them out does (`fix(_:with:)`
-    /// with a `CardDraft`); a new front or back keeps when it changed. Returns
-    /// the card.
+    /// with a `CardDraft`), and a side's formatting while its text stays the
+    /// same and `content` gives the side none; a new front or back keeps when
+    /// it changed. Returns the card.
     @discardableResult
     public func fix(_ cardID: Int64, with content: CardContent) throws(EngineError) -> Card {
-        try fix(cardID) { card, _ in content.keepingFiles(of: card) }.fixed
+        try fix(cardID) { card, _ in content.keepingFiles(of: card).keepingFormatting(of: card) }.fixed
     }
 
     /// Fixes a flagged card, as `fix(_:with:)` does, with the content

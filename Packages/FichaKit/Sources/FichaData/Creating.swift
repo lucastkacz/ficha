@@ -81,14 +81,14 @@ func insertCard(
     try db.execute(
         sql: """
             INSERT INTO card (
-                type, front, back, frontImage, backImage, frontSound, backSound, tags, source, createdAt,
-                bothWays, deck)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                type, front, back, frontHTML, backHTML, frontImage, backImage, frontSound, backSound, tags,
+                source, createdAt, bothWays, deck)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
         arguments: [
-            content.type?.column, content.front, content.back, content.frontImage?.rawValue,
-            content.backImage?.rawValue, content.frontSound?.rawValue, content.backSound?.rawValue,
-            try tagsJSON(content.tags), content.source, time, bothWays, deck,
+            content.type?.column, content.front, content.back, content.frontHTML, content.backHTML,
+            content.frontImage?.rawValue, content.backImage?.rawValue, content.frontSound?.rawValue,
+            content.backSound?.rawValue, try tagsJSON(content.tags), content.source, time, bothWays, deck,
         ]
     )
     return db.lastInsertedRowID

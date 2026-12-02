@@ -123,6 +123,88 @@ final class DeckFileTests {
         #expect(pinturas?.description == description)
     }
 
+    // The user has "Hola mundo" with no formatting. A friend's Saludos.ficha
+    // gives its first card's front as HTML alone, its Front column blank:
+    // the front's text is the HTML's, which repeats the user's card.
+    @Test(
+        "a .ficha's card whose front comes as HTML repeats the user's card with the same plain text, and is skipped",
+        .bug(id: 619))
+    func aFormattedFrontRepeatsAPlainOne() async throws {
+        let hola = try engine.create(card(nil, front: "Hola mundo", back: "Un saludo."))
+        let file = folder.appending(path: "Saludos.ficha")
+        try writeDeckFile(
+            at: file,
+            text: """
+                #separator:tab
+                #html:false
+                #columns:Front\tBack\tFront HTML
+                \tUn saludo con formato.\t<b>Hola</b> <i>mundo</i>
+                chau\tUna despedida.\t
+
+                """)
+
+        let outcome = try await engine.addDeck(at: file)
+
+        #expect(outcome.added == 1)
+        #expect(outcome.skipped == 1)
+        #expect(try engine.cards().map(\.front) == [hola.front, "chau"])
+        #expect(try engine.cards().first == hola)
+    }
+
+    // A file that says its fields hold HTML reads its Front and Back as
+    // plain text from HTML, but a side's HTML column is HTML whatever the
+    // header says, and keeps its formatting.
+    @Test(
+        "a .ficha that says its fields hold HTML keeps each side's formatting from its Front HTML and Back HTML columns",
+        .bug(id: 619))
+    func aFileWithHTMLFieldsKeepsTheHTMLColumns() async throws {
+        let file = folder.appending(path: "Saludos.ficha")
+        try writeDeckFile(
+            at: file,
+            text: """
+                #separator:tab
+                #html:true
+                #columns:Front\tBack\tFront HTML\tBack HTML
+                Hola mundo\tUn saludo.\t<b>Hola</b> mundo\t
+                chau\tUna despedida.\t\t<i>Una despedida.</i>
+
+                """)
+
+        try await engine.addDeck(at: file)
+
+        let cards = try engine.cards()
+        #expect(cards.map(\.front) == ["Hola mundo", "chau"])
+        #expect(cards.map(\.frontHTML) == ["<b>Hola</b> mundo", nil])
+        #expect(cards.map(\.back) == ["Un saludo.", "Una despedida."])
+        #expect(cards.map(\.backHTML) == [nil, "<i>Una despedida.</i>"])
+    }
+
+    // A .ficha from before formatting, or Anki's text file with HTML, has no
+    // HTML columns: its sides come in as plain text, with no formatting, as
+    // before #619.
+    @Test(
+        "a .ficha without HTML columns comes in as before, its HTML read as text when it says it holds HTML and kept as typed when it doesn't, with no formatting",
+        .bug(id: 619), arguments: [false, true])
+    func aFileWithoutHTMLColumnsComesInAsBefore(isHTML: Bool) async throws {
+        let file = folder.appending(path: "Saludos.ficha")
+        try writeDeckFile(
+            at: file,
+            text: """
+                #separator:tab
+                #html:\(isHTML)
+                #columns:Front\tBack
+                <b>Hola</b>\tUn saludo.
+
+                """)
+
+        try await engine.addDeck(at: file)
+
+        let added = try #require(try engine.cards().only)
+        #expect(added.front == (isHTML ? "Hola" : "<b>Hola</b>"))
+        #expect(added.frontHTML == nil)
+        #expect(added.backHTML == nil)
+    }
+
     // A friend's Capitales.ficha names Capitales in its deck.json, but one of
     // its two cards is in Ríos, outside it.
     @Test(

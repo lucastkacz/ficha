@@ -17,6 +17,10 @@ struct FixCommand: EngineCommand {
                "tags": ["etimología"], "source": "Un ensayo de Borges"}
               EOF
 
+            \(htmlField) With html true, a side's formatting is the HTML's, or none when it has no formatting; \
+            without it, a side whose text stays the same keeps its formatting, and one whose text changed loses \
+            it, as `ficha cards` prints it in "frontHTML" and "backHTML".
+
             bothWays true or false switches Both ways on or off, so the card comes back first too, its back on \
             top, or doesn't; left out, the card keeps its own. deck moves the card to that deck; left out, it \
             stays in its own.

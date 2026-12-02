@@ -216,7 +216,7 @@ struct WhatSyncs: Sendable, Equatable {
 /// SQL that holds when the card whose deck is `deck` syncs: every card does,
 /// or its deck is chosen (ADR 0024, ADR 0052), Default included, compared
 /// character by character, as SQLite's `=` compares text. Swift's twin is
-/// `WhatSyncs.cardSyncs(inDeck:)`. The deletion triggers of `Schema`'s "v37
+/// `WhatSyncs.cardSyncs(inDeck:)`. The deletion triggers of `Schema`'s "v38
 /// folders" hold a copy, which a migration keeps as it was.
 func cardSyncs(deck: String) -> String {
     """

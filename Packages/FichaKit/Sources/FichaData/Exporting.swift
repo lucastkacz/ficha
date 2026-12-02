@@ -24,12 +24,12 @@ extension Engine {
     /// Writes the cards `cards` takes to `file` as the deck's `.ficha`
     /// (`DeckFile.swift`), in the order they came in: a zip with the text
     /// file the import reads, named after `file`, holding what each card
-    /// says, its front, back, tags, type and source, its deck, and whether it
-    /// goes both ways, and never where it stands, its review log, its flag or
-    /// its burial; the cards' images and sounds beside it, each once, which
-    /// its lines name; and `deck.json`, holding the deck's whole name, which
-    /// its cards come into as they read back, and its own emoji and
-    /// description. Returns how many cards it wrote.
+    /// says, its front, back, tags, type and source, its sides' formatting,
+    /// its deck, and whether it goes both ways, and never where it stands,
+    /// its review log, its flag or its burial; the cards' images and sounds
+    /// beside it, each once, which its lines name; and `deck.json`, holding
+    /// the deck's whole name, which its cards come into as they read back,
+    /// and its own emoji and description. Returns how many cards it wrote.
     @discardableResult
     public func export(_ cards: CardsToExport, to file: URL) throws(EngineError) -> Int {
         // The deck, with its whole name and its own emoji and description.
@@ -69,15 +69,15 @@ extension Engine {
     }
 }
 
-/// What `card` holds, as an export writes it, which every card it read
-/// makes, since every card came in through the same check, its deck, and
-/// whether it goes both ways.
+/// What `card` holds, its sides' formatting included, as an export writes
+/// it, which every card it read makes, since every card came in through the
+/// same check, its deck, and whether it goes both ways.
 private func exportedCard(of card: Card) throws -> CardsTextFile.ExportedCard {
     guard
         let content = CardContent(
             type: card.type, front: card.front, back: card.back, tags: card.tags, source: card.source,
             frontImage: card.frontImage, backImage: card.backImage, frontSound: card.frontSound,
-            backSound: card.backSound)
+            backSound: card.backSound, frontHTML: card.frontHTML, backHTML: card.backHTML)
     else {
         throw unreadable("Card \(card.id) has a blank front or back")
     }

@@ -152,6 +152,50 @@ final class AddCommandTests {
         #expect(try engine.cards().isEmpty)
     }
 
+    // The first card's front has formatting and its back, given as HTML,
+    // has none; the second card leaves `html` out, so its `<b>` is text.
+    @Test(
+        "`ficha add` with html true keeps a side's canonical HTML and its text from it, and prints it; without it, a tag stays as typed",
+        .bug(id: 619))
+    func addKeepsASidesHTML() async throws {
+        let input = Data(
+            """
+            [
+              {"type": null, "front": "<strong>Hola</strong> <span style=\\"color: #336699\\">mundo</span>",
+               "back": "<div>Un saludo &amp; otro</div>", "tags": [], "source": null, "html": true},
+              {"type": null, "front": "<b>Chau</b>", "back": "Una despedida.", "tags": [], "source": null}
+            ]
+            """.utf8)
+
+        let printed = try await add(input)
+
+        let cards = try engine.cards()
+        let html = "<b>Hola</b> <span style=\"color: #336699\">mundo</span>"
+        #expect(cards.map(\.front) == ["Hola mundo", "<b>Chau</b>"])
+        #expect(cards.map(\.frontHTML) == [html, nil])
+        #expect(cards.map(\.back) == ["Un saludo & otro", "Una despedida."])
+        #expect(cards.map(\.backHTML) == [nil, nil])
+        #expect(try printed == json(cards))
+        let printedCards = try JSONDecoder().decode([PrintedSides].self, from: Data(printed.utf8))
+        #expect(printedCards.map(\.frontHTML) == [html, nil])
+    }
+
+    // The user has Serendipia; an agent adds it again, in bold.
+    @Test("`ficha add` with html true finds a repeated front by its text", .bug(id: 619))
+    func addFindsARepeatedFrontByItsText() async throws {
+        let serendipia = try engine.create(
+            try #require(CardContent(type: .word, front: "Serendipia", back: "Un hallazgo.", tags: [], source: nil)))
+        let input = Data(
+            """
+            [{"type": null, "front": "<b>serendipia</b>", "back": "Un hallazgo.", "tags": [], "source": null,
+              "html": true}]
+            """.utf8)
+
+        await #expect(throws: DuplicateCardError.self) { try await self.add(input) }
+
+        #expect(try engine.cards() == [serendipia])
+    }
+
     /// Runs `ficha add` on the engine with `input` on its standard input, as
     /// the CLI runs it, and returns the JSON it prints.
     private func add(_ input: Data) async throws -> String {
@@ -200,4 +244,11 @@ private func tone() throws -> Data {
         try wav.write(from: buffer)
     }
     return try Data(contentsOf: file)
+}
+
+/// A card's sides' HTML as `ficha add` prints them, each nil when the CLI
+/// leaves it out.
+private struct PrintedSides: Decodable {
+    let frontHTML: String?
+    let backHTML: String?
 }

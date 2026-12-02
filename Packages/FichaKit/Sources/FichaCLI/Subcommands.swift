@@ -47,9 +47,12 @@ struct CardsCommand: EngineCommand {
             source. A card with an image or a sound on its front or back names it in "frontImage", "backImage", \
             "frontSound" or "backSound", left out when that side has none; a side with only an image or a sound has an empty text. \
             `ficha attach` puts one on a side and `ficha detach` takes one off, and `ficha add` and `ficha fix` take \
-            them too. A card whose front or back changed since it came in says when it last did in "editedAt": an \
-            edit, a fix, a side's image or sound put on or taken off, or an import; a change to its tags, type or \
-            source alone doesn't count.
+            them too. A card whose front or back has formatting, such as bold, italics, a color or a list, holds it \
+            as HTML in "frontHTML" or "backHTML", left out when that side has none, beside the side's text, which \
+            is the HTML's plain text; `ficha add` and `ficha fix` take it with html true. A card whose front or back \
+            changed since it came in says when it last did in "editedAt": an edit, a fix, a side's formatting, \
+            image or sound put on or taken off, or an import; a change to its tags, type or source alone doesn't \
+            count.
             """
     )
 

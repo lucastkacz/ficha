@@ -139,16 +139,16 @@ func deckComingIn(proposed: String?) throws(EngineError) -> String {
 
 extension ImportedCard {
     /// The card as it comes in, as new, of `type`, the one its type's name
-    /// stands for, with its images and sounds, and its tags each once, as
-    /// duplicates are compared, so “banderas” and “Banderas” are one (#229),
-    /// spelled as the first of them.
+    /// stands for, with its sides' formatting, its images and sounds, and its
+    /// tags each once, as duplicates are compared, so “banderas” and
+    /// “Banderas” are one (#229), spelled as the first of them.
     fileprivate func content(as type: CardType?) throws -> CardContent {
         guard
             let made = CardContent(
                 type: type, front: content.front, back: content.back,
                 tags: content.tags.uniqued(on: duplicateKey), source: content.source,
                 frontImage: content.frontImage, backImage: content.backImage, frontSound: content.frontSound,
-                backSound: content.backSound)
+                backSound: content.backSound, frontHTML: content.frontHTML, backHTML: content.backHTML)
         else {
             throw unreadable("The card on line \(line) has a blank front or back after its import")
         }

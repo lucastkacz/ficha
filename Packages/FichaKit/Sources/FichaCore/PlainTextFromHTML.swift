@@ -1,23 +1,62 @@
 import Foundation
 
-/// `html`, a field of a file that says it holds HTML, such as Anki's, as the
-/// plain text a card holds: without its tags, with a line break for each
-/// `<br>` and around each block, such as a `<div>` or a `<p>`, and with its
-/// character references decoded, a no-break space as a space. Spaces and
-/// line breaks in the HTML itself are one space, as a browser shows them,
-/// and none at the start or the end of a line. A ruby's text, the reading a
-/// browser shows small over the text before it, comes after that text in
-/// parentheses, `話（はなし）`, and the parentheses a browser without ruby
-/// shows, its `<rp>`s, are left out. A superscript, `<sup>`, or a subscript,
-/// `<sub>`, comes in as Unicode's own superscripts or subscripts, `SO₄²⁻`,
-/// when Unicode has each of its characters as one, and as its text
-/// otherwise. A comment, a `<script>` and a `<style>` are left out whole.
-/// What only looks like a tag or a reference, such as a `<` before a space
-/// or an `&` before no known name, stays as it is.
+/// `html`, a field of a file that says it holds HTML, such as Anki's, or a
+/// side's formatting (`Formatting`), as the plain text a card holds: without
+/// its tags, with a line break for each `<br>` and around each block, such as
+/// a `<div>` or a `<p>`, and with its character references decoded, a
+/// no-break space as a space. Spaces and line breaks in the HTML itself are
+/// one space, as a browser shows them, and none at the start or the end of a
+/// line. A ruby's text, the reading a browser shows small over the text
+/// before it, comes after that text in parentheses, `話（はなし）`, and the
+/// parentheses a browser without ruby shows, its `<rp>`s, are left out. A
+/// superscript, `<sup>`, or a subscript, `<sub>`, comes in as Unicode's own
+/// superscripts or subscripts, `SO₄²⁻`, when Unicode has each of its
+/// characters as one, and as its text otherwise. A comment, a `<script>` and
+/// a `<style>` are left out whole. What only looks like a tag or a reference,
+/// such as a `<` before a space or an `&` before no known name, stays as it
+/// is.
 public func plainText(fromHTML html: String) -> String {
     var reader = HTMLReader(Array(html.unicodeScalars))
     reader.convert()
     return String(String.UnicodeScalarView(reader.text))
+}
+
+/// `html` read as `plainText(fromHTML:)` reads it, with what
+/// `Formatting(html:)` reads from it beside the text: each character's
+/// marks, and where its lists and their items start and end.
+func markedText(fromHTML html: String) -> MarkedText {
+    var reader = HTMLReader(Array(html.unicodeScalars), tracksFormatting: true)
+    reader.convert()
+    return MarkedText(
+        text: reader.text, marks: reader.marks, listBreaks: reader.listBreaks, listEdges: reader.listEdges)
+}
+
+/// HTML's plain text, as `plainText(fromHTML:)` reads it, with what
+/// `Formatting(html:)` makes its blocks and runs of.
+struct MarkedText {
+    /// The plain text, as `plainText(fromHTML:)` reads it.
+    let text: [Unicode.Scalar]
+    /// The marks of each character of `text`, at the same place.
+    let marks: [Formatting.Marks]
+    /// The places in `text` of the line breaks a list's tags made, which
+    /// part a list from the text around it and an item from the next, rather
+    /// than break a line inside one.
+    let listBreaks: Set<Int>
+    /// Where each list starts, each of its items starts, and each list ends,
+    /// in order, by their places in `text`.
+    let listEdges: [(edge: ListEdge, at: Int)]
+}
+
+/// A place where a list starts or ends, or one of its items starts.
+enum ListEdge: Equatable {
+    /// A list starts, `<ul>` or `<ol>`.
+    case start(Formatting.ListStyle)
+    /// An item starts: at its `<li>`, `isExplicit`, or after an item's end,
+    /// where text before the next `<li>` is an item of its own, or at a list
+    /// inside a list, whose items are the outer list's.
+    case item(isExplicit: Bool)
+    /// The list ends, `</ul>` or `</ol>`.
+    case end
 }
 
 /// `html` without its comments, `<script>`s and `<style>`s, which
@@ -126,13 +165,41 @@ private let namedReferences: [String: Unicode.Scalar] = {
     return references
 }()
 
+/// The elements that hold no text and have no closing tag, which leave the
+/// marks of the text after them as they were.
+private let voidElements: Set<String> = [
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
+]
+
 /// HTML being read from its start, into plain text or without its hidden
-/// markup.
+/// markup, and, when it tracks formatting, with each character's marks and
+/// its lists.
 private struct HTMLReader {
     private let html: [Unicode.Scalar]
     private var index = 0
     /// The plain text so far.
     private(set) var text: [Unicode.Scalar] = []
+    /// Whether it reads the marks and the lists beside the text, for
+    /// `Formatting(html:)`.
+    private let tracksFormatting: Bool
+    /// The marks of each character of `text`, when it tracks formatting.
+    private(set) var marks: [Formatting.Marks] = []
+    /// The places in `text` of the line breaks a list's tags made.
+    private(set) var listBreaks: Set<Int> = []
+    /// Where lists and their items start and end, in order.
+    private(set) var listEdges: [(edge: ListEdge, at: Int)] = []
+    /// The elements open, the innermost last, each with the marks of the
+    /// text inside it.
+    private var openElements: [(name: String, marks: Formatting.Marks)] = []
+    /// How many lists are open, one inside another.
+    private var listDepth = 0
+    /// How many line breaks the text has had so far, to tell whether a tag
+    /// broke a line.
+    private var lineBreakCount = 0
+    /// The marks where the spaces pending started, which the space they
+    /// make takes, as the text before the next element's tag, when it
+    /// tracks formatting.
+    private var pendingSpaceMarks = Formatting.Marks()
     /// Whether spaces or line breaks in the HTML came after the text so far,
     /// which are a space before the next text on the line.
     private var isSpacePending = false
@@ -153,8 +220,23 @@ private struct HTMLReader {
         case parenthesis
     }
 
-    init(_ html: [Unicode.Scalar]) {
+    init(_ html: [Unicode.Scalar], tracksFormatting: Bool = false) {
         self.html = html
+        self.tracksFormatting = tracksFormatting
+    }
+
+    /// The marks of the text being read now: the innermost open element's.
+    private var currentMarks: Formatting.Marks {
+        openElements.last?.marks ?? Formatting.Marks()
+    }
+
+    /// Adds `scalar` to the text, with `marks`, or else the marks of the text
+    /// being read now, when it tracks formatting.
+    private mutating func addToText(_ scalar: Unicode.Scalar, marks scalarMarks: Formatting.Marks? = nil) {
+        text.append(scalar)
+        if tracksFormatting {
+            marks.append(scalarMarks ?? currentMarks)
+        }
     }
 
     mutating func convert() {
@@ -166,6 +248,9 @@ private struct HTMLReader {
                 append(decoded)
                 index = end + 1
             } else if scalar.properties.isWhitespace && scalar != "\u{A0}" {
+                if tracksFormatting && !isSpacePending {
+                    pendingSpaceMarks = currentMarks
+                }
                 isSpacePending = true
                 index += 1
             } else {
@@ -201,10 +286,10 @@ private struct HTMLReader {
             return
         }
         if isSpacePending, let last = text.last, last != "\n", rubyPart != .text(isAtStart: true) {
-            text.append(" ")
+            addToText(" ", marks: pendingSpaceMarks)
         }
         isSpacePending = false
-        text.append(scalar == "\u{A0}" ? " " : scalar)
+        addToText(scalar == "\u{A0}" ? " " : scalar)
         if rubyPart == .text(isAtStart: true) {
             rubyPart = .text(isAtStart: false)
         }
@@ -215,9 +300,13 @@ private struct HTMLReader {
     private mutating func breakLine() {
         while text.last == " " {
             text.removeLast()
+            if tracksFormatting {
+                marks.removeLast()
+            }
         }
         openSuperOrSubscripts = openSuperOrSubscripts.map { ($0.element, min($0.start, text.count)) }
-        text.append("\n")
+        addToText("\n")
+        lineBreakCount += 1
         isSpacePending = false
     }
 
@@ -246,6 +335,12 @@ private struct HTMLReader {
         if let hiddenEnd = endOfHiddenMarkup(upTo: end, named: name) {
             return hiddenEnd
         }
+        let lineBreaksBefore = lineBreakCount
+        defer {
+            if tracksFormatting {
+                readFormatting(ofTagNamed: name, upTo: end, brokeLine: lineBreakCount != lineBreaksBefore)
+            }
+        }
         if name == "br" {
             breakLine()
         } else if blockElements.contains(name) {
@@ -258,6 +353,117 @@ private struct HTMLReader {
             readSuperOrSubscriptTag(of: element, isClosing: isAtClosingTag)
         }
         return end
+    }
+
+    /// Reads, for the formatting, the tag named `name` between `index` and
+    /// `end`, its `>`, which broke a line when `brokeLine`: an element that
+    /// opens marks the text inside it, `b` and `strong` bold, `i` and `em`
+    /// italics, and any element's `style` the color, the font and the size
+    /// it names; its closing tag ends it, with any element left open inside
+    /// it. A list's tags start and end the list and its items, and the line
+    /// they broke parts them; a list inside a list holds items of the outer
+    /// one, and an `li` outside a list is a block like any other.
+    private mutating func readFormatting(ofTagNamed name: String, upTo end: Int, brokeLine: Bool) {
+        let isList = name == "ul" || name == "ol"
+        if isAtClosingTag {
+            if let open = openElements.lastIndex(where: { $0.name == name }) {
+                openElements.removeSubrange(open...)
+            }
+            if isList, listDepth > 0 {
+                listDepth -= 1
+                addListEdge(listDepth == 0 ? .end : .item(isExplicit: false), brokeLine: brokeLine)
+            } else if name == "li", listDepth > 0 {
+                addListEdge(.item(isExplicit: false), brokeLine: brokeLine)
+            }
+            return
+        }
+        if !name.isEmpty, !voidElements.contains(name), html[end - 1] != "/" {
+            var marks = currentMarks
+            if name == "b" || name == "strong" {
+                marks = marks.with(isBold: true)
+            } else if name == "i" || name == "em" {
+                marks = marks.with(isItalic: true)
+            }
+            if let style = attributeValue(named: "style", upTo: end) {
+                marks = marks.styled(by: style)
+            }
+            openElements.append((name, marks))
+        }
+        if isList {
+            listDepth += 1
+            addListEdge(
+                listDepth == 1 ? .start(name == "ol" ? .numbered : .bulleted) : .item(isExplicit: false),
+                brokeLine: brokeLine)
+        } else if name == "li", listDepth > 0 {
+            addListEdge(.item(isExplicit: true), brokeLine: brokeLine)
+        }
+    }
+
+    /// Adds `edge` where the text is now, after the line break its tag made
+    /// when `brokeLine`, which parts the list or its item from what's before.
+    private mutating func addListEdge(_ edge: ListEdge, brokeLine: Bool) {
+        if brokeLine {
+            listBreaks.insert(text.count - 1)
+        }
+        listEdges.append((edge, text.count))
+    }
+
+    /// The value of the attribute named `wanted`, in lowercase, of the tag
+    /// between `index` and `end`, its `>`, with its character references
+    /// decoded, or nil when the tag has none. A value is in double quotes,
+    /// single ones or none, and an attribute without a value has an empty
+    /// one.
+    private func attributeValue(named wanted: String, upTo end: Int) -> String? {
+        var position = index + 1
+        while position < end, html[position].properties.isAlphabetic || ("0"..."9").contains(html[position]) {
+            position += 1
+        }
+        while position < end {
+            let start = position
+            while position < end, html[position].properties.isWhitespace || html[position] == "/" {
+                position += 1
+            }
+            let nameStart = position
+            while position < end, !html[position].properties.isWhitespace, html[position] != "=",
+                html[position] != "/"
+            {
+                position += 1
+            }
+            let name = String(String.UnicodeScalarView(html[nameStart..<position])).lowercased()
+            while position < end, html[position].properties.isWhitespace {
+                position += 1
+            }
+            var value: ArraySlice<Unicode.Scalar> = []
+            if position < end, html[position] == "=" {
+                position += 1
+                while position < end, html[position].properties.isWhitespace {
+                    position += 1
+                }
+                if position < end, html[position] == "\"" || html[position] == "'" {
+                    let quote = html[position]
+                    position += 1
+                    let valueStart = position
+                    while position < end, html[position] != quote {
+                        position += 1
+                    }
+                    value = html[valueStart..<position]
+                    position += 1
+                } else {
+                    let valueStart = position
+                    while position < end, !html[position].properties.isWhitespace {
+                        position += 1
+                    }
+                    value = html[valueStart..<position]
+                }
+            }
+            if name == wanted {
+                return characterReferencesDecoded(in: String(String.UnicodeScalarView(value)))
+            }
+            if position == start {
+                position += 1
+            }
+        }
+        return nil
     }
 
     /// Reads a superscript's or a subscript's tag, `element`'s: its text

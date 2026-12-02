@@ -174,6 +174,44 @@ final class ExportingTests {
         #expect(try await anotherFicha(adding: economy).cards().map(\.deck) == ["Economía", "Economía"])
     }
 
+    // Saludos holds a card whose front and back have formatting and one with
+    // none; Filosofía, none. The Front and Back columns stay plain text, which an
+    // older Ficha, which leaves out the columns it doesn't know, reads.
+    @Test(
+        "a deck with a formatted card exports Front HTML and Back HTML columns beside its plain text, which another Ficha reads back as the same HTML and text, and a deck with none writes no HTML columns",
+        .bug(id: 619))
+    func aFormattedCardExportsItsHTML() async throws {
+        let html = "<b>Hola</b> <span style=\"color: #336699\">mundo</span>"
+        let backHTML = "<i>Un saludo.</i>"
+        let formatted = try #require(
+            CardContent(
+                type: .word, front: "Hola mundo", back: "Un saludo.", tags: ["saludos"], source: nil,
+                frontHTML: html, backHTML: backHTML))
+        try engine.create(formatted, deck: "Saludos")
+        try engine.create(card(.word, front: "chau", back: "Una despedida."), deck: "Saludos")
+        try engine.create(card(.concept, front: "ubuntu", back: "Soy porque somos."), deck: "Filosofía")
+        let greetings = folder.appending(path: "Saludos.ficha")
+        let philosophy = folder.appending(path: "Filosofía.ficha")
+
+        try engine.export(.deck("Saludos"), to: greetings)
+        try engine.export(.deck("Filosofía"), to: philosophy)
+
+        let lines = try textFile(in: greetings).split(separator: "\n").map(String.init)
+        let columns = try #require(lines.first { $0.hasPrefix("#columns:") })
+        #expect(lines.contains("#html:false"))
+        #expect(columns.split(separator: "\t").contains("Front HTML"))
+        #expect(columns.split(separator: "\t").contains("Back HTML"))
+        #expect(lines.contains { $0.hasPrefix("Hola mundo\tUn saludo.\t") })
+        #expect(lines.contains { $0.split(separator: "\t").contains(Substring(backHTML)) })
+        let philosophyLines = try textFile(in: philosophy).split(separator: "\n")
+        let philosophyColumns = try #require(philosophyLines.first { $0.hasPrefix("#columns:") })
+        #expect(!philosophyColumns.contains("HTML"))
+        let other = try await anotherFicha(adding: greetings)
+        #expect(try other.cards().map(\.front) == ["Hola mundo", "chau"])
+        #expect(try other.cards().map(\.frontHTML) == [html, nil])
+        #expect(try other.cards().map(\.backHTML) == [backHTML, nil])
+    }
+
     /// Makes one word card with this front and `tags`, and returns the card.
     @discardableResult
     private func addCard(_ front: String, tags: [String]) throws -> Card {

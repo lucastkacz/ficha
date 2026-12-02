@@ -7,11 +7,13 @@ import Foundation
 /// that no way in lets in a card another refuses. Each side, the front and
 /// the back, holds text, an image, a sound, or any of them together, one image
 /// and one sound at most: an image or a sound Ficha already holds, by its
-/// name. It cleans the content up the same way each time: its type, if it has
-/// one, its sides' text, and its source, without surrounding spaces or line
-/// breaks, and its tags as `TagPath.normalized(_:)` writes them, each level
-/// so, without the empty ones. A tag or source left blank is no tag or
-/// source, and a side's text left blank is none.
+/// name. A side's text may have its formatting (ADR 0052, #619), kept as
+/// canonical HTML beside the text, which is the HTML's plain text. It cleans
+/// the content up the same way each time: its type, if it has one, its sides'
+/// text, and its source, without surrounding spaces or line breaks, and its
+/// tags as `TagPath.normalized(_:)` writes them, each level so, without the
+/// empty ones. A tag or source left blank is no tag or source, and a side's
+/// text left blank is none, with no formatting.
 public struct CardContent: Sendable, Equatable {
     /// Its type, or nil when it has none.
     public let type: CardType?
@@ -31,10 +33,18 @@ public struct CardContent: Sendable, Equatable {
     public let frontSound: SoundName?
     /// The back's sound, or nil when it has none.
     public let backSound: SoundName?
+    /// The front's formatting as canonical HTML (`Formatting.html`), or nil
+    /// when the front has none.
+    public private(set) var frontHTML: String?
+    /// The back's formatting as canonical HTML, or nil when the back has
+    /// none.
+    public private(set) var backHTML: String?
 
     /// What these fields make, or nil when a side, the front or the back, has
     /// neither text, an image nor a sound, since a card needs both sides. A
-    /// nil type is no type.
+    /// nil type is no type. A side given as HTML, `frontHTML` or
+    /// `backHTML`, has the HTML's plain text as its text, whatever text is
+    /// given for it, and keeps its canonical HTML when it has formatting.
     public init?(
         type: CardType?,
         front: String,
@@ -44,22 +54,53 @@ public struct CardContent: Sendable, Equatable {
         frontImage: ImageName? = nil,
         backImage: ImageName? = nil,
         frontSound: SoundName? = nil,
-        backSound: SoundName? = nil
+        backSound: SoundName? = nil,
+        frontHTML: String? = nil,
+        backHTML: String? = nil
     ) {
-        guard !Self.isBlank(front, image: frontImage, sound: frontSound),
-            !Self.isBlank(back, image: backImage, sound: backSound)
+        let front = Self.side(front, html: frontHTML)
+        let back = Self.side(back, html: backHTML)
+        guard !Self.isBlank(front.text, image: frontImage, sound: frontSound),
+            !Self.isBlank(back.text, image: backImage, sound: backSound)
         else {
             return nil
         }
         self.type = type
-        self.front = nonBlank(front) ?? ""
-        self.back = nonBlank(back) ?? ""
+        self.front = nonBlank(front.text) ?? ""
+        self.back = nonBlank(back.text) ?? ""
         self.tags = tags.compactMap(TagPath.normalized)
         self.source = nonBlank(source)
         self.frontImage = frontImage
         self.backImage = backImage
         self.frontSound = frontSound
         self.backSound = backSound
+        self.frontHTML = front.html
+        self.backHTML = back.html
+    }
+
+    /// A side's text, `text`, or the plain text of its HTML, `html`, when
+    /// it's given, with the HTML's canonical writing when it has formatting
+    /// and its text isn't blank, or else none. The formatting leaves out the
+    /// spaces and line breaks around its text, as the side's text does, so
+    /// a `<div>` or a `<br>` at its end leaves no line break in it.
+    private static func side(_ text: String, html: String?) -> (text: String, html: String?) {
+        guard let html else {
+            return (text, nil)
+        }
+        let formatting = Formatting(html: html).trimmed
+        let text = plainText(fromHTML: html)
+        return (text, formatting.hasFormatting && !isBlank(text) ? formatting.html : nil)
+    }
+
+    /// Whether `html`, a side's canonical HTML, is the formatting of `text`,
+    /// the side's text as a card keeps it: its plain text, without the
+    /// spaces and line breaks around it, is `text`. The canonical HTML of a
+    /// side's formatting has none around its text, but the line break a
+    /// list's end makes when the side ends with a list. A device that knows no
+    /// HTML can change a side's text and leave its HTML behind, which then
+    /// is no longer the side's.
+    public static func isFormatting(_ html: String, of text: String) -> Bool {
+        (nonBlank(plainText(fromHTML: html)) ?? "") == text
     }
 
     /// Whether `side`'s text, a front's or a back's, is blank by the rule
@@ -97,6 +138,25 @@ public struct CardContent: Sendable, Equatable {
             frontSound: frontSound ?? self.frontSound, backSound: backSound ?? self.backSound)
     }
 
+    /// This content for a way in that doesn't give a side's HTML, an edit
+    /// in the Cards window's editor, `ficha fix` without `"html": true` or
+    /// `Engine.fix(_:with:)` with a content, to a card whose sides were
+    /// `front` and `back`, with their HTML `frontHTML` and `backHTML`: a
+    /// side with no HTML of its own and the same text keeps the card's HTML,
+    /// and a side whose text changed has none.
+    public func keepingFormatting(
+        front: String, frontHTML: String?, back: String, backHTML: String?
+    ) -> CardContent {
+        var content = self
+        if content.frontHTML == nil, content.front == front {
+            content.frontHTML = frontHTML
+        }
+        if content.backHTML == nil, content.back == back {
+            content.backHTML = backHTML
+        }
+        return content
+    }
+
     /// `content` with these images and sounds, which leave no side blank,
     /// since each replaces one or keeps it.
     private init(
@@ -112,5 +172,7 @@ public struct CardContent: Sendable, Equatable {
         self.backImage = backImage
         self.frontSound = frontSound
         self.backSound = backSound
+        frontHTML = content.frontHTML
+        backHTML = content.backHTML
     }
 }
