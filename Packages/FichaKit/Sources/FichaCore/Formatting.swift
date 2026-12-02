@@ -142,18 +142,20 @@ public struct Formatting: Sendable, Equatable {
         // a space, which reading HTML collapses with the next one.
         var previous: Unicode.Scalar?
         var previousIsSpace = false
-        for run in merged(runs) {
+        let runs = merged(runs)
+        let line = runs.flatMap { Array($0.text.unicodeScalars) }
+        var place = 0
+        for run in runs {
             let wrapping = tags(of: run.marks)
             html += wrapping.open
-            let scalars = Array(run.text.unicodeScalars)
-            for (offset, scalar) in scalars.enumerated() {
-                let next = offset + 1 < scalars.count ? scalars[offset + 1] : nil
+            for scalar in run.text.unicodeScalars {
+                place += 1
+                let next = place < line.count ? line[place] : nil
                 var isSpace = false
                 switch scalar {
                 case " ":
-                    // Reading HTML keeps a space only after a character on
-                    // the same line, and gives it the marks of the
-                    // character after it, which must be in this run.
+                    // Reading HTML keeps a space, with the marks where it
+                    // is, only between two characters on the same line.
                     isSpace = previous != nil && previous != "\n" && !previousIsSpace && next != nil && next != "\n"
                     html += isSpace ? " " : "&nbsp;"
                 case "\n":
@@ -494,8 +496,8 @@ public struct Formatting: Sendable, Equatable {
             guard arguments.count == 3 || arguments.count == 4 else {
                 return nil
             }
-            let alpha = arguments.count == 4 ? fraction(arguments[3]) : 1
-            guard let alpha else {
+            let givenAlpha = arguments.count == 4 ? fraction(arguments[3]) : 1
+            guard let alpha = givenAlpha else {
                 return nil
             }
             switch function {

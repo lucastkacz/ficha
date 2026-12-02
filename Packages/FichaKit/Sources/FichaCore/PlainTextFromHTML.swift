@@ -196,6 +196,10 @@ private struct HTMLReader {
     /// How many line breaks the text has had so far, to tell whether a tag
     /// broke a line.
     private var lineBreakCount = 0
+    /// The marks where the spaces pending started, which the space they
+    /// make takes, as the text before the next element's tag, when it
+    /// tracks formatting.
+    private var pendingSpaceMarks = Formatting.Marks()
     /// Whether spaces or line breaks in the HTML came after the text so far,
     /// which are a space before the next text on the line.
     private var isSpacePending = false
@@ -226,12 +230,12 @@ private struct HTMLReader {
         openElements.last?.marks ?? Formatting.Marks()
     }
 
-    /// Adds `scalar` to the text, with the marks of the text being read now
-    /// when it tracks formatting.
-    private mutating func addToText(_ scalar: Unicode.Scalar) {
+    /// Adds `scalar` to the text, with `marks`, or else the marks of the text
+    /// being read now, when it tracks formatting.
+    private mutating func addToText(_ scalar: Unicode.Scalar, marks scalarMarks: Formatting.Marks? = nil) {
         text.append(scalar)
         if tracksFormatting {
-            marks.append(currentMarks)
+            marks.append(scalarMarks ?? currentMarks)
         }
     }
 
@@ -244,6 +248,9 @@ private struct HTMLReader {
                 append(decoded)
                 index = end + 1
             } else if scalar.properties.isWhitespace && scalar != "\u{A0}" {
+                if tracksFormatting && !isSpacePending {
+                    pendingSpaceMarks = currentMarks
+                }
                 isSpacePending = true
                 index += 1
             } else {
@@ -279,7 +286,7 @@ private struct HTMLReader {
             return
         }
         if isSpacePending, let last = text.last, last != "\n", rubyPart != .text(isAtStart: true) {
-            addToText(" ")
+            addToText(" ", marks: pendingSpaceMarks)
         }
         isSpacePending = false
         addToText(scalar == "\u{A0}" ? " " : scalar)
