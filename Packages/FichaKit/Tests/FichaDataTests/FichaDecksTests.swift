@@ -246,6 +246,47 @@ final class FichaDecksTests {
         #expect(try !engine.hasAdded(words))
     }
 
+    // Neither deck is added; the grid lays Palabras lindas' 40 cards 4 a row.
+    // Arte argentino's eighth and ninth paintings each have a picture.
+    @Test(
+        "in one of Ficha's decks not added, an arrow key chooses its first card while none is chosen and then moves in its grid, a card the file doesn't hold isn't chosen, the card chosen stays with its deck while the sidebar chooses another, and only the chosen card's pictures are read",
+        .bug(id: 598))
+    func choosingTheCardsOfAFichaDeck() async throws {
+        let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
+        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
+        let paintings = arte.preview.cards.map(\.content)
+        let eighth = try #require(paintings.dropFirst(7).first?.frontImage)
+        let ninth = try #require(paintings.dropFirst(8).first?.frontImage)
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([.palabrasLindas: .success(words), .arteArgentino: .success(arte)])
+        window.choose(.fichaDeck(.palabrasLindas))
+
+        var moves: [Int?] = []
+        for move in [CardsWindowState.TileMove.down, .down, .forward, .up] {
+            window.moveFichaDeckChoice(move, tilesPerRow: 4)
+            moves.append(window.fichaDeckPreview?.chosenIndex)
+        }
+        window.chooseFichaDeckCard(40)
+        let afterOutOfRange = window.fichaDeckPreview?.chosenIndex
+        window.choose(.fichaDeck(.arteArgentino))
+        let onArte = try #require(window.fichaDeckPreview)
+        window.choose(.fichaDeck(.palabrasLindas))
+        let backOnWords = window.fichaDeckPreview?.chosenIndex
+        window.choose(.fichaDeck(.arteArgentino))
+        window.chooseFichaDeckCard(7)
+        let painting = try #require(window.fichaDeckPreview)
+
+        #expect(moves == [0, 4, 5, 1])
+        #expect(afterOutOfRange == 1)
+        #expect(onArte.chosenIndex == nil)
+        #expect(onArte.image(eighth) == nil)
+        #expect(backOnWords == 1)
+        #expect(painting.image(eighth) != nil)
+        #expect(painting.image(ninth) == nil)
+        #expect(try engine.cards() == [])
+    }
+
     /// What fills the tile of a card with `content`, as an added deck's grid
     /// shows it: its front's picture, or a sound alone, or else its text.
     private func face(of content: CardContent) -> CardsWindowState.Tile.Face {

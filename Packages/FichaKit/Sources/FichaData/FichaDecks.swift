@@ -124,6 +124,13 @@ public struct FichaDeckPreview: Sendable {
     /// The deck's file, which holds its cards and their images.
     private let file: FichaDeckFile
 
+    /// What names it above its cards, as the Welcome page's Preview sheet's
+    /// title: its emoji, when its file has one, and its name, as its file
+    /// writes them, in Spanish for now (ADR 0040), so verbatim.
+    public var title: String {
+        [file.emoji, deck.name].compactMap(\.self).joined(separator: " ")
+    }
+
     /// The chosen card, whole, or nil until one is chosen.
     public var chosenCard: CardContent? {
         chosenIndex.map { file.preview.cards[$0].content }

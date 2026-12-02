@@ -218,6 +218,46 @@ struct WelcomePageTests {
         #expect(try engine.cards() == [])
     }
 
+    // Arte argentino is picked, and How fast? asks for it; back on the first
+    // step, the page's engine adds Arte argentino, then Flores de Buenos
+    // Aires while its Preview sheet is open, as another device's cards would
+    // come in, and the page reads Ficha's decks again each time.
+    @Test(
+        "the Welcome page's Preview… opens only on the first step, on a deck the page offers, an arrow key chooses its first card, and the sheet closes once the page no longer offers its deck",
+        .bug(id: 598))
+    func previewOpensOnTheFirstStepOnADeckOffered() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let arte = try #require(try decks[.arteArgentino]?.get())
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, activeHours: activeHours)
+        page.pickFichaDeck(.arteArgentino)
+        page.goOn()
+
+        page.previewFichaDeck(.floresDeBuenosAires)
+        let onHowFast = page.preview
+        page.goBack()
+        try engine.addFichaDeck(arte)
+        page.offerFichaDecks(decks)
+        page.previewFichaDeck(.arteArgentino)
+        let onADeckNotOffered = page.preview
+        page.previewFichaDeck(.floresDeBuenosAires)
+        page.movePreviewChoice(.down, tilesPerRow: 3)
+        let firstChosen = page.preview?.chosenIndex
+        page.movePreviewChoice(.down, tilesPerRow: 3)
+        let belowIt = page.preview?.chosenIndex
+        try engine.addFichaDeck(flores)
+        page.offerFichaDecks(decks)
+
+        #expect(onHowFast == nil)
+        #expect(onADeckNotOffered == nil)
+        #expect(firstChosen == 0)
+        #expect(belowIt == 3)
+        #expect(page.preview == nil)
+        #expect(page.step == .start)
+        #expect(page.pick == nil)
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.

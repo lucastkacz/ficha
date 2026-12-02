@@ -313,11 +313,9 @@ private struct WelcomePage: View {
     /// on Return and Esc, with the pick as it was.
     private func previewSheet(_ preview: FichaDeckPreview) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(
-                verbatim: [file(of: preview.deck)?.emoji, preview.deck.name].compactMap(\.self).joined(separator: " ")
-            )
-            .font(.headline)
-            .padding(16)
+            Text(verbatim: preview.title)
+                .font(.headline)
+                .padding(16)
             Divider()
             HStack(spacing: 0) {
                 ScrollView {
@@ -366,11 +364,6 @@ private struct WelcomePage: View {
         .onExitCommand {
             page.closePreview()
         }
-    }
-
-    /// The file of `deck` among those the page offers.
-    private func file(of deck: FichaDeck) -> FichaDeckFile? {
-        page.fichaDecks.first { $0.deck == deck }
     }
 
     /// Make my own deck, and, once it's picked, the field for its name, which
