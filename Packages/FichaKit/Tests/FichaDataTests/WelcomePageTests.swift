@@ -179,6 +179,45 @@ struct WelcomePageTests {
         #expect(try engine.progressSettings() == paceBefore)
     }
 
+    // Arte argentino is picked; then the user previews Flores de Buenos
+    // Aires and chooses its fifth flower. Another Ficha adds Flores de
+    // Buenos Aires, whose cards come in in its file's order, for the card
+    // chosen to match.
+    @Test(
+        "the Welcome page's Preview… opens a sheet on one of Ficha's decks with all its cards, choosing one shows it whole, and Done closes it on the first step with the pick as it was, adding nothing",
+        .bug(id: 598))
+    func previewShowsADeckAndLeavesThePick() async throws {
+        let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        let flower = try #require(try ficha.cards().dropFirst(4).first)
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+        page.pickFichaDeck(.arteArgentino)
+
+        page.previewFichaDeck(.floresDeBuenosAires)
+        let opened = try #require(page.preview)
+        page.choosePreviewCard(4)
+        let chosen = try #require(page.preview)
+        let pickWhileOpen = page.pick
+        page.closePreview()
+        let tileIDs = opened.tiles.map(\.id)
+
+        #expect(opened.deck == .floresDeBuenosAires)
+        #expect(tileIDs == Array(0..<30))
+        #expect(opened.chosenIndex == nil)
+        #expect(chosen.chosenIndex == 4)
+        #expect(chosen.chosenCard?.front == flower.front)
+        #expect(chosen.chosenCard?.back == flower.back)
+        #expect(chosen.chosenCard?.frontImage == flower.frontImage)
+        #expect(pickWhileOpen == .fichaDeck(.arteArgentino))
+        #expect(page.preview == nil)
+        #expect(page.step == .start)
+        #expect(page.pick == .fichaDeck(.arteArgentino))
+        #expect(page.howFast == nil)
+        #expect(try engine.cards() == [])
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.

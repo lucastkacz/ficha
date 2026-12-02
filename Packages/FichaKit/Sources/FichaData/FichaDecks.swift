@@ -109,6 +109,48 @@ public struct FichaDeckFile: Sendable, Equatable {
     }
 }
 
+// Stub for #598's tests first: the code round fills it.
+/// One of Ficha's decks seen whole before it's added (#598), as the Cards
+/// window and the Welcome page's Preview sheet show it: its cards as tiles,
+/// in its file's order, and the card chosen among them, whole.
+public struct FichaDeckPreview: Sendable, Equatable {
+    /// A card of the file as a tile shows it, by its place in the file,
+    /// counted from 0, since a card in a file has no row yet.
+    public struct Tile: Sendable, Equatable, Identifiable {
+        /// The card's place in the file, counted from 0.
+        public let id: Int
+        /// What fills the tile, as an added deck's tile.
+        public let face: CardsWindowState.Tile.Face
+        /// The front's text, empty when it has none.
+        public let front: String
+    }
+
+    /// The deck.
+    public let deck: FichaDeck
+    /// Its cards as tiles, in its file's order.
+    public let tiles: [Tile]
+    /// The chosen card's place in the file, or nil until one is chosen.
+    public internal(set) var chosenIndex: Int?
+
+    /// The chosen card, whole, or nil until one is chosen.
+    public var chosenCard: CardContent? {
+        // Stub for #598's tests first: the code round fills it.
+        nil
+    }
+
+    /// The preview of `file`, with no card chosen.
+    init(_ file: FichaDeckFile) {
+        // Stub for #598's tests first: the code round fills it.
+        deck = file.deck
+        tiles = []
+    }
+
+    /// Chooses the card at `index` in the file.
+    mutating func choose(_ index: Int) {
+        // Stub for #598's tests first: the code round fills it.
+    }
+}
+
 extension Engine {
     /// Reads the file of `deck` at `file`, the app's own, without importing
     /// it, as `readDeckFile(at:)` reads any deck's `.ficha`, so adding the

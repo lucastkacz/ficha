@@ -196,6 +196,64 @@ final class FichaDecksTests {
         #expect(try engine.cards().count { $0.deck == FichaDeck.arteArgentino.name } == 50)
     }
 
+    // Neither Palabras lindas, whose fronts are words, nor Arte argentino,
+    // whose fronts are paintings, is added. The user chooses Palabras
+    // lindas, then Arte argentino and its eighth painting.
+    @Test(
+        "the Cards window shows one of Ficha's decks not added as all its cards, in its file's order, each tile its front's picture or else its text, and choosing one shows it whole with its picture, writing nothing to the database",
+        .bug(id: 598))
+    func theCardsWindowShowsAFichaDeckWhole() async throws {
+        let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
+        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
+        let wordsInTheFile = words.preview.cards.map(\.content)
+        let arteInTheFile = arte.preview.cards.map(\.content)
+        let painting = try #require(arteInTheFile.dropFirst(7).first)
+        let image = try #require(painting.frontImage)
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([.palabrasLindas: .success(words), .arteArgentino: .success(arte)])
+
+        window.choose(.fichaDeck(.palabrasLindas))
+        let wordTiles = window.fichaDeckPreview?.tiles ?? []
+        window.choose(.fichaDeck(.arteArgentino))
+        let before = try #require(window.fichaDeckPreview)
+        window.chooseFichaDeckCard(7)
+        let chosen = try #require(window.fichaDeckPreview)
+        let picture = try? window.images[image]?.get()
+        let wordFaces = wordTiles.map(\.face)
+        let arteFaces = before.tiles.map(\.face)
+        let arteIDs = before.tiles.map(\.id)
+
+        #expect(wordsInTheFile.count == 40)
+        #expect(wordFaces == wordsInTheFile.map { face(of: $0) })
+        #expect(arteInTheFile.count == 50)
+        #expect(before.deck == .arteArgentino)
+        #expect(arteIDs == Array(0..<50))
+        #expect(arteFaces == arteInTheFile.map { face(of: $0) })
+        #expect(before.chosenIndex == nil)
+        #expect(before.chosenCard == nil)
+        #expect(chosen.chosenIndex == 7)
+        #expect(chosen.chosenCard?.front == painting.front)
+        #expect(chosen.chosenCard?.back == painting.back)
+        #expect(chosen.chosenCard?.frontImage == image)
+        #expect(picture?.isEmpty == false)
+        #expect(window.sidebarItem == .fichaDeck(.arteArgentino))
+        #expect(try engine.cards() == [])
+        #expect(try !engine.hasAdded(arte))
+        #expect(try !engine.hasAdded(words))
+    }
+
+    /// What fills the tile of a card with `content`, as an added deck's grid
+    /// shows it: its front's picture, or a sound alone, or else its text.
+    private func face(of content: CardContent) -> CardsWindowState.Tile.Face {
+        if let image = content.frontImage {
+            return .picture(image)
+        } else if content.front.isEmpty, content.frontSound != nil {
+            return .sound
+        }
+        return .text(content.front)
+    }
+
     // Flores de Buenos Aires' file is missing, as from a damaged copy of the
     // app, and Palabras lindas' wasn't read.
     @Test(

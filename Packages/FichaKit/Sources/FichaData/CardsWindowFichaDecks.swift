@@ -41,6 +41,19 @@ extension CardsWindowState {
         return fichaDecksNotAdded.first { $0.deck == deck }
     }
 
+    // Stub for #598's tests first: the code round fills it.
+    /// The one of Ficha's decks the sidebar chose, seen whole (#598): its
+    /// cards as tiles, in its file's order, and the card chosen among them;
+    /// nil while the sidebar chose something else.
+    public var fichaDeckPreview: FichaDeckPreview? {
+        shownFichaDeck.map { FichaDeckPreview($0) }
+    }
+
+    // Stub for #598's tests first: the code round fills it.
+    /// Chooses the card at `index` in the file of the one of Ficha's decks
+    /// the window shows, which the detail shows whole, writing nothing.
+    public mutating func chooseFichaDeckCard(_ index: Int) {}
+
     /// Asks How fast? for the one of Ficha's decks the sidebar chose, after
     /// its Add Deck…: before it comes in, with its cards counted as they'd
     /// come in now, those that repeat none of the user's, which Add Deck…

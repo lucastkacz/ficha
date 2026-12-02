@@ -231,6 +231,27 @@ public struct WelcomePageState: Sendable {
         isOver = true
     }
 
+    // Stub for #598's tests first: the code round fills it.
+    /// The Preview sheet over the page (#598): one of Ficha's decks the page
+    /// offers, seen whole, or nil while it's closed.
+    public var preview: FichaDeckPreview? {
+        nil
+    }
+
+    // Stub for #598's tests first: the code round fills it.
+    /// Preview…, on a tile of the first step: opens the sheet on `deck`,
+    /// picking and adding nothing.
+    public mutating func previewFichaDeck(_ deck: FichaDeck) {}
+
+    // Stub for #598's tests first: the code round fills it.
+    /// Chooses the card at `index` in the Preview sheet's deck.
+    public mutating func choosePreviewCard(_ index: Int) {}
+
+    // Stub for #598's tests first: the code round fills it.
+    /// The Preview sheet's Done: closes it, back on the step it opened from,
+    /// with the pick as it was.
+    public mutating func closePreview() {}
+
     /// Closes what the page says went wrong.
     public mutating func dismissFailure() {
         failure = nil
