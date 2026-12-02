@@ -80,19 +80,23 @@ public struct CardContent: Sendable, Equatable {
 
     /// A side's text, `text`, or the plain text of its HTML, `html`, when
     /// it's given, with the HTML's canonical writing when it has formatting
-    /// and its text isn't blank, or else none.
+    /// and its text isn't blank, or else none. The formatting leaves out the
+    /// spaces and line breaks around its text, as the side's text does, so
+    /// a `<div>` or a `<br>` at its end leaves no line break in it.
     private static func side(_ text: String, html: String?) -> (text: String, html: String?) {
         guard let html else {
             return (text, nil)
         }
-        let formatting = Formatting(html: html)
+        let formatting = Formatting(html: html).trimmed
         let text = plainText(fromHTML: html)
         return (text, formatting.hasFormatting && !isBlank(text) ? formatting.html : nil)
     }
 
     /// Whether `html`, a side's canonical HTML, is the formatting of `text`,
     /// the side's text as a card keeps it: its plain text, without the
-    /// spaces and line breaks around it, is `text`. A device that knows no
+    /// spaces and line breaks around it, is `text`. The canonical HTML of a
+    /// side's formatting has none around its text, but the line break a
+    /// list's end makes when the side ends with a list. A device that knows no
     /// HTML can change a side's text and leave its HTML behind, which then
     /// is no longer the side's.
     public static func isFormatting(_ html: String, of text: String) -> Bool {
@@ -134,12 +138,12 @@ public struct CardContent: Sendable, Equatable {
             frontSound: frontSound ?? self.frontSound, backSound: backSound ?? self.backSound)
     }
 
-    /// This content for a way in that doesn't give a side's HTML, such as an
-    /// edit in the Cards window, the card form or `ficha fix` without
-    /// `"html": true`, to a card whose sides were `front` and `back`, with
-    /// their HTML `frontHTML` and `backHTML`: a side with no HTML of its own
-    /// and the same text keeps the card's HTML, and a side whose text
-    /// changed has none.
+    /// This content for a way in that doesn't give a side's HTML, an edit
+    /// in the Cards window's editor, `ficha fix` without `"html": true` or
+    /// `Engine.fix(_:with:)` with a content, to a card whose sides were
+    /// `front` and `back`, with their HTML `frontHTML` and `backHTML`: a
+    /// side with no HTML of its own and the same text keeps the card's HTML,
+    /// and a side whose text changed has none.
     public func keepingFormatting(
         front: String, frontHTML: String?, back: String, backHTML: String?
     ) -> CardContent {

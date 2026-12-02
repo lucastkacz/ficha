@@ -8,8 +8,17 @@ import Foundation
 public struct Formatting: Sendable, Equatable {
     public let blocks: [Block]
 
+    /// The formatting of `blocks`, as reading its canonical HTML gives it
+    /// back, so that `Formatting(html: formatting.html)` is `formatting`: a
+    /// no-break space is a space, a run without text is left out, adjacent
+    /// runs with the same marks are one, and two paragraphs in a row are
+    /// one, with a line break between them, since only a list parts them; a
+    /// paragraph left without text is left out. The spaces at the end of a
+    /// list's item, and of a paragraph before a list, are left out too:
+    /// reading HTML drops them before the line break a block's tag makes, as
+    /// `plainText(fromHTML:)` drops a no-break space there.
     public init(blocks: [Block]) {
-        self.blocks = blocks
+        self.blocks = Self.normalized(blocks)
     }
 
     /// The formatting `html` holds: `b` and `strong` bold, `i` and `em`
@@ -19,7 +28,9 @@ public struct Formatting: Sendable, Equatable {
     /// text is that of `html`. Adjacent runs with the same marks are one.
     /// The line breaks a list's tags make part the list from the paragraphs
     /// around it and its items from one another, and every other line break,
-    /// a `<br>`'s or a block's such as a `<div>`'s, is a `\n` in a run.
+    /// a `<br>`'s or a block's such as a `<div>`'s, is a `\n` in a run. A
+    /// list left open ends with the HTML, so the plain text of its canonical
+    /// HTML has the line break its end makes, which that of `html` lacks.
     public init(html: String) {
         let read = markedText(fromHTML: html)
         var blocks: [Block] = []
@@ -69,18 +80,21 @@ public struct Formatting: Sendable, Equatable {
                 blocks.append(.paragraph(paragraph))
             }
         }
-        self.blocks = blocks
+        self.init(blocks: blocks)
     }
 
     /// Its canonical HTML, which `init(html:)` reads back as the same
-    /// formatting: a run with a color, a font or a size in a `<span
-    /// style="…">`, its properties in the order color, font-family and
-    /// font-size, each as `name: value` separated by `; `, inside it `<b>`,
-    /// inside that `<i>`, then the text with `&`, `<` and `>` escaped, and
-    /// a line break as `<br>`; lists as `<ul><li>…</li></ul>` or `<ol>…`.
-    /// A space that reading HTML would collapse, one after another, or at
-    /// a line's start or end, is a no-break space, `&nbsp;`, which
-    /// `plainText(fromHTML:)` reads as a space.
+    /// formatting, whether read from HTML or made from blocks: a run with a
+    /// color, a font or a size in a `<span style="…">`, its properties in
+    /// the order color, font-family and font-size, each as `name: value`
+    /// separated by `; `, inside it `<b>`, inside that `<i>`, then the text
+    /// with `&`, `<` and `>` escaped, and a line break as `<br>`; lists as
+    /// `<ul><li>…</li></ul>` or `<ol>…`. A space that reading HTML would
+    /// collapse, one after another, or at a line's start or end, is a
+    /// no-break space, `&nbsp;`, which `plainText(fromHTML:)` reads as a
+    /// space; a line break after a space is `&#10;`, since a `<br>` would
+    /// take the space away; and any other whitespace, such as a tab, is a
+    /// reference by its number, `&#x9;`, since HTML would collapse it.
     public var html: String {
         var html = ""
         for block in blocks {
@@ -112,6 +126,130 @@ public struct Formatting: Sendable, Equatable {
                 return runs.contains { $0.marks != Marks() }
             }
         }
+    }
+
+    /// This formatting without the spaces and line breaks around its text,
+    /// as a card's side keeps its text: the runs, the items and the blocks
+    /// left without text at its start and at its end are left out.
+    var trimmed: Formatting {
+        var blocks = self.blocks
+        while let first = blocks.first {
+            if let kept = Self.trimming(first, atStart: true) {
+                blocks[0] = kept
+                break
+            }
+            blocks.removeFirst()
+        }
+        while let last = blocks.last {
+            if let kept = Self.trimming(last, atStart: false) {
+                blocks[blocks.count - 1] = kept
+                break
+            }
+            blocks.removeLast()
+        }
+        return Formatting(blocks: blocks)
+    }
+
+    /// `block` without the spaces and line breaks at its start, when
+    /// `atStart`, or at its end, and without the items left with no text
+    /// there, or nil when it's left with no text.
+    private static func trimming(_ block: Block, atStart: Bool) -> Block? {
+        switch block {
+        case .paragraph(let runs):
+            let kept = trimming(runs, atStart: atStart, of: .whitespacesAndNewlines)
+            return kept.isEmpty ? nil : .paragraph(kept)
+        case .list(let style, let listItems):
+            var items = listItems
+            while let item = atStart ? items.first : items.last {
+                let kept = trimming(item, atStart: atStart, of: .whitespacesAndNewlines)
+                if !kept.isEmpty {
+                    items[atStart ? 0 : items.count - 1] = kept
+                    return .list(style, items: items)
+                }
+                if atStart {
+                    items.removeFirst()
+                } else {
+                    items.removeLast()
+                }
+            }
+            return nil
+        }
+    }
+
+    /// `runs` without the `characters` at their start, when `atStart`, or
+    /// at their end, and without the runs left with no text.
+    private static func trimming(_ runs: [Run], atStart: Bool, of characters: CharacterSet) -> [Run] {
+        var runs = runs
+        while let run = atStart ? runs.first : runs.last {
+            var text = run.text.unicodeScalars
+            if atStart {
+                while let scalar = text.first, characters.contains(scalar) {
+                    text.removeFirst()
+                }
+            } else {
+                while let scalar = text.last, characters.contains(scalar) {
+                    text.removeLast()
+                }
+            }
+            if !text.isEmpty {
+                runs[atStart ? 0 : runs.count - 1] = Run(String(text), marks: run.marks)
+                break
+            }
+            if atStart {
+                runs.removeFirst()
+            } else {
+                runs.removeLast()
+            }
+        }
+        return runs
+    }
+
+    /// `blocks` as `init(blocks:)` keeps them, as reading their canonical
+    /// HTML gives them back.
+    private static func normalized(_ blocks: [Block]) -> [Block] {
+        var joined: [Block] = []
+        for block in blocks {
+            switch block {
+            case .paragraph(let runs):
+                if case .paragraph(let previous)? = joined.last {
+                    joined[joined.count - 1] = .paragraph(previous + [Run("\n")] + runs)
+                } else {
+                    joined.append(.paragraph(runs))
+                }
+            case .list(let style, let items):
+                joined.append(.list(style, items: items.map { withoutSpacesAtTheEnd(cleaned($0)) }))
+            }
+        }
+        var normalized: [Block] = []
+        for (place, block) in joined.enumerated() {
+            guard case .paragraph(let runs) = block else {
+                normalized.append(block)
+                continue
+            }
+            // A paragraph that isn't the last comes before a list.
+            let kept = place + 1 < joined.count ? withoutSpacesAtTheEnd(cleaned(runs)) : cleaned(runs)
+            if !kept.isEmpty {
+                normalized.append(.paragraph(kept))
+            }
+        }
+        return normalized
+    }
+
+    /// `runs` with each no-break space a space, as reading HTML gives it,
+    /// without the empty ones, and with adjacent ones with the same marks as
+    /// one.
+    private static func cleaned(_ runs: [Run]) -> [Run] {
+        merged(
+            runs.map { run in
+                let text = run.text.unicodeScalars.map { $0 == "\u{A0}" ? " " : $0 }
+                return Run(String(String.UnicodeScalarView(text)), marks: run.marks)
+            })
+    }
+
+    /// `runs` without the spaces at their end, and without the runs left
+    /// with no text.
+    private static func withoutSpacesAtTheEnd(_ runs: [Run]) -> [Run] {
+        trimming(runs, atStart: false, of: CharacterSet(charactersIn: " "))
     }
 
     /// The runs of `read`'s text from `start` up to `end`, without the line
@@ -412,15 +550,18 @@ public struct Formatting: Sendable, Equatable {
         /// a color's night variant reads at on the dark card.
         static let readableContrast = 4.5
 
-        /// The color as it shows in dark mode: the same hue and saturation,
-        /// lighter, raising its HSL lightness until its contrast ratio with
-        /// `darkCard` is 4.5:1 or more, by WCAG 2's formula; a color that
-        /// already reads at 4.5:1 or more stays as it is.
+        /// The color as it shows in dark mode, opaque: the same hue and
+        /// saturation, lighter, raising its HSL lightness until its contrast
+        /// ratio with `darkCard` is 4.5:1 or more, by WCAG 2's formula; a
+        /// color that already reads at 4.5:1 or more stays as it is. Its
+        /// alpha is left out, since WCAG 2's ratio is that of opaque colors,
+        /// and a translucent one would read less than its ratio says.
         public var nightVariant: Color {
-            guard contrastRatio(with: .darkCard) < Self.readableContrast else {
-                return self
+            let opaque = Color(red: red, green: green, blue: blue)
+            guard opaque.contrastRatio(with: .darkCard) < Self.readableContrast else {
+                return opaque
             }
-            let (hue, saturation, lightness) = hsl
+            let (hue, saturation, lightness) = opaque.hsl
             // The lightest, white, reads on the dark card, and each channel
             // only grows with the lightness, so the lightness that first
             // reads lies between the color's own and white's.
@@ -428,14 +569,14 @@ public struct Formatting: Sendable, Equatable {
             var high = 1.0
             for _ in 0..<40 {
                 let middle = (low + high) / 2
-                let lighter = Color(hue: hue, saturation: saturation, lightness: middle, alpha: alpha)
+                let lighter = Color(hue: hue, saturation: saturation, lightness: middle, alpha: 255)
                 if lighter.contrastRatio(with: .darkCard) >= Self.readableContrast {
                     high = middle
                 } else {
                     low = middle
                 }
             }
-            return Color(hue: hue, saturation: saturation, lightness: high, alpha: alpha)
+            return Color(hue: hue, saturation: saturation, lightness: high, alpha: 255)
         }
 
         /// The color as canonical HTML writes it: `#rrggbb`, in lowercase,

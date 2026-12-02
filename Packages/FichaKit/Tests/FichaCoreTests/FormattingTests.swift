@@ -42,15 +42,23 @@ struct FormattingTests {
             "<span style=\"color: #ff0000\">rojo<br></span>"
         ),
         (colored("font-family: Georgia, serif"), [paragraph(run("rojo", font: .serif))], styled("font-family: serif")),
-        (colored("font-family: 'Helvetica Neue', serif"), [paragraph(run("rojo", font: .serif))],
-         styled("font-family: serif")),
+        (
+            colored("font-family: 'Helvetica Neue', serif"), [paragraph(run("rojo", font: .serif))],
+            styled("font-family: serif")
+        ),
         (colored("font-family: ui-serif"), [paragraph(run("rojo", font: .serif))], styled("font-family: serif")),
-        (colored("font-family: ui-rounded"), [paragraph(run("rojo", font: .rounded))],
-         styled("font-family: ui-rounded")),
-        (colored("font-family: monospace"), [paragraph(run("rojo", font: .monospaced))],
-         styled("font-family: monospace")),
-        (colored("font-family: ui-monospace, Menlo"), [paragraph(run("rojo", font: .monospaced))],
-         styled("font-family: monospace")),
+        (
+            colored("font-family: ui-rounded"), [paragraph(run("rojo", font: .rounded))],
+            styled("font-family: ui-rounded")
+        ),
+        (
+            colored("font-family: monospace"), [paragraph(run("rojo", font: .monospaced))],
+            styled("font-family: monospace")
+        ),
+        (
+            colored("font-family: ui-monospace, Menlo"), [paragraph(run("rojo", font: .monospaced))],
+            styled("font-family: monospace")
+        ),
         (colored("font-family: system-ui"), [paragraph(run("rojo"))], "rojo"),
         (colored("font-family: -apple-system, serif"), [paragraph(run("rojo"))], "rojo"),
         (colored("font-family: sans-serif"), [paragraph(run("rojo"))], "rojo"),
@@ -84,7 +92,10 @@ struct FormattingTests {
             [paragraph(run("Antes")), .list(.bulleted, items: [[run("uno")]]), paragraph(run("Después"))],
             "Antes<ul><li>uno</li></ul>Después"
         ),
-        ("<ul><li>uno<br>dos</li></ul>", [.list(.bulleted, items: [[run("uno\ndos")]])], "<ul><li>uno<br>dos</li></ul>"),
+        (
+            "<ul><li>uno<br>dos</li></ul>", [.list(.bulleted, items: [[run("uno\ndos")]])],
+            "<ul><li>uno<br>dos</li></ul>"
+        ),
         ("uno<br>dos", [paragraph(run("uno\ndos"))], "uno<br>dos"),
         ("uno<br/>dos", [paragraph(run("uno\ndos"))], "uno<br>dos"),
         ("uno<BR>dos", [paragraph(run("uno\ndos"))], "uno<br>dos"),
@@ -136,6 +147,103 @@ struct FormattingTests {
         #expect(plainText(fromHTML: formatting.html) == "a  b  c")
     }
 
+    /// HTML a tag soup or a hand writes, the blocks it reads into, and the
+    /// canonical HTML they write back: lists out of their usual shape, tags
+    /// out of place, a `style` written each way an attribute can be, CSS
+    /// Ficha reads and CSS it can't, and the characters the canonical HTML
+    /// writes as references.
+    static let handCases: [(html: String, blocks: [Formatting.Block], canonical: String)] = [
+        (
+            "<ul><li>uno<ol><li>dos</li></ol></li><li>tres</li></ul>",
+            [.list(.bulleted, items: [[run("uno")], [run("dos")], [run("tres")]])],
+            "<ul><li>uno</li><li>dos</li><li>tres</li></ul>"
+        ),
+        ("<li>uno</li>dos", [paragraph(run("uno\ndos"))], "uno<br>dos"),
+        (
+            "<ul>uno<li>dos</li>tres</ul>", [.list(.bulleted, items: [[run("uno")], [run("dos")], [run("tres")]])],
+            "<ul><li>uno</li><li>dos</li><li>tres</li></ul>"
+        ),
+        ("uno</b> dos</ul></li>", [paragraph(run("uno dos\n"))], "uno dos<br>"),
+        ("<b/>uno <i>dos</i>", [paragraph(run("uno "), run("dos", italic: true))], "uno <i>dos</i>"),
+        ("<span style='color: #f00'>rojo</span>", [red(rgb(255, 0, 0))], redHTML("#ff0000")),
+        ("<span style=color:#f00>rojo</span>", [red(rgb(255, 0, 0))], redHTML("#ff0000")),
+        ("<span class=\"nota\" style=\"color: #f00\">rojo</span>", [red(rgb(255, 0, 0))], redHTML("#ff0000")),
+        ("<span style=\"color: &#35;f00\">rojo</span>", [red(rgb(255, 0, 0))], redHTML("#ff0000")),
+        (colored("color: #f00 !important"), [red(rgb(255, 0, 0))], redHTML("#ff0000")),
+        (colored("color: hsl(180deg, 50%, 40%)"), [red(rgb(51, 153, 153))], redHTML("#339999")),
+        (colored("color: hsl(200grad 50% 40%)"), [red(rgb(51, 153, 153))], redHTML("#339999")),
+        (colored("color: hsl(3.14159265rad 50% 40%)"), [red(rgb(51, 153, 153))], redHTML("#339999")),
+        (colored("color: hsl(0.5turn, 50%, 40%)"), [red(rgb(51, 153, 153))], redHTML("#339999")),
+        (colored("color: hsl(-180, 50%, 40%)"), [red(rgb(51, 153, 153))], redHTML("#339999")),
+        (colored("color: hsl(540, 50%, 40%)"), [red(rgb(51, 153, 153))], redHTML("#339999")),
+        (colored("color: rgb(51, 102)"), [paragraph(run("rojo"))], "rojo"),
+        (colored("color: rgb(51, 102, 153, 1, 1)"), [paragraph(run("rojo"))], "rojo"),
+        (colored("color: #ff000"), [paragraph(run("rojo"))], "rojo"),
+        (colored("color: #12"), [paragraph(run("rojo"))], "rojo"),
+        (colored("color: #ggg"), [paragraph(run("rojo"))], "rojo"),
+        (colored("font-family: Georgia, 'Helvetica Neue'"), [paragraph(run("rojo"))], "rojo"),
+        // A space before a line break: a `<br>` would take it away.
+        ("<b>a&nbsp;&#10;b</b>", [paragraph(run("a \nb", bold: true))], "<b>a&nbsp;&#10;b</b>"),
+        // A tab, which HTML would collapse into a space.
+        ("a&#9;b", [paragraph(run("a\tb"))], "a&#x9;b"),
+    ]
+
+    @Test(
+        "lists out of shape, tags out of place, a style however it's quoted and CSS Ficha can't read read as a browser shows them, and write back canonical",
+        .bug(id: 619), arguments: FormattingTests.handCases)
+    func handCasesReadAndWriteBack(html: String, blocks: [Formatting.Block], canonical: String) {
+        let formatting = Formatting(html: html)
+
+        #expect(formatting.blocks == blocks)
+        #expect(formatting.html == canonical)
+        #expect(Formatting(html: canonical) == formatting)
+        #expect(formatting.plainText == plainText(fromHTML: html))
+        #expect(formatting.hasFormatting == hasMarksOrLists(blocks))
+    }
+
+    // An editor that stops mid-list, or a field cut short: the list ends
+    // with the HTML, and its last item's space with the list.
+    @Test("a list left open holds the rest of the text, and its canonical HTML closes it", .bug(id: 619))
+    func aListLeftOpen() {
+        let html = "<ul><li>uno<li>dos&nbsp;"
+
+        let formatting = Formatting(html: html)
+
+        #expect(formatting.blocks == [.list(.bulleted, items: [[run("uno")], [run("dos")]])])
+        #expect(formatting.html == "<ul><li>uno</li><li>dos</li></ul>")
+        #expect(Formatting(html: formatting.html) == formatting)
+        #expect(plainText(fromHTML: html) == "uno\ndos ")
+        #expect(formatting.plainText == "uno\ndos\n")
+    }
+
+    // #621's editor makes a side's formatting from blocks: two paragraphs
+    // in a row, and a space at an item's end, which reading HTML drops.
+    @Test(
+        "formatting made from blocks is kept as reading its canonical HTML gives it back: two paragraphs are one, with a line break, and an item's end has no space",
+        .bug(id: 619))
+    func formattingFromBlocksReadsBack() {
+        let paragraphs = Formatting(blocks: [paragraph(run("a")), paragraph(run("b", bold: true))])
+        let item = Formatting(blocks: [.list(.bulleted, items: [[run("a\u{A0}b "), run("", bold: true)]])])
+
+        #expect(paragraphs.blocks == [paragraph(run("a\n"), run("b", bold: true))])
+        #expect(Formatting(html: paragraphs.html) == paragraphs)
+        #expect(item.blocks == [.list(.bulleted, items: [[run("a b")]])])
+        #expect(Formatting(html: item.html) == item)
+    }
+
+    @Test(
+        "in every generated case, formatting made from blocks reads back from its canonical HTML as itself, and is the same made again from its own blocks",
+        .bug(id: 619), .timeLimit(.minutes(1)), arguments: 0..<300)
+    func generatedBlocksRoundTrip(seed: Int) {
+        var generator = BlocksGenerator(seed: seed)
+        let blocks = generator.blocks()
+
+        let formatting = Formatting(blocks: blocks)
+
+        #expect(Formatting(html: formatting.html) == formatting, "seed \(seed): \(blocks)")
+        #expect(Formatting(blocks: formatting.blocks) == formatting, "seed \(seed): \(blocks)")
+    }
+
     @Test(
         "in every generated case, the formatting HTML reads into has the HTML's plain text, its canonical HTML reads back as the same formatting, and writes back the same",
         .bug(id: 619), .timeLimit(.minutes(1)), arguments: 0..<200)
@@ -176,6 +284,31 @@ struct SideFromHTMLTests {
             CardContent(type: nil, front: "", back: "Un saludo.", tags: [], source: nil, frontHTML: "<b> </b><br>")
                 == nil)
     }
+
+    // A `<div>` around the side, a `<br>` before it, an empty item after
+    // it: the text leaves out the line breaks and spaces around it, and the
+    // formatting the side keeps leaves them out too.
+    @Test(
+        "a side's formatting leaves out the spaces and line breaks around its text, as the side's text does",
+        .bug(id: 619),
+        arguments: [
+            ("<div style=\"color:#f00\">rojo</div>", "rojo", "<span style=\"color: #ff0000\">rojo</span>"),
+            ("<br><b> Hola</b>&nbsp;<br>", "Hola", "<b>Hola</b>"),
+            (
+                "<ul><li> uno</li><li><i>dos</i> </li><li> </li></ul>", "uno\ndos",
+                "<ul><li>uno</li><li><i>dos</i></li></ul>"
+            ),
+            ("<ul><li>uno<li><b>dos</b>&nbsp;", "uno\ndos", "<ul><li>uno</li><li><b>dos</b></li></ul>"),
+        ])
+    func aSidesFormattingIsTrimmed(html: String, text: String, kept: String) throws {
+        let content = try #require(
+            CardContent(type: nil, front: "", back: "Un saludo.", tags: [], source: nil, frontHTML: html))
+
+        #expect(content.front == text)
+        #expect(content.frontHTML == kept)
+        #expect(plainText(fromHTML: kept).trimmingCharacters(in: .newlines) == text)
+        #expect(CardContent.isFormatting(kept, of: text))
+    }
 }
 
 /// Tests on a color's night variant (#619): in dark mode a color lightens,
@@ -206,6 +339,21 @@ struct NightColorTests {
         #expect(contrastRatio(night, .darkCard) >= 4.5)
         #expect((night == color) == alreadyReads)
         #expect(hasTheSameHue(night, as: color))
+    }
+
+    // A translucent navy would read less on the dark card than its ratio
+    // says, and a translucent white less than white.
+    @Test(
+        "a translucent color's night variant is opaque, lightened as the opaque color is, and stays as the opaque color when that reads",
+        .bug(id: 619))
+    func translucentColors() {
+        let navy = Formatting.Color(red: 0, green: 0, blue: 0x80, alpha: 0x40)
+        let white = Formatting.Color(red: 0xFF, green: 0xFF, blue: 0xFF, alpha: 0x80)
+
+        #expect(navy.nightVariant == Formatting.Color(red: 0, green: 0, blue: 0x80).nightVariant)
+        #expect(navy.nightVariant.alpha == 255)
+        #expect(contrastRatio(navy.nightVariant, .darkCard) >= 4.5)
+        #expect(white.nightVariant == Formatting.Color(red: 0xFF, green: 0xFF, blue: 0xFF))
     }
 
     @Test(
@@ -398,6 +546,62 @@ private struct HTMLGenerator {
         case 4: return "rgba(\(red) \(green) \(blue) / 40%)"
         default: return Self.named[Int.random(in: 0..<Self.named.count, using: &random)]
         }
+    }
+}
+
+/// Blocks a seed makes, as an editor could: paragraphs and lists, some
+/// empty, of runs, some empty, with every mark, whose text has spaces,
+/// no-break spaces, tabs, line breaks and characters HTML escapes.
+private struct BlocksGenerator {
+    private var random: SeededGenerator
+
+    init(seed: Int) {
+        random = SeededGenerator(seed: seed)
+    }
+
+    private static let pieces = ["hola", "año", " ", "  ", "\n", "\u{A0}", "\t", "&", "<b>", "\"x\"", "", "a \n"]
+    private static let colors: [Formatting.Color?] = [
+        nil, Formatting.Color(red: 0x33, green: 0x66, blue: 0x99),
+        Formatting.Color(red: 0xFF, green: 0, blue: 0, alpha: 0x80),
+    ]
+
+    mutating func blocks() -> [Formatting.Block] {
+        var blocks: [Formatting.Block] = []
+        for _ in 0..<Int.random(in: 0...4, using: &random) {
+            if Bool.random(using: &random) {
+                blocks.append(.paragraph(runs()))
+            } else {
+                let style: Formatting.ListStyle = Bool.random(using: &random) ? .bulleted : .numbered
+                var items: [[Formatting.Run]] = []
+                for _ in 0..<Int.random(in: 0...3, using: &random) {
+                    items.append(runs())
+                }
+                blocks.append(.list(style, items: items))
+            }
+        }
+        return blocks
+    }
+
+    private mutating func runs() -> [Formatting.Run] {
+        var runs: [Formatting.Run] = []
+        for _ in 0..<Int.random(in: 0...4, using: &random) {
+            var text = ""
+            for _ in 0..<Int.random(in: 1...3, using: &random) {
+                text += Self.pieces[Int.random(in: 0..<Self.pieces.count, using: &random)]
+            }
+            runs.append(Formatting.Run(text, marks: marks()))
+        }
+        return runs
+    }
+
+    private mutating func marks() -> Formatting.Marks {
+        let fonts = Formatting.FontDesign.allCases
+        let sizes = Formatting.TextSize.allCases
+        return Formatting.Marks(
+            isBold: Int.random(in: 0..<3, using: &random) == 0, isItalic: Int.random(in: 0..<3, using: &random) == 0,
+            color: Self.colors[Int.random(in: 0..<Self.colors.count, using: &random)],
+            font: fonts[Int.random(in: 0..<fonts.count, using: &random)],
+            size: sizes[Int.random(in: 0..<sizes.count, using: &random)])
     }
 }
 
