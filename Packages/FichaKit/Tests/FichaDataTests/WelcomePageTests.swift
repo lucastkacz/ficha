@@ -348,6 +348,7 @@ struct WelcomePageTests {
         ownSteps.append(own.step)
         own.chooseOwnDeck(true)
         own.nameOwnDeck("Mis palabras")
+        let decksStepEndedThePage = own.howFastEndsThePage
         own.goOn()
         ownSteps.append(own.step)
         let howFastEndedThePage = own.howFastEndsThePage
@@ -362,6 +363,7 @@ struct WelcomePageTests {
         skipping.answer(.notNow)
 
         #expect(ownSteps == [.intro, .start, .howFast, .openAtLogin])
+        #expect(!decksStepEndedThePage)
         #expect(howFastEndedThePage == startsAtLogin)
         #expect(own.isOver)
         #expect(own.step != .shallWeBegin)
@@ -374,6 +376,40 @@ struct WelcomePageTests {
         #expect(skipping.addedFichaDeck == nil)
         #expect(!skipping.startsReviewNow)
         #expect(skipping.deckToOpenOn == nil)
+    }
+
+    // Flores de Buenos Aires is picked. Show Me a Card is pressed while the
+    // page asks whether Ficha opens at login, and then, once it ended the
+    // page, Later and Next.
+    @Test(
+        "Shall we begin?'s buttons act there alone: Show Me a Card does nothing on an earlier step, and Later and Next nothing once Show Me a Card ended the page",
+        .bug(id: 597))
+    func shallWeBeginsButtonsActThereAlone() async throws {
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.goOn()
+        page.goOn()
+
+        page.showMeACard()
+        let stepAfterAnEarlyPress = page.step
+        let overAfterAnEarlyPress = page.isOver
+        let reviewingAfterAnEarlyPress = page.startsReviewNow
+        page.answer(.notNow)
+        let stepAfterTheAnswer = page.step
+        page.showMeACard()
+        page.later()
+        page.goOn()
+
+        #expect(stepAfterAnEarlyPress == .openAtLogin)
+        #expect(!overAfterAnEarlyPress)
+        #expect(!reviewingAfterAnEarlyPress)
+        #expect(stepAfterTheAnswer == .shallWeBegin)
+        #expect(page.step == .shallWeBegin)
+        #expect(page.isOver)
+        #expect(page.startsReviewNow)
+        #expect(!page.opensCardsWindow)
     }
 
     // Another Ficha adds Flores de Buenos Aires, whose cards come in in its

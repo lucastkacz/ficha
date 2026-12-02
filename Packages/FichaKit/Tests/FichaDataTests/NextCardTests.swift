@@ -7,9 +7,11 @@ import Testing
 /// say it (ADR 0052, #601): from the first appearance the Mac's plan brings,
 /// out of every way, given the last closing, today's when it falls before
 /// Ficha's day ends, at 4:00 (ADR 0045). They run with the default
-/// settings, active hours from 9 to 22 and Steady's two new cards a day, in
-/// Buenos Aires, from 9 in the morning of Wednesday the 14th, with engines in
-/// memory.
+/// settings, active hours from 9 to 22, unless a test gives hours that cross
+/// midnight, and Steady's two new cards a day, in Buenos Aires, from 9 in
+/// the morning of Wednesday the 14th, with engines in memory.
+/// `mockups/tools/check-engine.js` copies these cases into the web mocks'
+/// toy engine: run it after changing one (`mockups/README.md`).
 struct NextCardTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -55,6 +57,35 @@ struct NextCardTests {
         time.move(to: try at(3, 30, day: 15))
 
         #expect(try engine.nextCardComing(settings) == .tomorrow(from: try at(9, 0, day: 15)))
+    }
+
+    // With active hours from 22 to 6, ubuntu and petricor, the day's two new
+    // cards, were met at 23:00, easy, and serendipia waits for Ficha's next
+    // day, which starts at 4:00, inside those hours, so it may come then.
+    @Test(
+        "with active hours from 22 to 6, once the day's two new cards were met at 23:00, it's all for today, with more tomorrow from 4:00, when Ficha's next day starts",
+        .bug(id: 601))
+    func hoursPastTheDaysStartBringMoreFromItsStart() throws {
+        var pastTheDay = settings
+        pastTheDay.activeHours = try #require(ActiveHours(from: 22, to: 6))
+        try meetTheDaysTwo(at: try at(23, 0), leavingANewCard: true)
+
+        #expect(try engine.nextCardComing(pastTheDay) == .tomorrow(from: try at(4, 0, day: 15)))
+    }
+
+    // With active hours from 20 to 3, ubuntu and petricor were met at 2:00
+    // on Thursday the 15th, easy, still tonight by Ficha's day, which ends
+    // at 4:00, so serendipia waits for the next night's active hours, from
+    // 20:00 that Thursday, not for the night after.
+    @Test(
+        "with active hours from 20 to 3, once tonight's two new cards were met at 2:00, it's all for today, with more tomorrow from 20:00 that evening",
+        .bug(id: 601))
+    func hoursPastMidnightBringMoreTheNextNight() throws {
+        var night = settings
+        night.activeHours = try #require(ActiveHours(from: 20, to: 3))
+        try meetTheDaysTwo(at: try at(2, 0, day: 15), leavingANewCard: true)
+
+        #expect(try engine.nextCardComing(night) == .tomorrow(from: try at(20, 0, day: 15)))
     }
 
     // Ubuntu and petricor, met easy at 21:00, are due again days later, and

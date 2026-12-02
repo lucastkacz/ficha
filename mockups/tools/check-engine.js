@@ -506,12 +506,13 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
 }
 
 // NextCardTests: when the next card comes, as the panel's end and the menu
-// say it (#601), with the default settings, from 9 in the morning of the
-// 14th of October; and ReviewPanelTests.theEndSaysWhenTheNextCardComes.
+// say it (#601), with the default settings, unless a case gives active hours
+// that cross midnight, from 9 in the morning of the 14th of October; and
+// ReviewPanelTests.theEndSaysWhenTheNextCardComes.
 {
   const MINUTE = 60 * 1000;
-  const toyWith = (fronts) => {
-    const toy = new ToyFicha({ decks: [{ id: 'pal', name: 'pal', cards: fronts.map((front) => ({ front, back: '' })) }], now: at(14, 9), speed: 0 });
+  const toyWith = (fronts, settings) => {
+    const toy = new ToyFicha({ decks: [{ id: 'pal', name: 'pal', cards: fronts.map((front) => ({ front, back: '' })) }], now: at(14, 9), speed: 0, settings });
     toy.addDeck('pal');
     return toy;
   };
@@ -550,6 +551,19 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   check("in Ficha's next day, it's all for today with more tomorrow from 9:00, at 3:30 too, and days later, all for today alone",
     atNine === says({ tomorrow: at(15, 9) }) && atHalfPastThree === atNine && notToday === says({ notToday: true }),
     [atNine, atHalfPastThree, notToday]);
+  // hoursPastTheDaysStartBringMoreFromItsStart and
+  // hoursPastMidnightBringMoreTheNextNight: the day's two met easy at 23:00
+  // with active hours from 22 to 6, and at 2:00 on the 15th, still tonight by
+  // Ficha's day, from 20 to 3, with a third left.
+  const crossing = (activeHours, t) => {
+    const toy = toyWith(['ubuntu', 'petricor', 'serendipia'], { ...E.SETTINGS, activeHours });
+    ['pal-0', 'pal-1'].forEach((id) => meet(toy, id, 4, t));
+    return says(toy.nextCard());
+  };
+  const pastTheDay = crossing([22, 6], at(14, 23));
+  const night = crossing([20, 3], at(15, 2));
+  check("with hours that cross midnight, more come tomorrow from 4:00, Ficha's next day's start, from 22 to 6, and from 20:00 that evening, from 20 to 3",
+    pastTheDay === says({ tomorrow: at(15, 4) }) && night === says({ tomorrow: at(15, 20) }), [pastTheDay, night]);
   // noAppearancePlannedIsAllForNow.
   const flagged = toyWith(['ubuntu']);
   flagged.flagCard('pal-0', 'Falta decir de dónde viene');

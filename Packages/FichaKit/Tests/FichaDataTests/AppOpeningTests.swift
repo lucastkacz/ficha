@@ -21,8 +21,8 @@ struct AppOpeningTests {
     // could only leave it on, whatever the answer.
     @Test(
         """
-        when macOS already starts the real Ficha at login, the page doesn't ask, at any launch; its Continue sets \
-        start at login up and turns nothing on, and the Cards window opens
+        when macOS already starts the real Ficha at login, the page doesn't ask, at any launch; its Next or \
+        Continue sets start at login up and turns nothing on, and the Cards window opens
         """,
         arguments: AppOpening.Launch.allCases)
     func whenItAlreadyStartsAtLoginThePageDoesntAsk(launch: AppOpening.Launch) {
