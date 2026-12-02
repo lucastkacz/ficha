@@ -9,8 +9,9 @@ import Testing
 /// Tests on a side's formatting across devices (#619): its HTML travels in
 /// the card's record beside its text, as the `frontHTML` and `backHTML`
 /// keys, with the same changed time as the text, on two devices, a Mac and
-/// an iPhone, each an engine in memory in Buenos Aires on one clock, syncing
-/// through a fake iCloud.
+/// an iPhone, and a third, an iPad, where a test signs one in later, each
+/// an engine in memory in Buenos Aires on one clock, syncing through a fake
+/// iCloud.
 final class FormattingSyncTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -89,7 +90,7 @@ final class FormattingSyncTests {
         fields["front"] = .string("Adiós mundo")
         fields[SyncedField.front.timeKey] = .int(time.now.wholeMilliseconds)
 
-        iCloud.saveFromANewerFicha(
+        iCloud.saveFromAnotherVersionOfFicha(
             ICloudRecord(id: record.id, type: record.type, fields: fields, systemFields: record.systemFields))
         try await syncBoth()
         let iPad = try Device(Engine(location: .inMemory, time: time, calendar: calendar), syncingThrough: iCloud)

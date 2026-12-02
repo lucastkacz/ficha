@@ -327,7 +327,7 @@ final class SyncTests {
                 fields["kind"] = .string("firstView")
                 fields["rating"] = .some(nil)
             }
-            iCloud.saveFromANewerFicha(
+            iCloud.saveFromAnotherVersionOfFicha(
                 ICloudRecord(id: entry.id, type: entry.type, fields: fields, systemFields: entry.systemFields))
         }
 
@@ -428,7 +428,7 @@ final class SyncTests {
                 fields["kind"] = .string("firstView")
                 fields["rating"] = .some(nil)
             }
-            iCloud.saveFromANewerFicha(
+            iCloud.saveFromAnotherVersionOfFicha(
                 ICloudRecord(id: entry.id, type: entry.type, fields: fields, systemFields: entry.systemFields))
         }
         try await iPhone.syncNow()
@@ -457,7 +457,7 @@ final class SyncTests {
                 $0.type == SyncedRow.RecordType.card.rawValue && $0.value(of: "front") == .string("serendipia")
             })
         let hard = UUID()
-        iCloud.saveFromANewerFicha(
+        iCloud.saveFromAnotherVersionOfFicha(
             ICloudRecord(
                 id: ICloudRecordID(name: hard.uuidString, zone: card.id.zone),
                 type: SyncedRow.RecordType.reviewLogEntry.rawValue,
@@ -516,7 +516,7 @@ final class SyncTests {
             fields["step"] = .int(entry.value(of: "interval") == .double(days(10)) ? 1 : 3)
             fields["interval"] = .some(nil)
             fields["ease"] = .some(nil)
-            iCloud.saveFromANewerFicha(
+            iCloud.saveFromAnotherVersionOfFicha(
                 ICloudRecord(id: entry.id, type: entry.type, fields: fields, systemFields: entry.systemFields))
         }
 
@@ -554,7 +554,7 @@ final class SyncTests {
             fields["step"] = .int(entry.value(of: "interval") == .double(days(10)) ? -1 : 3)
             fields["interval"] = .some(nil)
             fields["ease"] = .some(nil)
-            iCloud.saveFromANewerFicha(
+            iCloud.saveFromAnotherVersionOfFicha(
                 ICloudRecord(id: entry.id, type: entry.type, fields: fields, systemFields: entry.systemFields))
         }
 
@@ -735,7 +735,7 @@ final class SyncTests {
     func aRecordFromANewerFichaWaits() async throws {
         try mac.engine.create(card(.concept, front: "ubuntu", back: "Soy porque somos."))
         try await mac.syncNow()
-        iCloud.saveFromANewerFicha(
+        iCloud.saveFromAnotherVersionOfFicha(
             ICloudRecord(
                 id: ICloudRecordID(name: "a-kind-to-come", zone: .cards), type: "AKindToCome", fields: [:],
                 systemFields: nil))
