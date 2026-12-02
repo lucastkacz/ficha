@@ -333,11 +333,14 @@
    * corner, and the green button takes it to full screen when `onZoom` is
    * given. The front one is active. A `toolbar` sits in the title bar, at
    * its trailing end, as SwiftUI's `.toolbar` and a `.searchable` field
-   * placed in it do in a window with a unified toolbar.
+   * placed in it do in a window with a unified toolbar. With `fitsContent`,
+   * it takes its content's height, as a SwiftUI window whose view has
+   * `.fixedSize()` does, up to the screen's foot, where its content scrolls;
+   * `height` then only places it.
    */
   function Window({
     id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, resizesWidth = true, full = false,
-    active = true,
+    active = true, fitsContent = false,
     centeredTitle, toolbar, onClose, onZoom, onFocus, z = 10, children,
   }) {
     const { scale, w: sw, h: sh, menuBar, notch } = useScreen();
@@ -360,10 +363,13 @@
     };
     const end = () => (drag.current = null);
     const top = notch ? menuBar : 0;
+    const fits = fitsContent && !full;
     const style = full
       ? { left: 0, top, width: sw, height: sh - top, zIndex: 35 }
-      : { left: frame.x, top: frame.y, width: frame.w, height: frame.h, zIndex: z };
-    const cls = ['window', !active && 'inactive', full && 'full'].filter(Boolean).join(' ');
+      : fits
+        ? { left: frame.x, top: frame.y, width: frame.w, maxHeight: sh - frame.y - 8, zIndex: z }
+        : { left: frame.x, top: frame.y, width: frame.w, height: frame.h, zIndex: z };
+    const cls = ['window', !active && 'inactive', full && 'full', fits && 'fits'].filter(Boolean).join(' ');
     return html`<section className=${cls} aria-label=${title} style=${style} onPointerDown=${() => onFocus && onFocus(id)}>
       <div className=${centeredTitle ? 'titlebar centered' : 'titlebar'} onPointerDown=${full ? undefined : begin('move')}
         onPointerMove=${move} onPointerUp=${end}>

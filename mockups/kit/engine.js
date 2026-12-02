@@ -366,8 +366,9 @@
         suppression: null,
         suppressionEndedAt: null,
         heldBack: false,
-        // No appearance before this time, as after the Welcome page.
-        notBefore: null,
+        // Whether the Welcome page is open, which holds appearances back, as
+        // the app's AppearanceLoop does, so the two don't compete (#597).
+        welcomeOpen: false,
         // The review panel's card size, and the Cards window's own (#605).
         cardSize: 100,
         cardsWindowCardSize: 100,
@@ -574,7 +575,6 @@
       const s = this.state;
       if (!s.decks.some((d) => d.added)) return null;
       let t = s.now;
-      if (s.notBefore != null) t = Math.max(t, s.notBefore);
       if (lastClosedAt != null) t = Math.max(t, lastClosedAt + this.settings.separation);
       if (s.suppressionEndedAt != null) t = Math.max(t, s.suppressionEndedAt + this.settings.waitAfterSuppression);
       // A new card in the reviews, as FichaCore's plan asks: a flagged one
@@ -656,6 +656,7 @@
     }
     maybeAppear() {
       const s = this.state;
+      if (s.welcomeOpen) return;
       const next = this.nextAppearance();
       if (!next || next.at > s.now) return;
       if (this.holding()) {
@@ -874,9 +875,15 @@
       s.heldBack = false;
       this.log(kind === 'appearance' ? `Appearance, ${queue.length} card${queue.length > 1 ? 's' : ''}` : `Review now, ${queue.length} cards`, 'appear');
     }
-    reviewNow() {
+    /**
+     * Review now: the cards pickCards picks with no look-ahead, with `first`
+     * first when it's among them, as ReviewSettings.reviewNowCards(startingWith:)
+     * puts the card the Welcome page's Show Me a Card brings (#597).
+     */
+    reviewNow(first = null) {
       if (this.state.panel) return;
-      const queue = this.pickCards(this.state.now, 0);
+      const picked = this.pickCards(this.state.now, 0);
+      const queue = first != null && picked.includes(first) ? [first, ...picked.filter((id) => id !== first)] : picked;
       if (queue.length) this.open('reviewNow', queue);
       else this.state.panel = { kind: 'empty', queue: [], index: 0, touchedAt: this.state.now, undo: [], openedAt: this.state.now, metAll: [] };
       this.emit();

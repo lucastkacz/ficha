@@ -215,6 +215,8 @@
 .window:not(.inactive) .traffic .g { background: var(--traffic-green); }
 .window .traffic .r { cursor: pointer; }
 .window .body { flex: 1; min-height: 0; position: relative; }
+/* A window that takes its content's height (`Window`'s `fitsContent`), whose content scrolls past the screen's foot. */
+.window.fits .body { flex: 0 1 auto; overflow: auto; }
 .window .traffic .g.zoom { cursor: pointer; }
 .window .grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 3; }
 .window.full { border-radius: 0; box-shadow: none; }
