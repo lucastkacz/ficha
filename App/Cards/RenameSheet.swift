@@ -10,9 +10,11 @@ import SwiftUI
 /// that already has the name, which keeps what it has of its own (ADR 0052).
 /// For a folder, the field starts with its name; OK renames it, as each of
 /// its decks' first level. OK refuses a blank name or one of Default's names,
-/// and, for a folder, a name with `::` or one that would join a deck with
-/// another. The sheet says why under the field. `CardsWindowState` decides
-/// what OK takes.
+/// and, for a folder, a name with `::`, and the sheet says why under the
+/// field. A folder's new name that would join one of its decks with another
+/// deck passes the field: OK tries it, and the engine's refusal shows as the
+/// alert over the sheet, which stays. `CardsWindowState` decides what OK
+/// takes.
 struct RenameSheet: View {
     /// What the sheet renames.
     enum Renamed {
