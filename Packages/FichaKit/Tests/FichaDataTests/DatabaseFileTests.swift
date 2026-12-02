@@ -700,6 +700,42 @@ final class DatabaseFileTests {
         #expect(try engine.changesToSend().count == 1)
     }
 
+    // Before folders (ADR 0052), a deck took from the decks it sat inside:
+    // Arte, set aside, red, 🎨 and chosen to sync, gave Arte::Pintura, with
+    // an emoji of its own, its switch, color and choice; Arte::Escultura and
+    // Arte::Pintura::Barroco, which have no row, theirs; and Historia::Roma
+    // came with Historia in the queue, at its place. From then on each deck
+    // stands alone, so the migration copies to each what it took.
+    @Test(
+        "a database from before folders leaves each deck that sat inside a deck set aside, colored, with its emoji, chosen to sync and at its place in the queue, as it took them, its own emoji kept, and sends each deck it changed",
+        .bug(id: 620))
+    func aDatabaseFromBeforeFoldersKeepsWhatDecksTook() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let place = time.now - days(2)
+        try saveDatabaseBeforeFolders(at: folder.appending(path: "Ficha.sqlite"), at: time.now - days(1), place: place)
+
+        let engine = try Engine(location: .folder(folder), time: time)
+        let listed = try engine.decks()
+        let decks = Dictionary(listed.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let inArte = ["Arte::Pintura", "Arte::Escultura", "Arte::Pintura::Barroco"]
+        let changes = try engine.changesToSend()
+        let waiting = Set(changes.map(\.row))
+
+        for name in inArte {
+            #expect(decks[name]?.switchedOn == .setAside)
+            #expect(decks[name]?.color == .red)
+            #expect(decks[name]?.chosenToSync == true)
+        }
+        #expect(decks["Arte::Pintura"]?.emoji == "🖼️")
+        #expect(decks["Arte::Pintura::Barroco"]?.emoji == "🖼️")
+        #expect(decks["Arte::Escultura"]?.emoji == "🎨")
+        #expect(decks["Historia::Roma"]?.queuePlace == place)
+        #expect(decks["Arte"]?.switchedOn == .setAside)
+        #expect(decks["Historia"]?.switchedOn == nil)
+        #expect(try engine.queue(.defaults).map(\.deck) == ["Historia", "Historia::Roma"])
+        #expect(waiting == Set((inArte + ["Historia::Roma"]).map { SyncedRow.deck($0) }))
+    }
+
     /// The path of a file in the data folder.
     private func path(of file: String) -> String {
         folder.appending(path: file).path(percentEncoded: false)
@@ -1417,6 +1453,43 @@ func saveDatabaseBeforeDescriptions(at file: URL, at time: Date) throws {
             arguments: [time, time])
         try db.execute(sql: "INSERT INTO deck (name, emoji, madeHere) VALUES ('Arte', '🎨', 1)")
         try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
+    }
+    try database.close()
+}
+
+/// Saves a database at `file` as Ficha left it before folders (ADR 0052),
+/// through the schema's migrations up to the last one before them, with sync
+/// on and nothing waiting to be sent, its cards approved at `time`, all new:
+/// Arte, set aside, red, 🎨 and chosen to sync, with no card of its own;
+/// Arte::Pintura, with La Gioconda, whose row holds its own emoji, 🖼️;
+/// Arte::Escultura, with La Piedad, and Arte::Pintura::Barroco, with Las
+/// Meninas, which have no row; Historia, with Partenón, at `place` in the
+/// queue; and Historia::Roma, with Coliseo, which has no row.
+func saveDatabaseBeforeFolders(at file: URL, at time: Date, place: Date) throws {
+    let database = try DatabasePool(path: file.path(percentEncoded: false))
+    try Schema.migrator.migrate(database, upTo: "v36 Ficha's day")
+    try database.write { db in
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 0")
+        try db.execute(
+            sql: """
+                INSERT INTO card (id, type, front, back, tags, createdAt, deck)
+                VALUES (1, 'concept', 'La Gioconda', 'De Leonardo.', '[]', ?, 'Arte::Pintura'),
+                       (2, 'concept', 'La Piedad', 'De Miguel Ángel.', '[]', ?, 'Arte::Escultura'),
+                       (3, 'concept', 'Las Meninas', 'De Velázquez.', '[]', ?, 'Arte::Pintura::Barroco'),
+                       (4, 'concept', 'Partenón', 'Un templo.', '[]', ?, 'Historia'),
+                       (5, 'concept', 'Coliseo', 'Un anfiteatro.', '[]', ?, 'Historia::Roma')
+                """,
+            arguments: [time, time, time, time, time])
+        try db.execute(
+            sql: """
+                INSERT INTO deck (name, switchedOn, color, emoji, chosenToSync, madeHere)
+                VALUES ('Arte', 'setAside', 'red', '🎨', 1, 1)
+                """)
+        try db.execute(sql: "INSERT INTO deck (name, emoji, madeHere) VALUES ('Arte::Pintura', '🖼️', 1)")
+        try db.execute(
+            sql: "INSERT INTO deck (name, queuePlace, madeHere) VALUES ('Historia', ?, 1)", arguments: [place])
+        try db.execute(sql: "UPDATE syncWrite SET recordsChanges = 1")
+        try db.execute(sql: "DELETE FROM syncPending")
     }
     try database.close()
 }

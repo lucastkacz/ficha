@@ -262,6 +262,32 @@ struct CardsWindowDeckEditsTests {
         #expect(window.failure == nil)
     }
 
+    // Pintura is in no folder; Arte::Escultura and Música::Tango are in
+    // folders, Arte and Música.
+    @Test(
+        "Move to Folder ▸ moves a deck into a folder, and None out of it; renaming a folder moves its decks with it, and Delete Folder… leaves them out of it, deleting no deck and no card",
+        .bug(id: 620))
+    func foldersMoveRenameAndDelete() throws {
+        try newCardInDeck("La Gioconda", deck: "Pintura", in: engine)
+        try newCardInDeck("La Piedad", deck: "Arte::Escultura", in: engine)
+        try newCardInDeck("La cumparsita", deck: "Música::Tango", in: engine)
+        var window = openWindow()
+
+        window.moveDeck("Pintura", toFolder: "Arte")
+        let intoArte = try engine.cards().map(\.deck)
+        window.moveDeck("Música::Tango", toFolder: nil)
+        let outOfMusica = try engine.cards().map(\.deck)
+        window.renameFolder("Arte", to: "Cultura")
+        let renamed = try engine.cards().map(\.deck)
+        window.deleteFolder("Cultura")
+
+        #expect(intoArte == ["Arte::Pintura", "Arte::Escultura", "Música::Tango"])
+        #expect(outOfMusica == ["Arte::Pintura", "Arte::Escultura", "Tango"])
+        #expect(renamed == ["Cultura::Pintura", "Cultura::Escultura", "Tango"])
+        #expect(try engine.cards().map(\.deck) == ["Pintura", "Escultura", "Tango"])
+        #expect(window.failure == nil)
+    }
+
     /// The window as it opens, on the first deck of the queue new cards come
     /// from that the sidebar lists, with the cards read.
     private func openWindow() -> CardsWindowState {

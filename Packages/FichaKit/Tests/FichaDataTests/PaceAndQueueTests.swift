@@ -62,6 +62,29 @@ struct PaceAndQueueTests {
         #expect(secondDay == [arte[2].id, coliseo.id])
     }
 
+    // Idiomas::Inglés' hello comes in, Idiomas::Francés' bonjour a minute
+    // later, and Inglés' goodbye a minute after that: two decks in the
+    // folder Idiomas, Inglés first, so both its cards go ahead of bonjour.
+    @Test(
+        "two decks in one folder each take their own turn in the queue of new cards, the first deck's cards all ahead of the second's, never the folder's",
+        .bug(id: 620))
+    func decksInAFolderTakeTheirOwnTurns() throws {
+        let hello = try newCardInDeck("hello", deck: "Idiomas::Inglés", in: engine)
+        time.advance(by: minutes(1))
+        let bonjour = try newCardInDeck("bonjour", deck: "Idiomas::Francés", in: engine)
+        time.advance(by: minutes(1))
+        let goodbye = try newCardInDeck("goodbye", deck: "Idiomas::Inglés", in: engine)
+
+        let queued = try queuedDecks()
+        let firstDay = try meetEachNewCard()
+        time.move(to: try morning(of: 15, in: calendar))
+        let secondDay = try meetEachNewCard()
+
+        #expect(queued == ["Idiomas::Inglés", "Idiomas::Francés"])
+        #expect(firstDay == [hello.id, goodbye.id])
+        #expect(secondDay == [bonjour.id])
+    }
+
     // Each deck comes in a minute after the one before it; Arte::Barroco
     // comes in inside Arte.
     @Test(

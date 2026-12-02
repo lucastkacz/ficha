@@ -143,6 +143,21 @@ extension CardsWindowState {
         askForTheFichaDeckAskedToAdd()
     }
 
+    // Stub for #620's tests first: the code round fills it.
+    /// Move to Folder ▸ (#620): moves the deck `deck`, by its whole name,
+    /// into the folder `folder`, or out of any for nil, None.
+    public mutating func moveDeck(_ deck: String, toFolder folder: String?) {}
+
+    // Stub for #620's tests first: the code round fills it.
+    /// A folder's Rename… (#620): renames each of its decks' first level
+    /// from `folder` to `name`.
+    public mutating func renameFolder(_ folder: String, to name: String) {}
+
+    // Stub for #620's tests first: the code round fills it.
+    /// A folder's Delete Folder… (#620): each of its decks leaves it, renamed
+    /// to its name past the folder, deleting no deck and no card.
+    public mutating func deleteFolder(_ folder: String) {}
+
     /// What Lucas drags onto the sidebar's decks: a card of the grid, by its
     /// id, each of the selected ones when he drags one of them, or a deck's
     /// row, by its whole name.

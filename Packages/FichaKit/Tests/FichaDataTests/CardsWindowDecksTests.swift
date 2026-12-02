@@ -377,6 +377,53 @@ struct CardsWindowDecksTests {
         #expect(Set(groups) == [.deck("Historia"), .deck("Arte")])
     }
 
+    // Idiomas is a deck of its own, with no card, beside the folder its
+    // name makes for Idiomas::Inglés, with hello, and
+    // Idiomas::Francés::Verbos, with no card; Lenguaje, with no card, is in
+    // no folder.
+    @Test(
+        "Your Decks lists, from the decks' whole names, folders with their decks, each titled by its name past the folder and with its own line, and the decks out of any, a deck named as a folder beside it",
+        .bug(id: 620))
+    func yourDecksListsFoldersAndDecks() throws {
+        try engine.makeDeck(named: "Lenguaje")
+        try engine.makeDeck(named: "Idiomas")
+        try engine.makeDeck(named: "Idiomas::Francés::Verbos")
+        try newCardInDeck("hello", deck: "Idiomas::Inglés", in: engine)
+
+        let window = openWindow()
+        let rows = window.sidebarRows.compactMap { described($0) }
+        let folders = window.sidebarRows.compactMap { folderRow(of: $0) }
+        let folder = try #require(folders.first)
+        let linesInTheFolder = folder.decks.map { $0.line != nil }
+
+        #expect(rows.count == 3)
+        #expect(
+            Set(rows) == [
+                "deck Idiomas as Idiomas", "deck Lenguaje as Lenguaje",
+                "folder Idiomas holding Idiomas::Inglés as Inglés, Idiomas::Francés::Verbos as Francés › Verbos",
+            ])
+        #expect(folder.counts.cards == 1)
+        #expect(linesInTheFolder == [true, true])
+    }
+
+    /// A row of Your Decks in words: a deck's whole name and title, or a
+    /// folder's name with its decks', in their order; nil for Default.
+    private func described(_ row: CardsWindowState.SidebarRow) -> String? {
+        switch row {
+        case .deck(let deck):
+            return deck.deck.isDefault ? nil : "deck \(deck.deck.name) as \(deck.title)"
+        case .folder(let folder):
+            let decks = folder.decks.map { "\($0.deck.name) as \($0.title)" }
+            return "folder \(folder.name) holding " + decks.joined(separator: ", ")
+        }
+    }
+
+    /// The folder `row` is, or nil for a deck.
+    private func folderRow(of row: CardsWindowState.SidebarRow) -> CardsWindowState.FolderRow? {
+        guard case .folder(let folder) = row else { return nil }
+        return folder
+    }
+
     /// The window as it opens, with the cards read.
     private func openWindow() -> CardsWindowState {
         var window = engine.openCardsWindow(with: scheduler)

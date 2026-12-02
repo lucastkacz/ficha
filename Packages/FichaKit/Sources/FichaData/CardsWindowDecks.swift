@@ -212,6 +212,35 @@ extension CardsWindowState {
         return rows.indices.sorted { rank(of: $0) < rank(of: $1) }.map { rows[$0] }
     }
 
+    // Stub for #620's tests first: the code round fills it.
+    /// A row of the sidebar's Your Decks section (#620): a deck in no
+    /// folder, or a folder with its decks.
+    public enum SidebarRow: Sendable, Equatable {
+        /// A deck in no folder.
+        case deck(DeckRow)
+        /// A folder, with its decks.
+        case folder(FolderRow)
+    }
+
+    // Stub for #620's tests first: the code round fills it.
+    /// A folder in the sidebar (#620): the first level of its decks' whole
+    /// names, which holds no cards of its own and no other folder.
+    public struct FolderRow: Sendable, Equatable {
+        /// Its name, its decks' first level.
+        public let name: String
+        /// How many cards its decks list, and how many of those are due.
+        public let counts: DeckCounts
+        /// Its decks, each titled by its name past the folder.
+        public let decks: [DeckRow]
+    }
+
+    // Stub for #620's tests first: the code round fills it.
+    /// The sidebar's Your Decks section as folders and decks in none (#620),
+    /// as last read.
+    public var sidebarRows: [SidebarRow] {
+        deckRows.map { .deck($0) }
+    }
+
     /// The deck the window opens on, and goes back to once what the sidebar
     /// chose is gone, as the desktop mock opens on the first of its Your
     /// Decks: the first deck of the queue new cards come from that Your
