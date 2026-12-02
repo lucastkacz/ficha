@@ -717,7 +717,8 @@ final class DatabaseFileTests {
         let html = "<b>Hola</b> mundo"
         let formatted = try engine.create(
             try #require(
-                CardContent(type: nil, front: "Hola mundo", back: "Un saludo.", tags: [], source: nil, frontHTML: html)))
+                CardContent(
+                    type: nil, front: "Hola mundo", back: "Un saludo.", tags: [], source: nil, frontHTML: html)))
 
         #expect(before.map(\.front) == ["La Gioconda", "Coliseo"])
         #expect(before.map(\.frontHTML) == [nil, nil])

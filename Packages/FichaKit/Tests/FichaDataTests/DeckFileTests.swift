@@ -151,6 +151,34 @@ final class DeckFileTests {
         #expect(try engine.cards().first == hola)
     }
 
+    // A file that says its fields hold HTML reads its Front and Back as
+    // plain text from HTML, but a side's HTML column is HTML whatever the
+    // header says, and keeps its formatting.
+    @Test(
+        "a .ficha that says its fields hold HTML keeps each side's formatting from its Front HTML and Back HTML columns",
+        .bug(id: 619))
+    func aFileWithHTMLFieldsKeepsTheHTMLColumns() async throws {
+        let file = folder.appending(path: "Saludos.ficha")
+        try writeDeckFile(
+            at: file,
+            text: """
+                #separator:tab
+                #html:true
+                #columns:Front\tBack\tFront HTML\tBack HTML
+                Hola mundo\tUn saludo.\t<b>Hola</b> mundo\t
+                chau\tUna despedida.\t\t<i>Una despedida.</i>
+
+                """)
+
+        try await engine.addDeck(at: file)
+
+        let cards = try engine.cards()
+        #expect(cards.map(\.front) == ["Hola mundo", "chau"])
+        #expect(cards.map(\.frontHTML) == ["<b>Hola</b> mundo", nil])
+        #expect(cards.map(\.back) == ["Un saludo.", "Una despedida."])
+        #expect(cards.map(\.backHTML) == [nil, "<i>Una despedida.</i>"])
+    }
+
     // A .ficha from before formatting, or Anki's text file with HTML, has no
     // HTML columns: its sides come in as plain text, with no formatting, as
     // before #619.
