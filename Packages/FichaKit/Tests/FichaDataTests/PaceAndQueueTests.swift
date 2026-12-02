@@ -143,6 +143,29 @@ struct PaceAndQueueTests {
         #expect(try engine.reviewLog().filter { $0.cardID == bach.id }.count == 1)
     }
 
+    // Each deck comes in a minute after the one before it: Arte with La
+    // Gioconda, Historia with Coliseo, Música with Bach, which is then put
+    // in Arte too. Arte is set aside, so Bach stays in reviews through
+    // Música, and comes on Música's turn, after Coliseo, not on Arte's.
+    @Test(
+        "a set-aside deck takes no turn in the queue, not even for a card that stays in reviews through another of its decks, which comes on that deck's turn",
+        .bug(id: 622))
+    func aSetAsideDeckTakesNoTurnForACardInAnotherDeck() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        time.advance(by: minutes(1))
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        time.advance(by: minutes(1))
+        let bach = try newCardInDeck("Bach", deck: "Música", in: engine)
+        try engine.addToDeck([bach.id], deck: "Arte")
+        try engine.setAside(deck: "Arte")
+
+        let queued = try queuedDecks()
+        let firstDay = try meetEachNewCard()
+
+        #expect(queued == ["Historia", "Música"])
+        #expect(firstDay == [coliseo.id, bach.id])
+    }
+
     // Each deck comes in a minute after the one before it.
     @Test("a set-aside deck leaves the queue and comes back to its place", .bug(id: 490))
     func aSetAsideDeckLeavesTheQueue() throws {

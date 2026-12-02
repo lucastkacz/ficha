@@ -20,8 +20,10 @@ struct CardsThatShowUp {
 
     /// The cards that show up out of `cards`, every card in the order they came
     /// in, and `coming`, after them, as if they had come in, each in his
-    /// reviews unless one of `setAsideDecks` sets it aside, the decks a move
-    /// put in the queue new cards come from at `queuePlaces`, and `log`, the
+    /// reviews unless `setAsideDecks`, the decks set aside, set it aside,
+    /// which take no turn in the queue new cards come from, not even for a
+    /// card that stays in his reviews through another of its decks (#622),
+    /// the decks a move put in that queue at `queuePlaces`, and `log`, the
     /// whole review log, in the order it was written.
     fileprivate init(
         _ cards: [Card], adding coming: [CardComingIn], setAsideDecks: Set<String>, queuePlaces: [String: Date],
@@ -38,7 +40,7 @@ struct CardsThatShowUp {
             let standing = CardStanding(flag: nil, buriedAt: nil, setAsideBy: setAsideBy)
             all.append((id, standing, [card.deck], card.bothWays, card.createdAt))
         }
-        inReviews = CardsInReviews(all, queuePlaces: queuePlaces, log: log)
+        inReviews = CardsInReviews(all, queuePlaces: queuePlaces, setAsideDecks: setAsideDecks, log: log)
         self.cards = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
     }
 
@@ -75,7 +77,7 @@ struct CardsThatShowUp {
 /// before it comes in (#458), which picks none of them.
 func cardsThatShowUp(in db: Database, adding coming: [CardComingIn] = []) throws -> CardsThatShowUp {
     CardsThatShowUp(
-        try allCards(in: db), adding: coming, setAsideDecks: try coming.isEmpty ? [] : setAsideDecks(in: db),
+        try allCards(in: db), adding: coming, setAsideDecks: try setAsideDecks(in: db),
         queuePlaces: try queuePlaces(in: db), log: try logEntries(in: db))
 }
 
