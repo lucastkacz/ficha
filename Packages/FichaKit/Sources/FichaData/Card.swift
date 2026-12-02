@@ -222,9 +222,9 @@ extension CardContent {
 
     /// This content with the formatting of `card`'s sides where a side gives
     /// none and its text is the card's, as a way in that doesn't speak HTML
-    /// changes a card: the Cards window's editor, `ficha fix` without
-    /// `"html": true`, or `Engine.fix(_:with:)` with a content. A side whose
-    /// text changed has none.
+    /// changes a card: the Cards window's edit given no formatting, `ficha
+    /// fix` without `"html": true`, or `Engine.fix(_:with:)` with a content.
+    /// A side whose text changed has none.
     func keepingFormatting(of card: Card) -> CardContent {
         keepingFormatting(front: card.front, frontHTML: card.frontHTML, back: card.back, backHTML: card.backHTML)
     }

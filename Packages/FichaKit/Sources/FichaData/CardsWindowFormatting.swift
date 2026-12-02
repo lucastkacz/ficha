@@ -38,7 +38,6 @@ extension CardsWindowState {
     /// stays the same, which a content alone can't say, since a side given
     /// no HTML and the same text keeps the card's
     /// (`CardContent.keepingFormatting(front:frontHTML:back:backHTML:)`).
-    /// Until #621's code round, Save leaves it out.
     public mutating func setFormattingInEditor(_ formatting: Formatting?, on side: CardSide) {
         guard case .card = editing else { return }
         editedFormatting[side] = formatting

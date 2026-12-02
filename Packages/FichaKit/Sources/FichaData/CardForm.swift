@@ -19,12 +19,15 @@ extension CardsWindowState {
         /// What Add saves, checked as every card is, or nil while a side is
         /// blank: it has neither text, an image nor a sound. A card the form
         /// adds has no tags, no type and no source, which the form doesn't
-        /// show (#538, #607).
+        /// show (#538, #607). Each side keeps its formatting, unless its
+        /// plain text isn't the side's text
+        /// (`CardContent.withFormatting(front:back:)`).
         var content: CardContent? {
-            CardContent(
+            let content = CardContent(
                 type: nil, front: draft.front.text, back: draft.back.text, tags: [], source: nil,
                 frontImage: draft.front.image, backImage: draft.back.image, frontSound: draft.front.sound,
                 backSound: draft.back.sound)
+            return content?.withFormatting(front: draft.front.formatting, back: draft.back.formatting)
         }
 
         /// Whether Add is on: while both sides have text, an image or a
@@ -90,8 +93,7 @@ extension CardsWindowState.CardForm {
         /// The formatting of the side's text, as the form's bar and the
         /// user's typing make it (ADR 0052), whose plain text is `text`, or
         /// nil while it has none. Add saves its canonical HTML as the side's,
-        /// through `CardContent` as every way in does. Until #621's code
-        /// round, Add leaves it out.
+        /// through `CardContent` as every way in does.
         public var formatting: Formatting?
         public internal(set) var image: ImageName?
         public internal(set) var sound: SoundName?
@@ -159,8 +161,8 @@ extension CardsWindowState {
     /// sides, which Ficha keeps from then on, going both ways when the form
     /// says so, in the deck the Deck field holds, made if it isn't there,
     /// which becomes the deck the last card was added to. Then it clears the
-    /// front and the back, their
-    /// images and sounds too, and keeps the deck and Both ways,
+    /// front and the back, their formatting, images and sounds too, and
+    /// keeps the deck and Both ways,
     /// for the next card. While the grid lists the card, at its end, as it
     /// lists cards in the order they came in, the window selects it and
     /// scrolls to it, unless Lucas is editing a card meanwhile; a card that

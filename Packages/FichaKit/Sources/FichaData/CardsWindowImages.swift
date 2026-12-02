@@ -294,15 +294,17 @@ extension Engine {
         }
     }
 
-    /// Edits a card with `content`, as `editFromTheCardsWindow(_:with:deck:bothWays:)`
-    /// does, once the images and sounds `held` for it are kept. When the card
-    /// can't be edited, those no card uses go again.
+    /// Edits a card with `content` and its sides' `formatting`, as
+    /// `editFromTheCardsWindow(_:with:formatting:deck:bothWays:)` does, once
+    /// the images and sounds `held` for it are kept. When the card can't be
+    /// edited, those no card uses go again.
     @discardableResult
-    func edit(_ cardID: Int64, keeping held: HeldFiles, with content: CardContent, deck: String, bothWays: Bool)
-        throws(EngineError) -> Card
-    {
+    func edit(
+        _ cardID: Int64, keeping held: HeldFiles, with content: CardContent, formatting: SideFormatting,
+        deck: String, bothWays: Bool
+    ) throws(EngineError) -> Card {
         try keeping(held) { () throws(EngineError) in
-            try editFromTheCardsWindow(cardID, with: content, deck: deck, bothWays: bothWays)
+            try editFromTheCardsWindow(cardID, with: content, formatting: formatting, deck: deck, bothWays: bothWays)
         }
     }
 

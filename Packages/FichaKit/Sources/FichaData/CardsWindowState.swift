@@ -453,8 +453,7 @@ public struct CardsWindowState: Sendable {
     /// give it to them, while they edit one: the card's own when the edit
     /// starts, which the editor shows, until the editor changes a side's
     /// with `setFormattingInEditor(_:on:)`, nil for a side with none now
-    /// (`CardsWindowFormatting.swift`). Until #621's code round, the edit
-    /// starts with none, and Save leaves it out.
+    /// (`CardsWindowFormatting.swift`).
     public internal(set) var editedFormatting = SideFormatting()
     /// The sound that plays, while one does, which the app's player plays:
     /// `CardsWindowSounds.swift`.
@@ -647,6 +646,9 @@ public struct CardsWindowState: Sendable {
         editedSounds = SideSounds(front: row.card.frontSound, back: row.card.backSound)
         editedBothWays = row.card.bothWays
         editedDeck = row.card.deck
+        editedFormatting = SideFormatting(
+            front: row.card.frontHTML.map { Formatting(html: $0) },
+            back: row.card.backHTML.map { Formatting(html: $0) })
         // The editor takes the detail's place, and its sound's.
         showFiles()
     }
@@ -668,7 +670,9 @@ public struct CardsWindowState: Sendable {
     }
 
     /// Saves the card the user edits with `content`, its images and sounds as
-    /// `editedImages` and `editedSounds` hold them, going both ways as
+    /// `editedImages` and `editedSounds` hold them, each side's formatting as
+    /// `editedFormatting` holds it, nil none, and none either where its plain
+    /// text isn't the side's text in `content`, going both ways as
     /// `editedBothWays` says, in the deck `editedDeck` says, and ends the
     /// edit, while Save is on, or records why it couldn't and goes on with
     /// it. The card keeps its progress and its review log; and Save writes
@@ -685,8 +689,10 @@ public struct CardsWindowState: Sendable {
         let files = heldFiles(of: content)
         let bothWays = editedBothWays
         let deck = editedDeck
+        let formatting = editedFormatting
         let saved = perform(.saveCard) { engine throws(EngineError) in
-            try engine.edit(card.id, keeping: files, with: content, deck: deck, bothWays: bothWays)
+            try engine.edit(
+                card.id, keeping: files, with: content, formatting: formatting, deck: deck, bothWays: bothWays)
         }
         if saved {
             endEditing()
@@ -712,6 +718,7 @@ public struct CardsWindowState: Sendable {
         editedSoundsComingIn = [:]
         editedBothWays = false
         editedDeck = Deck.defaultName
+        editedFormatting = SideFormatting()
     }
 
     /// Asks what needs fixing in the card the detail shows, to flag it, while

@@ -2,16 +2,17 @@ import FichaCore
 import Foundation
 import Testing
 
-// For `Engine.editFromTheCardsWindow(_:with:deck:bothWays:)`, the Cards
-// window's edit, which its state calls.
+// For `Engine.editFromTheCardsWindow(_:with:formatting:deck:bothWays:)`, the
+// Cards window's edit, which its state calls.
 @testable import FichaData
 
 /// Tests on a side's formatting as a card changes (#619): the ways in that
-/// give a side's text alone, the Cards window's edit, `ficha fix` without
-/// `"html": true` and a fix with a content, keep a side's formatting while
-/// its text stays the same, and drop it when the text changed; `ficha fix`
-/// with `"html": true` replaces it, a change to the formatting alone
-/// included; and putting a file on a side, or taking one off, keeps it.
+/// give a side's text alone, the Cards window's edit given no formatting,
+/// `ficha fix` without `"html": true` and a fix with a content, keep a
+/// side's formatting while its text stays the same, and drop it when the
+/// text changed; `ficha fix` with `"html": true` replaces it, a change to
+/// the formatting alone included; and putting a file on a side, or taking
+/// one off, keeps it.
 struct FormattingKeptTests {
     let time = ManualTimeSource(now: Date(timeIntervalSince1970: 1_760_000_000))
     let engine: Engine

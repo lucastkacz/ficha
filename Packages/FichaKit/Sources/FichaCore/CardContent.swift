@@ -139,8 +139,9 @@ public struct CardContent: Sendable, Equatable {
     }
 
     /// This content for a way in that doesn't give a side's HTML, an edit
-    /// in the Cards window's editor, `ficha fix` without `"html": true` or
-    /// `Engine.fix(_:with:)` with a content, to a card whose sides were
+    /// in the Cards window given no formatting, `ficha fix` without
+    /// `"html": true` or `Engine.fix(_:with:)` with a content, to a card
+    /// whose sides were
     /// `front` and `back`, with their HTML `frontHTML` and `backHTML`: a
     /// side with no HTML of its own and the same text keeps the card's HTML,
     /// and a side whose text changed has none.
@@ -155,6 +156,32 @@ public struct CardContent: Sendable, Equatable {
             content.backHTML = backHTML
         }
         return content
+    }
+
+    /// This content with `front` and `back` as its sides' formatting, in
+    /// place of what it held, for a way in that edits a side's formatting
+    /// beside its text, the Cards window's form and editor: nil, a side
+    /// with no formatting, or a formatting whose plain text isn't the
+    /// side's text (`isFormatting(_:of:)`), leaves the side with none,
+    /// whatever the card had. Each side keeps its text, so it's never
+    /// blank.
+    public func withFormatting(front: Formatting?, back: Formatting?) -> CardContent {
+        var content = self
+        content.frontHTML = Self.html(of: front, for: self.front)
+        content.backHTML = Self.html(of: back, for: self.back)
+        return content
+    }
+
+    /// The canonical HTML of `formatting`, without the spaces and line
+    /// breaks around its text, as a side keeps it, when it has formatting
+    /// and is the formatting of `text`, a side's text as a card keeps it;
+    /// or else nil.
+    private static func html(of formatting: Formatting?, for text: String) -> String? {
+        guard let formatting = formatting?.trimmed, formatting.hasFormatting, !isBlank(text) else {
+            return nil
+        }
+        let html = formatting.html
+        return isFormatting(html, of: text) ? html : nil
     }
 
     /// `content` with these images and sounds, which leave no side blank,
