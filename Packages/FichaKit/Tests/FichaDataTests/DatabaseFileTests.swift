@@ -1276,13 +1276,13 @@ func expectEveryRowWithAnIDAsBeforeIDs(in engine: Engine, at time: Date) throws 
     #expect(
         try engine.cards() == [
             Card(
-                id: 1, type: .word, front: "serendipia", back: "Un hallazgo por casualidad.", frontImage: nil,
-                backImage: nil, frontSound: nil, backSound: nil, deck: Deck.defaultName, tags: ["lenguaje"],
-                source: nil,
+                id: 1, type: .word, front: "serendipia", back: "Un hallazgo por casualidad.", frontHTML: nil,
+                backHTML: nil, frontImage: nil, backImage: nil, frontSound: nil, backSound: nil, deck: Deck.defaultName,
+                tags: ["lenguaje"], source: nil,
                 createdAt: time,
                 editedAt: nil, flag: nil, buriedAt: nil, setAsideBy: nil, bothWays: false),
             Card(
-                id: 2, type: .concept, front: "ubuntu", back: "Soy porque somos.",
+                id: 2, type: .concept, front: "ubuntu", back: "Soy porque somos.", frontHTML: nil, backHTML: nil,
                 frontImage: ImageName(rawValue: ubuntuFiles.frontImage),
                 backImage: ImageName(rawValue: ubuntuFiles.backImage),
                 frontSound: SoundName(rawValue: ubuntuFiles.frontSound),
