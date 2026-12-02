@@ -156,9 +156,11 @@ struct TagsIntoDecksTests {
 
     // Before decks, historia and lenguaje were chosen to sync and ciencia
     // wasn't; Lenguas, a deck that's there already, was chosen too.
-    // historia::Roma is chosen as historia is, so its cards go on syncing.
+    // historia::Roma is chosen as historia is, so its cards go on syncing;
+    // Lenguas::Portugués isn't, as a deck takes nothing from another, the
+    // deck Lenguas too (ADR 0052).
     @Test(
-        "the preview says whether each deck it would make will be chosen to sync, as it or its tag was, or a tag it sat inside, so that the cards that would leave iCloud show before the run",
+        "the preview says whether each deck it would make will be chosen to sync, as it or its tag was, or a tag it sat inside, never a deck, so that the cards that would leave iCloud show before the run",
         .bug(id: 620))
     func thePreviewSaysWhichDecksWillBeChosenToSync() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -167,12 +169,14 @@ struct TagsIntoDecksTests {
         let engine = try Engine(location: .folder(folder), time: time, calendar: calendar)
         try engine.setChosenToSync(true, ofDeck: "Lenguas")
         try engine.create(card(.word, front: "saudade", back: "Nostalgia.", tags: ["Lenguas"]))
+        try engine.create(card(.word, front: "cafuné", back: "Una caricia en el pelo.", tags: ["Lenguas::Portugués"]))
+        let tags = ["ciencia", "historia", "Lenguas", "Lenguas::Portugués"]
 
-        let preview = try engine.conversion(ofTags: ["ciencia", "historia", "Lenguas"])
-        try engine.convertTagsToDecks(["ciencia", "historia", "Lenguas"])
+        let preview = try engine.conversion(ofTags: tags)
+        try engine.convertTagsToDecks(tags)
 
-        #expect(preview.decks.map(\.name) == ["ciencia", "historia", "historia::Roma", "Lenguas"])
-        #expect(preview.decks.map(\.chosenToSync) == [false, true, true, true])
+        #expect(preview.decks.map(\.name) == ["ciencia", "historia", "historia::Roma", "Lenguas", "Lenguas::Portugués"])
+        #expect(preview.decks.map(\.chosenToSync) == [false, true, true, true, false])
         #expect(try engine.decks().filter(\.chosenToSync).map(\.name) == ["historia", "historia::Roma", "Lenguas"])
     }
 

@@ -33,12 +33,12 @@ public struct TagConversion: Sendable, Equatable, Encodable {
     public struct NewDeck: Sendable, Equatable, Encodable {
         /// Its whole name, the tag's.
         public let name: String
-        /// How many cards move to it, not counting those of the decks inside
-        /// it.
+        /// How many cards move to it.
         public let cards: Int
         /// Whether it will be chosen to sync, as it was or its tag was before
-        /// decks, or a tag or a deck its tag sat inside: under selective
-        /// sync, a card that moves to a deck that isn't leaves iCloud.
+        /// decks, or a tag its tag sat inside, never a deck (ADR 0052): under
+        /// selective sync, a card that moves to a deck that isn't leaves
+        /// iCloud.
         public let chosenToSync: Bool
     }
 
@@ -157,10 +157,11 @@ private struct TagsIntoDecks {
     }
 
     /// Whether the deck `deck` it makes is chosen to sync once made: when it
-    /// was, or its tag was before decks, or a deck or a tag its name sits
-    /// inside, as the tag's cards synced then.
+    /// was, or its tag was before decks, or a tag its name sits inside, as
+    /// the tag's cards synced then; a deck whose name its own starts with
+    /// gives it nothing, as a deck takes nothing from another (ADR 0052).
     private func isChosenToSync(_ deck: String) -> Bool {
-        TagPath.lineage(of: deck).contains { chosenDecks.contains($0) || ownTags[$0]?.chosenToSync == true }
+        chosenDecks.contains(deck) || TagPath.lineage(of: deck).contains { ownTags[$0]?.chosenToSync == true }
     }
 
     /// The tags of the list whose rows go that `deck`'s name sits in, its
