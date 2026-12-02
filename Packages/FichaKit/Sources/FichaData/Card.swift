@@ -268,21 +268,21 @@ func updateCard(
 /// Replaces a card's content with `content`, its formatting, images and
 /// sounds included, keeping its review log, its flag and its burial, at
 /// `now`, which becomes when its front or back last changed when either
-/// differs from before, a side's formatting, image or sound included; a change to its type, tags or source alone
-/// leaves that time as it was. Returns the card as it is then. Every change
-/// to a card's content made on this device goes through here, with content
-/// `CardContent` checked, as every new card goes through `insertCard`, but
-/// four. An edit saved in the Cards window writes its sides alone
-/// (`replaceSides(of:with:at:in:)`). Three write a column or
-/// two of many cards at once: renaming a tag writes their tags
-/// (`RenamingTags.swift`), turning tags into decks writes their decks and
-/// their tags (`TagsIntoDecks.swift`), and deleting a user type clears their
-/// type (`forgetType`). None can make a card `CardContent` refuses, and going
-/// through here would clean up each card's other fields as `CardContent`
-/// does, changing what the user didn't touch, such as a tag stored before
-/// tags sat inside tags. An image or a sound the card no longer refers to
-/// stays where Ficha keeps it: the engine removes it once no card uses it. A
-/// user type deleted meanwhile is refused.
+/// differs from before, a side's formatting, image or sound included; a
+/// change to its type, tags or source alone leaves that time as it was.
+/// Returns the card as it is then. Every change to a card's content made on
+/// this device goes through here, with content `CardContent` checked, as
+/// every new card goes through `insertCard`, but four. An edit saved in the
+/// Cards window writes its sides alone (`replaceSides(of:with:at:in:)`).
+/// Three write a column or two of many cards at once: renaming a tag writes
+/// their tags (`RenamingTags.swift`), turning tags into decks writes their
+/// decks and their tags (`TagsIntoDecks.swift`), and deleting a user type
+/// clears their type (`forgetType`). None can make a card `CardContent`
+/// refuses, and going through here would clean up each card's other fields
+/// as `CardContent` does, changing what the user didn't touch, such as a
+/// tag stored before tags sat inside tags. An image or a sound the card no
+/// longer refers to stays where Ficha keeps it: the engine removes it once
+/// no card uses it. A user type deleted meanwhile is refused.
 func replaceContent(of cardID: Int64, with content: CardContent, at now: Date, in db: Database) throws -> Card {
     try checkExists(content.type, in: db)
     try db.execute(

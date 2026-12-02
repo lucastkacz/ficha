@@ -152,15 +152,15 @@ public enum CardsTextFile {
     /// source, and a blank field for what it lacks. When a card lives in a
     /// deck other than Default, every line also names its card's deck, or
     /// leaves the field blank for Default, and a header says which column
-    /// holds the decks, as Anki's `#deck column` does. When a card has an image, every line also names
-    /// the image of its front and of its back, by the name Ficha keeps it
-    /// by, which is the name of its file in the zip the text goes in; and
-    /// when a card has a sound, the sound of each side, the same way. When a
-    /// card goes both ways, every line also says whether its card does, with
-    /// `y` or a blank field. When a side of a card has formatting, every line
-    /// also holds the HTML of its front and of its back, or a blank field for
-    /// a side with none, while its Front and Back columns keep the plain text,
-    /// which `#html:false` says.
+    /// holds the decks, as Anki's `#deck column` does. When a card has an
+    /// image, every line also names the image of its front and of its back,
+    /// by the name Ficha keeps it by, which is the name of its file in the
+    /// zip the text goes in; and when a card has a sound, the sound of each
+    /// side, the same way. When a card goes both ways, every line also says
+    /// whether its card does, with `y` or a blank field. When a side of a
+    /// card has formatting, every line also holds the HTML of its front and
+    /// of its back, or a blank field for a side with none, while its Front
+    /// and Back columns keep the plain text, which `#html:false` says.
     public static func text(of cards: [ExportedCard]) -> String {
         let hasDecks = cards.contains { !$0.deck.isEmpty }
         let hasImages = cards.contains { !$0.content.images.isEmpty }

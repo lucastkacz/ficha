@@ -8,10 +8,11 @@ internal import ZIPFoundation
 // (ADR 0014), holding the deck's cards as `CardsTextFile` reads them, their
 // sides' formatting included (#619), their images and sounds, and
 // `deck.json`, with the deck's whole name, emoji and description, and never
-// the user's progress. The engine writes a deck as one (`Engine.export(_:to:)`),
-// reads one without importing it, and brings it in as Add Deck… brings in
-// one of Ficha's decks (`FichaDecks.swift`), which are such files too: what
-// Open Deck… and a file opened from Finder do (`CardsWindowOpenDeck.swift`). `deck.json` beside the text file, and its
+// the user's progress. The engine writes a deck as one
+// (`Engine.export(_:to:)`), reads one without importing it, and brings it in
+// as Add Deck… brings in one of Ficha's decks (`FichaDecks.swift`), which
+// are such files too: what Open Deck… and a file opened from Finder do
+// (`CardsWindowOpenDeck.swift`). `deck.json` beside the text file, and its
 // three keys, are our own, and provisional (ADR 0044).
 
 /// A deck's `.ficha`, read without importing it, as `FichaDeckFile` holds one
