@@ -1,69 +1,69 @@
 import FichaCore
 import Foundation
 
-// The Cards window's decks (ADR 0024): the sidebar's Your Decks section
-// lists every deck as a tree, Default first while it holds cards
-// or is set aside, where it always was, then the decks at the top of the
-// tree with cards in the user's reviews, in the order of the queue new cards
-// come from, a deck met in full at its place among them, as the mock's Your Decks lists
-// them, then the others in alphabetical order, and those set aside last, each
-// with the decks inside it in alphabetical order, and each with how many of
-// its cards are due, those of the decks inside it counted, and each at the
-// top of the tree, Default too, with a line under its title that says how far
-// it is and when it's all met, from the queue new cards come from (ADR 0034,
-// #491). Each parent starts open, as in Anki's deck list, and the window
-// remembers the ones Lucas closes while it's open. Choosing a deck lists its
-// cards and those of every deck inside it. A deck's menu, Default's too, the
-// same in its row's context menu and in the Actions menu above the grid while
-// the sidebar chose it, which is its keyboard path, sets it aside
+// The Cards window's decks (ADR 0024, ADR 0052): the sidebar's Your Decks
+// section lists Default first while it holds cards or is set aside, where it
+// always was, then the folders and the decks in no folder, the decks in the
+// order of the queue new cards come from, a deck met in full at its place
+// among them, as the mock's Your Decks lists them, then the others in
+// alphabetical order, and those set aside last. A folder, the first level of
+// the whole names of the decks in it, sits where the first of its decks
+// would, with its decks inside it in that same order, one level: a folder
+// holds no cards of its own and no other folder, and counts its decks' cards.
+// Each deck has how many of its cards are due, and a line under its title
+// that says how far it is and when it's all met, from the queue new cards
+// come from, where each deck takes its own turn, a deck in a folder too
+// (ADR 0034, #491). Each folder starts open, and the window remembers the
+// ones Lucas closes while it's open. Choosing a deck lists its cards alone,
+// and choosing a folder lists those of its decks. A deck's menu, Default's
+// too, the same in its row's context menu and in the Actions menu above the
+// grid while the sidebar chose it, which is its keyboard path, sets it aside
 // (`DeckSwitches.swift`), and gives it a color or an emoji
-// (`DeckColorAndEmoji.swift`), which its row shows, as the decks inside it
-// that have none do, edits its description (`CardsWindowDeckDescription.swift`)
-// and shares its `.ficha` (`CardsWindowShareDeck.swift`); a set-aside deck is grayed, with the decks inside it,
-// last when it's at the top of the tree and in its place inside another.
-// Every deck's but Default's also renames it and deletes it, and in the
-// sidebar cards and decks dropped on a deck move there
-// (`CardsWindowDeckEdits.swift`). Every deck's menu and the Your Decks
-// title's have New Deck…, whose OK makes a deck with no card, where its name
-// says, and then asks How fast? for a new deck at the top of the tree
-// (`HowFast.swift`). Change Deck… moves the selected cards to the deck Lucas
-// picks in its sheet, from the same tree with Default always in it, or to one
-// he names there with New Deck…, which the move makes. The Deck field, in the
-// card form and the editor (`CardsWindowDeckField.swift`), offers that tree
-// too, and its New Deck… names a deck in the New Deck sheet with the same
-// name field and the same checks, for the field to hold.
+// (`DeckColorAndEmoji.swift`), which its row shows, edits its description
+// (`CardsWindowDeckDescription.swift`) and shares its `.ficha`
+// (`CardsWindowShareDeck.swift`); a set-aside deck is grayed, last in its
+// place, and each covers the deck alone, as no deck takes anything from
+// another. Every deck's but Default's also renames it, moves it to a folder
+// or out of any, and deletes it, and in the sidebar cards dropped on a deck
+// move there and a deck dropped on a folder moves in; a folder's menu renames
+// it and deletes it, leaving its decks out of any (`CardsWindowDeckEdits.swift`).
+// The sidebar's New Deck… and New Folder… buttons and the Your Decks title's
+// menu make a deck with no card, where its name says, or a folder with its
+// first deck, and then ask How fast? for the new deck (`HowFast.swift`).
+// Change Deck… moves the selected cards to the deck Lucas picks in its sheet,
+// from a list of every deck by its whole name, Default always first, or to
+// one he names there with New Deck…, which the move makes. The Deck field, in
+// the card form and the editor (`CardsWindowDeckField.swift`), offers that
+// list too, and its New Deck… names a deck in the New Deck sheet with the
+// same name field and the same checks, for the field to hold.
 
 extension CardsWindowState {
-    /// A deck in the sidebar's tree, or in the Change Deck sheet's, with the
-    /// decks right inside it, which a disclosure triangle shows.
+    /// A deck in the sidebar's Your Decks, in a folder or in none, or in the
+    /// Change Deck sheet's list.
     public struct DeckRow: Sendable, Equatable, Identifiable {
-        /// The deck, with what it has of its own and takes from the decks it
-        /// sits inside.
+        /// The deck, with what it has of its own.
         public let deck: Deck
-        /// What its row says: its last level under its parent, or nothing for
-        /// Default, which the window names from the app's String Catalog.
+        /// What its row says: in the sidebar, its name past its folder, as
+        /// "B › C" for "A::B::C" in the folder A (`Deck.titleInFolder`); in
+        /// the Change Deck sheet, its whole name, written with " › "; nothing
+        /// for Default, which the window names from the app's String Catalog.
         public let title: String
-        /// How many cards it lists and how many of those are due, counting
-        /// the decks inside it: none for a deck New Deck… named, which the
-        /// move makes.
+        /// How many cards it lists and how many of those are due: none for a
+        /// deck New Deck… named, which the move makes.
         public let counts: DeckCounts
         /// Whether its row is grayed: while its cards are out of Lucas's
-        /// reviews, as it's set aside on its own or sits inside a deck that
-        /// is.
+        /// reviews, as it's set aside.
         public let isGrayed: Bool
         /// What its row says under its title, in the sidebar's Your Decks
-        /// section, for a deck at the top of the tree, Default included
-        /// (#491): nil for a deck inside another, and in the Change Deck
-        /// sheet's tree.
+        /// section, for every deck, Default and a deck in a folder included
+        /// (#491, ADR 0052): nil in the Change Deck sheet's list.
         public let line: Line?
-        /// The decks right inside it, in the order a tree lists them.
-        public let children: [DeckRow]
 
         /// What a deck's row says under its title (#491), from where it
         /// stands and the queue new cards come from (ADR 0034): "9 of 14"
         /// counts the cards met (`CardsInReviews.metCards(in:)`), those whose
         /// front-first way has an entry in the review log, of every card of
-        /// the deck and the decks inside it, whatever its standing. A deck
+        /// the deck, whatever its standing. A deck
         /// with no card says so, and a deck set aside so, before anything
         /// else; a deck met in full says so exactly when the review panel
         /// would say "You've met them all" of it, by the same rule, also with
@@ -72,8 +72,7 @@ extension CardsWindowState {
         /// their back-first ways are still to come; and any other, how far it
         /// is.
         public enum Line: Sendable, Equatable {
-            /// "No cards yet": the deck, with the decks inside it, has no
-            /// card.
+            /// "No cards yet": the deck has no card.
             case noCards
             /// "Set aside · 9 of 14 met": the deck is set aside.
             case setAside(met: Int, of: Int)
@@ -102,8 +101,7 @@ extension CardsWindowState {
             deck.name
         }
 
-        /// What choosing it in the sidebar lists: its cards, and those of
-        /// every deck inside it.
+        /// What choosing it in the sidebar lists: its cards alone.
         public var item: SidebarItem {
             .cards(.deck(deck.name))
         }
@@ -121,11 +119,11 @@ extension CardsWindowState {
         public internal(set) var chosenDeck: String?
         /// Whether Move is offered: once the sheet has chosen a deck.
         public var canMove: Bool { chosenDeck != nil }
-        /// The decks Lucas named with New Deck… in the sheet, which it lists
-        /// in its tree, and Move makes when it moves the cards to one.
+        /// The decks Lucas named with New Deck… in the sheet, which it lists,
+        /// and Move makes when it moves the cards to one.
         public internal(set) var newDecks: [String]
         /// Whether the sheet asks for a new deck's name, after New Deck…, in
-        /// place of its tree.
+        /// place of its list.
         public internal(set) var isNamingNewDeck: Bool
     }
 
@@ -134,24 +132,32 @@ extension CardsWindowState {
     /// Actions menu, which is how the keyboard reaches it. The same menu
     /// in both places, which acts on the one deck: Set Aside, Color, Emoji…
     /// and Description… (`CardsWindowDeckDescription.swift`), Share Deck…
-    /// (`CardsWindowShareDeck.swift`), and Rename… and Delete… while it
-    /// offers them (`offersRenameAndDelete`), in the order `items` lists.
+    /// (`CardsWindowShareDeck.swift`), and Rename…, Move to Folder ▸ and
+    /// Delete… while it offers them (`offersRenameAndDelete`), in the order
+    /// `items` lists.
     /// New Deck… and Open Deck… act on no deck, so neither is in it (#606):
     /// they're the Your Decks title's menu (`yourDecksTitleMenu`), the
     /// sidebar's New Deck… button and ⇧⌘N, and ⌘O.
     public struct DeckMenu: Sendable, Equatable {
-        /// The deck it acts on, with what it has of its own and takes from
-        /// the decks it sits inside.
+        /// The deck it acts on, with what it has of its own.
         public let deck: Deck
         /// The Color submenu's items: None, then Finder's seven colors in
         /// Finder's order, with the deck's own color ticked, or None while it
-        /// has none of its own, whatever it takes from the decks it sits
-        /// inside.
+        /// has none of its own.
         public let colorItems: [ColorItem]
-        /// Whether Share Deck… is on: while the deck, with the decks inside
-        /// it, holds a card, set-aside ones too, since a deck's file with no
-        /// card is no deck another Ficha opens.
+        /// Whether Share Deck… is on: while the deck holds a card, set-aside
+        /// ones too, since a deck's file with no card is no deck another
+        /// Ficha opens.
         public let canShare: Bool
+        /// The Move to Folder ▸ submenu's folders, those Your Decks lists, in
+        /// alphabetical order, after None, which leaves the deck out of any
+        /// (ADR 0052).
+        public let folders: [String]
+
+        /// The folder Move to Folder ▸ ticks: the deck's, or nil for None.
+        public var folder: String? {
+            deck.folder
+        }
 
         /// Whether Set Aside is ticked: the deck is set aside on its own, and
         /// choosing it again undoes it.
@@ -161,15 +167,18 @@ extension CardsWindowState {
     }
 
     /// What OK makes of what a deck's name field holds: the Change Deck
-    /// sheet's, or the New Deck sheet's, whichever New Deck… opened it.
+    /// sheet's, or the New Deck sheet's, whichever New Deck… opened it; or
+    /// of what the New Folder sheet's two fields hold.
     public enum NewDeckEntry: Sendable, Equatable {
-        /// The deck's whole name, its levels cleaned up.
+        /// The deck's whole name, its levels cleaned up: in the New Folder
+        /// sheet, the folder's name, `::`, and its first deck's.
         case name(String)
         /// A name with no level, blank or only `::`, as the field starts,
         /// which keeps OK off, and which the sheet doesn't call a mistake.
         case blankName
         /// A name OK refuses, and why, for the sheet to say: one whose top
-        /// level is one of Default's names.
+        /// level is one of Default's names, or a folder's name with more
+        /// than one level.
         case refused(EngineError)
 
         /// What OK makes of `text`: the deck's whole name, its levels
@@ -186,19 +195,25 @@ extension CardsWindowState {
         }
     }
 
-    /// The sidebar's Your Decks section, as last read: every deck as a tree,
-    /// Default first while it holds cards or is set aside, wherever the
-    /// queue has it, then the other decks at the top of the tree with cards
-    /// in the user's reviews, in the order of the queue new cards come from,
-    /// as FichaCore keeps it (`CardsInReviews.topDecksInQueueOrder`), in the
-    /// order of their places, those met in full at theirs too; then the rest in alphabetical order, and those set
-    /// aside last, each with its counts, and each at the top of the tree
-    /// with its line.
+    /// Every deck of the sidebar's Your Decks section, as last read, in its
+    /// order, those in a folder too, in their folder's order: Default first
+    /// while it holds cards or is set aside, wherever the queue has it, then
+    /// the other decks with cards in the user's reviews, in the order of the
+    /// queue new cards come from, as FichaCore keeps it
+    /// (`CardsInReviews.decksInQueueOrder`), in the order of their places,
+    /// those met in full at theirs too; then the rest in alphabetical order,
+    /// and those set aside last, each with its counts, its line and its
+    /// title in the sidebar, its name past its folder. `sidebarRows` puts
+    /// them in their folders.
     public var deckRows: [DeckRow] {
-        let places = Dictionary(placedTopDecks.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        let rows = Self.deckRows(of: decks, lines: deckLines)
+        let places = Dictionary(placedDecks.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = decks.map { counted in
+            DeckRow(
+                deck: counted.deck, title: counted.deck.isDefault ? "" : counted.deck.titleInFolder,
+                counts: counted.counts, isGrayed: counted.deck.isSetAside, line: deckLines[counted.deck.name])
+        }
         // Default, the decks in the queue's order, the rest, and those set
-        // aside, each group in its order: the queue's, or the tree's.
+        // aside, each group in its order: the queue's, or the names'.
         func rank(of index: Int) -> (Int, Int, Int) {
             let deck = rows[index].deck
             if deck.isDefault {
@@ -212,60 +227,135 @@ extension CardsWindowState {
         return rows.indices.sorted { rank(of: $0) < rank(of: $1) }.map { rows[$0] }
     }
 
-    // Stub for #620's tests first: the code round fills it.
-    /// A row of the sidebar's Your Decks section (#620): a deck in no
+    /// A row of the sidebar's Your Decks section (ADR 0052): a deck in no
     /// folder, or a folder with its decks.
-    public enum SidebarRow: Sendable, Equatable {
-        /// A deck in no folder.
+    public enum SidebarRow: Sendable, Equatable, Identifiable {
+        /// A deck in no folder, Default too.
         case deck(DeckRow)
         /// A folder, with its decks.
         case folder(FolderRow)
+
+        /// What choosing the row lists, which names it among the others.
+        public var id: SidebarItem {
+            switch self {
+            case .deck(let row): row.item
+            case .folder(let folder): folder.item
+            }
+        }
+
+        /// What it offers, in its order: the deck, or the folder and then
+        /// its decks.
+        public var items: [SidebarItem] {
+            switch self {
+            case .deck(let row): [row.item]
+            case .folder(let folder): [folder.item] + folder.decks.map(\.item)
+            }
+        }
     }
 
-    // Stub for #620's tests first: the code round fills it.
-    /// A folder in the sidebar (#620): the first level of its decks' whole
-    /// names, which holds no cards of its own and no other folder.
-    public struct FolderRow: Sendable, Equatable {
+    /// A folder in the sidebar (ADR 0052): the first level of its decks'
+    /// whole names, which holds no cards of its own and no other folder, and
+    /// has nothing of its own, no switch, color, emoji or description.
+    public struct FolderRow: Sendable, Equatable, Identifiable {
         /// Its name, its decks' first level.
         public let name: String
         /// How many cards its decks list, and how many of those are due.
         public let counts: DeckCounts
-        /// Its decks, each titled by its name past the folder.
+        /// Its decks, each titled by its name past the folder, in Your
+        /// Decks' order.
         public let decks: [DeckRow]
+
+        /// The folder `name`, with `decks`, whose counts it adds up.
+        init(name: String, decks: [DeckRow]) {
+            self.name = name
+            self.decks = decks
+            counts = DeckCounts(
+                cards: decks.map(\.counts.cards).reduce(0, +), due: decks.map(\.counts.due).reduce(0, +))
+        }
+
+        public var id: String {
+            name
+        }
+
+        /// What choosing it in the sidebar lists: the cards of its decks.
+        public var item: SidebarItem {
+            .cards(.folder(name))
+        }
+
+        /// Whether its row is grayed: while every deck in it is.
+        public var isGrayed: Bool {
+            decks.allSatisfy(\.isGrayed)
+        }
     }
 
-    // Stub for #620's tests first: the code round fills it.
-    /// The sidebar's Your Decks section as folders and decks in none (#620),
-    /// as last read.
+    /// The sidebar's Your Decks section as folders and decks in none, as last
+    /// read, in `deckRows`' order (ADR 0052): a folder sits where the first
+    /// of its decks would, one level, with its decks in that order. Its own
+    /// name never sorts it: a folder whose decks Lucas is meeting comes
+    /// first, as its first deck would.
     public var sidebarRows: [SidebarRow] {
-        deckRows.map { .deck($0) }
+        let rows = deckRows
+        var byFolder: [String: [DeckRow]] = [:]
+        for row in rows {
+            if let folder = row.deck.folder {
+                byFolder[folder, default: []].append(row)
+            }
+        }
+        var listed: Set<String> = []
+        var sidebar: [SidebarRow] = []
+        for row in rows {
+            guard let folder = row.deck.folder else {
+                sidebar.append(.deck(row))
+                continue
+            }
+            if listed.insert(folder).inserted, let decks = byFolder[folder] {
+                sidebar.append(.folder(FolderRow(name: folder, decks: decks)))
+            }
+        }
+        return sidebar
+    }
+
+    /// The folders Your Decks lists, as last read, in alphabetical order, as
+    /// the Mac sorts text.
+    public var folders: [String] {
+        Set(decks.compactMap(\.deck.folder)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// The folder `folder` as the sidebar lists it, with its decks; nil
+    /// while it doesn't list it.
+    public func folderRow(_ folder: String) -> FolderRow? {
+        for case .folder(let row) in sidebarRows where row.name == folder {
+            return row
+        }
+        return nil
     }
 
     /// The deck the window opens on, and goes back to once what the sidebar
     /// chose is gone, as the desktop mock opens on the first of its Your
     /// Decks: the first deck of the queue new cards come from that Your
     /// Decks lists, the one the user is meeting, in the order
-    /// `CardsInReviews.topDecksInQueueOrder` gives, Default too when it's
+    /// `CardsInReviews.decksInQueueOrder` gives, Default too when it's
     /// first there; or else, while no deck holds cards in the user's
     /// reviews, the first deck Your Decks lists; or nil while it lists none.
     var deckToOpenOn: DeckRow? {
         let rows = deckRows
-        let inQueue = placedTopDecks.lazy.compactMap { deck in rows.first { $0.deck.name == deck } }
+        let inQueue = placedDecks.lazy.compactMap { deck in rows.first { $0.deck.name == deck } }
         return inQueue.first ?? rows.first
     }
 
-    /// Whether the sidebar's deck `deck` is open, showing the decks inside
-    /// it. Each starts open.
-    public func isDeckOpen(_ deck: String) -> Bool {
-        !closedDecks.contains(deck)
+    /// Whether the sidebar's folder `folder` is open, showing its decks. Each
+    /// starts open.
+    public func isFolderOpen(_ folder: String) -> Bool {
+        !closedFolders.contains(folder)
     }
 
-    /// Opens the sidebar's deck `deck`, or closes it when `isOpen` is false.
-    public mutating func setDeckOpen(_ isOpen: Bool, _ deck: String) {
+    /// Opens the sidebar's folder `folder`, or closes it when `isOpen` is
+    /// false.
+    public mutating func setFolderOpen(_ isOpen: Bool, _ folder: String) {
         if isOpen {
-            closedDecks.remove(deck)
+            closedFolders.remove(folder)
         } else {
-            closedDecks.insert(deck)
+            closedFolders.insert(folder)
         }
     }
 
@@ -276,13 +366,13 @@ extension CardsWindowState {
         guard let counted = decks.first(where: { $0.deck.name == deck }) else { return nil }
         let listed = counted.deck
         return DeckMenu(
-            deck: listed, colorItems: ColorItem.items(forOwn: [listed.color]), canShare: counted.counts.cards > 0)
+            deck: listed, colorItems: ColorItem.items(forOwn: [listed.color]), canShare: counted.counts.cards > 0,
+            folders: folders)
     }
 
     /// The deck `deck`, by its whole name, or Default by
     /// `Deck.defaultName`, as the sidebar lists it, with what it has of its
-    /// own and takes from the decks it sits inside; nil while it doesn't
-    /// list it.
+    /// own; nil while it doesn't list it.
     func listedDeck(_ deck: String) -> Deck? {
         decks.first { $0.deck.name == deck }?.deck
     }
@@ -354,33 +444,32 @@ extension CardsWindowState {
         return change
     }
 
-    /// The tree the Change Deck sheet offers, while it asks: Default first,
+    /// The list the Change Deck sheet offers, while it asks: Default first,
     /// always, then every deck the sidebar lists, and those Lucas named with
-    /// New Deck… there, with the decks they sit inside. Empty while the
-    /// window asks no such thing.
+    /// New Deck… there, by name. Empty while the window asks no such thing.
     public var deckChoices: [DeckRow] {
         guard case .changeDeck(let change) = question else { return [] }
         return decksToChoose(adding: change.newDecks)
     }
 
-    /// The decks the Change Deck sheet and the Deck field offer, as a tree,
-    /// in the order a tree lists them: Default first, always, then every
-    /// deck the sidebar lists, and `named`, decks New Deck… may have named,
-    /// with the decks they sit inside, each with nothing of its own and no
-    /// cards.
+    /// The decks the Change Deck sheet and the Deck field offer, by name, as
+    /// `Engine.decks()` sorts them, each titled by its whole name: Default
+    /// first, always, then every deck the sidebar lists, and `named`, decks
+    /// New Deck… may have named, each with nothing of its own and no cards.
     func decksToChoose(adding named: [String]) -> [DeckRow] {
-        let listed = decks.map(\.deck.name)
-        let others = TagPath.lineages(of: named).subtracting(listed + [Deck.defaultName])
-        let defaultDeck = listed.contains(Deck.defaultName) ? [] : [CountedDeck.empty(Deck.defaultName)]
-        return Self.deckRows(of: defaultDeck + decks + others.map(CountedDeck.empty), lines: [:])
+        let counted = Dictionary(decks.map { ($0.deck.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let names = sortedDeckNames(decks.map(\.deck.name) + named, withDefault: true)
+        return deckList(of: names.map { counted[$0] ?? .empty($0) }, named: \.deck.name) { counted, title in
+            DeckRow(
+                deck: counted.deck, title: title, counts: counted.counts, isGrayed: counted.deck.isSetAside, line: nil)
+        }
     }
 
     /// The decks a pop-up of decks offers while it holds `held`, before New
-    /// Deck…, in the order a tree lists them, as `decksToChoose(adding:)`
-    /// lists them with `held`, which New Deck… may have named: a card's Deck
-    /// field's.
+    /// Deck…, in their order, as `decksToChoose(adding:)` lists them with
+    /// `held`, which New Deck… may have named: a card's Deck field's.
     func decksToPick(holding held: String) -> [Deck] {
-        decksToChoose(adding: [held]).flatMap(\.flattened).map(\.deck)
+        decksToChoose(adding: [held]).map(\.deck)
     }
 
     /// Asks which deck the selected cards the grid lists move to, in the
@@ -395,12 +484,12 @@ extension CardsWindowState {
                 cards: rows, chosenDeck: decks.count == 1 ? decks.first : nil, newDecks: [], isNamingNewDeck: false))
     }
 
-    /// Chooses the deck `deck` in the Change Deck sheet's tree, while it
+    /// Chooses the deck `deck` in the Change Deck sheet's list, while it
     /// offers it, which Move then moves the cards to.
     public mutating func chooseInDeckChange(_ deck: String) {
-        guard case .changeDeck(var change) = question,
-            deckChoices.flatMap(\.flattened).contains(where: { $0.id == deck })
-        else { return }
+        guard case .changeDeck(var change) = question, deckChoices.contains(where: { $0.id == deck }) else {
+            return
+        }
         change.chosenDeck = deck
         question = .changeDeck(change)
     }
@@ -429,17 +518,55 @@ extension CardsWindowState {
         return NewDeckEntry(checking: text)
     }
 
+    /// What OK makes of what the New Folder sheet's fields hold, `folder`,
+    /// the folder's name, and `deck`, its first deck's, as a folder exists
+    /// through its decks alone (ADR 0052): the deck's whole name in the
+    /// folder; a blank name, while either field is blank, as they start,
+    /// which keeps OK off; or a refusal of a folder's name with more than one
+    /// level, or of one of Default's names. Nil while the window asks for no
+    /// new folder.
+    public func newFolderEntry(folder: String, deck: String) -> NewDeckEntry? {
+        guard question == .makeFolder else { return nil }
+        do throws(EngineError) {
+            let folder = try checkedFolderName(folder)
+            guard TagPath.normalized(deck) != nil else { return .blankName }
+            return NewDeckEntry(checking: folder + TagPath.separator + deck)
+        } catch .blankFolderName {
+            return .blankName
+        } catch {
+            return .refused(error)
+        }
+    }
+
+    /// Asks for a new folder's name and its first deck's, in the New Folder
+    /// sheet, after New Folder… in the sidebar: its button beside New Deck…
+    /// at the sidebar's foot, or the menu of the Your Decks title.
+    public mutating func askToMakeFolder() {
+        question = .makeFolder
+    }
+
+    /// Chooses OK in the New Folder sheet, whose fields hold `folder` and
+    /// `deck`: makes the deck in the folder, with no card, as New Deck…
+    /// makes one (`makeDeck(named:)`), and How fast? then asks about it. A
+    /// deck already listed is chosen. While OK doesn't take them, as
+    /// `newFolderEntry(folder:deck:)` says, it does nothing, and the sheet
+    /// says why.
+    public mutating func chooseNewFolder(folder: String, deck: String) {
+        guard case .name(let name)? = newFolderEntry(folder: folder, deck: deck) else { return }
+        makeDeck(named: name, as: .makeFolder)
+        askForTheFichaDeckAskedToAdd()
+    }
+
     /// Asks for a new deck's name, in the New Deck sheet, after New Deck… in
     /// the sidebar: its button at the sidebar's foot, ⇧⌘N, or the menu of the
-    /// Your Decks title. The deck goes where its name says, not inside the
-    /// one the sidebar chose.
+    /// Your Decks title. The deck goes where its name says, in no folder for a
+    /// name of one level, whatever the sidebar chose.
     public mutating func askToMakeDeck() {
         question = .makeDeck
     }
 
     /// Chooses OK after New Deck…, whose name field holds `text`: the
-    /// sheet's tree lists the deck, with the decks it sits inside, and
-    /// chooses it, for Move to make it as it moves the cards there; in the
+    /// sheet's list holds the deck, and chooses it, for Move to make it as it moves the cards there; in the
     /// New Deck sheet, the Deck field it was asked from holds the deck
     /// (`CardsWindowDeckField.swift`), or, when the sidebar asked, the deck
     /// is made at once (`makeDeck(named:)`). A deck already listed is
@@ -452,7 +579,7 @@ extension CardsWindowState {
             question = nil
             putInDeckField(name, fields)
         case .makeDeck:
-            makeDeck(named: name)
+            makeDeck(named: name, as: .makeDeck)
         case .changeDeck(var change):
             if !change.newDecks.contains(name) {
                 change.newDecks.append(name)
@@ -467,31 +594,33 @@ extension CardsWindowState {
     }
 
     /// Makes the deck `name`, a name OK takes, with no card, which the sidebar
-    /// asked for: it opens the decks it sits inside, so it shows, leaves the
-    /// sidebar where it was, and reads the cards again, and How fast? then
-    /// asks about the deck at the top of the tree it made, the deck or one
-    /// it sits inside, while the sidebar didn't list it before
-    /// (`HowFast.swift`); or records why it couldn't and goes on asking. One
-    /// of Ficha's decks the review panel asked for meanwhile waits until the
-    /// deck is made, as `chooseNewDeck(_:)` asks for it then, and, while How
-    /// fast? asks, until it closes.
-    private mutating func makeDeck(named name: String) {
-        let top = TagPath.top(of: name)
-        let isNewAtTheTop = listedDeck(top) == nil
-        let done = perform(.makeDeck) { engine throws(EngineError) in
+    /// asked for, for `action`, New Deck… or New Folder…: it opens its
+    /// folder, if any, so it shows, leaves the sidebar where it was, and
+    /// reads the cards again, and How fast? then asks about the deck, which
+    /// takes its own turn in the queue, a deck in a folder too, while the
+    /// sidebar didn't list it before (`HowFast.swift`); or records why it
+    /// couldn't and goes on asking. One of Ficha's decks the review panel
+    /// asked for meanwhile waits until the deck is made, as
+    /// `chooseNewDeck(_:)` asks for it then, and, while How fast? asks, until
+    /// it closes.
+    private mutating func makeDeck(named name: String, as action: FailedAction) {
+        let isNew = listedDeck(name) == nil
+        let done = perform(action) { engine throws(EngineError) in
             try engine.makeDeck(named: name)
         }
         guard done else { return }
         question = nil
-        closedDecks.subtract(TagPath.ancestors(of: name))
+        if let folder = Deck.folder(of: name) {
+            closedFolders.remove(folder)
+        }
         readAgain()
-        if isNewAtTheTop {
-            askHowFast(about: top)
+        if isNew {
+            askHowFast(about: name)
         }
     }
 
     /// Goes back from the name New Deck… asked for, which Lucas cancelled,
-    /// to the Change Deck sheet's tree.
+    /// to the Change Deck sheet's list.
     public mutating func cancelNewDeck() {
         guard case .changeDeck(var change) = question else { return }
         change.isNamingNewDeck = false
@@ -515,38 +644,25 @@ extension CardsWindowState {
         askForTheFichaDeckAskedToAdd()
     }
 
-    /// Reads what the row of each deck at the top of the tree the sidebar
-    /// lists says under its title, as last read, from where it stands now and
-    /// the queue new cards come from, with the pace the database holds and
-    /// the window's active hours, and the decks' order in it, which the
-    /// sidebar lists them in; and the hour Ficha's day starts at, among the
-    /// same settings, which the detail's words count days by.
+    /// Reads what the row of each deck the sidebar lists says under its
+    /// title, as last read, from where it stands now and the queue new cards
+    /// come from, with the pace the database holds and the window's active
+    /// hours, and the decks' order in it, which the sidebar lists them in;
+    /// and the hour Ficha's day starts at, among the same settings, which the
+    /// detail's words count days by.
     mutating func readDeckLines() throws(EngineError) {
         let settings = try engine.cardsWindowQueueSettings(activeHours: activeHours)
-        let lines = try engine.deckLines(of: listedTopDecks, with: settings)
+        let lines = try engine.deckLines(of: listedDecks, with: settings)
         deckLines = lines.lines
-        placedTopDecks = lines.places
+        placedDecks = lines.places
         dayStartsAtHour = settings.dayStartsAtHour
     }
 
-    /// The decks at the top of the tree the sidebar lists, as last read, in
-    /// the order a tree lists them.
-    var listedTopDecks: [Deck] {
-        decks.map(\.deck).filter { TagPath.parent(of: $0.name) == nil }
-    }
-
-    /// The rows of `decks`, as a tree, in the order a tree lists them, each
-    /// named by its last level under its parent, grayed while it's set
-    /// aside, on its own or inside one of `decks` that is, and with its line
-    /// in `lines`, by its whole name, if any.
-    private static func deckRows(of decks: [CountedDeck], lines: [String: DeckRow.Line]) -> [DeckRow] {
-        let setAside = decks.map(\.deck).setAsideNames
-        return deckTree(of: decks, named: \.deck.name) { counted, title, children in
-            DeckRow(
-                deck: counted.deck, title: title, counts: counted.counts,
-                isGrayed: deckSettingAside(counted.deck.name, amongSetAside: setAside) != nil,
-                line: lines[counted.deck.name], children: children)
-        }
+    /// The decks the sidebar lists, as last read, in `Engine.decks()`'s
+    /// order, those in a folder too: each takes its own turn in the queue
+    /// (ADR 0052).
+    var listedDecks: [Deck] {
+        decks.map(\.deck)
     }
 }
 
@@ -563,18 +679,18 @@ extension Engine {
         return settings
     }
 
-    /// What the rows of `decks`, decks at the top of the tree, say under
-    /// their titles in the Cards window's sidebar (#491), by their whole
+    /// What the rows of `decks` say under their titles in the Cards window's
+    /// sidebar (#491), by their whole
     /// names, now, in one read: out of every card, whatever its standing, how
     /// many of each deck's are met, as `CardsInReviews.metCards(in:)` says;
     /// which decks are met in full, as `CardsInReviews.decksMetInFull` says,
     /// each with the days from when its first card came in to when its last
     /// way was met, each way met at its first entry; and the queue new cards
     /// come from, with `settings`' pace, as `queue(_:)` reads it, with its
-    /// finish dates as they read by the engine's calendar; and the decks at
-    /// the top of the tree with cards in the user's reviews, by their whole
-    /// names, in that queue's order, those met in full at their places, as
-    /// `CardsInReviews.topDecksInQueueOrder` says.
+    /// finish dates as they read by the engine's calendar; and the decks
+    /// with cards in the user's reviews, by their whole names, in that
+    /// queue's order, those met in full at their places, as
+    /// `CardsInReviews.decksInQueueOrder` says.
     fileprivate func deckLines(of decks: [Deck], with settings: ReviewSettings) throws(EngineError)
         -> (lines: [String: CardsWindowState.DeckRow.Line], places: [String])
     {
@@ -592,11 +708,10 @@ extension Engine {
             var cameIn: [String: Date] = [:]
             var lastMet: [String: Date] = [:]
             for card in cards {
-                let top = TagPath.top(of: card.deck)
-                cameIn[top] = min(cameIn[top] ?? card.createdAt, card.createdAt)
+                cameIn[card.deck] = min(cameIn[card.deck] ?? card.createdAt, card.createdAt)
                 for way in [Way.frontFirst, .backFirst] {
                     if let at = metAt[CardWay(cardID: card.id, way: way)] {
-                        lastMet[top] = max(lastMet[top] ?? at, at)
+                        lastMet[card.deck] = max(lastMet[card.deck] ?? at, at)
                     }
                 }
             }
@@ -640,13 +755,13 @@ extension Engine {
                     }
                 lines[deck.name] = line
             }
-            return (lines: lines, places: inReviews.topDecksInQueueOrder)
+            return (lines: lines, places: inReviews.decksInQueueOrder)
         }
     }
 }
 
-/// How many cards each deck at the top of the tree has, with those of the
-/// decks inside it, and how many of them are met, by its whole name, or
+/// How many cards each deck has, and how many of them are met, by its whole
+/// name, or
 /// `""` for Default, out of `cards`, every card whatever its standing, and
 /// `met`, the cards met, as `CardsInReviews.metCards(in:)` says: "9 of 14",
 /// as a deck's row in the Cards window and the menu's deck line
@@ -654,14 +769,13 @@ extension Engine {
 func metCounts(of cards: [Card], met: Set<Int64>) -> [String: (met: Int, of: Int)] {
     var counts: [String: (met: Int, of: Int)] = [:]
     for card in cards {
-        let top = TagPath.top(of: card.deck)
-        counts[top, default: (0, 0)].of += 1
-        counts[top, default: (0, 0)].met += met.contains(card.id) ? 1 : 0
+        counts[card.deck, default: (0, 0)].of += 1
+        counts[card.deck, default: (0, 0)].met += met.contains(card.id) ? 1 : 0
     }
     return counts
 }
 
-extension CardsWindowState.DeckRow: DeckInTree {}
+extension CardsWindowState.DeckRow: DeckInList {}
 
 extension CountedDeck {
     /// The deck `name`, with nothing of its own, which counts no card.

@@ -7,8 +7,8 @@ import Testing
 // then.
 @testable import FichaData
 
-/// Tests on setting a deck aside, which takes every card in it, and in every
-/// deck inside it, out of Lucas's reviews for now, without burying them, and
+/// Tests on setting a deck aside, which takes every card in it, and in no
+/// other deck (ADR 0052), out of Lucas's reviews for now, without burying them, and
 /// on no longer setting it aside, which brings them back where they'd be
 /// without it (ADR 0011, ADR 0024), with the default settings. They start at
 /// 9 in the morning in Buenos Aires, when active hours start.
@@ -74,9 +74,9 @@ struct SettingAsideTests {
     }
 
     @Test(
-        "a card in a set-aside deck inside another deck is left out of appearances, review now and See more, and the other deck's own cards still come",
+        "a card in a set-aside deck in a folder is left out of appearances, review now and See more, and the cards of a deck named as its folder still come",
         .bug(id: 541))
-    func aCardInASetAsideDeckInsideAnotherDeckIsLeftOut() throws {
+    func aCardInASetAsideDeckInAFolderIsLeftOut() throws {
         let ubuntu = try meetCard("ubuntu", deck: "Lenguaje", dueAt: try at(10, 0))
         let coliseo = try meetCard("Coliseo", deck: "Historia::Roma", dueAt: try at(10, 1))
         let mayo = try meetCard("Revolución de Mayo", deck: "Historia", dueAt: try at(10, 2))
@@ -92,27 +92,27 @@ struct SettingAsideTests {
     }
 
     @Test(
-        "a card in a deck inside a set-aside deck is set aside, by every set-aside deck it sits in, the outermost first"
-    )
-    func aCardInADeckInsideASetAsideDeckIsSetAside() throws {
+        "a card is set aside by its own deck alone, never by a deck named as its folder",
+        .bug(id: 620))
+    func aCardIsSetAsideByItsOwnDeckAlone() throws {
         let ubuntu = try addCard("ubuntu", deck: "Filosofía::Ética")
 
         try engine.setAside(deck: "Filosofía::Ética")
         try engine.setAside(deck: "Filosofía")
 
-        #expect(try engine.cards().map(\.standing) == [.setAside(by: ["Filosofía", "Filosofía::Ética"])])
+        #expect(try engine.cards().map(\.standing) == [.setAside(by: ["Filosofía::Ética"])])
         #expect(try engine.reviewNow(settings).isEmpty)
         try engine.stopSettingAside(deck: "Filosofía::Ética")
-        #expect(try engine.cards().map(\.standing) == [.setAside(by: ["Filosofía"])])
-        #expect(ubuntu.standing == .inReviews)
+        #expect(try engine.cards().map(\.standing) == [.inReviews])
+        #expect(try engine.reviewNow(settings) == [.new(ubuntu)])
     }
 
     // Change Deck moves cards, and `ficha add` adds new cards into the deck.
     // serendipia gets to the second step, which waits 4 hours, and comes due
     // while it's set aside.
     @Test(
-        "a card moved into a set-aside deck, or into a deck inside one, leaves Lucas's reviews, and moved out comes back where it stood, due when it was"
-    )
+        "a card moved into a set-aside deck leaves Lucas's reviews, and one moved into a deck in a folder named as it doesn't, and moved out comes back where it stood, due when it was",
+        .bug(id: 620))
     func aCardMovedIntoASetAsideDeckLeavesReviews() throws {
         let serendipia = try addCard("serendipia")
         let coliseo = try addCard("Coliseo")
@@ -126,8 +126,11 @@ struct SettingAsideTests {
         time.advance(by: hours(5))
 
         #expect(mayo.standing == .setAside(by: ["Historia"]))
-        #expect(try engine.cards().map(\.standing) == Array(repeating: .setAside(by: ["Historia"]), count: 3))
-        #expect(try engine.reviewNow(settings).isEmpty)
+        #expect(
+            try engine.cards().map(\.standing) == [
+                .setAside(by: ["Historia"]), .inReviews, .setAside(by: ["Historia"]),
+            ])
+        #expect(try engine.reviewNow(settings).count == 1)
         try engine.changeDeck(of: [serendipia.id, coliseo.id], to: Deck.defaultName)
         #expect(try engine.cards().map(\.standing) == [.inReviews, .inReviews, .setAside(by: ["Historia"])])
         #expect(try engine.standing(of: serendipia.id, with: settings.scheduler) == standing)
@@ -216,13 +219,13 @@ struct SettingAsideTests {
     }
 
     // The review panel shows it as it shows a buried card's.
-    @Test("answering a set-aside card is refused, naming its set-aside decks, and the review log doesn't change")
+    @Test("answering a set-aside card is refused, naming its set-aside deck, and the review log doesn't change")
     func answeringASetAsideCardIsRefused() throws {
         let ubuntu = try addCard("ubuntu", deck: "Filosofía::Ética")
         try engine.setAside(deck: "Filosofía::Ética")
         try engine.setAside(deck: "Filosofía")
 
-        #expect(throws: EngineError.cardSetAside(ubuntu.id, decks: ["Filosofía", "Filosofía::Ética"])) {
+        #expect(throws: EngineError.cardSetAside(ubuntu.id, decks: ["Filosofía::Ética"])) {
             try engine.meet(ubuntu)
         }
         #expect(try engine.reviewLog().isEmpty)
@@ -253,15 +256,15 @@ struct SettingAsideTests {
         try addCard("ubuntu", deck: "Lenguaje")
 
         try engine.setAside(deck: " Historia :: Roma ")
-        #expect(try engine.decks().map(\.name) == ["Historia", "Historia::Roma", "Lenguaje"])
-        #expect(try engine.decks().map(\.isSetAside) == [false, true, false])
+        #expect(try engine.decks().map(\.name) == ["Historia::Roma", "Lenguaje"])
+        #expect(try engine.decks().map(\.isSetAside) == [true, false])
 
         try engine.stopSettingAside(deck: "Historia::Roma")
         try engine.stopSettingAside(deck: "Historia::Roma")
         try engine.stopSettingAside(deck: "Música")
 
-        #expect(try engine.decks().map(\.name) == ["Historia", "Historia::Roma", "Lenguaje"])
-        #expect(try engine.decks().map(\.isSetAside) == [false, false, false])
+        #expect(try engine.decks().map(\.name) == ["Historia::Roma", "Lenguaje"])
+        #expect(try engine.decks().map(\.isSetAside) == [false, false])
         #expect(throws: EngineError.blankDeckName) { try engine.setAside(deck: " :: ") }
         #expect(throws: EngineError.defaultDeckName("Default")) { try engine.setAside(deck: "Default::Viejo") }
     }
@@ -277,7 +280,7 @@ struct SettingAsideTests {
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try engine.cards()))
         let cards = try #require(encoded as? [[String: Any]])
 
-        #expect(cards.map { $0["setAsideBy"] as? [String] } == [["Filosofía", "Filosofía::Ética"], nil])
+        #expect(cards.map { $0["setAsideBy"] as? [String] } == [["Filosofía::Ética"], nil])
         #expect(cards.map { $0.keys.contains("setAsideBy") } == [true, false])
     }
 

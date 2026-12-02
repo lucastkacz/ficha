@@ -19,7 +19,8 @@ struct EngineMessagesTests {
         .cardNotFlagged(7), .cardBuried(7), .cardNotBuried(7),
         .cardSetAside(7, decks: ["Historia"]), .cardSetAside(7, decks: ["Historia", "Historia::Roma"]),
         .notOneEmoji, .tagInsideItself("países"), .blankTagName, .tagNotPinned("países"),
-        .blankDeckName, .defaultDeckName("Default"), .deckInsideItself("Historia"), .deckInsideDefault("Historia"),
+        .blankDeckName, .defaultDeckName("Default"), .deckNameTaken("Historia"), .blankFolderName,
+        .folderNameWithLevels("Historia::Roma"),
         .defaultDeckStays, .deckNotFound("Historia"), .blankTypeName, .builtInTypeName("Word"),
         .typeNameTaken("Ley"), .userTypeNotFound, .cannotUndo(7), .unreadableReviewLog(7),
         .schedulerFailed, .storage, .copyNotFound("Ficha 2026-10-14"), .copyMigratedByNewerVersion("Ficha 2026-10-14"),
@@ -61,7 +62,7 @@ private enum ErrorCase: CaseIterable {
     case sideLeftBlank, noImageOnFront, noImageOnBack, noSoundOnFront, noSoundOnBack, cardNotFound, cardNotDue
     case cardNotInAppearance, placementIsNotAnAnswer, cardFlagged, cardNotFlagged, cardBuried, cardNotBuried
     case cardSetAsideByOneDeck, cardSetAsideByDecks, notOneEmoji, tagInsideItself, blankTagName, tagNotPinned
-    case blankDeckName, defaultDeckName, deckInsideItself, deckInsideDefault, defaultDeckStays
+    case blankDeckName, defaultDeckName, deckNameTaken, blankFolderName, folderNameWithLevels, defaultDeckStays
     case deckNotFound, blankTypeName, builtInTypeName, typeNameTaken, userTypeNotFound, cannotUndo
     case unreadableReviewLog, schedulerFailed, storage, copyNotFound, copyMigratedByNewerVersion
     case backupsFolder, notAnImage, notASound, soundConversion, unreadableFileForSide, noSuchFile, fileNotInDownloads
@@ -94,8 +95,9 @@ private enum ErrorCase: CaseIterable {
             case .tagNotPinned: .tagNotPinned
             case .blankDeckName: .blankDeckName
             case .defaultDeckName: .defaultDeckName
-            case .deckInsideItself: .deckInsideItself
-            case .deckInsideDefault: .deckInsideDefault
+            case .deckNameTaken: .deckNameTaken
+            case .blankFolderName: .blankFolderName
+            case .folderNameWithLevels: .folderNameWithLevels
             case .defaultDeckStays: .defaultDeckStays
             case .deckNotFound: .deckNotFound
             case .blankTypeName: .blankTypeName

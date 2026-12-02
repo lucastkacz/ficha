@@ -13,7 +13,10 @@ internal import GRDB
 // are as deep, and loses that tag and those it sits inside up to the tag of
 // the list, which its deck now says, keeping a tag above it, which the list
 // didn't name; each tag's color, emoji, switch and choice to sync, kept by the
-// `tag` table from before decks, go to its deck; and each tag's row goes, its
+// `tag` table from before decks, go to its deck, and a deck whose tag had
+// none takes them from the nearest tag of the list it sat inside, as the tag
+// took them, since a deck takes nothing from another (ADR 0052): a set-aside
+// switch, a color and an emoji, and a choice to sync; and each tag's row goes, its
 // pin with it, since decks aren't pinned. A card that an earlier tag of the
 // list moved out of Default stays there, and keeps a later one as a tag, as a
 // card does that carries two tags of one tag, neither inside the other. It's
@@ -34,8 +37,8 @@ public struct TagConversion: Sendable, Equatable, Encodable {
         /// it.
         public let cards: Int
         /// Whether it will be chosen to sync, as it was or its tag was before
-        /// decks: under selective sync, a card that moves to a deck that
-        /// isn't, nor sits inside one that is, leaves iCloud.
+        /// decks, or a tag or a deck its tag sat inside: under selective
+        /// sync, a card that moves to a deck that isn't leaves iCloud.
         public let chosenToSync: Bool
     }
 
@@ -154,9 +157,17 @@ private struct TagsIntoDecks {
     }
 
     /// Whether the deck `deck` it makes is chosen to sync once made: when it
-    /// was, or its tag was before decks.
+    /// was, or its tag was before decks, or a deck or a tag its name sits
+    /// inside, as the tag's cards synced then.
     private func isChosenToSync(_ deck: String) -> Bool {
-        chosenDecks.contains(deck) || ownTags[deck]?.chosenToSync == true
+        TagPath.lineage(of: deck).contains { chosenDecks.contains($0) || ownTags[$0]?.chosenToSync == true }
+    }
+
+    /// The tags of the list whose rows go that `deck`'s name sits in, its
+    /// own first, then the nearest, as the tags whose color, emoji and
+    /// switch held for its tag.
+    private func tagLineage(of deck: String) -> [CardTag] {
+        TagPath.lineage(of: deck).compactMap { ownTags[$0] }
     }
 
     /// Makes it in the write `db`: the decks first, with what their tags had
@@ -165,11 +176,16 @@ private struct TagsIntoDecks {
         for deck in TagPath.sortedAsTree(decks) {
             try makeRow(ofDeck: deck, madeHere: true, in: db)
         }
-        for (deck, tag) in ownTags {
+        for deck in TagPath.sortedAsTree(decks) {
+            let lineage = tagLineage(of: deck)
+            guard !lineage.isEmpty || isChosenToSync(deck) else { continue }
+            let tag = ownTags[deck]
             try changeOwnDecks([deck], in: db) { own in
-                own.color = tag.color ?? own.color
-                own.emoji = tag.emoji ?? own.emoji
-                own.switchedOn = tag.switchedOn.map(DeckSwitch.init) ?? own.switchedOn
+                own.color = lineage.lazy.compactMap(\.color).first ?? own.color
+                own.emoji = lineage.lazy.compactMap(\.emoji).first ?? own.emoji
+                own.switchedOn =
+                    tag?.switchedOn.map(DeckSwitch.init)
+                    ?? (lineage.contains { $0.switchedOn == .setAside } ? .setAside : own.switchedOn)
                 own.chosenToSync = isChosenToSync(deck)
             }
         }

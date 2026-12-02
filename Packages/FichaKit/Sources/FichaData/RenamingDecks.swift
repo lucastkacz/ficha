@@ -3,33 +3,34 @@ import Foundation
 internal import GRDB
 
 // Renaming a deck (ADR 0024), which moves it too, as its whole name carries
-// the decks it sits inside, as in Anki: the Cards window's Rename… and its
-// drops in the sidebar, and the `ficha` CLI. A deck's name is how its cards
-// name it and the `deck` table's key, so renaming one moves every card that
-// lives in it or in a deck inside it, and moves their rows: an old row is
-// deleted and a new one written, which sync as a deck's rows do, and each
-// card records a change to its deck, whose latest change wins (ADR 0017).
-// The rename is also recorded as a change to the deck, which reaches the
-// cards the user's other devices hold that don't sync (`DeckChanges.swift`),
-// as a deletion is (`DeletingDecks.swift`).
+// its folder (ADR 0052): the Cards window's Rename…, Move to Folder ▸ and its
+// drops in the sidebar, a folder's Rename… and Delete Folder…, and the
+// `ficha` CLI. A deck's name is how its cards name it and the `deck` table's
+// key, so renaming one moves every card that lives in it, and moves its row:
+// the old row is deleted and a new one written, which sync as a deck's rows
+// do, and each card records a change to its deck, whose latest change wins
+// (ADR 0017). The deck alone moves: a deck whose name starts with its own is
+// another deck. The rename is also recorded as a change to the deck, which
+// reaches the cards the user's other devices hold that don't sync
+// (`DeckChanges.swift`), as a deletion is (`DeletingDecks.swift`). A folder
+// has nothing to rename of its own: renaming it renames each of its decks,
+// and deleting it renames each to its name past the folder, as one write.
 
 extension Engine {
     /// Renames the deck `deck` to `newName`, its levels cleaned up as
-    /// `makeDeck(named:)` cleans them up, and every deck inside it along with
-    /// it, in one write: each card that lives in one moves to its new name,
-    /// keeping its progress, its review log and its tags, and each row of the
-    /// `deck` table moves to the new name with what it has of its own, its
-    /// switch, color, emoji, description, choice to sync and place in the
-    /// queue, made on this device. Onto a name that exists, as a row has it,
-    /// a card lives in it or a deck inside it exists, the two join, as in
-    /// Anki: the deck there keeps exactly what it had of its own, which may be
-    /// nothing, as the moved deck's row is dropped; and so for each deck
-    /// inside the renamed one. The rename reaches every card on the user's
-    /// other devices, those that don't sync too, as a change to the deck.
-    /// Returns the deck's new name; renaming it to its own name changes
-    /// nothing. Refuses renaming Default, or a deck that isn't there, a name
-    /// `makeDeck(named:)` refuses, and moving the deck inside itself or inside
-    /// a deck inside it.
+    /// `makeDeck(named:)` cleans them up, in one write: each card that lives
+    /// in it moves to the new name, keeping its progress, its review log and
+    /// its tags, and its row of the `deck` table moves to the new name with
+    /// what it has of its own, its switch, color, emoji, description, choice
+    /// to sync and place in the queue, made on this device. A name with more
+    /// than one level puts it in the folder its first level names. Onto a
+    /// name that exists, as a row has it or a card lives in it, the two join,
+    /// as in Anki: the deck there keeps exactly what it had of its own, which
+    /// may be nothing, as the moved deck's row is dropped. The rename reaches
+    /// every card on the user's other devices, those that don't sync too, as
+    /// a change to the deck. Returns the deck's new name; renaming it to its
+    /// own name changes nothing. Refuses renaming Default, or a deck that
+    /// isn't there, and a name `makeDeck(named:)` refuses.
     @discardableResult
     public func renameDeck(_ deck: String, to newName: String) throws(EngineError) -> String {
         let name = try checkedDeckName(renaming: deck, to: newName)
@@ -42,60 +43,130 @@ extension Engine {
         return name
     }
 
-    /// Moves the deck `deck` inside the deck `parent`, or to the top when
-    /// it's nil, as dropping it on a deck in the Cards window's sidebar, or
-    /// on the Your Decks section's title, does: it's renamed
-    /// `<parent>::<its last level>`, or its last level at the top, as
-    /// `renameDeck(_:to:)` renames it, with every deck inside it, joining a
-    /// deck of that name if there's one. Returns its new name, which is its
-    /// name when it's right inside `parent` already, or at the top, which
-    /// changes nothing. Refuses what `renameDeck(_:to:)` refuses, and moving a
-    /// deck inside Default, which no deck sits inside.
+    /// Moves the deck `deck` into the folder `folder`, or out of any when
+    /// it's nil, as Move to Folder ▸ does, and dropping it on a folder in the
+    /// Cards window's sidebar, or on the Your Decks section's title: it's
+    /// renamed `<folder>::<its name past its folder>`, or its name past its
+    /// folder in none, as `renameDeck(_:to:)` renames it. Returns its new
+    /// name, which is its name when it's in `folder` already, which changes
+    /// nothing. Refuses what `renameDeck(_:to:)` refuses, a folder's name
+    /// `renameFolder(_:to:)` refuses, and a new name another deck has, which
+    /// the two would join under: rename one first.
     @discardableResult
-    public func moveDeck(_ deck: String, into parent: String?) throws(EngineError) -> String {
-        guard parent != Deck.defaultName else {
-            throw .deckInsideDefault(deck)
+    public func moveDeck(_ deck: String, toFolder folder: String?) throws(EngineError) -> String {
+        var checkedFolder: String?
+        if let folder {
+            checkedFolder = try checkedFolderName(folder)
         }
-        let level = TagPath.lastLevel(of: deck)
-        return try renameDeck(deck, to: parent.map { $0 + TagPath.separator + level } ?? level)
+        let name = try checkedDeckName(renaming: deck, to: Deck.wholeName(deck, inFolder: checkedFolder))
+        try write { db in
+            try checkDeckToChange(deck, in: db)
+            guard name != deck else { return }
+            guard !(try decksThatExist(apartFrom: deck, in: db)).contains(name) else {
+                throw EngineError.deckNameTaken(name)
+            }
+            try makeDeckRename(deck, to: name, in: db)
+        }
+        return name
+    }
+
+    /// Renames the folder `folder` to `newName`, cleaned up as a deck's level
+    /// is, in one write: each of its decks is renamed, as `renameDeck(_:to:)`
+    /// renames it, to its name past the folder under the new one, joining the
+    /// folder of that name, if any. Returns the folder's new name; renaming
+    /// it to its own name, or a folder no deck is in, changes nothing.
+    /// Refuses a blank name, one with more than one level, as a folder holds
+    /// no folder, and one of Default's names; and a new name of one of its
+    /// decks another deck has, which the two would join under: rename one
+    /// first.
+    @discardableResult
+    public func renameFolder(_ folder: String, to newName: String) throws(EngineError) -> String {
+        let name = try checkedFolderName(newName)
+        guard name != folder else { return name }
+        try write { db in
+            try moveDecks(ofFolder: folder, in: db) { Deck.wholeName($0, inFolder: name) }
+        }
+        return name
+    }
+
+    /// Deletes the folder `folder`, in one write: each of its decks leaves
+    /// it, renamed to its name past the folder, as `renameDeck(_:to:)`
+    /// renames it, so "Arte::Pintura" becomes "Pintura", and
+    /// "Arte::Barroco::Italia" the deck Italia in the folder Barroco. It
+    /// deletes no deck and no card. A folder no deck is in changes nothing.
+    /// Refuses a new name another deck has, which the two would join under,
+    /// and one `makeDeck(named:)` refuses, as one of Default's names: rename
+    /// one first.
+    public func deleteFolder(_ folder: String) throws(EngineError) {
+        try write { db in
+            try moveDecks(ofFolder: folder, in: db) { Deck.wholeName($0, inFolder: nil) }
+        }
+    }
+}
+
+/// `name`, a folder's name as the user gives it, cleaned up as a deck's level
+/// is: or an error when it's blank, when it has more than one level, as a
+/// folder holds decks and no folder, or when it's one of the names Default
+/// goes by, as `checkedDeckName(_:)` refuses a deck's top level.
+func checkedFolderName(_ name: String) throws(EngineError) -> String {
+    guard let name = TagPath.normalized(name) else {
+        throw .blankFolderName
+    }
+    guard TagPath.levels(of: name).count == 1 else {
+        throw .folderNameWithLevels(name)
+    }
+    return try checkedDeckName(name)
+}
+
+/// Renames each deck in the folder `folder` to the name `renamed` gives it,
+/// as the user does on this device, in the write `db`, as
+/// `makeDeckRename(_:to:in:)` renames it; or refuses, renaming none, a name
+/// `checkedDeckName(_:)` refuses, and a name another deck has, which the two
+/// would join under.
+private func moveDecks(ofFolder folder: String, in db: Database, renamed: (String) -> String) throws {
+    let existing = try decksThatExist(apartFrom: Deck.defaultName, in: db)
+    let moving = existing.filter { Deck.folder(of: $0) == folder }.sorted()
+    var renames: [(old: String, new: String)] = []
+    for old in moving {
+        let new = try checkedDeckName(renamed(old))
+        guard new == old || !existing.contains(new) else {
+            throw EngineError.deckNameTaken(new)
+        }
+        renames.append((old, new))
+    }
+    for (old, new) in renames where new != old {
+        try makeDeckRename(old, to: new, in: db)
     }
 }
 
 /// The name the deck `deck` takes when it's renamed `newName`: `newName` with
 /// its levels cleaned up as `checkedDeckName(_:)` cleans them up; or an error
-/// when `deck` is Default, which is never renamed, when `checkedDeckName(_:)`
-/// refuses `newName`, or when it would put the deck inside itself or inside
-/// a deck inside it.
+/// when `deck` is Default, which is never renamed, or when
+/// `checkedDeckName(_:)` refuses `newName`.
 func checkedDeckName(renaming deck: String, to newName: String) throws(EngineError) -> String {
     guard deck != Deck.defaultName else {
         throw .defaultDeckStays
     }
-    let name = try checkedDeckName(newName)
-    guard name == deck || !TagPath.isTag(name, within: deck) else {
-        throw .deckInsideItself(deck)
-    }
-    return name
+    return try checkedDeckName(newName)
 }
 
 /// Renames the deck `deck` to `name`, which differs, as the user does on this
-/// device, in the write `db`: the rows of it and the decks inside it move,
-/// made on this device (`moveRows(ofDeck:to:among:markingMadeHere:in:)`), the
-/// cards that live in them move along, and the rename is recorded as a change
-/// to the deck, which reaches the user's other devices.
+/// device, in the write `db`: its row moves, made on this device
+/// (`moveRows(ofDeck:to:among:markingMadeHere:in:)`), the cards that live in
+/// it move along, and the rename is recorded as a change to the deck, which
+/// reaches the user's other devices.
 private func makeDeckRename(_ deck: String, to name: String, in db: Database) throws {
     try moveRows(ofDeck: deck, to: name, among: nil, markingMadeHere: true, in: db)
-    for card in try cardsLiving(within: deck, in: db) {
-        _ = try updateCard(
-            card.id, setting: "deck = ?", to: [deckName(card.deck, afterRenaming: deck, to: name)], in: db)
+    for card in try cardsLiving(inDeck: deck, in: db) {
+        _ = try updateCard(card.id, setting: "deck = ?", to: [name], in: db)
     }
     try recordDeckChange(.rename(deck, to: name), in: db)
 }
 
 /// The deck `held`, by its whole name, once the deck `deck` is renamed
-/// `name`: renamed along when it's `deck` or a deck inside it, and as it is
-/// otherwise. How a card's deck follows a rename, here or as another device's
-/// change to the deck reaches this one, and what the Cards window holds of
-/// decks by name.
+/// `name`: `name` when it's `deck`, and as it is otherwise, a deck whose name
+/// starts with `deck`'s too (ADR 0052). How what the Cards window holds of
+/// decks by name follows a rename.
 func deckName(_ held: String, afterRenaming deck: String, to name: String) -> String {
-    TagPath.renaming(held, from: deck, to: name) ?? held
+    held == deck ? name : held
 }

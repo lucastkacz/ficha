@@ -19,9 +19,11 @@ struct SampleCardsTests {
         #expect(try engine.capturesCardsCameFrom() == Array(repeating: nil, count: 50))
     }
 
-    // Chamuyo sits three levels down, in Idiomas › Español › Rioplatense, and
-    // Sociedad holds cards of its own beside its deck inside.
-    @Test("the sample cards sit in decks, some inside others, one in Default, each keeping its tags")
+    // Chamuyo sits in Español › Rioplatense, in the folder Idiomas, and the
+    // deck Sociedad holds cards of its own beside the folder Sociedad.
+    @Test(
+        "the sample cards sit in decks, most in folders, one in Default, each keeping its tags",
+        .bug(id: 620))
     func sampleCardsSitInDecks() throws {
         let engine = try Engine(location: .inMemory, time: time)
 
@@ -29,10 +31,9 @@ struct SampleCardsTests {
 
         #expect(
             try engine.decks().map(\.name) == [
-                Deck.defaultName, "Ciencias", "Ciencias::Naturales", "Ciencias::Psicología", "Humanidades",
-                "Humanidades::Filosofía", "Humanidades::Historia", "Humanidades::Literatura", "Idiomas",
-                "Idiomas::Español", "Idiomas::Español::Rioplatense", "Idiomas::Palabras prestadas", "Sociedad",
-                "Sociedad::Economía",
+                Deck.defaultName, "Ciencias::Naturales", "Ciencias::Psicología", "Humanidades::Filosofía",
+                "Humanidades::Historia", "Humanidades::Literatura", "Idiomas::Español",
+                "Idiomas::Español::Rioplatense", "Idiomas::Palabras prestadas", "Sociedad", "Sociedad::Economía",
             ])
         let chamuyo = try #require(try engine.cards().first { $0.front == "chamuyo" })
         #expect(chamuyo.deck == "Idiomas::Español::Rioplatense")

@@ -20,16 +20,18 @@ struct DeckInProgressTests {
         engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
     }
 
-    // Arte's cards come in first, one in Arte::Barroco, and a minute later
-    // Historia's, so the queue is Arte and then Historia.
+    // Arte's cards come in first, and a minute later Historia's, so the queue
+    // is Arte and then Historia. Arte::Barroco's card, a deck of its own in
+    // the folder Arte, counts for no Arte (ADR 0052).
     @Test(
-        "the menu's deck line names the queue's first deck with new cards left, with its cards met of all its cards and those of the decks inside it, and follows the queue when another deck is put first",
-        .bug(id: 541))
+        "the menu's deck line names the queue's first deck with new cards left, with its cards met of all its own cards, and follows the queue when another deck is put first",
+        .bug(id: 541), .bug(id: 620))
     func theDeckLineNamesTheQueuesFirstDeck() throws {
         let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
-        try newCardInDeck("Las Meninas", deck: "Arte::Barroco", in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
         try newCardInDeck("El Grito", deck: "Arte", in: engine)
         time.advance(by: minutes(1))
+        try newCardInDeck("La maja desnuda", deck: "Arte::Barroco", in: engine)
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         try newCardInDeck("Partenón", deck: "Historia", in: engine)
         try engine.meet(gioconda)

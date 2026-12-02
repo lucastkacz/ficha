@@ -101,8 +101,8 @@ func queuePlaces(in db: Database) throws -> [String: Date] {
     return places
 }
 
-/// The decks that are set aside: every card that lives in one of them, or in
-/// a deck inside one, is set aside, unless it's buried or flagged, as its
+/// The decks that are set aside: every card that lives in one of them is set
+/// aside, unless it's buried or flagged, as its
 /// standing says. A tag's switch, kept from before decks for the conversion
 /// of Lucas's tags (ADR 0024), sets no card aside.
 func setAsideDecks(in db: Database) throws -> Set<String> {

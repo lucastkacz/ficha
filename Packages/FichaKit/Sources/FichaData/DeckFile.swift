@@ -190,8 +190,8 @@ extension Engine {
     /// decks: its cards that repeat none of the user's, into the decks they
     /// name, with their own tags alone; those that repeat one stay as the
     /// user's are, with their progress, so adding it twice adds nothing. A
-    /// deck the user didn't have, no card in it or in a deck inside it, and
-    /// no row for either, that cards came into, takes the emoji and the
+    /// deck the user didn't have, no card in it and no row, that cards came
+    /// into, takes the emoji and the
     /// description its `deck.json` holds; one they had keeps its own, or its
     /// lack of one. Returns what the import did.
     @discardableResult
@@ -282,8 +282,8 @@ private func cardsInDeckFile(_ archive: Archive, drawingSVGsWith drawer: (any SV
 }
 
 /// Whether the user has the deck `deck`, by its whole name: a card of theirs
-/// is in it or in a deck inside it, or the `deck` table has a row for one of
-/// them, as for a deck made with no cards.
+/// is in it, or the `deck` table has a row for it, as for a deck made with no
+/// cards. A deck in a folder named as `deck` is another deck (ADR 0052).
 private func hasDeck(_ deck: String, in db: Database) throws -> Bool {
-    (try allCards(in: db).map(\.deck) + OwnDecks(in: db).names).contains { TagPath.isTag($0, within: deck) }
+    (try allCards(in: db).map(\.deck) + OwnDecks(in: db).names).contains(deck)
 }

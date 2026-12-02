@@ -3,11 +3,11 @@ import FichaData
 import Foundation
 import Testing
 
-/// Tests on decks (ADR 0024): each card lives in exactly one, Default until
-/// it's moved, a deck sits inside another by its whole name, `Arte::Pintura`,
-/// and a parent holds the cards of every deck inside it, on the default
-/// scheduler. They start at 9 in the morning in Buenos Aires, when active hours
-/// start.
+/// Tests on decks (ADR 0024, ADR 0052): each card lives in exactly one,
+/// Default until it's moved, a deck sits in a folder by its whole name,
+/// `Arte::Pintura` in the folder Arte, and each deck holds its own cards
+/// alone, on the default scheduler. They start at 9 in the morning in Buenos
+/// Aires, when active hours start.
 struct DecksTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -33,17 +33,17 @@ struct DecksTests {
         #expect(try engine.decks().isEmpty)
     }
 
-    // A deck inside another makes its parent exist, as a tag does (ADR
-    // 0021), and one made twice is the same deck.
+    // A deck in a folder makes no deck of the folder's name, and one made
+    // twice is the same deck.
     @Test(
-        "a deck made with no cards stays listed, its levels cleaned up, with the deck it sits inside; a blank name or Default's is refused"
-    )
+        "a deck made with no cards stays listed, its levels cleaned up, alone, with no deck of its folder's name; a blank name or Default's is refused",
+        .bug(id: 620))
     func makingADeck() throws {
         #expect(try engine.makeDeck(named: " Arte :: Pintura ") == "Arte::Pintura")
         #expect(try engine.makeDeck(named: "Arte::::Pintura") == "Arte::Pintura")
         try engine.makeDeck(named: "Historia")
 
-        #expect(try engine.decks().map(\.name) == ["Arte", "Arte::Pintura", "Historia"])
+        #expect(try engine.decks().map(\.name) == ["Arte::Pintura", "Historia"])
         #expect(throws: EngineError.blankDeckName) { try engine.makeDeck(named: " :: ") }
         #expect(throws: EngineError.defaultDeckName("default")) { try engine.makeDeck(named: "default") }
         #expect(throws: EngineError.defaultDeckName("Default")) { try engine.makeDeck(named: "Default::Arte") }
@@ -66,12 +66,12 @@ struct DecksTests {
         #expect(try engine.cards().map(\.tags) == [["filosofía"], []])
         #expect(try engine.reviewLog() == log)
         #expect(try engine.standing(of: ubuntu.id, with: scheduler) == standing)
-        #expect(try engine.decks().map(\.name) == ["Filosofía", "Filosofía::África"])
+        #expect(try engine.decks().map(\.name) == ["Filosofía::África"])
 
         try engine.changeDeck(of: [petricor.id], to: Deck.defaultName)
 
         #expect(try engine.cards().map(\.deck) == ["Filosofía::África", Deck.defaultName])
-        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Filosofía", "Filosofía::África"])
+        #expect(try engine.decks().map(\.name) == [Deck.defaultName, "Filosofía::África"])
     }
 
     @Test("Change Deck refuses a blank deck, Default's name and a card that isn't there, moving no card")
@@ -87,10 +87,12 @@ struct DecksTests {
         #expect(try engine.decks().map(\.name) == [Deck.defaultName])
     }
 
-    // Artes starts as Arte does, and sits inside no deck.
+    // Artes starts as Arte does, and is in no folder; Arte is a deck of its
+    // own beside the folder Arte.
     @Test(
-        "a parent lists its cards and those of every deck inside it, those set aside on their own too", .bug(id: 539))
-    func aParentListsTheCardsOfTheDecksInsideIt() throws {
+        "a deck lists its own cards alone, those set aside on their own too, and a folder those of its decks",
+        .bug(id: 539), .bug(id: 620))
+    func aDeckListsItsOwnCards() throws {
         let gioconda = try engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."))
         let pieta = try engine.create(card(.concept, front: "La Piedad", back: "De Miguel Ángel."))
         let guernica = try engine.create(card(.concept, front: "Guernica", back: "De Picasso."))
@@ -100,9 +102,10 @@ struct DecksTests {
         try engine.changeDeck(of: [fuga.id], to: "Artes")
         try engine.bury(guernica.id)
 
+        #expect(try engine.cardRows(in: .deck("Arte"), with: scheduler).map(\.card.front) == ["La Piedad"])
         #expect(
-            try engine.cardRows(in: .deck("Arte"), with: scheduler).map(\.card.front) == [
-                "La Gioconda", "La Piedad", "Guernica",
+            try engine.cardRows(in: .folder("Arte"), with: scheduler).map(\.card.front) == [
+                "La Gioconda", "Guernica",
             ])
         #expect(
             try engine.cardRows(in: .deck("Arte::Pintura"), with: scheduler).map(\.card.front) == [
@@ -112,8 +115,10 @@ struct DecksTests {
     }
 
     // Arte::Escultura has no card; Default holds the one left there.
-    @Test("the deck tree counts each deck's cards and those due, the decks inside it counted, Default first")
-    func theDeckTreesCounts() throws {
+    @Test(
+        "the decks count each deck's own cards and those due, none of another deck's, Default first",
+        .bug(id: 620))
+    func theDecksCounts() throws {
         let gioconda = try engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo."))
         let guernica = try engine.create(card(.concept, front: "Guernica", back: "De Picasso."))
         let pieta = try engine.create(card(.concept, front: "La Piedad", back: "De Miguel Ángel."))
@@ -133,7 +138,7 @@ struct DecksTests {
         #expect(counted.map(\.deck.name) == [Deck.defaultName, "Arte", "Arte::Escultura", "Arte::Pintura", "Música"])
         #expect(
             counted.map(\.counts) == [
-                DeckCounts(cards: 1, due: 1), DeckCounts(cards: 3, due: 2), DeckCounts(cards: 0, due: 0),
+                DeckCounts(cards: 1, due: 1), DeckCounts(cards: 1, due: 1), DeckCounts(cards: 0, due: 0),
                 DeckCounts(cards: 2, due: 1), DeckCounts(cards: 1, due: 0),
             ])
     }
@@ -154,10 +159,10 @@ struct DecksTests {
         time.advance(by: days(1))
 
         let counted = try engine.countedDecks(with: scheduler)
-        let listed = try engine.cardRows(in: .deck("Arte"), with: scheduler)
+        let listed = try engine.cardRows(in: .deck(pintura), with: scheduler)
 
-        #expect(counted.map(\.deck.name) == ["Arte", "Arte::Pintura"])
-        #expect(counted.map(\.counts) == [DeckCounts(cards: 2, due: 1), DeckCounts(cards: 2, due: 1)])
+        #expect(counted.map(\.deck.name) == [pintura])
+        #expect(counted.map(\.counts) == [DeckCounts(cards: 2, due: 1)])
         #expect(listed.map(\.card.front) == ["La Gioconda", "Guernica"])
     }
 }

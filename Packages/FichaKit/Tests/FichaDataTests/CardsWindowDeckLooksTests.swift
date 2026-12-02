@@ -6,7 +6,7 @@ import Testing
 /// Tests on a deck's color and emoji in the Cards window (ADR 0024): Color
 /// and Emoji… in a deck's menu, Default's too, the same in the sidebar and in
 /// the Actions menu above the grid, and the sidebar's decks showing
-/// them, their own or the nearest parent's, on the default scheduler.
+/// them, each its own alone (ADR 0052), on the default scheduler.
 struct CardsWindowDeckLooksTests {
     let engine: Engine
     let scheduler = ReviewSettings.defaults.scheduler
@@ -18,10 +18,11 @@ struct CardsWindowDeckLooksTests {
     }
 
     @Test(
-        "a deck's Color submenu, Default's too, offers None and Finder's seven colors, ticks the deck's own, and gives it to the deck, whose decks inside take it"
-    )
+        "a deck's Color submenu, Default's too, offers None and Finder's seven colors, ticks the deck's own, and gives it to the deck alone, never to a deck in a folder of its name",
+        .bug(id: 620))
     func aDecksColorSubmenu() throws {
         try newCardInDeck("petricor", in: engine)
+        try newCardInDeck("La Piedad", deck: "Arte", in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         var window = openWindow()
         let colors: [TagColor?] = [nil, .red, .orange, .yellow, .green, .blue, .purple, .gray]
@@ -33,12 +34,12 @@ struct CardsWindowDeckLooksTests {
 
         #expect(window.menu(forDeck: "Arte")?.colorItems.filter(\.isTicked).map(\.color) == [.orange])
         #expect(window.menu(forDeck: Deck.defaultName)?.colorItems.filter(\.isTicked).map(\.color) == [.gray])
-        // Its parent's color isn't its own, so None stays ticked.
+        // Arte's color isn't Arte::Pintura's, so None stays ticked.
         #expect(window.menu(forDeck: "Arte::Pintura")?.colorItems.filter(\.isTicked).map(\.color) == [nil])
-        #expect(window.deckRows.everyRow.map(\.deck.shownColor) == [.gray, .orange, .orange])
+        #expect(window.deckRows.map(\.deck.shownColor) == [.gray, .orange, nil])
 
         window.chooseColor(nil, onDeck: "Arte")
-        #expect(window.deckRows.everyRow.map(\.deck.shownColor) == [.gray, nil, nil])
+        #expect(window.deckRows.map(\.deck.shownColor) == [.gray, nil, nil])
         #expect(window.failure == nil)
     }
 
@@ -48,6 +49,7 @@ struct CardsWindowDeckLooksTests {
         "Emoji… on a deck asks in the emoji sheet, which starts with the deck's own, refuses what isn't one emoji, two flags too, and takes an empty field, or one of spaces, as none"
     )
     func emojiOnADeck() throws {
+        try newCardInDeck("La Piedad", deck: "Arte", in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         var window = openWindow()
         window.askForEmoji(onDeck: "Arte")
@@ -61,12 +63,12 @@ struct CardsWindowDeckLooksTests {
         #expect(window.emojiEntry(" ") == .removal)
         window.chooseEmoji("🎨")
         #expect(window.question == nil)
-        #expect(window.deckRows.everyRow.map(\.deck.shownEmoji) == ["🎨", "🎨"])
+        #expect(window.deckRows.map(\.deck.shownEmoji) == ["🎨", nil])
 
         window.askForEmoji(onDeck: "Arte")
         #expect(window.question == .deckEmoji(Deck(name: "Arte", emoji: "🎨")))
         window.chooseEmoji(" ")
-        #expect(window.deckRows.everyRow.map(\.deck.shownEmoji) == [nil, nil])
+        #expect(window.deckRows.map(\.deck.shownEmoji) == [nil, nil])
         window.askForEmoji(onDeck: "Música")
         #expect(window.question == nil)
         #expect(window.failure == nil)
@@ -90,12 +92,5 @@ struct CardsWindowDeckLooksTests {
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
         return window
-    }
-}
-
-extension [CardsWindowState.DeckRow] {
-    /// Every row of the tree, in the order a tree lists them.
-    fileprivate var everyRow: [CardsWindowState.DeckRow] {
-        lines.map(\.node)
     }
 }

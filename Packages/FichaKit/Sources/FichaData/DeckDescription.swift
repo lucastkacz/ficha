@@ -4,7 +4,7 @@ import Foundation
 // A deck's description (ADR 0044): one or two lines on what it holds, which
 // any deck can have, Default too, kept in the deck's row, which syncs it
 // (`SyncedDecks.swift`), as its emoji (`DeckColorAndEmoji.swift`). It's the
-// deck's own alone: the decks inside it never take it.
+// deck's own alone: no other deck takes it, as none takes another's emoji.
 
 extension Deck {
     /// The most characters a description holds, as the user sees them, a flag

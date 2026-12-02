@@ -48,10 +48,9 @@ public struct Card: Sendable, Equatable, Encodable {
     /// prints it, under this name (ADR 0041, #539). Where the card stands is
     /// read from `standing`, never from this.
     public let buriedAt: Date?
-    /// The set-aside decks it's set aside by, its deck and the decks it sits
-    /// inside, as the user set them aside, Idiomas and not Idiomas::Inglés,
-    /// the outermost first, flagged or set aside on its own or not, or nil
-    /// when none is.
+    /// The set-aside deck it's set aside by, its deck alone (ADR 0052),
+    /// flagged or set aside on its own or not, or nil when it isn't set
+    /// aside.
     /// Where the card stands is read from `standing`, never from this.
     public let setAsideBy: [String]?
     /// Whether the user also reviews it back first, its back and then its
@@ -60,8 +59,7 @@ public struct Card: Sendable, Equatable, Encodable {
     public let bothWays: Bool
 
     /// Where the card stands: in Lucas's reviews, flagged and waiting in its
-    /// deck to be fixed, or set aside, on its own or with its deck, or a deck
-    /// its deck sits inside.
+    /// deck to be fixed, or set aside, on its own or with its deck.
     public var standing: CardStanding {
         CardStanding(flag: flag, buriedAt: buriedAt, setAsideBy: setAsideBy ?? [])
     }

@@ -125,10 +125,12 @@ struct TagsIntoDecksTests {
     // Before decks, ciencia was set aside and blue, historia a priority tag
     // with an emoji, chosen to sync, and lenguaje chosen to sync; Lucas pins
     // two of them after the update. Coliseo, which historia::Roma moves
-    // first, keeps lenguaje as a tag.
+    // first, keeps lenguaje as a tag. historia::Roma takes historia's emoji
+    // and choice to sync, as its tag did, since a deck takes nothing from
+    // another (ADR 0052).
     @Test(
-        "each tag's switch, color, emoji and choice to sync from before decks go to its deck, its row goes with its pin, and its cards stand as its deck says"
-    )
+        "each tag's switch, color, emoji and choice to sync from before decks go to its deck, and to the decks of the tags inside it that had none, its row goes with its pin, and its cards stand as its deck says",
+        .bug(id: 620))
     func whatATagHadGoesToItsDeck() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -142,7 +144,7 @@ struct TagsIntoDecksTests {
             try engine.decks() == [
                 Deck(name: "ciencia", switchedOn: .setAside, color: .blue),
                 Deck(name: "historia", switchedOn: .priority, emoji: "📜", chosenToSync: true),
-                Deck(name: "historia::Roma", inheritedEmoji: "📜"),
+                Deck(name: "historia::Roma", emoji: "📜", chosenToSync: true),
                 Deck(name: "lenguaje", chosenToSync: true),
             ])
         #expect(try engine.cards().map(\.front) == ["Coliseo", "ADN"])
@@ -154,10 +156,10 @@ struct TagsIntoDecksTests {
 
     // Before decks, historia and lenguaje were chosen to sync and ciencia
     // wasn't; Lenguas, a deck that's there already, was chosen too.
-    // historia::Roma isn't chosen itself: its cards sync as historia's do.
+    // historia::Roma is chosen as historia is, so its cards go on syncing.
     @Test(
-        "the preview says whether each deck it would make will be chosen to sync, as it or its tag was, so that the cards that would leave iCloud show before the run"
-    )
+        "the preview says whether each deck it would make will be chosen to sync, as it or its tag was, or a tag it sat inside, so that the cards that would leave iCloud show before the run",
+        .bug(id: 620))
     func thePreviewSaysWhichDecksWillBeChosenToSync() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -170,8 +172,8 @@ struct TagsIntoDecksTests {
         try engine.convertTagsToDecks(["ciencia", "historia", "Lenguas"])
 
         #expect(preview.decks.map(\.name) == ["ciencia", "historia", "historia::Roma", "Lenguas"])
-        #expect(preview.decks.map(\.chosenToSync) == [false, true, false, true])
-        #expect(try engine.decks().filter(\.chosenToSync).map(\.name) == ["historia", "Lenguas"])
+        #expect(preview.decks.map(\.chosenToSync) == [false, true, true, true])
+        #expect(try engine.decks().filter(\.chosenToSync).map(\.name) == ["historia", "historia::Roma", "Lenguas"])
     }
 
     // historia comes first and would convert alone, but the write is one.

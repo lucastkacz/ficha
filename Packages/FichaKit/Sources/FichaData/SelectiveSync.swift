@@ -2,13 +2,14 @@ import FichaCore
 import Foundation
 internal import GRDB
 
-// Selective sync (ADR 0020, as ADR 0024 changes it): sync carries every card,
-// or only the cards in a deck the user chose. Which it is, and which decks are
-// chosen, is one choice for all the user's devices, which syncs as a deck's
-// color does (the `syncChoice` row, and each deck's `chosenToSync`). A card
-// syncs when every card does, or its deck, or a deck its deck sits inside, is
-// chosen, Default included, so a deck made inside a chosen one syncs, and any
-// other waits until the user ticks it; a card's review log entries go with
+// Selective sync (ADR 0020, as ADR 0024 and ADR 0052 change it): sync carries
+// every card, or only the cards in a deck the user chose. Which it is, and
+// which decks are chosen, is one choice for all the user's devices, which
+// syncs as a deck's color does (the `syncChoice` row, and each deck's
+// `chosenToSync`). A card syncs when every card does, or its deck is chosen,
+// Default included: each deck alone, a deck in a folder too, which takes
+// nothing from a deck named as its folder, so a new deck waits until the user
+// ticks it; a card's review log entries go with
 // it, and so do the captures that expand it or follow it up. Every other row
 // syncs whatever the choice: captures, tags, with their changes, decks, the
 // settings that decide progress and the choice itself. A tag's choice to sync,
@@ -55,8 +56,7 @@ extension Engine {
     /// Chooses the deck `deck` to sync, by its whole name, or Default by
     /// `Deck.defaultName`, or stops choosing it, as `chosen` says, for all
     /// the user's devices: while only the cards in a chosen deck sync, its
-    /// cards, and those of the decks inside it, also decks made inside it
-    /// later, start or stop syncing, unless a deck it sits inside is chosen.
+    /// cards start or stop syncing, those of no other deck (ADR 0052).
     /// Choosing deletes no card: one that stops syncing leaves iCloud, kept
     /// on every device. A deck that isn't there is made, as Change Deck makes
     /// one, and a name `makeDeck(named:)` refuses is refused. When it's so
@@ -66,22 +66,19 @@ extension Engine {
         try write { db in try changeOwnDecks([deck], in: db) { $0.chosenToSync = chosen } }
     }
 
-    /// Every deck the user can choose to sync, as a tree, in the order a tree
-    /// lists them: Default first, which can be chosen whether or not this
-    /// device holds cards in it, then every deck with a row, which every
-    /// device has, every deck a card here lives in, and every deck those sit
-    /// inside. Each comes with whether it's chosen, whether a deck it sits
-    /// inside is, and what the images and sounds of its cards here, and of
-    /// those of the decks inside it, weigh, each file once, at the size Ficha
-    /// keeps them, or nil when those cards have neither.
+    /// Every deck the user can choose to sync, each alone, in
+    /// `Engine.decks()`'s order: Default first, which can be chosen whether
+    /// or not this device holds cards in it, then every deck with a row,
+    /// which every device has, and every deck a card here lives in. Each
+    /// comes with whether it's chosen and what the images and sounds of its
+    /// cards here weigh, each file once, at the size Ficha keeps them, or nil
+    /// when those cards have neither.
     func decksToChooseFrom() throws(EngineError) -> [DeckToChoose] {
         let (cards, own) = try read { db in (try allCards(in: db), try OwnDecks(in: db)) }
         var filesByDeck: [String: FileNames] = [:]
         for card in cards {
-            for deck in TagPath.lineage(of: card.deck) {
-                filesByDeck[deck, default: FileNames()].images.formUnion(card.images)
-                filesByDeck[deck, default: FileNames()].sounds.formUnion(card.sounds)
-            }
+            filesByDeck[card.deck, default: FileNames()].images.formUnion(card.images)
+            filesByDeck[card.deck, default: FileNames()].sounds.formUnion(card.sounds)
         }
         var sizes: [SyncedFile: Int64] = [:]
         /// What `name` weighs as Ficha keeps it, read once, or nothing when
@@ -107,12 +104,8 @@ extension Engine {
             }
             weights[deck] = weight > 0 ? weight : nil
         }
-        let chosen = own.chosenToSync
-        return deckTree(of: decks, named: \.name) { deck, title, children in
-            DeckToChoose(
-                deck: deck, title: title,
-                isInsideChosen: TagPath.ancestors(of: deck.name).contains(where: chosen.contains),
-                weight: weights[deck.name], children: children)
+        return deckList(of: decks, named: \.name) { deck, title in
+            DeckToChoose(deck: deck, title: title, weight: weights[deck.name])
         }
     }
 
@@ -160,24 +153,17 @@ extension Engine {
     }
 }
 
-/// A deck the user can choose to sync, as the Sync tab lists it, in a tree
-/// with the decks inside it.
+/// A deck the user can choose to sync, as the Sync tab lists it, alone.
 public struct DeckToChoose: Sendable, Equatable, Identifiable {
-    /// The deck, with whether the user chose it (`Deck.chosenToSync`), what
-    /// it has of its own and what it takes from the decks it sits inside.
+    /// The deck, with whether the user chose it (`Deck.chosenToSync`) and
+    /// what it has of its own.
     public let deck: Deck
-    /// What it says: its last level under its parent, or nothing for
+    /// What it says: its whole name, written with " › ", or nothing for
     /// Default, which the app names from its String Catalog.
     public let title: String
-    /// Whether the user chose a deck it sits inside, so it syncs whatever its
-    /// own tick, which can't be unticked meanwhile.
-    public let isInsideChosen: Bool
-    /// What the images and sounds of its cards on this device, and of the
-    /// cards of the decks inside it, weigh, in bytes, each file once, or nil
-    /// when they have neither.
+    /// What the images and sounds of its cards on this device weigh, in
+    /// bytes, each file once, or nil when they have neither.
     public let weight: Int64?
-    /// The decks right inside it, in the order a tree lists them.
-    public let children: [DeckToChoose]
 
     public var id: String {
         deck.name
@@ -188,20 +174,13 @@ public struct DeckToChoose: Sendable, Equatable, Identifiable {
         deck.chosenToSync
     }
 
-    /// Whether its checkbox shows ticked, as its cards sync: it's chosen, or
-    /// a deck it sits inside is.
+    /// Whether its checkbox shows ticked, as its cards sync: it's chosen.
     public var isTicked: Bool {
-        isChosen || isInsideChosen
-    }
-
-    /// Whether the user can tick or untick it: unless a deck it sits inside
-    /// is chosen.
-    public var canChoose: Bool {
-        !isInsideChosen
+        isChosen
     }
 }
 
-extension DeckToChoose: DeckInTree {}
+extension DeckToChoose: DeckInList {}
 
 /// Whether only the cards in a deck the user chose sync, in `db`: the
 /// `syncChoice` row's `onlyChosenTags`, named when tags were chosen, a name
@@ -227,35 +206,28 @@ struct WhatSyncs: Sendable, Equatable {
     }
 
     /// Whether a card in the deck `deck` syncs, as `cardSyncs(deck:)` says in
-    /// a database's SQL: every card does, or `deck`, or a deck it sits
-    /// inside, is chosen. The two read alike every deck's name the engine
-    /// writes, cleaned up as `checkedDeckName(_:)` cleans it up, and
-    /// Default's.
+    /// a database's SQL: every card does, or `deck` is chosen. The two read
+    /// alike every deck's name the engine writes, and Default's.
     func cardSyncs(inDeck deck: String) -> Bool {
-        !onlyChosenDecks || !chosenDecks.isDisjoint(with: TagPath.lineage(of: deck))
+        !onlyChosenDecks || chosenDecks.contains(deck)
     }
 }
 
 /// SQL that holds when the card whose deck is `deck` syncs: every card does,
-/// or its deck, or a deck its deck sits inside, is chosen (ADR 0024), Default
-/// included, which no deck sits inside. A deck sits inside a chosen one when
-/// its name starts with the chosen one's and `::`, compared character by
-/// character: never with LIKE, whose `_` and `%` match other characters and
-/// which ignores the case of ASCII letters. Swift's twin is
-/// `WhatSyncs.cardSyncs(inDeck:)`. The deletion triggers of `Schema`'s "v31
-/// decks" hold a copy, which a migration keeps as it was.
+/// or its deck is chosen (ADR 0024, ADR 0052), Default included, compared
+/// character by character, as SQLite's `=` compares text. Swift's twin is
+/// `WhatSyncs.cardSyncs(inDeck:)`. The deletion triggers of `Schema`'s "v37
+/// folders" hold a copy, which a migration keeps as it was.
 func cardSyncs(deck: String) -> String {
     """
     (NOT (SELECT onlyChosenTags FROM syncChoice) OR EXISTS (
-        SELECT 1 FROM deck AS chosen WHERE chosen.chosenToSync AND (chosen.name = \(deck) OR (
-            chosen.name <> '\(Deck.defaultName)'
-            AND substr(\(deck), 1, length(chosen.name) + 2) = chosen.name || '::'))))
+        SELECT 1 FROM deck AS chosen WHERE chosen.chosenToSync AND chosen.name = \(deck)))
     """
 }
 
 /// The decks with a row of `own`, as the `deck` table of `db` keeps it, that
 /// this device lists: every one, or, under selective sync while sync is on,
-/// those that sync, chosen or inside a chosen one, and those the user made
+/// those that sync, which are chosen, and those the user made
 /// on this device, so that it doesn't list every deck of the other devices
 /// empty (ADR 0024).
 func decksListedWithRows(of own: OwnDecks, in db: Database) throws -> [String] {
