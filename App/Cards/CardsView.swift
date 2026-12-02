@@ -24,8 +24,8 @@ import SwiftUI
 /// chose it (`DeckMenu.swift`), set it aside, give it a color
 /// and an emoji, rename it, in the rename sheet (`RenameSheet.swift`), which
 /// can put it in a folder too, move it to a folder or out of one, and delete
-/// it, with its cards, asking first. A folder's context menu renames it, in
-/// the rename sheet, and deletes it, asking first, which leaves its decks out
+/// it, with its cards, asking first. A folder's context menu, and the bar
+/// above the grid while the sidebar chose it, rename it, in the rename sheet, and deletes it, asking first, which leaves its decks out
 /// of any folder, deleting none. A card shows its
 /// deck alone: the database keeps its tags and its type, which the window shows
 /// nowhere (#538). Change Deck… moves the selected cards to the deck Lucas
