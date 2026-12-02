@@ -46,11 +46,16 @@ public enum EngineError: Error, Equatable {
     /// The card with this id isn't set aside on its own, so it can't be put
     /// back: it never was, or it was put back, or only its deck is set aside.
     case cardNotBuried(Int64)
-    /// The card with this id is set aside by these decks, its own alone
-    /// since a deck takes nothing from another (ADR 0052), so it can't be
-    /// answered until none of them is set aside. Everything else treats it as a card in
-    /// Lucas's reviews.
+    /// The card with this id is set aside by these decks, every deck it's
+    /// in, since it stays in reviews while any of them isn't set aside
+    /// (#622), and a deck takes nothing from another (ADR 0052), so it can't
+    /// be answered until one of them is no longer set aside. Everything else
+    /// treats it as a card in Lucas's reviews.
     case cardSetAside(Int64, decks: [String])
+    /// The card with this id was to be taken out of this deck, the only one
+    /// it's in, which would leave it in none, so nothing changed: a card is
+    /// in one deck at least, its home (#622).
+    case cardInOneDeck(Int64, deck: String)
     /// What Lucas gave a tag, a deck or a user type as its emoji isn't one
     /// emoji: a word, two emoji, a letter or nothing.
     case notOneEmoji
@@ -305,7 +310,14 @@ extension EngineError: LocalizedError {
             LocalizedStringResource(
                 """
                 Card \(id) is set aside with the decks \(quotedList(decks.map(Deck.shownName))). To bring it \
-                back, untick Set Aside on each of them in the Cards window.
+                back, untick Set Aside on one of them in the Cards window.
+                """
+            )
+        case .cardInOneDeck(let id, let deck):
+            LocalizedStringResource(
+                """
+                Card \(id) is in no deck but “\(Deck.shownName(deck))”, so it can't leave it, and nothing changed. \
+                Put it in another deck first, or move it to another deck instead.
                 """
             )
         case .notOneEmoji:

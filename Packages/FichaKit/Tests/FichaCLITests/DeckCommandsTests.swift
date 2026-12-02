@@ -101,7 +101,8 @@ struct DeckCommandsTests {
             deleted == """
                 {
                   "cards" : 1,
-                  "deck" : "Historia::Pintura"
+                  "deck" : "Historia::Pintura",
+                  "staying" : 0
                 }
                 """)
         #expect(try engine.cards().isEmpty)

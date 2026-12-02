@@ -14,7 +14,8 @@ internal import GRDB
 // Whether the user made a deck on a device stays on it, and never syncs: a
 // deck it first hears of from iCloud wasn't, until the user makes it there
 // too, and one whose row a restore dropped keeps what it was. A card names
-// its deck in a field of its own record (`SyncedTable.cards`).
+// its decks, its home and the others, in a field of its own record
+// (`SyncedTable.cards`).
 
 /// The keys of a deck's record.
 enum DeckKey {

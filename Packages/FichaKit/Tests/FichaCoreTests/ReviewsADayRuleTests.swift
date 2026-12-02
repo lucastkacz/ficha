@@ -76,7 +76,7 @@ private struct GeneratedCase {
     /// started at 4:00.
     let now: Date
     let settings: ReviewSettings
-    let cards: [(id: Int64, standing: CardStanding, deck: String, bothWays: Bool, createdAt: Date)]
+    let cards: [(id: Int64, standing: CardStanding, decks: [String], bothWays: Bool, createdAt: Date)]
     let log: [ReviewLogEntry]
     /// How many reviews the case wrote today, from 4:00, of ways that stood
     /// graduated before them, lapses included: those the reviews a day count.
@@ -104,7 +104,7 @@ private struct GeneratedCase {
         func timeToday() -> Date {
             dayStart + TimeInterval.random(in: 0...(now.timeIntervalSince(dayStart) - minute), using: &random)
         }
-        var cards: [(id: Int64, standing: CardStanding, deck: String, bothWays: Bool, createdAt: Date)] = []
+        var cards: [(id: Int64, standing: CardStanding, decks: [String], bothWays: Bool, createdAt: Date)] = []
         var log: [ReviewLogEntry] = []
         var counted = 0
         for id in Int64(1)...Int64.random(in: 1...25, using: &random) {
@@ -113,7 +113,7 @@ private struct GeneratedCase {
             let bothWays = Int.random(in: 0..<10, using: &random) < 3
             cards.append(
                 (
-                    id: id, standing: standing, deck: id.isMultiple(of: 2) ? "Arte" : "Flores", bothWays: bothWays,
+                    id: id, standing: standing, decks: [id.isMultiple(of: 2) ? "Arte" : "Flores"], bothWays: bothWays,
                     createdAt: Date(timeIntervalSince1970: TimeInterval(id))
                 ))
             guard Int.random(in: 0..<10, using: &random) < 8 else {

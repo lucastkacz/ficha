@@ -28,15 +28,15 @@ struct CardsThatShowUp {
         log: [ReviewLogEntry]
     ) {
         var all = cards.map {
-            (id: $0.id, standing: $0.standing, deck: $0.deck, bothWays: $0.bothWays, createdAt: $0.createdAt)
+            (id: $0.id, standing: $0.standing, decks: $0.decks, bothWays: $0.bothWays, createdAt: $0.createdAt)
         }
         // The cards coming in take the ids after every card's.
         let nextID = (cards.map(\.id).max() ?? 0) + 1
         for (index, card) in coming.enumerated() {
             let id = nextID + Int64(index)
-            let setAsideBy = CardStanding.setAsideDecks(of: card.deck, among: setAsideDecks)
+            let setAsideBy = CardStanding.setAsideDecks(of: [card.deck], among: setAsideDecks)
             let standing = CardStanding(flag: nil, buriedAt: nil, setAsideBy: setAsideBy)
-            all.append((id, standing, card.deck, card.bothWays, card.createdAt))
+            all.append((id, standing, [card.deck], card.bothWays, card.createdAt))
         }
         inReviews = CardsInReviews(all, queuePlaces: queuePlaces, log: log)
         self.cards = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
@@ -101,10 +101,10 @@ func queuePlaces(in db: Database) throws -> [String: Date] {
     return places
 }
 
-/// The decks that are set aside: every card that lives in one of them is set
-/// aside, unless it's buried or flagged, as its
-/// standing says. A tag's switch, kept from before decks for the conversion
-/// of Lucas's tags (ADR 0024), sets no card aside.
+/// The decks that are set aside: every card all of whose decks are among them
+/// is set aside, unless it's buried or flagged, as its standing says (#622).
+/// A tag's switch, kept from before decks for the conversion of Lucas's tags
+/// (ADR 0024), sets no card aside.
 func setAsideDecks(in db: Database) throws -> Set<String> {
     try decks(switchedOn: .setAside, in: db)
 }

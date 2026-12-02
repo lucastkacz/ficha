@@ -3,9 +3,11 @@ import Foundation
 internal import GRDB
 
 // Decks (ADR 0024, `GLOSSARY.md`'s Deck, Folder and Default): each card lives
-// in exactly one, which it names by the deck's whole name, its levels joined
+// in one, its home, which it names by the deck's whole name, its levels joined
 // by `::` and cleaned up as `TagPath` cleans up a tag's, or by Default's,
-// `Deck.defaultName`. A name with more than one level puts its deck in a
+// `Deck.defaultName`, and can show in others too, which it names in its
+// `alsoIn`, with one progress and one review log (ADR 0052, #622): each of its
+// decks lists and counts it, and a folder or a total counts it once. A name with more than one level puts its deck in a
 // folder, its first level (ADR 0052): "Idiomas::Inglés" is the deck Inglés in
 // the folder Idiomas, and "A::B::C" the deck "B › C" in the folder A. A folder
 // exists through its decks' names alone, holds no card and no other folder,
@@ -201,8 +203,9 @@ func deckList<Element, Node>(
 
 /// A deck's counts, as the Cards window's sidebar shows them.
 public struct DeckCounts: Sendable, Equatable {
-    /// How many cards the deck lists when it's chosen: those that live in
-    /// it, set-aside ones too (#539); or a folder's, those of its decks.
+    /// How many cards the deck lists when it's chosen: those in it, its home
+    /// or another of their decks (#622), set-aside ones too (#539); or a
+    /// folder's, those of its decks, each once.
     public let cards: Int
     /// How many of those are due now and in the user's reviews.
     public let due: Int
@@ -231,9 +234,9 @@ extension Engine {
     /// sorts them, so a folder's decks come together, Default first: every
     /// deck with a row, or under selective sync, while sync is on, those of
     /// them that sync and those made on this device; and every deck a card
-    /// lives in, set-aside cards too; each with what it has of its own; and
-    /// Default only while it holds cards or is set aside, so that it can be
-    /// put back. A folder is no deck, so a name's first level is listed only
+    /// is in, its home or another, set-aside cards too; each with what it has
+    /// of its own; and Default only while it holds cards or is set aside, so
+    /// that it can be put back. A folder is no deck, so a name's first level is listed only
     /// when it's a deck of its own too (ADR 0052).
     public func decks() throws(EngineError) -> [Deck] {
         try read { db in
@@ -244,11 +247,11 @@ extension Engine {
 
     /// Every deck `decks()` lists, in its order, each with its counts, each
     /// card standing as `scheduler` replays its log now, in one read: a deck
-    /// no card lives in counts none. With `asTheSyncTabLists`, as `ficha
-    /// decks` lists them, it lists every deck the Sync tab lists to choose
-    /// from instead, whatever selective sync hides here: Default first,
-    /// whether or not it holds cards, then every deck with a row and every
-    /// deck a card lives in.
+    /// no card is in counts none, and a card in several decks counts in each
+    /// (#622). With `asTheSyncTabLists`, as `ficha decks` lists them, it
+    /// lists every deck the Sync tab lists to choose from instead, whatever
+    /// selective sync hides here: Default first, whether or not it holds
+    /// cards, then every deck with a row and every deck a card is in.
     public func countedDecks(with scheduler: Scheduler, asTheSyncTabLists: Bool = false) throws(EngineError)
         -> [CountedDeck]
     {
@@ -258,8 +261,10 @@ extension Engine {
             var counts: [String: (cards: Int, due: Int)] = [:]
             // Every card, as each deck's grid lists every card in it.
             for row in try everyCardRow(with: scheduler, at: now, in: db) {
-                counts[row.card.deck, default: (0, 0)].cards += 1
-                counts[row.card.deck, default: (0, 0)].due += row.isDue(at: now) ? 1 : 0
+                for deck in row.card.decks {
+                    counts[deck, default: (0, 0)].cards += 1
+                    counts[deck, default: (0, 0)].due += row.isDue(at: now) ? 1 : 0
+                }
             }
             let cards = try allCards(in: db)
             let names =
@@ -288,34 +293,71 @@ extension Engine {
     /// Moves the cards with the ids `cardIDs` to the deck `deck`, by its whole
     /// name, its levels cleaned up as `makeDeck(named:)` cleans them up, or
     /// to Default, by `Deck.defaultName`, in one write: Change Deck. Each
-    /// card keeps its progress, its review log and its tags, and the change syncs
-    /// as one to its deck. The deck is made on this device, as
-    /// `makeDeck(named:)` makes it, also when it's there already. Refuses a
-    /// name `makeDeck(named:)` refuses, and a card that isn't there, moving
+    /// card leaves `shown`, the deck the sidebar shows, for it: where
+    /// `shown` is one of a card's other decks, that one is replaced, and
+    /// otherwise, with `shown` its home, a folder's deck or nil, as any
+    /// other view moves cards, its home moves (#622). A card keeps its other
+    /// decks, but `deck`, which it's never in twice, its progress, its review
+    /// log and its tags, and the change syncs as one to its decks. The deck
+    /// is made on this device, as `makeDeck(named:)` makes it, also when it's
+    /// there already. Refuses a name `makeDeck(named:)` refuses, and a card
+    /// that isn't there, moving none.
+    public func changeDeck(of cardIDs: Set<Int64>, to deck: String, from shown: String? = nil) throws(EngineError) {
+        try write { db in
+            let deck = try madeDeck(named: deck, in: db)
+            for cardID in cardIDs.sorted() {
+                let card = try existingCard(cardID, in: db)
+                if let shown, shown != card.deck, let index = card.alsoIn.firstIndex(of: shown) {
+                    var alsoIn = card.alsoIn
+                    alsoIn[index] = deck
+                    try setDecks(of: cardID, home: card.deck, alsoIn: alsoIn, in: db)
+                } else {
+                    try setDecks(of: cardID, home: deck, alsoIn: card.alsoIn, in: db)
+                }
+            }
+        }
+    }
+
+    /// Puts the cards with the ids `cardIDs` in the deck `deck` too, by its
+    /// whole name, or Default, by `Deck.defaultName`, in one write: Add to
+    /// Deck… (#622). Each card keeps its home, its other decks, its progress
+    /// and its review log, and the deck comes last among its other decks; a
+    /// card in it already is left as it is. The deck is made on this device,
+    /// as `changeDeck(of:to:from:)` makes it. Refuses a name
+    /// `makeDeck(named:)` refuses, and a card that isn't there, changing
     /// none.
-    public func changeDeck(of cardIDs: Set<Int64>, to deck: String) throws(EngineError) {
-        try write { db in try moveCards(cardIDs.sorted(), to: deck, in: db) }
+    public func addToDeck(_ cardIDs: Set<Int64>, deck: String) throws(EngineError) {
+        try write { db in
+            let deck = try madeDeck(named: deck, in: db)
+            for cardID in cardIDs.sorted() {
+                let card = try existingCard(cardID, in: db)
+                try setDecks(of: cardID, home: card.deck, alsoIn: card.alsoIn + [deck], in: db)
+            }
+        }
     }
 
-    /// Moves the cards with the ids `cardIDs` out of `shown`, the deck the
-    /// sidebar shows, into `deck`, as Change Deck… does with a card in
-    /// several decks (#622): where `shown` is one of a card's other decks,
-    /// that one is replaced; else, `shown` nil among them, its home moves.
-    /// A stub of the tests' first round: it moves each card's home, as
-    /// `changeDeck(of:to:)` does.
-    public func changeDeck(of cardIDs: Set<Int64>, to deck: String, from shown: String?) throws(EngineError) {
-        try changeDeck(of: cardIDs, to: deck)
+    /// Takes the deck `deck`, by its whole name, or Default, by
+    /// `Deck.defaultName`, out of the decks of the cards with the ids
+    /// `cardIDs`, in one write: Remove from This Deck (#622). Each card stays
+    /// in its other decks, with its progress and its review log; one whose
+    /// home it was lives in the first of its other decks from then on. A
+    /// card not in it is left as it is. Refuses a card in no other deck,
+    /// whose last deck it would take, and a card that isn't there, changing
+    /// none.
+    public func removeFromDeck(_ cardIDs: Set<Int64>, deck: String) throws(EngineError) {
+        let deck = try checkedDeckOrDefault(deck)
+        try write { db in
+            for cardID in cardIDs.sorted() {
+                let card = try existingCard(cardID, in: db)
+                guard card.decks.contains(deck) else { continue }
+                let left = card.decks.filter { $0 != deck }
+                guard let home = left.first else {
+                    throw EngineError.cardInOneDeck(cardID, deck: deck)
+                }
+                try setDecks(of: cardID, home: home, alsoIn: Array(left.dropFirst()), in: db)
+            }
+        }
     }
-
-    /// Puts the deck `deck` among the decks of each card with an id in
-    /// `cardIDs`, keeping its home and its progress: Add to Deck… (#622). A
-    /// stub of the tests' first round: it changes nothing.
-    public func addToDeck(_ cardIDs: Set<Int64>, deck: String) throws(EngineError) {}
-
-    /// Takes the deck `deck` out of the decks of each card with an id in
-    /// `cardIDs`, never a card's last deck: Remove from This Deck (#622). A
-    /// stub of the tests' first round: it changes nothing.
-    public func removeFromDeck(_ cardIDs: Set<Int64>, deck: String) throws(EngineError) {}
 }
 
 /// `name`, a deck's whole name as the user gives it, its levels cleaned up as
@@ -373,32 +415,37 @@ func madeDeck(named name: String, in db: Database) throws -> String {
     return name
 }
 
-/// Moves the cards with the ids `cardIDs` to the deck `deck`, in the write
-/// `db`, made as `madeDeck(named:in:)` makes it: the one way the user's
-/// Change Deck and edits set the deck a card lives in. Sync sets it on its
-/// own, as another device's rename or deletion of a deck reaches a card
-/// (`DeckChanges.swift`) and as a card that left iCloud takes its deck
-/// (`takeWhatLeft(_:of:in:)`), which make no deck on this device. Refuses a
-/// name `madeDeck(named:in:)` refuses, and a card that isn't there.
-func moveCards(_ cardIDs: [Int64], to deck: String, in db: Database) throws {
-    let deck = try madeDeck(named: deck, in: db)
-    for cardID in cardIDs {
-        _ = try updateCard(cardID, setting: "deck = ?", to: [deck], in: db)
-    }
+/// Moves `card`'s home to the deck `deck`, in the write `db`, made as
+/// `madeDeck(named:in:)` makes it, unless `deck` is nil or the deck the card
+/// lives in, which leaves it there and makes no deck on this device: how an
+/// edit and a fix set a card's deck, as Change Deck… from its home does,
+/// keeping its other decks but `deck` (#622). Refuses a name
+/// `madeDeck(named:in:)` refuses.
+func move(_ card: Card, to deck: String?, in db: Database) throws {
+    guard let deck, try checkedDeckOrDefault(deck) != card.deck else { return }
+    let home = try madeDeck(named: deck, in: db)
+    try setDecks(of: card.id, home: home, alsoIn: card.alsoIn, in: db)
 }
 
-/// Moves `card` to the deck `deck`, in the write `db`, as `moveCards(_:to:in:)`
-/// moves it, unless `deck` is nil or the deck the card lives in, which leaves
-/// it there and makes no deck on this device: how an edit and a fix set a
-/// card's deck. Refuses a name `madeDeck(named:in:)` refuses.
-func move(_ card: Card, to deck: String?, in db: Database) throws {
-    if let deck, try checkedDeckOrDefault(deck) != card.deck {
-        try moveCards([card.id], to: deck, in: db)
-    }
+/// Sets the decks of the card with the id `cardID`, in the write `db`, to its
+/// home, `home`, and its other decks, `alsoIn`, which it keeps as
+/// `otherDecks(_:home:)` keeps them, without `home` or a deck twice, and
+/// returns the card as it is then: the one way the user's Change Deck…, Add
+/// to Deck…, Remove from This Deck and edits, and deleting or renaming a
+/// deck, set the decks a card is in (#622), and sync too, as another
+/// device's rename or deletion of a deck reaches a card
+/// (`DeckChanges.swift`). The deck makers are the callers': sync's make no
+/// deck on this device. A card that left iCloud takes its decks on its own
+/// (`takeWhatLeft(_:of:in:)`). Refuses a card that isn't there.
+@discardableResult
+func setDecks(of cardID: Int64, home: String, alsoIn: [String], in db: Database) throws -> Card {
+    try updateCard(
+        cardID, setting: "deck = ?, alsoIn = ?", to: [home, try otherDecksJSON(otherDecks(alsoIn, home: home))],
+        in: db)
 }
 
 /// What every deck has of its own, as the `deck` table keeps it, read at
-/// once: a deck the table has no row for, one a card lives in, has nothing
+/// once: a deck the table has no row for, one a card is in, has nothing
 /// of its own. It knows which of them the user
 /// made on this device too, which the table keeps beside them.
 struct OwnDecks: Sendable {
@@ -443,24 +490,25 @@ struct OwnDecks: Sendable {
 
 /// The name of every deck this device lists, as `Engine.decks()` lists them,
 /// in its order, with `own` as the `deck` table of `db` keeps it: Default
-/// first, while one of `cards` lives in it or it's set aside, so that it can
-/// always be put back, then every deck one of `cards` lives in and every
-/// deck with a row this device lists (`decksListedWithRows(of:in:)`), which
-/// selective sync decides.
+/// first, while one of `cards` is in it or it's set aside, so that it can
+/// always be put back, then every deck one of `cards` is in, its home or
+/// another (#622), and every deck with a row this device lists
+/// (`decksListedWithRows(of:in:)`), which selective sync decides.
 func listedDeckNames(of own: OwnDecks, livedInBy cards: [Card], in db: Database) throws -> [String] {
     let listsDefault =
-        cards.contains { $0.deck == Deck.defaultName } || own.deck(Deck.defaultName).isSetAside
-    return sortedDeckNames(cards.map(\.deck) + (try decksListedWithRows(of: own, in: db)), withDefault: listsDefault)
+        cards.contains { $0.decks.contains(Deck.defaultName) } || own.deck(Deck.defaultName).isSetAside
+    return sortedDeckNames(
+        cards.flatMap(\.decks) + (try decksListedWithRows(of: own, in: db)), withDefault: listsDefault)
 }
 
 /// The name of every deck the user has, in `Engine.decks()`'s order, as the
 /// Sync tab lists them to choose from and `ficha decks` lists them, whatever
 /// selective sync hides on this device, with `own` as the `deck` table keeps
-/// it: Default first, whether or not one of `cards` lives in it, then every
+/// it: Default first, whether or not one of `cards` is in it, then every
 /// deck with a row, which every device has, and every deck one of `cards`
-/// lives in.
+/// is in, its home or another (#622).
 func everyDeckName(of own: OwnDecks, livedInBy cards: [Card]) -> [String] {
-    sortedDeckNames(cards.map(\.deck) + own.names, withDefault: true)
+    sortedDeckNames(cards.flatMap(\.decks) + own.names, withDefault: true)
 }
 
 /// The decks `names` names, each once, as `TagPath.sortedAsTree(_:)` sorts

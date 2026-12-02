@@ -6,10 +6,10 @@ internal import GRDB
 // its folder (ADR 0052): the Cards window's Rename…, Move to Folder ▸ and its
 // drops in the sidebar, a folder's Rename… and Delete Folder…, and the
 // `ficha` CLI. A deck's name is how its cards name it and the `deck` table's
-// key, so renaming one moves every card that lives in it, and moves its row:
-// the old row is deleted and a new one written, which sync as a deck's rows
-// do, and each card records a change to its deck, whose latest change wins
-// (ADR 0017). The deck alone moves: a deck whose name starts with its own is
+// key, so renaming one moves every card in it, its home or another of its
+// decks (#622), and moves its row: the old row is deleted and a new one
+// written, which sync as a deck's rows do, and each card records a change to
+// its decks, whose latest change wins (ADR 0017). The deck alone moves: a deck whose name starts with its own is
 // another deck. The rename is also recorded as a change to the deck, which
 // reaches the cards the user's other devices hold that don't sync
 // (`DeckChanges.swift`), as a deletion is (`DeletingDecks.swift`). A folder
@@ -18,9 +18,10 @@ internal import GRDB
 
 extension Engine {
     /// Renames the deck `deck` to `newName`, its levels cleaned up as
-    /// `makeDeck(named:)` cleans them up, in one write: each card that lives
-    /// in it moves to the new name, keeping its progress, its review log and
-    /// its tags, and its row of the `deck` table moves to the new name with
+    /// `makeDeck(named:)` cleans them up, in one write: each card in it, its
+    /// home or another of its decks, is in the new name instead, keeping its
+    /// progress, its review log and its tags, and a card in both comes once
+    /// (#622); and its row of the `deck` table moves to the new name with
     /// what it has of its own, its switch, color, emoji, description, choice
     /// to sync and place in the queue, made on this device. A name with more
     /// than one level puts it in the folder its first level names. Onto a
@@ -177,13 +178,14 @@ func checkedDeckName(renaming deck: String, to newName: String) throws(EngineErr
 
 /// Renames the deck `deck` to `name`, which differs, as the user does on this
 /// device, in the write `db`: its row moves, made on this device
-/// (`moveRows(ofDeck:to:among:markingMadeHere:in:)`), the cards that live in
-/// it move along, and the rename is recorded as a change to the deck, which
-/// reaches the user's other devices.
+/// (`moveRows(ofDeck:to:among:markingMadeHere:in:)`), the cards in it, its
+/// home or another of their decks, move along (#622), and the rename is
+/// recorded as a change to the deck, which reaches the user's other devices.
 private func makeDeckRename(_ deck: String, to name: String, in db: Database) throws {
     try moveRows(ofDeck: deck, to: name, among: nil, markingMadeHere: true, in: db)
-    for card in try cardsLiving(inDeck: deck, in: db) {
-        _ = try updateCard(card.id, setting: "deck = ?", to: [name], in: db)
+    for card in try cardsIn(deck: deck, in: db) {
+        let renamed = card.decks(renaming: deck, to: name)
+        try setDecks(of: card.id, home: renamed.home, alsoIn: renamed.alsoIn, in: db)
     }
     try recordDeckChange(.rename(deck, to: name), in: db)
 }

@@ -255,7 +255,7 @@ final class DeckChangesSyncTests {
         // decks inside it.
         try mac.engine.write { db in
             let cards =
-                try cardsLiving(inDeck: "Idiomas", in: db) + cardsLiving(inDeck: "Idiomas::Inglés", in: db)
+                try cardsIn(deck: "Idiomas", in: db) + cardsIn(deck: "Idiomas::Inglés", in: db)
             for card in cards {
                 _ = try deleteCard(card.id, in: db)
             }
