@@ -8,8 +8,9 @@ import SwiftUI
 /// card dropping from its icon in the menu bar, and says where to look for the
 /// icon; then offers Ficha's decks or a deck of one's own, or Skip; then How
 /// fast? for it; then asks whether Ficha opens at login, as `AppOpening` says;
-/// and, after one of Ficha's decks, asks Shall we begin?, whose Show Me a Card
-/// brings the deck's first card at once. It shows in front of the other apps,
+/// and, after one of Ficha's decks, when a review now brings its first card,
+/// asks Shall we begin?, whose Show Me a Card brings that card at once, before
+/// any other (`WelcomePageState.firstCard`). It shows in front of the other apps,
 /// floats over the app's other windows, and only the page's end closes it,
 /// with no close button, so nobody skips the question unawares. `make render`
 /// draws it for the real Ficha, and Ficha Dev's debug menu shows it. The
@@ -524,7 +525,7 @@ private struct WelcomePage: View {
     /// side, the default one last, as an alert has them, each as wide as its
     /// title, however wide that makes the page: each gets the deck ready and
     /// answers, then ends the page, or goes on to Shall we begin? after one
-    /// of Ficha's decks.
+    /// of Ficha's decks whose first card a review now brings.
     private var loginButtons: some View {
         HStack {
             if page.opening.asks {

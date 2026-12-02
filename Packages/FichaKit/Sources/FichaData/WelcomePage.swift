@@ -18,13 +18,16 @@ import Foundation
 // the deck first when Put it first is ticked, as How fast?'s Start does
 // (`Engine.startHowFast(_:)`). After the user's own deck, that ends the page,
 // naming the deck the Cards window opens on; after one of Ficha's decks, the
-// page goes on to Shall we begin?, whose Show Me a Card ends it for the app to
-// open the review panel on a review now, which brings the deck's first new
-// card, in place of the Cards window, and whose Later ends it as the user's
-// own deck does. When the page doesn't ask whether Ficha opens at login, How
-// fast?'s Next does that question's work, with no question. Skip passes the
-// decks step with no deck and no pace, straight to whether Ficha opens at
-// login, or to the page's end when it doesn't ask.
+// page goes on to Shall we begin?, when a review now brings the deck's first
+// new card, whose Show Me a Card ends it for the app to open the review panel
+// on a review now that starts with that card, in place of the Cards window,
+// and whose Later ends it as the user's own deck does. When a review now
+// brings none of the deck's cards, as when the user already met today's new
+// cards on another device, or another deck goes first in the queue, the page
+// ends there, as Later ends it. When the page doesn't ask whether Ficha opens
+// at login, How fast?'s Next does that question's work, with no question.
+// Skip passes the decks step with no deck and no pace, straight to whether
+// Ficha opens at login, or to the page's end when it doesn't ask.
 
 /// The Welcome page, as the app draws it (`App/WelcomePage.swift`): which
 /// step it's on, what it offers and what the user picked, and, once it ended,
@@ -49,9 +52,10 @@ public struct WelcomePageState: Sendable {
         /// asks (`AppOpening.asks`), or, when it doesn't, to try again once
         /// getting the deck ready failed, with Continue alone.
         case openAtLogin
-        /// The last step, once one of Ficha's decks was added (#597): "Shall
-        /// we begin?", with Show Me a Card, which ends the page for a review
-        /// now, and Later.
+        /// The last step, once one of Ficha's decks was added and a review
+        /// now brings its first new card (#597): "Shall we begin?", with Show
+        /// Me a Card, which ends the page for a review now that starts with
+        /// that card, and Later.
         case shallWeBegin
     }
 
@@ -65,8 +69,10 @@ public struct WelcomePageState: Sendable {
 
     /// The engine the login step's buttons add or make the deck with.
     let engine: Engine
-    /// The app's active hours, which How fast?'s finish dates count with.
-    let activeHours: ActiveHours
+    /// The app's settings: How fast?'s finish dates count with their active
+    /// hours, and Shall we begin? asks a review now with them, and the pace
+    /// the page saved, for the added deck's first new card.
+    let settings: ReviewSettings
     /// Whether Ficha opens at login, as the page asks it, which the login
     /// step's buttons answer.
     public internal(set) var opening: AppOpening
@@ -90,8 +96,10 @@ public struct WelcomePageState: Sendable {
     /// then, keeping the pace chosen.
     public internal(set) var howFast: CardsWindowState.HowFast?
     /// Whether the page ended: once the login step's buttons, or How fast?'s
-    /// Continue or Skip when it doesn't ask, made the user's own deck or
-    /// added none, or once Shall we begin?'s buttons were pressed.
+    /// Next or Continue or Skip when it doesn't ask, made the user's own deck
+    /// or added none, or added one of Ficha's decks whose first new card a
+    /// review now doesn't bring, or once Shall we begin?'s buttons were
+    /// pressed.
     public internal(set) var isOver = false
     /// The deck the Cards window opens on once the page ends, by its whole
     /// name: the user's own deck, once the page made it; nil otherwise.
@@ -99,8 +107,15 @@ public struct WelcomePageState: Sendable {
     /// The one of Ficha's decks the page added, which Shall we begin? names:
     /// "Your first card from <deck> is ready."; nil while it added none.
     public internal(set) var addedFichaDeck: FichaDeck?
+    /// The added deck's first new card, by id and the way it shows, as a
+    /// review now brings it once the deck was added, which Shall we begin?
+    /// offers and Show Me a Card brings first (#597); nil while the page
+    /// added none of Ficha's decks, and when a review now brings none of its
+    /// cards.
+    public internal(set) var firstCard: CardWay?
     /// Whether the page ended with Show Me a Card, for the app to open the
-    /// review panel on a review now, in place of the Cards window (#597).
+    /// review panel on a review now that starts with `firstCard`, in place
+    /// of the Cards window (#597).
     public internal(set) var startsReviewNow = false
     /// Why Next or the login step's buttons couldn't read How fast?, or add
     /// or make the deck, which the page says until the user closes it, or
@@ -267,12 +282,13 @@ public struct WelcomePageState: Sendable {
     /// deck picked or makes the user's own, saves the pace chosen, and puts
     /// the deck first when Put it first is ticked, as How fast?'s Start
     /// does; then answers whether Ficha opens at login. After one of Ficha's
-    /// decks, it goes on to Shall we begin?, which names the deck; otherwise
-    /// it ends the page, naming the user's own deck for the Cards window to
-    /// open on. Once Skip passed the decks step, with nothing picked, it only
-    /// answers and ends the page. When the engine can't, it records why,
-    /// answers nothing and stays, for the button to try again, which adds or
-    /// makes nothing twice.
+    /// decks, it goes on to Shall we begin?, which names the deck, when a
+    /// review now brings the deck's first new card (`firstCard`); otherwise
+    /// it ends the page, as Later would, or, after the user's own deck,
+    /// naming it for the Cards window to open on. Once Skip passed the decks
+    /// step, with nothing picked, it only answers and ends the page. When the
+    /// engine can't, it records why, answers nothing and stays, for the
+    /// button to try again, which adds or makes nothing twice.
     public mutating func answer(_ answer: AppOpening.Answer) {
         guard step == .openAtLogin, !isOver else { return }
         let made: String?
@@ -288,8 +304,11 @@ public struct WelcomePageState: Sendable {
         opening.answer(answer)
         if case .fichaDeck(let deck) = pick {
             addedFichaDeck = deck
-            step = .shallWeBegin
-            return
+            firstCard = firstNewCard(of: deck)
+            if firstCard != nil {
+                step = .shallWeBegin
+                return
+            }
         }
         deckToOpenOn = made
         isOver = true
@@ -297,8 +316,8 @@ public struct WelcomePageState: Sendable {
 
     /// Show Me a Card, on Shall we begin?: ends the page with
     /// `startsReviewNow`, for the app to open the review panel on a review
-    /// now, which brings the added deck's first new card, in place of the
-    /// Cards window (#597).
+    /// now that starts with `firstCard`, the added deck's first new card,
+    /// also while other cards are due, in place of the Cards window (#597).
     public mutating func showMeACard() {
         guard step == .shallWeBegin, !isOver else { return }
         startsReviewNow = true
@@ -357,15 +376,41 @@ public struct WelcomePageState: Sendable {
                 guard let file = fichaDecks.first(where: { $0.deck == deck }) else {
                     throw EngineError.fichaDeckMissing(deck.name)
                 }
-                return try engine.howFast(adding: file, amongDecks: decks, activeHours: activeHours)
+                return try engine.howFast(adding: file, amongDecks: decks, activeHours: settings.activeHours)
             case .ownDeck:
                 guard case .name(let name)? = ownDeckEntry else { return nil }
-                return try engine.howFast(aboutNewDeck: name, amongDecks: decks, activeHours: activeHours)
+                return try engine.howFast(aboutNewDeck: name, amongDecks: decks, activeHours: settings.activeHours)
             case nil:
                 return nil
             }
         } catch {
             failure = error
+            return nil
+        }
+    }
+
+    /// The first new card of `deck`, the one of Ficha's decks the page just
+    /// added, by id and the way it shows, as a review now brings it at the
+    /// engine's time, with the app's settings and the pace the page saved
+    /// (`Engine.reviewNow(_:startingWith:)`); nil when a review now brings
+    /// none of its cards: when today's new cards were met, as on another
+    /// device, when another deck goes first in the queue new cards come
+    /// from, or when due cards leave no room for a new one. When it can't be
+    /// read, nil, and the log says why: the page then ends as Later ends it.
+    private func firstNewCard(of deck: FichaDeck) -> CardWay? {
+        do throws(EngineError) {
+            var reviewing = settings
+            reviewing.progress = try engine.progressSettings()
+            for case .new(let card, let way) in try engine.reviewNow(reviewing) where card.deck == deck.name {
+                return CardWay(cardID: card.id, way: way)
+            }
+            return nil
+        } catch {
+            logger.error(
+                """
+                Couldn't read the first card of \(deck.name, privacy: .public) for Shall we begin?: \
+                \(String(describing: error), privacy: .public)
+                """)
             return nil
         }
     }
@@ -392,12 +437,13 @@ extension Engine {
     /// Opens the Welcome page as `opening` shows it, on its animation, with
     /// Ficha's decks as the app read them from its bundle
     /// (`readFichaDeck(_:at:)`), as `WelcomePageState.offerFichaDecks(_:)`
-    /// takes them, none while it hasn't read them yet, and `activeHours`,
-    /// the app's, which How fast? counts with.
+    /// takes them, none while it hasn't read them yet, and `settings`, the
+    /// app's, whose active hours How fast? counts with, and with which Shall
+    /// we begin? asks a review now for the added deck's first new card.
     public func openWelcomePage(
-        _ opening: AppOpening, fichaDecks: [FichaDeck: Result<FichaDeckFile, EngineError>], activeHours: ActiveHours
+        _ opening: AppOpening, fichaDecks: [FichaDeck: Result<FichaDeckFile, EngineError>], settings: ReviewSettings
     ) -> WelcomePageState {
-        var page = WelcomePageState(engine: self, activeHours: activeHours, opening: opening)
+        var page = WelcomePageState(engine: self, settings: settings, opening: opening)
         page.offerFichaDecks(fichaDecks)
         return page
     }

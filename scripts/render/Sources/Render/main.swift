@@ -728,7 +728,7 @@ func welcomeWindow(
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     var page = model.engine.openWelcomePage(
-        opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), activeHours: model.settings.activeHours)
+        opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), settings: model.settings)
     guard page.fichaDecks.count == FichaDeck.allCases.count else {
         throw RenderError(
             description: """
@@ -782,12 +782,13 @@ func welcomeWindow(
     if step == .shallWeBegin {
         page.goOn()
         page.answer(.notNow)
-        guard deck != nil, page.step == .shallWeBegin, page.addedFichaDeck == deck else {
+        guard deck != nil, page.step == .shallWeBegin, page.addedFichaDeck == deck, page.firstCard != nil else {
             let why = page.failure.map { "since \($0.localizedDescription)" } ?? "with no failure"
             throw RenderError(
                 description: """
-                    The Welcome page didn't go on to Shall we begin? once Not Now added \(picked), \(why): fix \
-                    goOn() or answer(_:), or pick one of Ficha's decks, which alone Shall we begin? follows.
+                    The Welcome page didn't go on to Shall we begin? once Not Now added \(picked), \(why), on a new \
+                    user's engine, where a review now brings the deck's first new card: fix goOn(), answer(_:) or \
+                    firstNewCard(of:), or pick one of Ficha's decks, which alone Shall we begin? follows.
                     """)
         }
     }
@@ -806,7 +807,11 @@ func welcomeWindow(
         nil
     } ended: { page in
         if page.startsReviewNow {
-            print("The Welcome page ended with Show Me a Card, opening the review panel on a review now.")
+            print(
+                """
+                The Welcome page ended with Show Me a Card, opening the review panel on a review now that starts \
+                with \(page.firstCard.map { "card \($0.cardID), \($0.way)" } ?? "no card in particular").
+                """)
         } else {
             print(
                 "The Welcome page ended, opening the Cards window on \(page.deckToOpenOn ?? "the queue's first deck").")

@@ -324,20 +324,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 StartAtLogin.turn(on: true)
             }
             self?.finishOpening(
-                reviewingNow: page.startsReviewNow, opensCardsWindow: page.opensCardsWindow,
-                onDeck: page.deckToOpenOn)
+                reviewingNow: page.startsReviewNow, startingWith: page.firstCard,
+                opensCardsWindow: page.opensCardsWindow, onDeck: page.deckToOpenOn)
         }
     }
 
     /// What follows the Welcome page, or a launch with none: the review
     /// panel on a review now when `reviewingNow`, as the page's Show Me a
-    /// Card asks, as the menu's Review Now opens it, or the Cards window when
+    /// Card asks, as the menu's Review Now opens it, starting with `first`,
+    /// the deck's first new card the page offered, also while other cards
+    /// are due, as a click on the widget starts one; or the Cards window when
     /// it opens, on `deck`, by its whole name, when the page made one; then
     /// what couldn't be read, and the link and the deck's file that wait,
     /// which launched the app or came while the page was open.
-    private func finishOpening(reviewingNow: Bool = false, opensCardsWindow: Bool, onDeck deck: String? = nil) {
+    private func finishOpening(
+        reviewingNow: Bool = false, startingWith first: CardWay? = nil, opensCardsWindow: Bool,
+        onDeck deck: String? = nil
+    ) {
         if reviewingNow {
-            openReviewPanel()
+            panel?.openReviewNow(startingWith: first)
         }
         if opensCardsWindow {
             openCards(onDeck: deck)
@@ -368,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Shows the Welcome page as `opening` shows it, on the model's engine,
-    /// with the app's active hours and Ficha's decks, which it reads from the
+    /// with the app's settings and Ficha's decks, which it reads from the
     /// app's resources as it opens, or brings it forward when it's open:
     /// `ended` takes the page once it ended, which closes it.
     private func openWelcomePage(_ opening: AppOpening, ended: @escaping (WelcomePageState) -> Void) {
@@ -377,7 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openWelcomeWindow.bringForwardWithTheApp()
             return
         }
-        let page = model.engine.openWelcomePage(opening, fichaDecks: [:], activeHours: model.settings.activeHours)
+        let page = model.engine.openWelcomePage(opening, fichaDecks: [:], settings: model.settings)
         let window = WelcomeWindow(app: .current, page: page) {
             await model.readFichaDecks()
         } ended: { [weak self] page in
@@ -391,14 +396,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the Welcome page as the real Ficha asks it, for Ficha Dev's debug
     /// menu, which adds or makes the deck picked on Ficha Dev's cards. Its
     /// answers change nothing else, since Ficha Dev never starts at login,
-    /// and its end opens the review panel on a review now after Show Me a
-    /// Card, as the launch's page does, or else the Cards window, on the deck
-    /// it made when it made one.
+    /// and its end opens the review panel on a review now that starts with
+    /// the deck's first new card after Show Me a Card, as the launch's page
+    /// does, or else the Cards window, on the deck it made when it made one.
     func showWelcomePage() {
         let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: false, launch: .byHand)
         openWelcomePage(opening) { [weak self] page in
             if page.startsReviewNow {
-                self?.openReviewPanel()
+                self?.panel?.openReviewNow(startingWith: page.firstCard)
             }
             if page.opensCardsWindow {
                 self?.openCards(onDeck: page.deckToOpenOn)

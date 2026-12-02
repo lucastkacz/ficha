@@ -8,15 +8,15 @@ import Testing
 /// `App/FichaDecks/` as the app reads them from its bundle, or a deck of
 /// one's own; then How fast?; then whether Ficha opens at login, whose
 /// answer adds the deck picked or makes the user's own; and after one of
-/// Ficha's decks, Shall we begin? offers its first card. They start at 9 in
-/// the morning in Buenos Aires, when active hours start, on a new install,
-/// at Steady, in the real Ficha's first launch, by hand, with engines in
-/// memory.
+/// Ficha's decks, Shall we begin? offers its first card, when a review now
+/// brings it. They start at 9 in the morning in Buenos Aires, when active
+/// hours start, on a new install, at Steady, in the real Ficha's first
+/// launch, by hand, with the default settings, with engines in memory.
 struct WelcomePageTests {
     let calendar: Calendar
     let time: ManualTimeSource
     let engine: Engine
-    let activeHours = ReviewSettings.defaults.activeHours
+    let settings = ReviewSettings.defaults
 
     init() throws {
         calendar = try buenosAiresCalendar()
@@ -40,7 +40,7 @@ struct WelcomePageTests {
         faster.newCardsPerDay = Pace.faster.newCardsPerDay
         try ficha.saveProgressSettings(faster, changedFrom: old)
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         page.goOn()
         let offered = page.fichaDecks.map(\.deck)
@@ -86,7 +86,7 @@ struct WelcomePageTests {
         .bug(id: 467))
     func makingADeckOfOnesOwnAsksForItsNameAndMakesItEmpty() async throws {
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         page.goOn()
         page.chooseOwnDeck(true)
@@ -151,9 +151,9 @@ struct WelcomePageTests {
     func skipAddsNoDeckAndSavesNoPace() async throws {
         let paceBefore = try engine.progressSettings()
         var asking = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         var notAsking = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         asking.goOn()
         asking.pickFichaDeck(.arteArgentino)
@@ -199,7 +199,7 @@ struct WelcomePageTests {
         try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
         let flower = try #require(try ficha.cards().dropFirst(4).first)
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
         page.pickFichaDeck(.arteArgentino)
 
@@ -238,7 +238,7 @@ struct WelcomePageTests {
         let arte = try #require(try decks[.arteArgentino]?.get())
         let flores = try #require(try decks[.floresDeBuenosAires]?.get())
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: decks, activeHours: activeHours)
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
         page.pickFichaDeck(.arteArgentino)
         page.goOn()
@@ -275,7 +275,7 @@ struct WelcomePageTests {
         let decks = try await fichaDecksInTheRepo()
         let flores = try #require(try decks[.floresDeBuenosAires]?.get())
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: decks, activeHours: activeHours)
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
 
         var steps = [page.step]
         page.goOn()
@@ -310,7 +310,7 @@ struct WelcomePageTests {
         .bug(id: 597))
     func withoutTheQuestionHowFastGoesOnToShallWeBegin() async throws {
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         var steps = [page.step]
         page.goOn()
@@ -339,9 +339,9 @@ struct WelcomePageTests {
     func ownDeckOrSkipEndsWithoutShallWeBegin(startsAtLogin: Bool) async throws {
         let decks = try await fichaDecksInTheRepo()
         var own = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: startsAtLogin), fichaDecks: decks, activeHours: activeHours)
+            firstLaunch(startsAtLogin: startsAtLogin), fichaDecks: decks, settings: settings)
         var skipping = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: startsAtLogin), fichaDecks: decks, activeHours: activeHours)
+            firstLaunch(startsAtLogin: startsAtLogin), fichaDecks: decks, settings: settings)
 
         var ownSteps = [own.step]
         own.goOn()
@@ -389,7 +389,7 @@ struct WelcomePageTests {
         try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
         let firstOfTheFile = try #require(try ficha.cards().first)
         var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), activeHours: activeHours)
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
         page.pickFichaDeck(.floresDeBuenosAires)
         page.goOn()
@@ -398,12 +398,13 @@ struct WelcomePageTests {
         let stepBefore = page.step
 
         page.showMeACard()
-        var reviewSettings = ReviewSettings.defaults
+        var reviewSettings = settings
         reviewSettings.progress = try engine.progressSettings()
-        let brought = try engine.reviewNow(reviewSettings)
+        let brought = try engine.reviewNow(reviewSettings, startingWith: page.firstCard)
 
         let first = try #require(try engine.cards().first { $0.front == firstOfTheFile.front })
         #expect(stepBefore == .shallWeBegin)
+        #expect(page.firstCard == CardWay(cardID: first.id, way: .frontFirst))
         #expect(page.isOver)
         #expect(page.startsReviewNow)
         #expect(!page.opensCardsWindow)
@@ -411,6 +412,111 @@ struct WelcomePageTests {
         #expect(page.opening.turnsOnStartAtLogin)
         #expect(page.failure == nil)
         #expect(brought == [.new(first)])
+    }
+
+    // Serendipia, a card of the user's own in Default, met at 9:00, is due
+    // at 10:00, and ubuntu, beside it, is still new, so Default goes first in
+    // the queue new cards come from until Put it first puts Flores de Buenos
+    // Aires ahead of it. Another Ficha adds Flores' file, whose cards come
+    // in in its order, for its first card to match.
+    @Test(
+        "with a card of another deck due, and Flores de Buenos Aires put first, Shall we begin? follows, and Show Me a Card's review now brings the deck's first new card before the due one",
+        .bug(id: 597))
+    func showMeACardBringsTheDecksFirstCardBeforeTheDueOnes() async throws {
+        let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        let firstOfTheFile = try #require(try ficha.cards().first)
+        let serendipia = try newCard("serendipia", in: engine)
+        try newCard("ubuntu", in: engine)
+        try engine.meet(serendipia)
+        time.advance(by: hours(1))
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.goOn()
+        let offeredToPutItFirst = page.howFast?.offersPutItFirst ?? false
+        page.putHowFastFirst(true)
+        page.goOn()
+        page.answer(.openAtLogin)
+        let stepAfterTheAnswer = page.step
+
+        page.showMeACard()
+        var reviewSettings = settings
+        reviewSettings.progress = try engine.progressSettings()
+        let startingWithIt = try engine.reviewNow(reviewSettings, startingWith: page.firstCard).map { $0.card.id }
+        let inTheirOrder = try engine.reviewNow(reviewSettings).map { $0.card.id }
+
+        let first = try #require(try engine.cards().first { $0.front == firstOfTheFile.front })
+        #expect(offeredToPutItFirst)
+        #expect(stepAfterTheAnswer == .shallWeBegin)
+        #expect(page.firstCard == CardWay(cardID: first.id, way: .frontFirst))
+        #expect(page.isOver)
+        #expect(page.startsReviewNow)
+        #expect(startingWithIt == [first.id, serendipia.id])
+        #expect(inTheirOrder == [serendipia.id, first.id])
+    }
+
+    // Ubuntu, a card of the user's own in Default, came in a minute before
+    // the page opened, and is still new, so Default goes first in the queue
+    // new cards come from, as on a Mac whose cards came from another device.
+    @Test(
+        "with another deck's new cards first in the queue and Put it first unticked, the Welcome page adds one of Ficha's decks and ends with no Shall we begin?, since a review now brings none of its cards",
+        .bug(id: 597))
+    func anotherDeckFirstInTheQueueEndsWithoutShallWeBegin() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        try newCard("ubuntu", in: engine)
+        time.advance(by: minutes(1))
+        var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.goOn()
+        let offeredToPutItFirst = page.howFast?.offersPutItFirst ?? false
+        page.goOn()
+        page.answer(.notNow)
+
+        #expect(offeredToPutItFirst)
+        #expect(page.isOver)
+        #expect(page.step == .openAtLogin)
+        #expect(page.addedFichaDeck == .floresDeBuenosAires)
+        #expect(page.firstCard == nil)
+        #expect(!page.startsReviewNow)
+        #expect(page.opensCardsWindow)
+        #expect(page.deckToOpenOn == nil)
+        #expect(page.opening.isSetUp)
+        #expect(page.failure == nil)
+        #expect(try engine.cards().count == flores.cardCount + 1)
+    }
+
+    // Ubuntu and petricor, cards of the user's own, were met at 9:00, the
+    // day's two new cards at Steady, as on another device; macOS already
+    // starts this Ficha at login, so How fast?'s Next adds the deck.
+    @Test(
+        "with today's new cards already met, the Welcome page adds one of Ficha's decks and ends with no Shall we begin?, since a review now brings none of its cards",
+        .bug(id: 597))
+    func todaysNewCardsMetEndsWithoutShallWeBegin() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let palabras = try #require(try decks[.palabrasLindas]?.get())
+        for front in ["ubuntu", "petricor"] {
+            try engine.meet(try newCard(front, in: engine))
+        }
+        var page = engine.openWelcomePage(firstLaunch(startsAtLogin: true), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.palabrasLindas)
+        page.goOn()
+        page.goOn()
+
+        #expect(page.isOver)
+        #expect(page.step == .openAtLogin)
+        #expect(page.addedFichaDeck == .palabrasLindas)
+        #expect(page.firstCard == nil)
+        #expect(!page.startsReviewNow)
+        #expect(page.opensCardsWindow)
+        #expect(page.opening.isSetUp)
+        #expect(page.failure == nil)
+        #expect(try engine.cards().count == palabras.cardCount + 2)
     }
 
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
