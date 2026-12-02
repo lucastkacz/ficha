@@ -6,8 +6,9 @@ internal import GRDB
 /// (ADR 0044), the one file Ficha writes, which Share Deck… sends (#557)
 /// and `ficha deck export` writes to standard output (#558).
 public enum CardsToExport: Sendable, Hashable {
-    /// Every card in this deck, by its whole name, the deck alone (ADR
-    /// 0052); for Default, by `Deck.defaultName`, the cards in Default.
+    /// Every card in this deck, by its whole name, its home or another of
+    /// its decks (#622), the deck alone (ADR 0052); for Default, by
+    /// `Deck.defaultName`, the cards in Default.
     case deck(String)
 
     /// Whether the export takes `card`, whatever its standing: set-aside
@@ -15,7 +16,16 @@ public enum CardsToExport: Sendable, Hashable {
     /// stand.
     fileprivate func takes(_ card: Card) -> Bool {
         switch self {
-        case .deck(let deck): card.deck == deck
+        case .deck(let deck): card.decks.contains(deck)
+        }
+    }
+
+    /// The deck each card the export takes comes in, in the file: the deck
+    /// exported, by its whole name, whichever of the card's decks it is, as
+    /// the file holds a card in one deck alone (#622).
+    fileprivate var deckInFile: String {
+        switch self {
+        case .deck(let deck): deck
         }
     }
 }
@@ -25,7 +35,8 @@ extension Engine {
     /// (`DeckFile.swift`), in the order they came in: a zip with the text
     /// file the import reads, named after `file`, holding what each card
     /// says, its front, back, tags, type and source, its sides' formatting,
-    /// its deck, and whether it goes both ways, and never where it stands,
+    /// the deck exported as its deck, its other decks never (#622), and
+    /// whether it goes both ways, and never where it stands,
     /// its review log, its flag or its burial; the cards' images and sounds
     /// beside it, each once, which its lines name; and `deck.json`, holding
     /// the deck's whole name, which its cards come into as they read back,
@@ -34,7 +45,9 @@ extension Engine {
     public func export(_ cards: CardsToExport, to file: URL) throws(EngineError) -> Int {
         // The deck, with its whole name and its own emoji and description.
         let (exported, deck) = try read { db -> ([CardsTextFile.ExportedCard], Deck?) in
-            let exported = try allCards(in: db).filter(cards.takes).map(exportedCard(of:))
+            let exported = try allCards(in: db).filter(cards.takes).map {
+                try exportedCard(of: $0, inDeck: cards.deckInFile)
+            }
             switch cards {
             case .deck(let name): return (exported, try OwnDecks(in: db).deck(name))
             }
@@ -71,8 +84,8 @@ extension Engine {
 
 /// What `card` holds, its sides' formatting included, as an export writes
 /// it, which every card it read makes, since every card came in through the
-/// same check, its deck, and whether it goes both ways.
-private func exportedCard(of card: Card) throws -> CardsTextFile.ExportedCard {
+/// same check, in the deck `deck`, and whether it goes both ways.
+private func exportedCard(of card: Card, inDeck deck: String) throws -> CardsTextFile.ExportedCard {
     guard
         let content = CardContent(
             type: card.type, front: card.front, back: card.back, tags: card.tags, source: card.source,
@@ -81,5 +94,5 @@ private func exportedCard(of card: Card) throws -> CardsTextFile.ExportedCard {
     else {
         throw unreadable("Card \(card.id) has a blank front or back")
     }
-    return CardsTextFile.ExportedCard(content: content, deck: card.deck, bothWays: card.bothWays)
+    return CardsTextFile.ExportedCard(content: content, deck: deck, bothWays: card.bothWays)
 }

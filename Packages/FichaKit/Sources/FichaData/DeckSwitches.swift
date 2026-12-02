@@ -12,8 +12,8 @@ internal import GRDB
 // decks, counts nowhere.
 
 extension Deck {
-    /// Whether it's set aside: every card that lives in it is out of the
-    /// user's reviews for now.
+    /// Whether it's set aside: every card in it is out of the user's reviews
+    /// for now, but one in another deck that isn't set aside (#622).
     public var isSetAside: Bool {
         switchedOn == .setAside
     }
@@ -31,14 +31,14 @@ extension Sequence<Deck> {
 /// (`CardStanding.setAsideDecks(of:among:)`), or nil. The one rule for
 /// graying a deck.
 func deckSettingAside(_ name: String, amongSetAside setAside: Set<String>) -> String? {
-    CardStanding.setAsideDecks(of: name, among: setAside).last
+    CardStanding.setAsideDecks(of: [name], among: setAside).last
 }
 
 extension Engine {
     /// Sets the deck `deck` aside, by its whole name, or Default by
-    /// `Deck.defaultName`: every card that lives in it leaves the user's
-    /// reviews for now, also cards that move in later,
-    /// unless it's buried or flagged. Its cards keep their progress, and their
+    /// `Deck.defaultName`: every card in it leaves the user's reviews for
+    /// now, also cards that move in later, unless it's buried or flagged, or
+    /// in another deck that isn't set aside (#622). Its cards keep their progress, and their
     /// intervals keep running. A deck that isn't there is made, as Change Deck
     /// makes one, and a name `makeDeck(named:)` refuses is refused.
     public func setAside(deck: String) throws(EngineError) {

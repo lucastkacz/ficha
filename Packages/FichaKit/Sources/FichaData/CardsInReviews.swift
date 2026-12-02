@@ -20,25 +20,27 @@ struct CardsThatShowUp {
 
     /// The cards that show up out of `cards`, every card in the order they came
     /// in, and `coming`, after them, as if they had come in, each in his
-    /// reviews unless one of `setAsideDecks` sets it aside, the decks a move
-    /// put in the queue new cards come from at `queuePlaces`, and `log`, the
+    /// reviews unless `setAsideDecks`, the decks set aside, set it aside,
+    /// which take no turn in the queue new cards come from, not even for a
+    /// card that stays in his reviews through another of its decks (#622),
+    /// the decks a move put in that queue at `queuePlaces`, and `log`, the
     /// whole review log, in the order it was written.
     fileprivate init(
         _ cards: [Card], adding coming: [CardComingIn], setAsideDecks: Set<String>, queuePlaces: [String: Date],
         log: [ReviewLogEntry]
     ) {
         var all = cards.map {
-            (id: $0.id, standing: $0.standing, deck: $0.deck, bothWays: $0.bothWays, createdAt: $0.createdAt)
+            (id: $0.id, standing: $0.standing, decks: $0.decks, bothWays: $0.bothWays, createdAt: $0.createdAt)
         }
         // The cards coming in take the ids after every card's.
         let nextID = (cards.map(\.id).max() ?? 0) + 1
         for (index, card) in coming.enumerated() {
             let id = nextID + Int64(index)
-            let setAsideBy = CardStanding.setAsideDecks(of: card.deck, among: setAsideDecks)
+            let setAsideBy = CardStanding.setAsideDecks(of: [card.deck], among: setAsideDecks)
             let standing = CardStanding(flag: nil, buriedAt: nil, setAsideBy: setAsideBy)
-            all.append((id, standing, card.deck, card.bothWays, card.createdAt))
+            all.append((id, standing, [card.deck], card.bothWays, card.createdAt))
         }
-        inReviews = CardsInReviews(all, queuePlaces: queuePlaces, log: log)
+        inReviews = CardsInReviews(all, queuePlaces: queuePlaces, setAsideDecks: setAsideDecks, log: log)
         self.cards = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
     }
 
@@ -75,7 +77,7 @@ struct CardsThatShowUp {
 /// before it comes in (#458), which picks none of them.
 func cardsThatShowUp(in db: Database, adding coming: [CardComingIn] = []) throws -> CardsThatShowUp {
     CardsThatShowUp(
-        try allCards(in: db), adding: coming, setAsideDecks: try coming.isEmpty ? [] : setAsideDecks(in: db),
+        try allCards(in: db), adding: coming, setAsideDecks: try setAsideDecks(in: db),
         queuePlaces: try queuePlaces(in: db), log: try logEntries(in: db))
 }
 
@@ -101,10 +103,10 @@ func queuePlaces(in db: Database) throws -> [String: Date] {
     return places
 }
 
-/// The decks that are set aside: every card that lives in one of them is set
-/// aside, unless it's buried or flagged, as its
-/// standing says. A tag's switch, kept from before decks for the conversion
-/// of Lucas's tags (ADR 0024), sets no card aside.
+/// The decks that are set aside: every card all of whose decks are among them
+/// is set aside, unless it's buried or flagged, as its standing says (#622).
+/// A tag's switch, kept from before decks for the conversion of Lucas's tags
+/// (ADR 0024), sets no card aside.
 func setAsideDecks(in db: Database) throws -> Set<String> {
     try decks(switchedOn: .setAside, in: db)
 }

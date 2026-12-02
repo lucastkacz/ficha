@@ -18,6 +18,7 @@ struct EngineMessagesTests {
         .cardNotFound(7), .cardNotDue(7), .cardNotInAppearance(7), .placementIsNotAnAnswer(7), .cardFlagged(7),
         .cardNotFlagged(7), .cardBuried(7), .cardNotBuried(7),
         .cardSetAside(7, decks: ["Historia"]), .cardSetAside(7, decks: ["Historia", "Historia::Roma"]),
+        .cardInOneDeck(7, deck: "Historia"),
         .notOneEmoji, .tagInsideItself("países"), .blankTagName, .tagNotPinned("países"),
         .blankDeckName, .defaultDeckName("Default"), .deckNameTaken("Historia"), .blankFolderName,
         .folderNameWithLevels("Historia::Roma"), .deckWithLevelsLeavingFolder("Historia::Roma::Foro"),
@@ -62,7 +63,8 @@ private enum ErrorCase: CaseIterable {
     case migratedByNewerVersion, blankSideOnNewCard
     case sideLeftBlank, noImageOnFront, noImageOnBack, noSoundOnFront, noSoundOnBack, cardNotFound, cardNotDue
     case cardNotInAppearance, placementIsNotAnAnswer, cardFlagged, cardNotFlagged, cardBuried, cardNotBuried
-    case cardSetAsideByOneDeck, cardSetAsideByDecks, notOneEmoji, tagInsideItself, blankTagName, tagNotPinned
+    case cardSetAsideByOneDeck, cardSetAsideByDecks, cardInOneDeck, notOneEmoji, tagInsideItself, blankTagName
+    case tagNotPinned
     case blankDeckName, defaultDeckName, deckNameTaken, blankFolderName, folderNameWithLevels
     case deckWithLevelsLeavingFolder, deckNamedAsDefaultLeavingFolder, defaultDeckStays
     case deckNotFound, blankTypeName, builtInTypeName, typeNameTaken, userTypeNotFound, cannotUndo
@@ -91,6 +93,7 @@ private enum ErrorCase: CaseIterable {
             case .cardNotBuried: .cardNotBuried
             case .cardSetAside(_, let decks) where decks.count == 1: .cardSetAsideByOneDeck
             case .cardSetAside: .cardSetAsideByDecks
+            case .cardInOneDeck: .cardInOneDeck
             case .notOneEmoji: .notOneEmoji
             case .tagInsideItself: .tagInsideItself
             case .blankTagName: .blankTagName

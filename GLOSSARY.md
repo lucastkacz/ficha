@@ -219,7 +219,7 @@ The day Ficha counts by: from 4:00, or as the user sets it, to the same hour the
 _Avoid_: calendar day, study day, rollover
 
 **Queue**:
-The decks waiting their turn for new cards, each on its own, also two in one folder: new cards come from the first alone until the user has met all of its cards, then from the next. Cards already met keep coming from every deck.
+The decks waiting their turn for new cards, each on its own, also two in one folder: new cards come from the first alone until the user has met all of its cards, then from the next. A card in several decks comes once, with the first of its decks whose turn comes; a deck set aside takes no turn. Cards already met keep coming from every deck.
 _Avoid_: playlist, order, schedule
 
 **Finish date**:

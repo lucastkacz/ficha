@@ -5,8 +5,8 @@ internal import GRDB
 extension Engine {
     /// Creates a card with `content`, as the Cards window's form and the
     /// imports make cards, and returns it. It goes straight into the user's
-    /// reviews as a new card, after the cards before it, unless its deck is
-    /// set aside. It's saved whether or not its
+    /// reviews as a new card, after the cards before it, unless every deck
+    /// it's in is set aside. It's saved whether or not its
     /// front repeats another card's: the duplicate rule only warns. It lives
     /// in the deck `deck`, by its whole name, which is made if it isn't there,
     /// or in Default, as `changeDeck(of:to:)` takes a deck, and refuses one.
@@ -66,29 +66,36 @@ extension Engine {
     }
 }
 
-/// Saves `content` as a new card in the deck `deck`, made if it isn't there,
-/// or in Default, created at `time`, going both ways when `bothWays` says so,
-/// and returns the card's id. Every card comes in through here, with content
-/// `CardContent` checked, and its deck as `madeDeck(named:in:)` makes it. A
-/// user type deleted meanwhile is refused.
+/// Saves `content` as a new card in the deck `deck`, its home, made if it
+/// isn't there, or in Default, and in the decks `alsoIn` too, each made as
+/// its home is, each once and never its home (#622), created at `time`,
+/// going both ways when `bothWays` says so, and returns the card's id. Every
+/// card comes in through here, with content `CardContent` checked, and its
+/// decks as `madeDeck(named:in:)` makes them. A user type deleted meanwhile
+/// is refused.
 @discardableResult
 func insertCard(
-    _ content: CardContent, deck: String = Deck.defaultName, bothWays: Bool = false, at time: Date,
-    in db: Database
+    _ content: CardContent, deck: String = Deck.defaultName, alsoIn: [String] = [], bothWays: Bool = false,
+    at time: Date, in db: Database
 ) throws -> Int64 {
     try checkExists(content.type, in: db)
     let deck = try madeDeck(named: deck, in: db)
+    var others: [String] = []
+    for other in alsoIn {
+        others.append(try madeDeck(named: other, in: db))
+    }
     try db.execute(
         sql: """
             INSERT INTO card (
                 type, front, back, frontHTML, backHTML, frontImage, backImage, frontSound, backSound, tags,
-                source, createdAt, bothWays, deck)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                source, createdAt, bothWays, deck, alsoIn)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
         arguments: [
             content.type?.column, content.front, content.back, content.frontHTML, content.backHTML,
             content.frontImage?.rawValue, content.backImage?.rawValue, content.frontSound?.rawValue,
             content.backSound?.rawValue, try tagsJSON(content.tags), content.source, time, bothWays, deck,
+            try otherDecksJSON(otherDecks(others, home: deck)),
         ]
     )
     return db.lastInsertedRowID

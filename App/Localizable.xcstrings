@@ -177,7 +177,7 @@
       }
     },
     "%lld cards go too, with their review logs, here and on your other devices." : {
-      "comment" : "In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, and never those of another deck in its folder.",
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it and in no other deck, counted on this Mac, and never those of another deck in its folder.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -221,6 +221,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld cards selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards stay, each in another of its decks." : {
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it that are in another deck too, counted on this Mac, which stay there.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 card stays, in another of its decks."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards stay, each in another of its decks."
                 }
               }
             }
@@ -450,7 +473,7 @@
       "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: its menu, as on its row in the sidebar."
     },
     "Add" : {
-      "comment" : "The button of the Cards window's card form that saves the card."
+      "comment" : "The button of the Cards window's Add to Deck sheet that puts the cards in the chosen deck too.\nThe button of the Cards window's card form that saves the card."
     },
     "Add Deck…" : {
       "comment" : "A button of the Cards window, beside one of Ficha's decks the user hasn't added: it asks how fast new cards come, and Start adds the deck."
@@ -460,6 +483,15 @@
     },
     "Add Step" : {
       "comment" : "Settings, under Advanced: adds a learning or relearning step at the end."
+    },
+    "Add to Deck" : {
+      "comment" : "The title of the Cards window's sheet that puts cards in another deck too."
+    },
+    "Add to Deck…" : {
+      "comment" : "A button of the Cards window that puts the selected cards in another deck too, where they are, asking which."
+    },
+    "Add to Deck… (⇧⌘D)" : {
+      "comment" : "The tooltip of the Cards window's button that puts the cards in another deck too."
     },
     "Added “%@”" : {
       "comment" : "In the Cards window's card form, after Add, with the front of the card it added."
@@ -632,11 +664,15 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "Card %lld is in no deck but “%@”, so it can't leave it, and nothing changed. Put it in another deck first, or move it to another deck instead." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "Card %lld is set aside with the deck “%@”. To bring it back, untick Set Aside on that deck in the Cards window." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "Card %lld is set aside with the decks %@. To bring it back, untick Set Aside on each of them in the Cards window." : {
+    "Card %lld is set aside with the decks %@. To bring it back, untick Set Aside on one of them in the Cards window." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
@@ -726,6 +762,29 @@
     },
     "Converting the sound…" : {
       "comment" : "In the place for the sound on a side of a card."
+    },
+    "Couldn't add %lld cards to another deck" : {
+      "comment" : "An alert's title in the Cards window, after Add in the Add to Deck sheet, or dragging cards onto a deck with Option held.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't add the card to another deck"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't add the %lld cards to another deck"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Couldn't add the card" : {
       "comment" : "An alert's title over the Cards window's card form."
@@ -887,6 +946,29 @@
     },
     "Couldn't read Ficha's deck “%@”" : {
       "comment" : "An alert's title in the Cards window as it opens, when the file of one of the decks that come with Ficha couldn't be read, with the deck's name."
+    },
+    "Couldn't remove %lld cards from this deck" : {
+      "comment" : "An alert's title in the Cards window, after Remove from This Deck.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't remove the card from this deck"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't remove the %lld cards from this deck"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Couldn't rename the folder “%@”" : {
       "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the folder's name."
@@ -1069,7 +1151,7 @@
       "comment" : "The title of the Cards window's question before it deletes a card, with its front."
     },
     "Delete…" : {
-      "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with its cards.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
+      "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with its cards in no other deck.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
     },
     "Delete… (⌘⌫)" : {
       "comment" : "The tooltip of Settings' Backups button that deletes copies.\nThe tooltip of the Cards window's button that deletes the cards."
@@ -1469,6 +1551,9 @@
     "Imported, due on %@" : {
       "comment" : "In the Cards window's review log: an import from Anki brought the card in with its progress, due on this day, as Anki had it, like “Imported, due on Oct 20, 2026”."
     },
+    "In %@" : {
+      "comment" : "In the Cards window's detail, under a card in several decks: the decks it's in, each by its whole name, its home first, like “In Arte and Historia › Roma”."
+    },
     "In days, or no limit" : {
       "comment" : "Settings, under Advanced: below the longest interval, its unit, and that at its most it has no limit."
     },
@@ -1835,13 +1920,13 @@
 
     },
     "No cards in %@" : {
-      "comment" : "In the Cards window: no card lives in this deck, set-aside ones too, with the deck's whole name, like “Idiomas › Inglés”."
+      "comment" : "In the Cards window: no card is in this deck, set-aside ones too, with the deck's whole name, like “Idiomas › Inglés”."
     },
     "No cards in Default" : {
-      "comment" : "In the Cards window: no card lives in Default, the deck of cards with no other."
+      "comment" : "In the Cards window: no card is in Default, the deck of cards with no other."
     },
     "No cards in the folder %@" : {
-      "comment" : "In the Cards window: no card lives in a deck of this folder, set-aside ones too."
+      "comment" : "In the Cards window: no card is in a deck of this folder, set-aside ones too."
     },
     "No cards to review right now." : {
 
@@ -2067,6 +2152,29 @@
     "Purple" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
+    "Put %lld cards in the deck you choose too, keeping them where they are." : {
+      "comment" : "Under the title of the Cards window's sheet that puts cards in another deck too, with how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Put the card in the deck you choose too, keeping it where it is."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Put the %lld cards in the deck you choose too, keeping them where they are."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Put Back" : {
       "comment" : "A button of the Cards window that puts the selected cards back: each goes back where it was."
     },
@@ -2099,6 +2207,9 @@
     },
     "Remove Step %lld" : {
       "comment" : "Settings, under Advanced: removes a learning or relearning step."
+    },
+    "Remove from This Deck" : {
+      "comment" : "A button of the Cards window that takes the selected cards out of the deck the sidebar shows, each staying in its other decks."
     },
     "Rename the folder “%@”" : {
       "comment" : "The title of the Cards window's sheet that renames a folder, with the folder's name."
@@ -2208,7 +2319,7 @@
       "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
     },
     "Set aside with %@" : {
-      "comment" : "In the Cards window's detail: the card is out of Lucas's reviews for now, since its deck is set aside, by its whole name, like “Set aside with Historia › Roma”."
+      "comment" : "In the Cards window's detail: the card is out of Lucas's reviews for now, since its decks, every one it's in, are set aside, by their whole names, like “Set aside with Historia › Roma”."
     },
     "Set aside · %lld of %lld met" : {
       "comment" : "Under a set-aside deck's name in the Cards window's sidebar: how many of its cards are met.",
@@ -2645,7 +2756,7 @@
       }
     },
     "set aside" : {
-      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its deck. Lowercase, like “now”."
+      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its decks. Lowercase, like “now”."
     },
     "space" : {
       "comment" : "The Space key's name, next to the button it presses."

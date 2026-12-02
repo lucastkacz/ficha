@@ -18,11 +18,12 @@ internal import GRDB
 //
 // A device that hears of a change applies it as an edit of its own, which
 // syncs as such, to the deck's row as the fetch left it, and to every card it
-// holds that lives in the deck, synced or not, as it held them then: the deck
-// alone, never a deck whose name starts with its own, as no deck sits inside
-// another (ADR 0052); the fetch applies the changes it brings after its decks
-// and before its cards (`Sync`'s `applyingRank()`). A rename moves those
-// cards to the deck's new name, and the row to its new name, the new row made
+// holds that's in the deck, its home or another of its decks (#622), synced
+// or not, as it held them then: the deck alone, never a deck whose name
+// starts with its own, as no deck sits inside another (ADR 0052); the fetch
+// applies the changes it brings after its decks and before its cards
+// (`Sync`'s `applyingRank()`). A rename renames the deck among those cards'
+// decks, and moves the row to its new name, the new row made
 // on this device when the old one was, and a row that joins one there made
 // here when either was (`moveRows(ofDeck:to:among:markingMadeHere:in:)`).
 // A deletion deletes every card the device that made it deleted, which its
@@ -31,8 +32,11 @@ internal import GRDB
 // meanwhile: Lucas decided so on 2026-10-31, in the review of #379, so that
 // no card the user deleted comes back through Default, chosen to sync. Of
 // the other cards in the deck, which that device didn't delete, such as one
-// it never held, it deletes those that sync and moves those that don't to
-// Default. Each card it deletes goes with what goes with a card another
+// it never held, one in another deck too stays there, the deck leaving its
+// decks, as it does on the device that deleted it (#622): its home moves to
+// the first of its other decks when it was its home. Of the rest, it deletes
+// those that sync and moves those that don't to Default. Each card it
+// deletes goes with what goes with a card another
 // device deleted (`SyncedDeletions.swift`), and with its record, if iCloud
 // holds one, one that left included; it's never sent again. Then the rows
 // go, with whether they were made here. A record holds 1 MB beside its
@@ -40,7 +44,7 @@ internal import GRDB
 // those that didn't sync on that device first, whose records' deletions
 // reach no other device: a deletion of more cards that don't sync leaves
 // the rest to go as cards that device didn't delete. Each field the edit
-// changes, a card's deck or what a deck's row has of its own, records it as
+// changes, a card's decks or what a deck's row has of its own, records it as
 // made when the change was, or a millisecond after it last changed, as a
 // tag's change records it (`stamp(_:of:changedBy:in:)`), and an old row's
 // record waits to be deleted, as the device that made it deletes it. That
@@ -53,8 +57,8 @@ internal import GRDB
 // the rows it changed, in the order they were made, as on the device that
 // made them (`RecordedChange.take`).
 
-/// A rename or a deletion of a deck, which reaches every card that lives in
-/// it, and its row: the deck alone (ADR 0052).
+/// A rename or a deletion of a deck, which reaches every card in it, its home
+/// or another of its decks (#622), and its row: the deck alone (ADR 0052).
 enum DeckEdit: Sendable, Equatable {
     /// The deck `deck`, the first, renamed to the second.
     case rename(String, to: String)
@@ -175,7 +179,7 @@ struct DeckChangesSince: Sendable {
     let held: [DeckChange]
 
     /// The deck `deck`, by its whole name, after the new changes, as the
-    /// device's cards that lived in it went: renamed, or nil once deleted,
+    /// device's cards in it went: renamed, or nil once deleted,
     /// when a change reached it, and each change made after that one
     /// following on; as it is otherwise.
     func name(of deck: String) -> String? {
@@ -234,13 +238,14 @@ private struct Reached: ReachedByChanges {
 /// as the file's header says, and returns what it changed.
 private func apply(_ change: DeckChange, among reached: Reached?, in db: Database) throws -> Reached {
     let deck = change.edit.deck
-    let cards = try cardsLiving(inDeck: deck, in: db).filter { reached?.cards.contains($0.id) ?? true }
+    let cards = try cardsIn(deck: deck, in: db).filter { reached?.cards.contains($0.id) ?? true }
     let rows = try rowNames(ofDeck: deck, among: reached?.decks, in: db)
     var changed = Reached()
     switch change.edit {
     case .rename(_, let name):
         for card in cards {
-            try db.execute(sql: "UPDATE card SET deck = ? WHERE id = ?", arguments: [name, card.id])
+            let renamed = card.decks(renaming: deck, to: name)
+            try setDecks(of: card.id, home: renamed.home, alsoIn: renamed.alsoIn, in: db)
             try stamp(.deck, of: card.row, changedBy: change.madeAt, in: db)
             try waitToBeSent(card.row, as: .saved, in: db)
             changed.cards.insert(card.id)
@@ -287,10 +292,12 @@ private func apply(_ change: DeckChange, among reached: Reached?, in db: Databas
         }
         let whatSyncs = try WhatSyncs(in: db)
         for card in cards where !named.contains(card.uuid) {
-            if whatSyncs.cardSyncs(inDeck: card.deck) {
+            let left = card.decks(leaving: deck)
+            if left == nil, whatSyncs.cardSyncs(inDecks: card.decks) {
                 try deleteCard(card.uuid, deletedBy: change, in: db)
             } else {
-                try db.execute(sql: "UPDATE card SET deck = ? WHERE id = ?", arguments: [Deck.defaultName, card.id])
+                try setDecks(
+                    of: card.id, home: left?.home ?? Deck.defaultName, alsoIn: left?.alsoIn ?? [], in: db)
                 try stamp(.deck, of: card.row, changedBy: change.madeAt, in: db)
                 try waitToBeSent(card.row, as: .saved, in: db)
                 changed.cards.insert(card.id)
@@ -328,31 +335,66 @@ private func deleteCard(_ id: UUID, deletedBy change: DeckChange, in db: Databas
     }
 }
 
-/// A card that lives in a deck, as a change to the deck reaches it.
+/// A card in a deck, its home or another of its decks, as a change to the
+/// deck reaches it.
 struct CardInDeck {
     let id: Int64
     let uuid: UUID
-    /// The deck it lives in, by its whole name.
-    let deck: String
+    /// The deck it lives in, its home, by its whole name.
+    let home: String
+    /// The other decks it's in, by their whole names, as `Card.alsoIn` keeps
+    /// them (#622).
+    let alsoIn: [String]
 
     /// The row it syncs as.
     var row: SyncedRow {
         .card(uuid)
     }
+
+    /// Every deck it's in, its home first.
+    var decks: [String] {
+        [home] + alsoIn
+    }
+
+    /// Its decks once the deck `deck` is renamed `name`: its home and its
+    /// other decks, each `name` where it was `deck`.
+    func decks(renaming deck: String, to name: String) -> (home: String, alsoIn: [String]) {
+        (home == deck ? name : home, alsoIn.map { $0 == deck ? name : $0 })
+    }
+
+    /// Its decks once it leaves the deck `deck`: the others, the first of
+    /// them its home, or nil when `deck` is the only deck it's in.
+    func decks(leaving deck: String) -> (home: String, alsoIn: [String])? {
+        let left = decks.filter { $0 != deck }
+        guard let home = left.first else {
+            return nil
+        }
+        return (home, Array(left.dropFirst()))
+    }
 }
 
-/// Every card that lives in the deck `deck`, never Default, buried ones too,
-/// in `db`, in the order they came in: the deck alone, compared character by
-/// character, never a deck whose name starts with its own (ADR 0052).
-func cardsLiving(inDeck deck: String, in db: Database) throws -> [CardInDeck] {
+/// Every card in the deck `deck`, never Default, its home or another of its
+/// decks (#622), buried ones too, in `db`, in the order they came in: the
+/// deck alone, compared character by character, never a deck whose name
+/// starts with its own (ADR 0052).
+func cardsIn(deck: String, in db: Database) throws -> [CardInDeck] {
     try Row.fetchAll(
-        db, sql: "SELECT id, uuid, deck FROM card WHERE deck = ? ORDER BY id", arguments: [deck]
+        db,
+        sql: """
+            SELECT id, uuid, deck, alsoIn FROM card
+            WHERE deck = ? OR ? IN (SELECT value FROM json_each(card.alsoIn))
+            ORDER BY id
+            """,
+        arguments: [deck, deck]
     ).map { row in
         let uuid: String = try row.decode(forColumn: "uuid")
         guard let id = UUID(uuidString: uuid) else {
             throw unreadable("A card isn't named by a UUID")
         }
-        return CardInDeck(id: try row.decode(forColumn: "id"), uuid: id, deck: try row.decode(forColumn: "deck"))
+        let home: String = try row.decode(forColumn: "deck")
+        return CardInDeck(
+            id: try row.decode(forColumn: "id"), uuid: id, home: home,
+            alsoIn: otherDecks(try otherDecksFromJSON(try row.decode(forColumn: "alsoIn")), home: home))
     }
 }
 
@@ -412,12 +454,13 @@ func deleteRows(ofDeck deck: String, among rows: Set<String>? = nil, in db: Data
 }
 
 /// The decks that exist apart from `deck`, in `db`, but Default: each a row
-/// of the `deck` table has and each a card lives in. A folder is no deck
-/// (ADR 0052).
+/// of the `deck` table has and each a card is in, its home or another of its
+/// decks (#622). A folder is no deck (ADR 0052).
 func decksThatExist(apartFrom deck: String, in db: Database) throws -> Set<String> {
     let rows = try String.fetchAll(db, sql: "SELECT name FROM deck")
     let livedIn = try String.fetchAll(db, sql: "SELECT DISTINCT deck FROM card")
-    return Set(rows + livedIn).subtracting([deck, Deck.defaultName])
+    let shownIn = try String.fetchAll(db, sql: "SELECT DISTINCT other.value FROM card, json_each(card.alsoIn) AS other")
+    return Set(rows + livedIn + shownIn).subtracting([deck, Deck.defaultName])
 }
 
 /// Whether the device holds a change to a deck, one it made or heard of, that
@@ -431,7 +474,7 @@ func holdsAChange(reaching deck: String, in db: Database) throws -> Bool {
 
 /// Refuses `deck`, which was to be renamed, moved or deleted in `db`, when
 /// it's Default, which never is, or when it isn't there: no row has it and
-/// no card lives in it.
+/// no card is in it.
 func checkDeckToChange(_ deck: String, in db: Database) throws {
     guard deck != Deck.defaultName else {
         throw EngineError.defaultDeckStays

@@ -23,15 +23,18 @@ import SwiftUI
 /// the Actions menu above the grid while the sidebar chose it
 /// (`DeckMenu.swift`), set it aside, give it a color and an emoji, rename it,
 /// in the rename sheet (`RenameSheet.swift`), which can put it in a folder
-/// too, move it to a folder or out of one, and delete it, with its cards,
+/// too, move it to a folder or out of one, and delete it, with its cards in no other deck,
 /// asking first. A folder's context menu, and the Actions menu above the grid
 /// while the sidebar chose it, rename it, in the rename sheet, and delete it,
 /// asking first, which leaves its decks out of any folder, deleting none. A
-/// card shows its deck alone: the database keeps its tags and its type, which
-/// the window shows nowhere (#538). Change Deck… moves the selected cards to
-/// the deck Lucas picks in its sheet, or names there with New Deck…
-/// (`ChangeDeckSheet.swift`), and so does dragging them onto a deck in the
-/// sidebar, where a deck dragged onto a folder, or a deck in one, goes into
+/// card shows its decks alone, those it's in when it's in more than one:
+/// the database keeps its tags and its type, which the window shows nowhere
+/// (#538). Change Deck… moves the selected cards to the deck Lucas picks in
+/// its sheet, or names there with New Deck… (`ChangeDeckSheet.swift`), and so
+/// does dragging them onto a deck in the sidebar; Add to Deck… puts them in
+/// that deck too, in the sheet's add mode, and so does dragging them with ⌥;
+/// Remove from This Deck takes them out of the deck the sidebar shows, while
+/// each is in another (#622). A deck dragged onto a folder, or a deck in one, goes into
 /// that folder, or onto the Your Decks title out of any (`SidebarDrops.swift`).
 /// The card form and the editor have a Deck field, whose New Deck… names a deck
 /// in the New Deck sheet (`NewDeckSheet.swift`), which the New Deck… button at
@@ -294,10 +297,11 @@ struct CardsView: View {
     }
 
     /// What the question before Lucas deletes the deck of `deletion` says
-    /// under its title, a sentence for each thing it does: the cards in it,
-    /// counted on this Mac, which go here and on his other devices, whether
-    /// or not they sync, as he
-    /// decided on 2026-10-31 (`DeckChanges.swift`); and that it can't be
+    /// under its title, a sentence for each thing it does: the cards in it
+    /// alone, counted on this Mac, which go here and on his other devices,
+    /// whether or not they sync, as he decided on 2026-10-31
+    /// (`DeckChanges.swift`); those in another deck too, which stay there,
+    /// when there are any (#622); and that it can't be
     /// undone, though the daily backups hold them. The sentences follow one
     /// another as the String Catalog joins them (`joinedSentences(_:)`).
     private func deckDeletionMessage(for deletion: DeckDeletion) -> String {
@@ -307,9 +311,18 @@ struct CardsView: View {
                 localized:
                     "\(deletion.cards) cards go too, with their review logs, here and on your other devices.",
                 comment: """
-                    In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, \
-                    and never those of another deck in its folder.
+                    In the Cards window's question before it deletes a deck: the cards in it and in no other deck, \
+                    counted on this Mac, and never those of another deck in its folder.
                     """))
+        if deletion.saysWhatStays {
+            sentences.append(
+                String(
+                    localized: "\(deletion.staying) cards stay, each in another of its decks.",
+                    comment: """
+                        In the Cards window's question before it deletes a deck: the cards in it that are in another \
+                        deck too, counted on this Mac, which stay there.
+                        """))
+        }
         sentences.append(
             String(
                 localized: "You can't undo this, but the daily backups, in Settings › Advanced, hold what it deletes.",
@@ -492,6 +505,21 @@ struct CardsView: View {
                 title: LocalizedStringResource(
                     "Couldn't move \(count) cards to another deck",
                     comment: "An alert's title in the Cards window's Change Deck sheet, after Move."),
+                message: error.messageInCardsWindow(actingOn: count))
+        case .addToDeck(let count):
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't add \(count) cards to another deck",
+                    comment: """
+                        An alert's title in the Cards window, after Add in the Add to Deck sheet, or dragging cards \
+                        onto a deck with Option held.
+                        """),
+                message: error.messageInCardsWindow(actingOn: count))
+        case .removeFromThisDeck(let count):
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't remove \(count) cards from this deck",
+                    comment: "An alert's title in the Cards window, after Remove from This Deck."),
                 message: error.messageInCardsWindow(actingOn: count))
         case .setAside(let deck):
             return Failure(
@@ -698,7 +726,7 @@ struct CardsView: View {
                     comment: "A section of the Cards window's sidebar: the user's decks, in folders or in none."
                 )
                 // A deck dropped here leaves its folder.
-                .takingSidebarDrops { state.dropOnDecksTitle($0) }
+                .takingSidebarDrops { dragged, _ in state.dropOnDecksTitle(dragged) }
                 .contextMenu {
                     YourDecksTitleMenuItems(state: $state)
                 }
@@ -1033,7 +1061,8 @@ struct CardsView: View {
 
     /// A button for each thing Lucas can do with what the detail shows, as
     /// the state offers them: Edit, Flag…, Set Aside or Put Back, Turn On or
-    /// Turn Off Both Ways, Change Deck… and Delete…, in that order. Each button
+    /// Turn Off Both Ways, Change Deck…, Add to Deck…, Remove from This Deck
+    /// and Delete…, in that order. Each button
     /// calls the state, which reads the
     /// selection as it is when Lucas acts, never as the button had it: SwiftUI
     /// keeps the action a keyboard shortcut had when its button first showed,
@@ -1061,6 +1090,12 @@ struct CardsView: View {
         }
         if actions.contains(.changeDeck) {
             changeDeckButton
+        }
+        if actions.contains(.addToDeck) {
+            addToDeckButton
+        }
+        if actions.contains(.removeFromThisDeck) {
+            removeFromThisDeckButton
         }
         if actions.contains(.delete) {
             deleteButton
@@ -1185,6 +1220,44 @@ struct CardsView: View {
                 comment: "The tooltip of the Cards window's button that moves the cards to another deck."))
     }
 
+    /// Add to Deck…, which asks which deck the selected cards are put in
+    /// too, where they are, in the Change Deck sheet's add mode: ⇧⌘D, beside
+    /// Change Deck…'s ⌘D, since macOS keeps ⌥⌘D for hiding the Dock (#622).
+    private var addToDeckButton: some View {
+        Button(
+            String(
+                localized: "Add to Deck…",
+                comment: """
+                    A button of the Cards window that puts the selected cards in another deck too, where they are, \
+                    asking which.
+                    """
+            )
+        ) {
+            state.askToAddToDeck()
+        }
+        .keyboardShortcut("d", modifiers: [.command, .shift])
+        .help(
+            Text(
+                "Add to Deck… (⇧⌘D)",
+                comment: "The tooltip of the Cards window's button that puts the cards in another deck too."))
+    }
+
+    /// Remove from This Deck, which takes the deck the sidebar shows out of
+    /// the selected cards' decks, each staying in its others (#622).
+    private var removeFromThisDeckButton: some View {
+        Button(
+            String(
+                localized: "Remove from This Deck",
+                comment: """
+                    A button of the Cards window that takes the selected cards out of the deck the sidebar shows, \
+                    each staying in its other decks.
+                    """
+            )
+        ) {
+            state.removeFromThisDeck()
+        }
+    }
+
     /// The title of the question before Lucas deletes the cards in `rows`:
     /// the card's front when it's one, or how many when they're several.
     private func deletionTitle(for rows: [CardRow]) -> Text {
@@ -1243,7 +1316,7 @@ private struct FolderBranch: View {
             }
             .badge(folder.counts.due)
             .opacity(folder.isGrayed ? 0.5 : 1)
-            .takingSidebarDrops { state.drop($0, onFolder: folder.name) }
+            .takingSidebarDrops { dragged, _ in state.drop(dragged, onFolder: folder.name) }
             .tag(folder.item)
             .contextMenu {
                 if let menu = state.menu(forFolder: folder.name) {
@@ -1366,7 +1439,7 @@ private struct DeckRowView: View {
         }
         .badge(row.counts.due)
         .opacity(row.isGrayed ? 0.5 : 1)
-        .takingSidebarDrops { state.drop($0, onDeck: row.id) }
+        .takingSidebarDrops { dragged, adding in state.drop(dragged, onDeck: row.id, adding: adding) }
         .dragging(row.isDraggable ? .deck(row.id) : nil)
         .tag(row.item)
         .contextMenu {
