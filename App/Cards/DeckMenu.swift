@@ -365,8 +365,8 @@ struct DeckBar: View {
                     Text(
                         "Actions",
                         comment: """
-                            A menu button of the Cards window, above the grid while the sidebar chose a deck: \
-                            the deck's menu, as on its row in the sidebar.
+                            A menu button of the Cards window, above the grid while the sidebar chose a deck or a \
+                            folder: its menu, as on its row in the sidebar.
                             """)
                 }
                 .fixedSize()

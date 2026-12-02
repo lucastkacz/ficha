@@ -9,9 +9,10 @@ import Foundation
 // than one level puts it in the folder its first level names; Move to
 // Folder ▸, which lists the folders and None; and Delete…, which asks first,
 // saying how many cards it deletes; Default's offers none of them. A
-// folder's menu, on its row, offers Rename…, which renames the first level
-// of each of its decks, and Delete Folder…, which asks first and leaves its
-// decks out of any, deleting none. In the sidebar, cards dropped on a deck
+// folder's menu, on its row and in the Actions menu above the grid while the
+// sidebar chose it, which is its keyboard path, offers Rename…, which renames
+// the first level of each of its decks, and Delete Folder…, which asks first
+// and leaves its decks out of any, deleting none. In the sidebar, cards dropped on a deck
 // move there, as Change Deck moves them; a deck dropped on a folder, or on a
 // deck in one, moves into that folder, and dropped on the Your Decks
 // section's title, out of any. A folder isn't dragged. The window follows a
@@ -92,6 +93,35 @@ extension CardsWindowState {
 
     /// The items of a folder's menu, in its order.
     public static let folderMenu: [FolderMenuItem] = [.rename, .delete]
+
+    /// What a folder's menu offers (ADR 0052): in the sidebar, as its row's
+    /// context menu, and above the grid while the sidebar chose it, as the
+    /// Actions menu, which is how the keyboard reaches it, as a deck's
+    /// (`DeckMenu`). The same menu in both places, which acts on the one
+    /// folder.
+    public struct FolderMenu: Sendable, Equatable {
+        /// The folder, by its name.
+        public let folder: String
+
+        /// The menu's items, in its order (`folderMenu`).
+        public var items: [FolderMenuItem] {
+            CardsWindowState.folderMenu
+        }
+    }
+
+    /// What the menu of the folder `folder` offers, while the sidebar lists
+    /// it; nil otherwise.
+    public func menu(forFolder folder: String) -> FolderMenu? {
+        folderRow(folder) == nil ? nil : FolderMenu(folder: folder)
+    }
+
+    /// The menu of the folder the sidebar chose, which the Actions menu above
+    /// the grid offers, the keyboard's way to a folder's menu: nil while the
+    /// sidebar chose something else.
+    public var chosenFolderMenu: FolderMenu? {
+        guard case .cards(.folder(let folder)) = sidebarItem else { return nil }
+        return menu(forFolder: folder)
+    }
 }
 
 extension CardsWindowState.DeckRow {

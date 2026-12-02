@@ -878,6 +878,8 @@ struct CardsView: View {
             VStack(spacing: 0) {
                 if let menu = state.chosenDeckMenu {
                     DeckBar(menu: menu, state: $state)
+                } else if let menu = state.chosenFolderMenu {
+                    FolderBar(menu: menu, state: $state)
                 }
                 if !rows.isEmpty {
                     // The grid's tiles at the Cards window's card size,
@@ -1244,25 +1246,71 @@ private struct FolderBranch: View {
             .takingSidebarDrops { state.drop($0, onFolder: folder.name) }
             .tag(folder.item)
             .contextMenu {
-                FolderMenuItems(folder: folder.name, state: $state)
+                if let menu = state.menu(forFolder: folder.name) {
+                    FolderMenuItems(menu: menu, state: $state)
+                }
             }
         }
     }
 }
 
-/// The items of a folder's menu, on its row in the sidebar, as the state
-/// lists them (`CardsWindowState.folderMenu`): Rename…, which opens the
-/// rename sheet on its name, and Delete Folder…, which asks first.
-private struct FolderMenuItems: View {
-    let folder: String
+/// The bar above the grid while the sidebar chose a folder (ADR 0052): the
+/// folder's name, after Finder's folder symbol, and the Actions menu, which
+/// holds the folder's menu, as its row's context menu in the sidebar does.
+/// It's the keyboard's way to that menu, as `DeckBar` is a deck's: the arrow
+/// keys choose the folder in the sidebar, Tab goes on to the Actions menu
+/// while Keyboard navigation is on in System Settings, and Space opens it.
+private struct FolderBar: View {
+    let menu: CardsWindowState.FolderMenu
     @Binding var state: CardsWindowState
 
     var body: some View {
-        ForEach(CardsWindowState.folderMenu, id: \.self) { item in
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Label {
+                    Text(verbatim: menu.folder)
+                } icon: {
+                    Image(systemName: CardGroup.folder(menu.folder).symbol)
+                }
+                .lineLimit(1)
+                .truncationMode(.middle)
+                // Its whole name, which a narrow pane may cut short.
+                .help(Text(verbatim: menu.folder))
+                Spacer()
+                Menu {
+                    FolderMenuItems(menu: menu, state: $state)
+                } label: {
+                    Text(
+                        "Actions",
+                        comment: """
+                            A menu button of the Cards window, above the grid while the sidebar chose a deck or a \
+                            folder: its menu, as on its row in the sidebar.
+                            """)
+                }
+                .fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            Divider()
+        }
+        .background(.bar)
+    }
+}
+
+/// The items of a folder's menu, on its row in the sidebar and in the
+/// Actions menu above the grid, as the state lists them
+/// (`CardsWindowState.FolderMenu.items`): Rename…, which opens the rename
+/// sheet on its name, and Delete Folder…, which asks first.
+private struct FolderMenuItems: View {
+    let menu: CardsWindowState.FolderMenu
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        ForEach(menu.items, id: \.self) { item in
             switch item {
             case .rename:
                 Button {
-                    state.askToRenameFolder(folder)
+                    state.askToRenameFolder(menu.folder)
                 } label: {
                     Text(
                         "Rename…",
@@ -1273,7 +1321,7 @@ private struct FolderMenuItems: View {
                 }
             case .delete:
                 Button {
-                    state.askToDeleteFolder(folder)
+                    state.askToDeleteFolder(menu.folder)
                 } label: {
                     Text(
                         "Delete Folder…",

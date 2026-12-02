@@ -292,6 +292,24 @@ struct CardsWindowDeckEditsTests {
         #expect(window.failure == nil)
     }
 
+    @Test(
+        "while the sidebar chose a folder, the Actions menu above the grid offers its menu, Rename… and Delete Folder…, as its row does, and none while it chose a deck",
+        .bug(id: 620))
+    func aChosenFoldersMenuIsAboveTheGrid() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        var window = openWindow()
+
+        window.choose(.cards(.folder("Arte")))
+        let onTheFolder = window.chosenFolderMenu
+        window.choose(.cards(.deck("Arte::Pintura")))
+
+        #expect(onTheFolder == window.menu(forFolder: "Arte"))
+        #expect(onTheFolder?.folder == "Arte")
+        #expect(onTheFolder?.items == [.rename, .delete])
+        #expect(window.chosenFolderMenu == nil)
+        #expect(window.menu(forFolder: "Música") == nil)
+    }
+
     // The sidebar chose the folder Arte, closed. Pintura, a deck in no
     // folder, keeps Cultura::Pintura in Cultura; Historia::Roma leaves its
     // folder.
