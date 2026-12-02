@@ -104,7 +104,9 @@ extension Engine {
     /// which would make a folder of Barroco: rename it first.
     public func deleteFolder(_ folder: String) throws(EngineError) {
         try write { db in
-            try moveDecks(ofFolder: folder, in: db) { try checkedNameOutOfFolder($0) }
+            try moveDecks(ofFolder: folder, in: db) { (deck: String) throws(EngineError) -> String in
+                try checkedNameOutOfFolder(deck)
+            }
         }
     }
 }
