@@ -57,27 +57,37 @@ private struct CreatingCards: ViewModifier {
 
 /// The card form, a sheet over the Cards window: the deck the card goes to,
 /// which starts as `CardsWindowState` says, with New Deck… to name one in the
-/// New Deck sheet (`NewDeckSheet.swift`), a front and a back, each with its
-/// text, an image and a sound, dragged or pasted under it, an image also with
-/// ⌘V in its text while the clipboard holds no text, and Both ways. No type, no
-/// tags and no source: the card it adds has none of them (#538, #607). Add
-/// saves the card and keeps the form open, with the front and the back
-/// cleared for the next one, as Anki's Add window does; Return adds too, Option-Return starts a new
-/// line, and Escape closes, as Close does. While the front repeats another
-/// card's, the form says so under it, with Show Card (⌘R), which sets the form
-/// aside, as it is, until it's opened the same way again, and selects that card
-/// in the window. A form taller than the window scrolls above Close and Add.
+/// New Deck sheet (`NewDeckSheet.swift`), the formatting bar
+/// (`FormattingBar`), which formats the side the user last typed in, a front
+/// and a back, each with its text and its formatting (`FormattedTextEditor`),
+/// an image and a sound, dragged or pasted under it, an image also with ⌘V in
+/// its text while the clipboard holds no text, and Both ways. No type, no tags
+/// and no source: the card it adds has none of them (#538, #607). Add saves
+/// the card and keeps the form open, with the front and the back cleared, their
+/// formatting too, for the next one, as Anki's Add window does; Return adds
+/// too, Option-Return starts a new line, or a new item in a list, and Escape
+/// closes, as Close does. While the front repeats another card's, the form
+/// says so under it, with Show Card (⌘R), which sets the form aside, as it is,
+/// until it's opened the same way again, and selects that card in the window.
+/// A form taller than the window scrolls above Close and Add.
 /// `CardsWindowState` decides what the form holds after each change, whether
-/// Add is on and what it warns about; the sheet draws it, and keeps which field
-/// has the focus. When a card can't be added, an alert says why, and the fields
-/// stay as the user left them.
+/// Add is on and what it warns about; the sheet draws it, keeps which field
+/// has the focus, and keeps the text the user types in each side, which it
+/// hands the state as the side's plain text and formatting each time it
+/// changes. When a card can't be added, an alert says why, and the fields stay
+/// as the user left them.
 private struct CardFormSheet: View {
     @Binding var state: CardsWindowState
     /// The tallest the sheet gets, as `sheetWithinWindow` hands it.
     let maximumHeight: CGFloat
     /// What couldn't be saved, as the alert over the sheet says it.
     let failure: Binding<Failure?>
-    @FocusState private var isFrontFocused: Bool
+    /// The front and the back as the user types them.
+    @State private var sides: EditedSides
+    /// The side whose text has the focus.
+    @FocusState private var focusedText: CardSide?
+    /// The side the bar formats: the one the user last typed in.
+    @State private var barSide = CardSide.front
     /// The part of the form that has the focus, which it scrolls to.
     @FocusedValue(\.cardFormPart) private var focusedPart
     /// The space between the form's parts, and around them.
@@ -85,6 +95,15 @@ private struct CardFormSheet: View {
     private let padding: CGFloat = 20
     /// The height of Close and Add, which stay in view under what scrolls.
     private let buttonsHeight: CGFloat = 28
+
+    init(state: Binding<CardsWindowState>, maximumHeight: CGFloat, failure: Binding<Failure?>) {
+        _state = state
+        self.maximumHeight = maximumHeight
+        self.failure = failure
+        // The form as Show Card set it aside, or a new one.
+        let draft = state.wrappedValue.cardForm?.draft ?? CardsWindowState.CardForm.Draft()
+        _sides = State(initialValue: EditedSides(draft))
+    }
 
     var body: some View {
         if let form = state.cardForm {
@@ -119,11 +138,23 @@ private struct CardFormSheet: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .onAppear {
-                isFrontFocused = true
+                focusedText = .front
             }
-            // Back to the front for the next card.
+            // Back to the front, cleared, for the next card.
             .onChange(of: form.addedCards.count) {
-                isFrontFocused = true
+                sides = EditedSides(form.draft)
+                focusedText = .front
+            }
+            .onChange(of: sides.front.text) {
+                takeSide(.front)
+            }
+            .onChange(of: sides.back.text) {
+                takeSide(.back)
+            }
+            .onChange(of: focusedText) {
+                if let focusedText {
+                    barSide = focusedText
+                }
             }
             .failureAlert(failure)
             .newDeckSheet(for: .form, $state)
@@ -143,12 +174,15 @@ private struct CardFormSheet: View {
                 .cardFormPart(.deck)
             }
             GridRow {
-                gridLabel(Text("Front", comment: "In the Cards window's card form, the label of the card's front."))
+                Color.clear
+                    .gridCellUnsizedAxes([.horizontal, .vertical])
+                FormattingBar(side: $sides[barSide])
+            }
+            GridRow {
+                let label = Text("Front", comment: "In the Cards window's card form, the label of the card's front.")
+                gridLabel(label)
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("Front", text: draft(\.front.text), axis: .vertical)
-                        .lineLimit(1...4)
-                        .alignedAsItReads(form.draft.front.text)
-                        .focused($isFrontFocused)
+                    sideEditor(.front, label: label, height: 56)
                         .cardFormPart(.text(.front))
                         .pastesImages(while: focusedPart == .text(.front)) { image in
                             state.putImageInForm(image, on: .front)
@@ -163,11 +197,10 @@ private struct CardFormSheet: View {
                 }
             }
             GridRow {
-                gridLabel(Text("Back", comment: "In the Cards window's card form, the label of the card's back."))
+                let label = Text("Back", comment: "In the Cards window's card form, the label of the card's back.")
+                gridLabel(label)
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("Back", text: draft(\.back.text), axis: .vertical)
-                        .lineLimit(4...10)
-                        .alignedAsItReads(form.draft.back.text)
+                    sideEditor(.back, label: label, height: 112)
                         .cardFormPart(.text(.back))
                         .pastesImages(while: focusedPart == .text(.back)) { image in
                             state.putImageInForm(image, on: .back)
@@ -182,11 +215,34 @@ private struct CardFormSheet: View {
                     .cardFormPart(.bothWays)
             }
         }
-        .textFieldStyle(.roundedBorder)
-        // A focused text field keeps Return from reaching the default button.
-        .onSubmit {
+    }
+
+    /// The text of `side`, named `label` for VoiceOver, `height` tall, whose
+    /// Return adds and Escape closes, as the default button and Close do,
+    /// since a focused text view keeps them from reaching them.
+    private func sideEditor(_ side: CardSide, label: Text, height: CGFloat) -> some View {
+        FormattedTextEditor(side: $sides[side], label: label, height: height) {
             state.addCard()
+        } cancel: {
+            state.closeCardForm()
         }
+        .focused($focusedText, equals: side)
+    }
+
+    /// Hands the state the plain text and formatting of `side`, as the user
+    /// typed or formatted it.
+    private func takeSide(_ side: CardSide) {
+        guard var draft = state.cardForm?.draft else { return }
+        let reading = sides[side].reading
+        switch side {
+        case .front:
+            draft.front.text = reading.text
+            draft.front.formatting = reading.formatting
+        case .back:
+            draft.back.text = reading.text
+            draft.back.formatting = reading.formatting
+        }
+        state.changeDraft(draft)
     }
 
     /// The last card added, Close and Add.
@@ -270,6 +326,15 @@ private enum CardFormPart: Hashable {
     case image(CardSide)
     case sound(CardSide)
     case bothWays
+}
+
+extension EditedSides {
+    /// The front and the back as `draft` holds them.
+    fileprivate init(_ draft: CardsWindowState.CardForm.Draft) {
+        self.init(
+            front: EditedSide(text: draft.front.text, formatting: draft.front.formatting),
+            back: EditedSide(text: draft.back.text, formatting: draft.back.formatting))
+    }
 }
 
 extension FocusedValues {

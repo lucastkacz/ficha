@@ -911,8 +911,8 @@ struct CardsView: View {
         case .card(let card):
             CardEditor(
                 card: card, images: state.editedImages, shownImages: state.images, sounds: state.editedSounds,
-                bothWays: state.editedBothWays, deck: state.editedDeck, decks: state.deckFieldChoices(.editor),
-                canSave: state.canSaveCard, isSearching: isSearchFocused
+                bothWays: state.editedBothWays, deck: state.editedDeck, formatting: state.editedFormatting,
+                decks: state.deckFieldChoices(.editor), canSave: state.canSaveCard, isSearching: isSearchFocused
             ) { dropped, side in
                 state.putImageInEditor(dropped, on: side)
             } removeImage: { side in
@@ -932,6 +932,8 @@ struct CardsView: View {
                 state.setBothWaysInEditor(bothWays)
             } setDeck: { deck in
                 state.setDeckInEditor(deck)
+            } setFormatting: { formatting, side in
+                state.setFormattingInEditor(formatting, on: side)
             } newDeck: {
                 state.askForNewDeck(in: .editor)
             } save: { content in

@@ -589,11 +589,23 @@
     "Blue" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
+    "Body" : {
+      "comment" : "In the card form's and the editor's size menu: the usual text."
+    },
+    "Bold" : {
+      "comment" : "The card form's and the editor's button that makes text bold."
+    },
+    "Bold (⌘B)" : {
+      "comment" : "The tooltip of the card form's and the editor's Bold button."
+    },
     "Both ways" : {
       "comment" : "In the Cards window's detail, above a card's front: it's also reviewed back first, its back, then its front.\nIn the Cards window, the checkbox of a card that is also reviewed back first: its back, then its front."
     },
     "Bring along cards due within" : {
       "comment" : "Settings, under Interruptions: the look-ahead, how soon a card due later may come along."
+    },
+    "Bulleted List" : {
+      "comment" : "The card form's and the editor's button that makes lines a bulleted list, or text again."
     },
     "Camera" : {
       "comment" : "A detector in Diagnostics: the cameras in use."
@@ -1265,6 +1277,9 @@
     "Folder" : {
       "comment" : "Settings, under Backups: the folder the copies are in.\nThe first field of the Cards window's sheet that makes a folder: the folder's name."
     },
+    "Font" : {
+      "comment" : "The card form's and the editor's menu of the text's font, for VoiceOver."
+    },
     "Forgot" : {
       "comment" : "The review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
     },
@@ -1493,6 +1508,12 @@
     "It waits in its deck, out of your reviews, until it's fixed." : {
       "comment" : "Under the title of the Cards window's sheet that flags a card."
     },
+    "Italic" : {
+      "comment" : "The card form's and the editor's button that puts text in italics."
+    },
+    "Italic (⌘I)" : {
+      "comment" : "The tooltip of the card form's and the editor's Italic button."
+    },
     "Its %lld decks stay, with their cards, out of any folder, here and on your other devices." : {
       "comment" : "Under the title of the Cards window's question before it deletes a folder: its decks, counted on this Mac, stay, each under its name past the folder.",
       "localizations" : {
@@ -1653,6 +1674,9 @@
     },
     "Microphone" : {
       "comment" : "A detector in Diagnostics: the microphones in use."
+    },
+    "Mono" : {
+      "comment" : "In the card form's and the editor's font menu: the system's monospaced font."
     },
     "More" : {
       "comment" : "The review panel's ⋯ menu, which asks about the card, flags it or sets it aside, undoes the last thing the user did, or closes the panel."
@@ -1822,6 +1846,9 @@
     "Next · on track for %@" : {
       "comment" : "Under the name of a deck that waits its turn in the queue of new cards, in the Cards window's sidebar: when its cards will all be met."
     },
+    "No Color" : {
+      "comment" : "The card form's and the editor's button that takes the text's color off."
+    },
     "No appearance yet." : {
 
     },
@@ -1955,6 +1982,9 @@
           }
         }
       }
+    },
+    "Numbered List" : {
+      "comment" : "The card form's and the editor's button that makes lines a numbered list, or text again."
     },
     "OK" : {
 
@@ -2148,6 +2178,9 @@
     "Right now" : {
 
     },
+    "Rounded" : {
+      "comment" : "In the card form's and the editor's font menu: the system's rounded font."
+    },
     "Save" : {
 
     },
@@ -2194,6 +2227,9 @@
           }
         }
       }
+    },
+    "Serif" : {
+      "comment" : "In the card form's and the editor's font menu: the system's serif font."
     },
     "Set Aside" : {
       "comment" : "A button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
@@ -2245,6 +2281,9 @@
     "Skip" : {
       "comment" : "A button of the Welcome page's first step, beside Next: passes the page without adding or making a deck."
     },
+    "Small" : {
+      "comment" : "In the card form's and the editor's size menu: the smallest text."
+    },
     "Snoozed" : {
       "comment" : "How an appearance closed, in Diagnostics."
     },
@@ -2293,8 +2332,17 @@
     "Sync with iCloud" : {
       "comment" : "Settings, under Sync: the switch that turns sync on and off."
     },
+    "System" : {
+      "comment" : "In the card form's and the editor's font menu: the system's font."
+    },
     "Take the keyboard" : {
       "comment" : "Settings, under Interruptions: when the review panel takes the keyboard as it shows up on its own."
+    },
+    "Text Color" : {
+      "comment" : "The card form's and the editor's color well that colors the text, and its tooltip."
+    },
+    "Text Size" : {
+      "comment" : "The card form's and the editor's menu of the text's size, for VoiceOver."
     },
     "That holds no sound Ficha can read. Drag or paste a sound or a video with sound instead, such as an MP3, an M4A or a MOV." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
@@ -2399,6 +2447,9 @@
     "This copy of Ficha is missing the deck “%@”, so it can't be added. Install Ficha again, then add it." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "Title" : {
+      "comment" : "In the card form's and the editor's size menu: the largest text."
     },
     "Today's %lld are done." : {
       "comment" : "The review panel's title when review now brings no card, since the user had all of today's reviews a day, with how many those are.",

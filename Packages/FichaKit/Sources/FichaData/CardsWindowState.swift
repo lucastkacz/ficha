@@ -647,8 +647,7 @@ public struct CardsWindowState: Sendable {
         editedBothWays = row.card.bothWays
         editedDeck = row.card.deck
         editedFormatting = SideFormatting(
-            front: row.card.frontHTML.map { Formatting(html: $0) },
-            back: row.card.backHTML.map { Formatting(html: $0) })
+            front: row.card.textFormatting(on: .front), back: row.card.textFormatting(on: .back))
         // The editor takes the detail's place, and its sound's.
         showFiles()
     }

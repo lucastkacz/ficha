@@ -375,7 +375,7 @@ public struct Formatting: Sendable, Equatable {
     }
 
     /// A list's kind: bulleted, `ul`, or numbered, `ol`.
-    public enum ListStyle: Sendable, Equatable {
+    public enum ListStyle: Sendable, Hashable, Codable {
         case bulleted
         case numbered
     }
@@ -392,8 +392,10 @@ public struct Formatting: Sendable, Equatable {
     }
 
     /// A run's marks: none by default, with the system's font at the body's
-    /// size.
-    public struct Marks: Sendable, Equatable {
+    /// size. The Mac's card form and editor keep them on the text the user
+    /// types, as an attribute of its own that the pasteboard carries, so
+    /// they're hashable and codable, as their parts are.
+    public struct Marks: Sendable, Hashable, Codable {
         public let isBold: Bool
         public let isItalic: Bool
         public let color: Color?
@@ -459,7 +461,7 @@ public struct Formatting: Sendable, Equatable {
     /// One of the four fonts, the system's own designs, as HTML's
     /// `font-family` names them: `system-ui`, by default, `serif`,
     /// `ui-rounded` and `monospace`.
-    public enum FontDesign: Sendable, Equatable, CaseIterable {
+    public enum FontDesign: Sendable, Hashable, Codable, CaseIterable {
         case system
         case serif
         case rounded
@@ -504,7 +506,7 @@ public struct Formatting: Sendable, Equatable {
 
     /// One of the three sizes, as HTML's `font-size` names them: `large`,
     /// `medium`, by default, and `small`.
-    public enum TextSize: Sendable, Equatable, CaseIterable {
+    public enum TextSize: Sendable, Hashable, Codable, CaseIterable {
         case title
         case body
         case small
@@ -531,7 +533,7 @@ public struct Formatting: Sendable, Equatable {
     }
 
     /// A run's color, in sRGB, 0 to 255 for each channel, its alpha too.
-    public struct Color: Sendable, Hashable {
+    public struct Color: Sendable, Hashable, Codable {
         public let red: UInt8
         public let green: UInt8
         public let blue: UInt8
