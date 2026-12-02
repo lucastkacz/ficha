@@ -228,6 +228,29 @@
         }
       }
     },
+    "%lld cards stay, each in another of its decks." : {
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it that are in another deck too, counted on this Mac, which stay there.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 card stays, in another of its decks."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards stay, each in another of its decks."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld cards · from %@" : {
       "comment" : "In How fast?, under the name of the deck of a deck's .ficha file, which Open Deck… or Finder opened: how many cards it brings, and the file's name.",
       "localizations" : {
@@ -450,7 +473,7 @@
       "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: its menu, as on its row in the sidebar."
     },
     "Add" : {
-      "comment" : "The button of the Cards window's card form that saves the card."
+      "comment" : "The button of the Cards window's Add to Deck sheet that puts the cards in the chosen deck too.\nThe button of the Cards window's card form that saves the card."
     },
     "Add Deck…" : {
       "comment" : "A button of the Cards window, beside one of Ficha's decks the user hasn't added: it asks how fast new cards come, and Start adds the deck."
@@ -460,6 +483,15 @@
     },
     "Add Step" : {
       "comment" : "Settings, under Advanced: adds a learning or relearning step at the end."
+    },
+    "Add to Deck" : {
+      "comment" : "The title of the Cards window's sheet that puts cards in another deck too."
+    },
+    "Add to Deck…" : {
+      "comment" : "A button of the Cards window that puts the selected cards in another deck too, where they are, asking which."
+    },
+    "Add to Deck… (⌥⌘D)" : {
+      "comment" : "The tooltip of the Cards window's button that puts the cards in another deck too."
     },
     "Added “%@”" : {
       "comment" : "In the Cards window's card form, after Add, with the front of the card it added."
@@ -731,6 +763,29 @@
     "Converting the sound…" : {
       "comment" : "In the place for the sound on a side of a card."
     },
+    "Couldn't add %lld cards to another deck" : {
+      "comment" : "An alert's title in the Cards window, after Add in the Add to Deck sheet, or dragging cards onto a deck with Option held.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't add the card to another deck"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't add the %lld cards to another deck"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Couldn't add the card" : {
       "comment" : "An alert's title over the Cards window's card form."
     },
@@ -891,6 +946,29 @@
     },
     "Couldn't read Ficha's deck “%@”" : {
       "comment" : "An alert's title in the Cards window as it opens, when the file of one of the decks that come with Ficha couldn't be read, with the deck's name."
+    },
+    "Couldn't remove %lld cards from this deck" : {
+      "comment" : "An alert's title in the Cards window, after Remove from This Deck.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't remove the card from this deck"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't remove the %lld cards from this deck"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Couldn't rename the folder “%@”" : {
       "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the folder's name."
@@ -1472,6 +1550,9 @@
     },
     "Imported, due on %@" : {
       "comment" : "In the Cards window's review log: an import from Anki brought the card in with its progress, due on this day, as Anki had it, like “Imported, due on Oct 20, 2026”."
+    },
+    "In %@" : {
+      "comment" : "In the Cards window's detail, under a card in several decks: the decks it's in, each by its whole name, its home first, like “In Arte and Historia › Roma”."
     },
     "In days, or no limit" : {
       "comment" : "Settings, under Advanced: below the longest interval, its unit, and that at its most it has no limit."
@@ -2071,6 +2152,29 @@
     "Purple" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
+    "Put %lld cards in the deck you choose too, keeping them where they are." : {
+      "comment" : "Under the title of the Cards window's sheet that puts cards in another deck too, with how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Put the card in the deck you choose too, keeping it where it is."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Put the %lld cards in the deck you choose too, keeping them where they are."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Put Back" : {
       "comment" : "A button of the Cards window that puts the selected cards back: each goes back where it was."
     },
@@ -2103,6 +2207,9 @@
     },
     "Remove Step %lld" : {
       "comment" : "Settings, under Advanced: removes a learning or relearning step."
+    },
+    "Remove from This Deck" : {
+      "comment" : "A button of the Cards window that takes the selected cards out of the deck the sidebar shows, each staying in its other decks."
     },
     "Rename the folder “%@”" : {
       "comment" : "The title of the Cards window's sheet that renames a folder, with the folder's name."

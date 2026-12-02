@@ -280,6 +280,11 @@ enum Window: String, CaseIterable {
     /// the legend above the grid naming it, and its detail with Lucas's note
     /// on top and "Out of your reviews" (#540).
     case cardsFlagged = "cards-flagged"
+    /// The Cards window on Idiomas › Español with the sample's card of
+    /// serendipia selected, once the tool put it in Idiomas › Palabras
+    /// prestadas too: its detail names both decks, its home first, and its
+    /// actions offer Add to Deck… and Remove from This Deck (#622).
+    case cardsTwoDecks = "cards-two-decks"
 }
 
 /// What the tool was asked to draw.
@@ -1277,6 +1282,13 @@ func model(for name: Window) throws -> AppModel {
         return try AppModel(engine: engine)
     case .cardsBothWays: return try bothWaysModel()
     case .cardsSetAside, .cardsFlagged: return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    case .cardsTwoDecks:
+        let engine = try sampleEngine(at: .inMemory).engine
+        guard let card = try engine.cards().first(where: { $0.front == "serendipia" }) else {
+            throw RenderError(description: "No sample card's front is “serendipia”: fix SampleCards.swift.")
+        }
+        try engine.addToDeck([card.id], deck: "Idiomas::Palabras prestadas")
+        return try AppModel(engine: engine)
     case .panelArabic, .cardsArabic:
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
@@ -1543,6 +1555,10 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .cardsFlagged:
         return try markedCardWindow(
             of: model, .flagged, choosing: { $0.flag != nil && $0.buriedAt == nil }, named: "flagged card")
+    case .cardsTwoDecks:
+        return try cardsWindow(
+            of: model, selectingFirst: { $0.card.decks.count > 1 },
+            orElse: "No sample card is in two decks: fix model(for:)'s cards-two-decks.")
     }
 }
 
