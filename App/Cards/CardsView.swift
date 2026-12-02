@@ -314,7 +314,7 @@ struct CardsView: View {
                     In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, \
                     and never those of another deck in its folder.
                     """))
-        if deletion.staying > 0 {
+        if deletion.saysWhatStays {
             sentences.append(
                 String(
                     localized: "\(deletion.staying) cards stay, each in another of its decks.",

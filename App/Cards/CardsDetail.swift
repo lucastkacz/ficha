@@ -119,8 +119,8 @@ struct CardDetail: View {
                 }
                 Divider()
                 CardWords(wording: wording)
-                if row.card.decks.count > 1 {
-                    DecksLine(decks: row.card.decks)
+                if let decks = row.decksShown {
+                    DecksLine(decks: decks)
                 }
                 DisclosureGroup(isExpanded: $isDetailsOpen) {
                     details

@@ -623,6 +623,33 @@ struct CardsWindowDecksTests {
         #expect(window.listedCardIDs == [petricor.id])
     }
 
+    // La Gioconda lives in Arte and is in Historia too; petricor lives in
+    // Historia alone. The sidebar shows Historia.
+    @Test(
+        "the detail names every deck of a card in several, its home first, and none of a card in one deck alone",
+        .bug(id: 622))
+    func theDetailNamesACardsDecksWhenItHasSeveral() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let petricor = try newCardInDeck("petricor", deck: "Historia", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        var window = openWindow()
+        window.choose(.cards(.deck("Historia")))
+
+        window.select([gioconda.id])
+        let inTwo = shownRow(in: window)?.decksShown
+        window.select([petricor.id])
+        let inOne = try #require(shownRow(in: window))
+
+        #expect(inTwo == ["Arte", "Historia"])
+        #expect(inOne.decksShown == nil)
+    }
+
+    /// The card the detail shows whole, or nil when it shows none.
+    private func shownRow(in window: CardsWindowState) -> CardRow? {
+        guard case .card(let row, _) = window.detail else { return nil }
+        return row
+    }
+
     /// A row of Your Decks in words: a deck's whole name and title, or a
     /// folder's name with its decks', in their order; nil for Default.
     private func described(_ row: CardsWindowState.SidebarRow) -> String? {

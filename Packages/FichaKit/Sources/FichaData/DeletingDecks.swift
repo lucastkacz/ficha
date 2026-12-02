@@ -29,6 +29,12 @@ public struct DeckDeletion: Sendable, Equatable, Encodable {
     /// How many cards on this device in it stay, buried ones too, each in
     /// another of its decks (#622).
     public let staying: Int
+
+    /// Whether Delete…'s question says how many cards stay, each in another
+    /// of its decks: only when some do (#622).
+    public var saysWhatStays: Bool {
+        staying > 0
+    }
 }
 
 extension Engine {

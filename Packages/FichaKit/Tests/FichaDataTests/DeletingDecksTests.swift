@@ -128,6 +128,27 @@ struct DeletingDecksTests {
         #expect(try engine.decks().map(\.name) == ["Historia"])
     }
 
+    // La Gioconda is in Arte and in Historia too; Las Meninas in Arte alone,
+    // Coliseo in Historia alone, and Bach in Música alone.
+    @Test(
+        "Delete…'s question says how many cards stay, each in another of its decks, only when some do",
+        .bug(id: 622))
+    func deletesQuestionSaysWhatStaysOnlyWhenSomeDo() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try newCardInDeck("Bach", deck: "Música", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+
+        let arte = try engine.deletion(ofDeck: "Arte")
+        let musica = try engine.deletion(ofDeck: "Música")
+
+        #expect(arte.saysWhatStays)
+        #expect([arte.cards, arte.staying] == [1, 1])
+        #expect(!musica.saysWhatStays)
+        #expect([musica.cards, musica.staying] == [1, 0])
+    }
+
     // petricor lives in Lenguaje and is in Palabras too.
     @Test("deleting a card in two decks removes it from both", .bug(id: 622))
     func deletingACardInTwoDecks() throws {

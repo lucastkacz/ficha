@@ -38,6 +38,13 @@ public struct CardRow: Sendable, Equatable, Identifiable {
         card.id
     }
 
+    /// The decks the detail names under the card, every deck it's in, by
+    /// their whole names, its home first, while it's in more than one, or
+    /// nil while it's in its home alone, where the detail names none (#622).
+    public var decksShown: [String]? {
+        card.decks.count > 1 ? card.decks : nil
+    }
+
     /// Whether the card is due at `time`: in Lucas's reviews, with either
     /// way's wait over.
     func isDue(at time: Date) -> Bool {
