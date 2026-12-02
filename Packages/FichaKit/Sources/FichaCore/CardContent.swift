@@ -31,10 +31,18 @@ public struct CardContent: Sendable, Equatable {
     public let frontSound: SoundName?
     /// The back's sound, or nil when it has none.
     public let backSound: SoundName?
+    /// The front's formatting as canonical HTML (`Formatting.html`), or nil
+    /// when the front has none.
+    public let frontHTML: String?
+    /// The back's formatting as canonical HTML, or nil when the back has
+    /// none.
+    public let backHTML: String?
 
     /// What these fields make, or nil when a side, the front or the back, has
     /// neither text, an image nor a sound, since a card needs both sides. A
-    /// nil type is no type.
+    /// nil type is no type. A side given as HTML, `frontHTML` or
+    /// `backHTML`, has the HTML's plain text as its text, whatever text is
+    /// given for it, and keeps its canonical HTML when it has formatting.
     public init?(
         type: CardType?,
         front: String,
@@ -44,7 +52,9 @@ public struct CardContent: Sendable, Equatable {
         frontImage: ImageName? = nil,
         backImage: ImageName? = nil,
         frontSound: SoundName? = nil,
-        backSound: SoundName? = nil
+        backSound: SoundName? = nil,
+        frontHTML: String? = nil,
+        backHTML: String? = nil
     ) {
         guard !Self.isBlank(front, image: frontImage, sound: frontSound),
             !Self.isBlank(back, image: backImage, sound: backSound)
@@ -60,6 +70,9 @@ public struct CardContent: Sendable, Equatable {
         self.backImage = backImage
         self.frontSound = frontSound
         self.backSound = backSound
+        // Stub until #619's build: a side's HTML is ignored.
+        self.frontHTML = nil
+        self.backHTML = nil
     }
 
     /// Whether `side`'s text, a front's or a back's, is blank by the rule
@@ -112,5 +125,7 @@ public struct CardContent: Sendable, Equatable {
         self.backImage = backImage
         self.frontSound = frontSound
         self.backSound = backSound
+        frontHTML = content.frontHTML
+        backHTML = content.backHTML
     }
 }

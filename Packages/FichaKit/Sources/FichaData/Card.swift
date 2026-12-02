@@ -20,6 +20,10 @@ public struct Card: Sendable, Equatable, Encodable {
     /// The back's text, or empty when the back holds only an image or a
     /// sound.
     public let back: String
+    /// The front's formatting as canonical HTML, or nil when it has none.
+    public let frontHTML: String?
+    /// The back's formatting as canonical HTML, or nil when it has none.
+    public let backHTML: String?
     /// The front's image, or nil when it has none.
     public let frontImage: ImageName?
     /// The back's image, or nil when it has none.
@@ -78,6 +82,9 @@ extension Card {
         type = try typeColumn.flatMap { try CardType(column: $0, ofCard: id, among: userTypes) }
         front = try row.decode(forColumn: "front")
         back = try row.decode(forColumn: "back")
+        // Stub until #619's build: the card table has no HTML yet.
+        frontHTML = nil
+        backHTML = nil
         frontImage = try fileName(in: row, column: ImageName.columns.front, ofCard: id)
         backImage = try fileName(in: row, column: ImageName.columns.back, ofCard: id)
         frontSound = try fileName(in: row, column: SoundName.columns.front, ofCard: id)
