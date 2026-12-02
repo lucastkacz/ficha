@@ -277,7 +277,8 @@ private struct WelcomePage: View {
                     comment: """
                         What VoiceOver reads for the Preview… button on a tile of one of Ficha's decks on the \
                         Welcome page, with the deck's name.
-                        """))
+                        """)
+            )
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
         }
@@ -312,9 +313,11 @@ private struct WelcomePage: View {
     /// on Return and Esc, with the pick as it was.
     private func previewSheet(_ preview: FichaDeckPreview) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: [file(of: preview.deck)?.emoji, preview.deck.name].compactMap(\.self).joined(separator: " "))
-                .font(.headline)
-                .padding(16)
+            Text(
+                verbatim: [file(of: preview.deck)?.emoji, preview.deck.name].compactMap(\.self).joined(separator: " ")
+            )
+            .font(.headline)
+            .padding(16)
             Divider()
             HStack(spacing: 0) {
                 ScrollView {

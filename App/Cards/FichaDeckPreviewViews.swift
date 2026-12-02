@@ -76,7 +76,8 @@ struct FichaDeckGrid: View {
                 comment: """
                     What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards \
                     window and the Welcome page's Preview sheet, with the deck's name.
-                    """))
+                    """)
+        )
         .focusable(interactions: .edit)
         .focused($isFocused)
         .focusEffectDisabled()
