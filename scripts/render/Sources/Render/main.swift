@@ -208,15 +208,27 @@ enum Window: String, CaseIterable {
     /// author, its license and its links (#610).
     case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
-    /// Mac, on its first step: that Ficha lives in the menu bar, and "What
-    /// do you want to remember?", with Ficha's decks as tiles, read from the
-    /// repo's `App/FichaDecks/`, each with its emoji, name, description, how
-    /// many cards it brings and Preview…, Make my own deck, Skip, and Next, off until
-    /// a deck is picked. Its last step asks whether Ficha opens at login.
+    /// Mac, on its first step (#597): its animation at its first frame, the
+    /// storm and the strip like the menu bar with Ficha's icon, the panel
+    /// still up in it, or at the time `--frame` gives, under it "A card
+    /// every so often, from the menu bar." and where to look for Ficha's
+    /// icon, which the sentence draws, and Next, which `--key return`
+    /// presses, on to Ficha's decks.
     case welcome
+    /// The same with the animation at Reduce Motion's still frame, the card
+    /// in the panel, nothing pressed, which the tool draws without turning
+    /// the setting on.
+    case welcomeStill = "welcome-still"
+    /// The Welcome page past its animation: "What do you want to
+    /// remember?", with Ficha's decks as tiles, read from the repo's
+    /// `App/FichaDecks/`, each with its emoji, name, description, how many
+    /// cards it brings and Preview…, Make my own deck, Skip, and Next, off
+    /// until a deck is picked.
+    case welcomeDecks = "welcome-decks"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
-    /// at login, once Palabras lindas was picked: its last step, whose
-    /// Continue ends the page, since no question is left to ask.
+    /// at login, once Make my own deck was picked and named Mis palabras: its
+    /// Continue makes the deck and ends the page, since no question is left
+    /// to ask and no Shall we begin? follows the user's own deck.
     case welcomeOneButton = "welcome-one-button"
     /// The Welcome page on How fast?, once Palabras lindas was picked: its
     /// emoji, name and "N cards · one of Ficha's decks", the three paces,
@@ -224,12 +236,18 @@ enum Window: String, CaseIterable {
     /// changes it, and Back and Next, which `--key return` presses, on to
     /// whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
-    /// The Welcome page's first step with the Preview sheet over it, which
+    /// The Welcome page's decks with the Preview sheet over them, which
     /// Preview… on Flores de Buenos Aires' tile opens, since the tool's clicks
     /// don't press buttons (#598): the deck's emoji and name, its cards as
     /// tiles, its fifth chosen, shown whole beside them, and Done, which
-    /// `--key return` presses, back to the first step with nothing picked.
+    /// `--key return` presses, back to the decks with nothing picked.
     case welcomePreview = "welcome-preview"
+    /// The Welcome page's last step, once Flores de Buenos Aires was picked
+    /// and Not Now answered, which added it to the tool's engine (#597):
+    /// "Shall we begin?", "Your first card from Flores de Buenos Aires is
+    /// ready.", and Later, which `--key escape` presses, and Show Me a Card,
+    /// which `--key return` presses, each printing what the app does then.
+    case welcomeBegin = "welcome-begin"
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
@@ -304,6 +322,9 @@ enum Window: String, CaseIterable {
 struct Request {
     var window: Window?
     var isDark = false
+    /// The seconds into the Welcome page's animation `welcome` draws it at,
+    /// `--frame`'s, or nil for its first frame.
+    var frame: Double?
     /// What to do in the window before its picture, in order.
     var actions: [Action] = []
     /// Where the PNG goes.
@@ -535,10 +556,13 @@ struct RenderError: Error, CustomStringConvertible {
 let whenMacOSRefuses = "This doesn't fail on macOS 26, which the tool was written for: open an issue with this message."
 
 let usage = """
-    Usage: make render ARGS="<window> [--dark] [--click <point> | --key <keys> | --type <text>]... [--out <file.png>]"
+    Usage: make render ARGS="<window> [--dark] [--frame <seconds>] [--click <point> | --key <keys> | --type <text>]...
+                             [--out <file.png>]"
       <window>   one of these, which "A window's picture" in docs/development.md describes:
     \(indentedLines(listing: Window.allCases.map(\.rawValue), indent: 13, width: 118))
       --dark     dark mode instead of light
+      --frame    with welcome alone, the seconds into the Welcome page's animation to draw, like 2.5, which wraps
+                 past its loop, instead of its first frame
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
       --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab
@@ -626,6 +650,12 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
         switch argument {
         case "--dark":
             request.isDark = true
+        case "--frame":
+            guard let text = arguments.popFirst(), let seconds = Double(text), seconds.isFinite, seconds >= 0 else {
+                throw RenderError(
+                    description: "--frame takes the seconds into the Welcome page's animation, like 2.5.\n\(usage)")
+            }
+            request.frame = seconds
         case "--click":
             request.actions.append(.click(try mouseClick(named: arguments.popFirst() ?? "")))
         case "--key":
@@ -684,13 +714,17 @@ func newUsersEngine() throws -> Engine {
 
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
-/// says so, with Ficha's decks read from the repo, on `step`, the first or,
-/// past it, How fast?, once Palabras lindas, the first of them, was picked
-/// and Next went on; with the Preview sheet open on `previewing`, its fifth
-/// card chosen, when it names a deck. A button's keyboard shortcut prints
-/// what the page did, as the app would take it.
+/// says so, with Ficha's decks read from the repo, on `step`: its animation,
+/// moving as `animation` says; past it, Ficha's decks, with the Preview sheet
+/// open on `previewing`, its fifth card chosen, when it names a deck; How
+/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the user's
+/// own deck, named Mis palabras, was picked and Next went on; or Shall we
+/// begin?, once Not Now added the deck picked. A button's keyboard shortcut
+/// prints what the page did, as the app would take it.
 func welcomeWindow(
-    model: AppModel, asks: Bool, on step: WelcomePageState.Step = .start, previewing: FichaDeck? = nil
+    model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
+    animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
+    previewing: FichaDeck? = nil
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     var page = model.engine.openWelcomePage(
@@ -702,14 +736,59 @@ func welcomeWindow(
                 \(FichaDeck.allCases.count) decks, not all of them: fix offerFichaDecks(_:).
                 """)
     }
-    guard step != .openAtLogin else {
-        throw RenderError(description: "The render tool draws the Welcome page's first step or How fast?, not \(step).")
+    guard page.step == .intro else {
+        throw RenderError(
+            description: "The Welcome page opens on \(page.step), not on its animation: fix WelcomePageState's step.")
     }
-    if step != .start {
-        page.pickFichaDeck(.palabrasLindas)
+    guard step != .openAtLogin else {
+        throw RenderError(
+            description: """
+                The render tool draws the Welcome page's animation, its decks, How fast? or Shall we begin?, not \
+                \(step).
+                """)
+    }
+    if step != .intro {
+        page.goOn()
+        guard page.step == .start else {
+            throw RenderError(
+                description: "The Welcome page's Next didn't go on from its animation to Ficha's decks: fix goOn().")
+        }
+    }
+    let picked = deck?.name ?? "the user's own deck"
+    if step == .howFast || step == .shallWeBegin {
+        if let deck {
+            page.pickFichaDeck(deck)
+        } else {
+            page.chooseOwnDeck(true)
+            page.nameOwnDeck("Mis palabras")
+        }
         page.goOn()
         guard page.step == .howFast else {
             throw RenderError(description: "The Welcome page didn't go on to How fast?: fix goOn().")
+        }
+        // Continue ends the page there for the user's own deck alone, when
+        // the page doesn't ask; Next goes on otherwise.
+        let endsThePage = !asks && deck == nil
+        guard page.howFastEndsThePage == endsThePage else {
+            let button = page.howFastEndsThePage ? "Continue" : "Next"
+            let asking = asks ? "asks" : "doesn't ask"
+            throw RenderError(
+                description: """
+                    How fast?'s button on the Welcome page says \(button) for \(picked) when the page \(asking) \
+                    whether Ficha opens at login: fix howFastEndsThePage.
+                    """)
+        }
+    }
+    if step == .shallWeBegin {
+        page.goOn()
+        page.answer(.notNow)
+        guard deck != nil, page.step == .shallWeBegin, page.addedFichaDeck == deck else {
+            let why = page.failure.map { "since \($0.localizedDescription)" } ?? "with no failure"
+            throw RenderError(
+                description: """
+                    The Welcome page didn't go on to Shall we begin? once Not Now added \(picked), \(why): fix \
+                    goOn() or answer(_:), or pick one of Ficha's decks, which alone Shall we begin? follows.
+                    """)
         }
     }
     if let previewing {
@@ -723,10 +802,15 @@ func welcomeWindow(
                     """)
         }
     }
-    return WelcomeWindow(app: .real, page: page) {
+    return WelcomeWindow(app: .real, page: page, animation: animation) {
         nil
     } ended: { page in
-        print("The Welcome page ended, opening the Cards window on \(page.deckToOpenOn ?? "the queue's first deck").")
+        if page.startsReviewNow {
+            print("The Welcome page ended with Show Me a Card, opening the review panel on a review now.")
+        } else {
+            print(
+                "The Welcome page ended, opening the Cards window on \(page.deckToOpenOn ?? "the queue's first deck").")
+        }
     }
 }
 
@@ -1279,7 +1363,7 @@ func model(for name: Window) throws -> AppModel {
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeOneButton, .welcomeHowFast, .welcomePreview:
+    case .welcome, .welcomeStill, .welcomeDecks, .welcomeOneButton, .welcomeHowFast, .welcomePreview, .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -1382,8 +1466,9 @@ func model(for name: Window) throws -> AppModel {
 }
 
 /// The app's window for `name`, closed, with its content, at the size it
-/// opens at.
-func window(_ name: Window, model: AppModel) throws -> NSWindow {
+/// opens at: for `welcome`, with its animation `frame` seconds in, or at its
+/// first frame when that's nil.
+func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow {
     switch name {
     case .cards:
         let window = CardsWindow(model: model)
@@ -1527,10 +1612,15 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .advanced: return settingsTabWindow(model: model, openingOn: .advanced)
     case .advancedFoot: return settingsTabWindow(model: model, openingOn: .advanced, at: .diagnostics)
     // For the real Ficha, the only one that shows it on its own.
-    case .welcome: return try welcomeWindow(model: model, asks: true)
-    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast)
+    case .welcome: return try welcomeWindow(model: model, asks: true, animation: .frozen(at: frame ?? 0))
+    case .welcomeStill: return try welcomeWindow(model: model, asks: true, animation: .still)
+    case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
+    case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast, picking: nil)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
-    case .welcomePreview: return try welcomeWindow(model: model, asks: true, previewing: .floresDeBuenosAires)
+    case .welcomePreview:
+        return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeBuenosAires)
+    case .welcomeBegin:
+        return try welcomeWindow(model: model, asks: true, on: .shallWeBegin, picking: .floresDeBuenosAires)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)
@@ -2374,8 +2464,8 @@ func useTheAppsTexts() throws(RenderError) {
 let renderSymbols = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "App/Symbols.xcassets")
 
 /// Gives the tool the app's images, such as the real Ficha's menu-bar icon,
-/// which the Welcome page draws in its sentence. Run it before any window
-/// draws.
+/// which the Welcome page draws in its animation and its sentence. Run it
+/// before any window draws.
 ///
 /// SwiftUI's `Image(_:bundle:)` looks for them in the tool's main bundle, the
 /// folder its executable is in, as in the app's: the tool compiles the app's
@@ -2446,10 +2536,10 @@ func useTheAppsSymbols() throws(RenderError) {
     // `Image(menuBarSymbol:)` draws the real Ficha's symbol from the main
     // bundle, so the tool draws it there too, the same way, with SwiftUI's
     // `Image(_:bundle:)`: an Assets.car the main bundle doesn't read would
-    // leave the Welcome page's sentence with no icon, and no error. AppKit's
-    // `NSImage(symbolName:bundle:variableValue:)` finds nothing in a bundle
-    // with no identifier, as the tool's executable has no Info.plist, though
-    // SwiftUI draws it, as a run on a Mac showed.
+    // leave the Welcome page's animation and sentence with no icon, and no
+    // error. AppKit's `NSImage(symbolName:bundle:variableValue:)` finds
+    // nothing in a bundle with no identifier, as the tool's executable has
+    // no Info.plist, though SwiftUI draws it, as a run on a Mac showed.
     if case .ownSymbol(let name) = AppVariant.real.menuBarSymbol,
         (ImageRenderer(content: Image(name, bundle: .main)).cgImage?.width ?? 0) == 0
     {
@@ -2482,6 +2572,10 @@ do {
     guard let name = request.window else {
         throw RenderError(description: "Which window? Name one.\n\(usage)")
     }
+    guard request.frame == nil || name == .welcome else {
+        throw RenderError(
+            description: "--frame goes with welcome alone, whose animation it stills, not \(name.rawValue).\n\(usage)")
+    }
     try useTheAppsTexts()
     try useTheAppsSymbols()
     let pasteboard = try usePasteboardOfItsOwn()
@@ -2500,7 +2594,7 @@ do {
     // The tool has no bundle with Ficha's decks: a window that shows them
     // reads them from the repo itself, so every other picture shows none.
     model.readsFichaDecks = false
-    let window = try window(name, model: model)
+    let window = try window(name, model: model, frame: request.frame)
     window.level = belowDesktop
     window.ignoresMouseEvents = true
     try actAsKey(window, isMain: true)

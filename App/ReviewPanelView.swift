@@ -1021,7 +1021,7 @@ struct ReviewPanelView: View {
     /// color, since a dark one barely reads on dark gray.
     @ViewBuilder
     private func answerButton(_ button: AnswerButton, isNew: Bool, in panel: ReviewPanelModel) -> some View {
-        let label = KeyLabel(title: name(of: button, isNew: isNew), key: keyName(of: button.key))
+        let label = KeyLabel(title: Self.answerName(of: button, isNew: isNew), key: keyName(of: button.key))
             .frame(maxWidth: .infinity)
         let answer = { rate(button.rating, in: panel) }
         switch button {
@@ -1045,8 +1045,10 @@ struct ReviewPanelView: View {
         }
     }
 
-    /// What `button` is called, on a new way's first review when `isNew`.
-    private func name(of button: AnswerButton, isNew: Bool) -> Text {
+    /// What `button` is called, on a new way's first review when `isNew`:
+    /// the panel's own words, which the Welcome page's animation shows too
+    /// (`WelcomeAnimationView`).
+    static func answerName(of button: AnswerButton, isNew: Bool) -> Text {
         switch (button, isNew) {
         case (.forgot, false):
             Text(
