@@ -53,8 +53,9 @@ public enum NoAppearance: Sendable, Equatable {
     case tooSoonAfterSuppression(until: Date)
 }
 
-/// An appearance planned ahead, as the iPhone schedules it (ADR 0010): when it
-/// comes, and the cards it brings, each by id and the way it shows.
+/// An appearance planned ahead, as the iPhone schedules it (ADR 0010), and as
+/// the Mac says when the next card comes (#601): when it comes, and the cards
+/// it brings, each by id and the way it shows.
 public struct PlannedAppearance: Sendable, Equatable {
     public let time: Date
     public let cardIDs: PanelCardIDs
@@ -125,19 +126,18 @@ extension ReviewSettings {
 
     /// The appearances that come from `now` on, as if Lucas rated nothing in
     /// between, up to `count`, for the iPhone to schedule as notifications
-    /// (ADR 0010). Out of the front-first ways of `cards`, since card
-    /// notifications don't go back first yet (#97), given when the last
-    /// appearance or review now closed, if any did. Walking time forward
-    /// from `now`, each appearance comes at the first time `appearance` says
-    /// it shows up, on a device that never holds one back, with the cards it
-    /// says. Left alone, a planned appearance closes as it shows, and its
-    /// cards stay as they were, so the next one comes once `separation`
-    /// passed, and the due cards past the reviews a day wait until Ficha's
-    /// next day (ADR 0046). The plan ends after `count`, or once no appearance
-    /// would come without Lucas doing something. With `frontFirstOnly` false,
-    /// as the Mac's next card asks (#601), the plan will be out of every way
-    /// of `cards`, back first too, since the Mac shows them; stub of the
-    /// tests first: for now it plans the front-first ways alone either way.
+    /// (ADR 0010), and for the Mac to say when the next card comes (#601).
+    /// Out of the front-first ways of `cards` while `frontFirstOnly`, as the
+    /// iPhone plans, since card notifications don't go back first yet (#97),
+    /// and out of every way otherwise, back first too, as the Mac shows them;
+    /// given when the last appearance or review now closed, if any did.
+    /// Walking time forward from `now`, each appearance comes at the first
+    /// time `appearance` says it shows up, on a device that never holds one
+    /// back, with the cards it says. Left alone, a planned appearance closes
+    /// as it shows, and its cards stay as they were, so the next one comes
+    /// once `separation` passed, and the due cards past the reviews a day
+    /// wait until Ficha's next day (ADR 0046). The plan ends after `count`,
+    /// or once no appearance would come without Lucas doing something.
     public func plannedAppearances(
         cards: CardsInReviews,
         lastClosing: Date?,
@@ -146,7 +146,7 @@ extension ReviewSettings {
         upTo count: Int,
         frontFirstOnly: Bool = true
     ) throws(SchedulingError) -> [PlannedAppearance] {
-        let cards = cards.frontFirstOnly
+        let cards = frontFirstOnly ? cards.frontFirstOnly : cards
         // With nothing rated, the cards keep their due times, and a new card,
         // and a due card past the reviews a day (ADR 0046), wait for a day
         // whose new cards and reviews Lucas hasn't had, if one ever brings
@@ -231,6 +231,19 @@ extension ReviewSettings {
             hour = nextHour
         }
         return nil
+    }
+
+    /// When active hours start in the Ficha's day that starts at `dayStart`,
+    /// by `calendar`'s clock: `dayStart` itself while its hour is one of
+    /// them, as when they pass the day's start (ADR 0045), or the start of
+    /// the first hour within them after it; nil when none of a day's hours
+    /// is. The Mac says more cards come from then, in Ficha's next day
+    /// (#601).
+    public func startOfActiveHours(inFichasDayStartingAt dayStart: Date, calendar: Calendar) -> Date? {
+        guard !activeHours.contains(calendar.component(.hour, from: dayStart)) else {
+            return dayStart
+        }
+        return startOfActiveHours(after: dayStart, calendar: calendar)
     }
 }
 

@@ -16,10 +16,11 @@ import Foundation
 /// first, while the panel is open, and shows the card again as he left it.
 /// Once he went through every card, the panel offers more cards, if there
 /// are any, says how many wait for another day once he had all of today's
-/// reviews a day (`waitingForAnotherDay`), and says which decks his answers
-/// met in full, with what comes next in the queue new cards come from
-/// (`metThemAll`), and closes on its own a few seconds later, as finished,
-/// unless the pointer is over it or it says something failed
+/// reviews a day (`waitingForAnotherDay`), says when the next card comes, or
+/// that's all for today (`nextCard`, ADR 0052), and says which decks his
+/// answers met in full, with what comes next in the queue new cards come
+/// from (`metThemAll`), and closes on its own a few seconds later, as
+/// finished, unless the pointer is over it or it says something failed
 /// (`endClosesAfter`, ADR 0050). The panel goes into the appearance log as
 /// it closes. It runs on the engine's
 /// time, which Ficha Dev's debug menu moves forward, and times Lucas on a
@@ -62,7 +63,8 @@ public struct ReviewPanelState: Sendable {
         case flagging(Card, Way = .frontFirst, showsLowerSide: Bool)
         /// Lucas went through every card. "See more" can bring more, and the
         /// panel says how many wait for another day, if any
-        /// (`waitingForAnotherDay`).
+        /// (`waitingForAnotherDay`), and when the next card comes
+        /// (`nextCard`).
         case done
     }
 
@@ -131,13 +133,9 @@ public struct ReviewPanelState: Sendable {
     /// What `waitingForAnotherDay` says, as the panel last looked for more
     /// cards.
     private var waitingAtTheEnd: WaitingForAnotherDay?
-    /// When the next card comes, which the panel's end says in place of its
-    /// title (#601): read once Lucas went through every card, as the panel
-    /// is about to close then (`Engine.nextCardComing(_:closingAt:)`), and
-    /// again once he went through See more's; nil while he's on a card, and
-    /// when it couldn't be read, which the log says. Stub of the tests
-    /// first: for now the panel never reads it.
-    public private(set) var nextCard: NextCard?
+    /// When the next card comes, as the panel last read it, once Lucas went
+    /// through its cards, which `nextCard` says while the panel's done.
+    private var nextCardAtTheEnd: NextCard?
     /// How many cards the panel brought, before "See more" added any: once
     /// Lucas went through them, closing the panel finishes it.
     private let broughtCount: Int
@@ -256,6 +254,18 @@ public struct ReviewPanelState: Sendable {
     /// card, and when no answer met a deck's last new card.
     public var metThemAll: MetThemAll? {
         content == .done ? metInFull : nil
+    }
+
+    /// When the next card comes, which the panel's end says (ADR 0052,
+    /// #601): in place of its title, "You went through every card.", and
+    /// under what See more? says. Read once Lucas went through every card,
+    /// as if the panel closed then, as it's about to
+    /// (`Engine.nextCardComing(_:closingAt:)`), and again once he went
+    /// through See more's. Nil while he's on a card, while review now
+    /// brought nothing, and when it couldn't be read, which the log says:
+    /// the end then says its title.
+    public var nextCard: NextCard? {
+        content == .done ? nextCardAtTheEnd : nil
     }
 
     /// Whether the panel asks the app for Ficha's decks, to offer one in
@@ -682,7 +692,7 @@ public struct ReviewPanelState: Sendable {
     /// now, once Lucas did `actions`, in order, with the current one after
     /// `timeOnCard` on it, and the deck his answer to it met in full, if any.
     /// After the last one, the panel looks for more cards to offer, and reads
-    /// what it met in full.
+    /// what it met in full and when the next card comes.
     private mutating func moveOn(after actions: [PanelAction], timeOnCard: Duration) {
         wentThrough.append(
             Visit(
@@ -697,6 +707,20 @@ public struct ReviewPanelState: Sendable {
         if current == nil {
             lookForMore()
             readMetThemAll()
+            readNextCard()
+        }
+    }
+
+    /// Reads when the next card comes, now that Lucas went through the
+    /// panel's cards, with the panel's settings, as if it closed now, as it's
+    /// about to. When it can't be read, the end says its title, and the log
+    /// says why: never a failure the panel shows.
+    private mutating func readNextCard() {
+        do throws(EngineError) {
+            nextCardAtTheEnd = try engine.nextCardComing(settings, closingAt: engine.now)
+        } catch {
+            nextCardAtTheEnd = nil
+            logger.error("Couldn't read when the next card comes: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -758,10 +782,12 @@ public struct ReviewPanelState: Sendable {
 
     /// How long the panel's end waits, untouched, before it closes on its
     /// own (ADR 0050, provisional numbers): 5 seconds when it says only its
-    /// title, "You went through every card.", and 10 when it says more, See
-    /// more? or You've met them all. Nil while Lucas is on a card, while
-    /// review now brought nothing, and while the panel says something
-    /// failed: then it waits for the auto-close alone.
+    /// title, when the next card comes (`nextCard`), with the line under it
+    /// that says more come tomorrow, or "You went through every card." when
+    /// that couldn't be read, and 10 when it says more, See more? or You've
+    /// met them all (ADR 0052). Nil while Lucas is on a card, while review
+    /// now brought nothing, and while the panel says something failed: then
+    /// it waits for the auto-close alone.
     public var endClosesAfter: Duration? {
         guard content == .done, failure == nil else { return nil }
         return canSeeMore || metThemAll != nil ? .seconds(10) : .seconds(5)

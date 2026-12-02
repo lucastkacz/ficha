@@ -72,7 +72,7 @@ struct ReviewPanelTests {
     }
 
     @Test(
-        "the panel's end that says only “You went through every card.” closes on its own 5 seconds after it shows, as finished, and not at 4",
+        "the panel's end that says only its title, when the next card comes, closes on its own 5 seconds after it shows, as finished, and not at 4",
         .bug(id: 602))
     func thePlainEndClosesAfterFiveSeconds() throws {
         var panel = try panelAtThePlainEnd()
@@ -994,9 +994,10 @@ struct ReviewPanelTests {
         case seeMore, metThemAll
     }
 
-    /// An appearance's panel at its plain end, "You went through every
-    /// card.": it brought ubuntu and petricor, met an hour before, so no
-    /// deck is met in full, and there's no other card for See more.
+    /// An appearance's panel at its plain end, which says its title alone,
+    /// when the next card comes: it brought ubuntu and petricor, met an hour
+    /// before, so no deck is met in full, and there's no other card for See
+    /// more.
     private func panelAtThePlainEnd() throws -> ReviewPanelState {
         let ubuntu = try newCard("ubuntu", in: engine)
         let petricor = try newCard("petricor", in: engine)
