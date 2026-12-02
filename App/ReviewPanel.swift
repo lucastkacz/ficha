@@ -27,10 +27,12 @@ final class ReviewPanel {
     }
 
     /// Opens the panel with the cards a review now brings, starting with
-    /// `first`, the card the widget showed, while review now still brings it.
-    /// When it's already open, it comes forward, so Lucas goes on with its
-    /// cards, unless he went through them and the widget showed a card: then
-    /// the review now opens in its place. Either way it takes the keyboard.
+    /// `first`, the card the widget showed or the one the Welcome page's
+    /// Show Me a Card shows, the deck's first new card, while review now
+    /// still brings it. When it's already open, it comes forward, so Lucas
+    /// goes on with its cards, unless he went through them and `first` names
+    /// a card: then the review now opens in its place. Either way it takes
+    /// the keyboard.
     func openReviewNow(startingWith first: CardWay? = nil) {
         if let window, window.isVisible {
             guard window.givesWay(toAReviewNowStartingWith: first) else {
