@@ -131,6 +131,13 @@ public struct ReviewPanelState: Sendable {
     /// What `waitingForAnotherDay` says, as the panel last looked for more
     /// cards.
     private var waitingAtTheEnd: WaitingForAnotherDay?
+    /// When the next card comes, which the panel's end says in place of its
+    /// title (#601): read once Lucas went through every card, as the panel
+    /// is about to close then (`Engine.nextCardComing(_:closingAt:)`), and
+    /// again once he went through See more's; nil while he's on a card, and
+    /// when it couldn't be read, which the log says. Stub of the tests
+    /// first: for now the panel never reads it.
+    public private(set) var nextCard: NextCard?
     /// How many cards the panel brought, before "See more" added any: once
     /// Lucas went through them, closing the panel finishes it.
     private let broughtCount: Int

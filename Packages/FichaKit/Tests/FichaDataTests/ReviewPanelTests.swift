@@ -137,6 +137,31 @@ struct ReviewPanelTests {
         #expect(panel.outcome == .finished)
     }
 
+    // Ubuntu, met at 9:00, is due at 10:00, and petricor, met at 9:15, at
+    // 10:15. An appearance brings ubuntu alone at 10:00: once Lucas answers
+    // it, the panel is about to close, so the next one waits for the
+    // separation from then, not from the last closing in the log, none.
+    @Test(
+        "at the panel's end, it says the next card comes around the next appearance, which waits the separation from now, as the panel is about to close",
+        .bug(id: 601))
+    func theEndSaysWhenTheNextCardComes() throws {
+        let nine = time.now
+        let ubuntu = try newCard("ubuntu", in: engine)
+        let petricor = try newCard("petricor", in: engine)
+        try engine.meet(ubuntu)
+        time.move(to: nine + minutes(15))
+        try engine.meet(petricor)
+        time.move(to: nine + hours(1))
+        var panel = try engine.openPanel(.appearance, with: [.review(ubuntu)], settings: settings)
+        let onTheCard = panel.nextCard
+
+        try panel.answer(.review(.good), responseTime: .seconds(3))
+
+        #expect(onTheCard == nil)
+        #expect(panel.content == .done)
+        #expect(panel.nextCard == .around(nine + minutes(90)))
+    }
+
     // ⌘Z can't undo the answer to a card deleted meanwhile, so the end says
     // so, and waits for Lucas.
     @Test(

@@ -134,13 +134,17 @@ extension ReviewSettings {
     /// cards stay as they were, so the next one comes once `separation`
     /// passed, and the due cards past the reviews a day wait until Ficha's
     /// next day (ADR 0046). The plan ends after `count`, or once no appearance
-    /// would come without Lucas doing something.
+    /// would come without Lucas doing something. With `frontFirstOnly` false,
+    /// as the Mac's next card asks (#601), the plan will be out of every way
+    /// of `cards`, back first too, since the Mac shows them; stub of the
+    /// tests first: for now it plans the front-first ways alone either way.
     public func plannedAppearances(
         cards: CardsInReviews,
         lastClosing: Date?,
         from now: Date,
         calendar: Calendar,
-        upTo count: Int
+        upTo count: Int,
+        frontFirstOnly: Bool = true
     ) throws(SchedulingError) -> [PlannedAppearance] {
         let cards = cards.frontFirstOnly
         // With nothing rated, the cards keep their due times, and a new card,
