@@ -1995,6 +1995,7 @@ enum Schema {
                     SELECT 'card', NEW.uuid, 0 WHERE \(isOn);
                     END;
                     """)
+        }
         migrator.registerMigration("v38 folders") { db in
             // Folders hold decks, one level (ADR 0052): a name's first level
             // is its deck's folder when it has more than one, and each deck
