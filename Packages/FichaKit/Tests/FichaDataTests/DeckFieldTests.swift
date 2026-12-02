@@ -138,6 +138,10 @@ struct DeckFieldTests {
         window.setDeckInEditor("Arte::Pintura")
         window.saveCard(edited)
         let afterSaving = try engine.cards()
+        // Arte lists its own cards alone (ADR 0052), so the card, now in
+        // Arte::Pintura, is chosen there.
+        window.choose(.cards(.deck("Arte::Pintura")))
+        window.select([gioconda.id])
         window.startEditing()
         window.askForNewDeck(in: .editor)
         window.chooseNewDeck("Museos::Louvre")
