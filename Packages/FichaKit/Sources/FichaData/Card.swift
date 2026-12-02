@@ -373,3 +373,23 @@ func otherDecks(_ decks: [String], home: String) -> [String] {
     var seen: Set = [home]
     return decks.filter { seen.insert($0).inserted }
 }
+
+/// Keeps the other decks of the card with the id `cardID` in `db` as
+/// `otherDecks(_:home:)` keeps them, once sync wrote its decks from a
+/// record: a Ficha from before other decks moves a card's home by itself,
+/// onto one of them too, which the record's `alsoIn` still names (#622).
+/// Writes nothing when they're kept so already, or when there's no such
+/// card.
+func dropHomeFromOtherDecks(ofCard cardID: Int64, in db: Database) throws {
+    guard let row = try Row.fetchOne(db, sql: "SELECT deck, alsoIn FROM card WHERE id = ?", arguments: [cardID])
+    else {
+        return
+    }
+    let home: String = try row.decode(forColumn: "deck")
+    let stored = try otherDecksFromJSON(try row.decode(forColumn: "alsoIn"))
+    let kept = otherDecks(stored, home: home)
+    guard kept != stored else {
+        return
+    }
+    try db.execute(sql: "UPDATE card SET alsoIn = ? WHERE id = ?", arguments: [try otherDecksJSON(kept), cardID])
+}

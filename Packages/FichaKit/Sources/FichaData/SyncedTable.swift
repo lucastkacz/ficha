@@ -59,8 +59,9 @@ struct SyncedTable: Sendable {
     /// the record an HTML it doesn't know, which a device that takes the
     /// side drops when its plain text is no longer the side's. A card's home
     /// deck and its other decks are one field too (#622), which a Ficha from
-    /// before them changes by its home alone, so a card reads its other
-    /// decks without its home (`otherDecks(_:home:)`).
+    /// before them changes by its home alone, so a device that takes the
+    /// field drops the home from its other decks, and a card reads its other
+    /// decks without its home too (`otherDecks(_:home:)`).
     static let cards = SyncedTable(
         name: "card", syncedRow: { .card($0) },
         fields: [
@@ -77,8 +78,11 @@ struct SyncedTable: Sendable {
             // A JSON array, as the table keeps it.
             Field(.tags, SyncedColumn("tags", .text)),
             Field(.type, SyncedColumn("type", key: "cardType", .text)),
-            // The other decks are a JSON array, as the table keeps them.
-            Field(.deck, SyncedColumn("deck", .textOrEmpty), SyncedColumn(CardKey.alsoIn, .listOrEmpty)),
+            // The other decks are a JSON array, as the table keeps them,
+            // without the home a Ficha from before them can move onto one.
+            Field(
+                .deck, SyncedColumn("deck", .textOrEmpty), SyncedColumn(CardKey.alsoIn, .listOrEmpty),
+                afterTaking: { id, db in try dropHomeFromOtherDecks(ofCard: id, in: db) }),
             Field(.source, SyncedColumn("source", .text)),
             Field(.bothWays, SyncedColumn("bothWays", .boolean)),
             Field(.flag, SyncedColumn(CardKey.flagNote, .text), SyncedColumn(CardKey.flaggedAt, .time)) {

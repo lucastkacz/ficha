@@ -425,7 +425,7 @@ func syncedOrLeft(_ full: ICloudRecord, of row: SyncedRow, in db: Database) thro
 /// its copy of the row, if it holds one, and never makes one. A card takes
 /// the record's decks when their change is the latest, as the decks that made
 /// it leave: its home, Default when the record names none, and its other
-/// decks, none when the record names none (#622).
+/// decks, none when the record names none, never its home among them (#622).
 func takeWhatLeft(_ record: ICloudRecord, of row: SyncedRow, in db: Database) throws {
     guard case .card(let uuid) = row, let own = try SyncedTable.cards.record(ofRowWith: uuid, in: db) else {
         return
@@ -442,6 +442,7 @@ func takeWhatLeft(_ record: ICloudRecord, of row: SyncedRow, in db: Database) th
         else {
             return
         }
+        try dropHomeFromOtherDecks(ofCard: id, in: db)
         try SyncedTable.cards.check(id, db)
     }
 }

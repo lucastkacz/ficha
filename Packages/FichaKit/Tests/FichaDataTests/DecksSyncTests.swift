@@ -1,5 +1,6 @@
 import FichaCore
 import Foundation
+import GRDB
 import Testing
 
 // For what waits to be sent (`changesToSend()`).
@@ -255,14 +256,15 @@ final class DecksSyncTests {
         #expect(try mac.engine.card(fronted: "petricor").decks == ["Palabras"])
     }
 
-    // Only Palabras is chosen to sync: petricor, which lives in Lenguaje and
-    // is in Palabras too, syncs, and Coliseo, in Historia, stays on the Mac.
+    // Only one of petricor's decks is chosen to sync, its home, Lenguaje, or
+    // the other, Palabras: either way it syncs, and Coliseo, in Historia,
+    // stays on the Mac.
     @Test(
         "under selective sync, a card syncs when any of its decks is chosen, its home or another",
-        .bug(id: 622))
-    func aCardSyncsWhenAnyOfItsDecksIsChosen() async throws {
+        .bug(id: 622), arguments: ["Lenguaje", "Palabras"])
+    func aCardSyncsWhenAnyOfItsDecksIsChosen(chosen: String) async throws {
         try mac.engine.syncOnlyChosenDecks(true)
-        try mac.engine.setChosenToSync(true, ofDeck: "Palabras")
+        try mac.engine.setChosenToSync(true, ofDeck: chosen)
         let petricor = try mac.engine.create(
             card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
         try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."), deck: "Historia")
@@ -271,6 +273,104 @@ final class DecksSyncTests {
 
         #expect(try iPhone.engine.cards().map(\.front) == ["petricor"])
         #expect(try iPhone.engine.cards().map(\.decks) == [["Lenguaje", "Palabras"]])
+    }
+
+    // Only Palabras is chosen to sync: petricor, which lives in Lenguaje and
+    // is in Palabras and Poesía too, syncs, and leaves iCloud once the Mac
+    // takes it out of Palabras. The iPhone keeps its copy, and takes from
+    // the record that left the decks that made it leave.
+    @Test(
+        "under selective sync, a card that leaves iCloud as it leaves its only chosen deck keeps its home and its other decks on every device, which its record holds",
+        .bug(id: 622))
+    func aCardThatLeavesKeepsItsOtherDecks() async throws {
+        try mac.engine.syncOnlyChosenDecks(true)
+        try mac.engine.setChosenToSync(true, ofDeck: "Palabras")
+        let petricor = try mac.engine.create(
+            card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
+        try mac.engine.addToDeck([petricor.id], deck: "Palabras")
+        try mac.engine.addToDeck([petricor.id], deck: "Poesía")
+        try await syncBoth()
+        let before = try iPhone.engine.card(fronted: "petricor").decks
+
+        time.advance(by: minutes(1))
+        try mac.engine.removeFromDeck([petricor.id], deck: "Palabras")
+        try await syncBoth()
+
+        let left = try #require(iCloud.records.filter { $0.type == SyncedRow.RecordType.card.rawValue }.only)
+        #expect(before == ["Lenguaje", "Palabras", "Poesía"])
+        #expect(left.hasLeft)
+        #expect(try left.optionalText(SyncedField.deck.rawValue) == "Lenguaje")
+        #expect(try left.optionalText("alsoIn") == #"["Poesía"]"#)
+        #expect(try left.optionalText("front") == nil)
+        #expect(try iPhone.engine.card(fronted: "petricor").decks == ["Lenguaje", "Poesía"])
+        #expect(try mac.engine.card(fronted: "petricor").decks == ["Lenguaje", "Poesía"])
+    }
+
+    // Only Palabras is chosen to sync: petricor, which lives in Lenguaje and
+    // is in Palabras too, syncs through its other deck alone, with its review
+    // log. The Mac deletes it, and its deletion reaches the iPhone.
+    @Test(
+        "under selective sync, deleting a card that syncs through one of its other decks alone deletes it, with its review log, on the other device",
+        .bug(id: 622))
+    func deletingACardThatSyncsThroughAnotherDeck() async throws {
+        try mac.engine.syncOnlyChosenDecks(true)
+        try mac.engine.setChosenToSync(true, ofDeck: "Palabras")
+        let petricor = try mac.engine.create(
+            card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
+        try mac.engine.addToDeck([petricor.id], deck: "Palabras")
+        try mac.engine.meet(petricor)
+        try await syncBoth()
+        let before = try iPhone.engine.cards().map(\.front)
+        let logBefore = try iPhone.engine.reviewLog().count
+
+        time.advance(by: minutes(1))
+        try mac.engine.delete([petricor.id])
+        try await syncBoth()
+
+        #expect(before == ["petricor"])
+        #expect(logBefore == 1)
+        #expect(try iPhone.engine.cards().isEmpty)
+        #expect(try iPhone.engine.reviewLog().isEmpty)
+        #expect(iCloud.records.filter { $0.type == SyncedRow.RecordType.card.rawValue }.isEmpty)
+    }
+
+    // petricor lives in Lenguaje and is in Palabras too. A Ficha from before
+    // other decks moves its home to Palabras, by its home alone, saving the
+    // card's deck and when it changed, and leaving the alsoIn it doesn't
+    // know, which still names Palabras. The Mac and the iPhone take the
+    // deck into the card they have, and an iPad that signs in later makes
+    // the card from the record: each keeps Palabras as its home alone.
+    @Test(
+        "a card whose home a Ficha from before other decks moved onto one of them keeps that deck as its home alone, on every device, which drops it from its other decks",
+        .bug(id: 622))
+    func aHomeMovedOntoAnotherDeckByAnOlderFicha() async throws {
+        let petricor = try mac.engine.create(
+            card(.word, front: "petricor", back: "El olor de la lluvia."), deck: "Lenguaje")
+        try mac.engine.addToDeck([petricor.id], deck: "Palabras")
+        try await syncBoth()
+        let record = try #require(iCloud.records.filter { $0.type == SyncedRow.RecordType.card.rawValue }.only)
+        time.advance(by: minutes(1))
+        var fields = record.fields
+        fields[SyncedField.deck.rawValue] = .string("Palabras")
+        fields[SyncedField.deck.timeKey] = .int(time.now.wholeMilliseconds)
+
+        iCloud.saveFromAnotherVersionOfFicha(
+            ICloudRecord(id: record.id, type: record.type, fields: fields, systemFields: record.systemFields))
+        try await syncBoth()
+        let iPad = try Device(
+            Engine(location: .inMemory, time: time, calendar: try buenosAiresCalendar()), syncingThrough: iCloud)
+        for _ in 0..<3 {
+            try await iPad.syncNow()
+        }
+
+        #expect(try record.optionalText("alsoIn") == #"["Palabras"]"#)
+        for device in [mac, iPhone, iPad] {
+            #expect(try device.engine.card(fronted: "petricor").decks == ["Palabras"])
+            let stored = try device.engine.read { db in
+                try String.fetchAll(db, sql: "SELECT alsoIn FROM card WHERE front = ?", arguments: ["petricor"])
+            }
+            #expect(stored == ["[]"])
+        }
     }
 
     /// Syncs the Mac, then the iPhone, three times, so that what one sends
