@@ -679,6 +679,11 @@
     skipToNextAppearance() {
       const next = this.nextAppearance();
       if (!next) return;
+      // As maybeAppear, which brings none while the Welcome page is open.
+      if (this.state.welcomeOpen) {
+        this.toast('Held back: the Welcome page is open');
+        return;
+      }
       if (next.heldBack) {
         this.toast(`Held back: ${SUPPRESSIONS[this.state.suppression]}`);
         return;
