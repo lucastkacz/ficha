@@ -106,6 +106,38 @@ final class FormattingSyncTests {
         }
     }
 
+    // The same for the back: an older Ficha changes the back's text later,
+    // and leaves the back's HTML, whose text is no longer the back's.
+    @Test(
+        "a back's HTML left beside a newer back text, by a Ficha that knows no HTML, is dropped, and the front keeps its own",
+        .bug(id: 619))
+    func aStaleBackHTMLBesideANewerBackTextIsDropped() async throws {
+        try makeFormattedCard()
+        try await syncBoth()
+        #expect(try iPhone.engine.card(fronted: "Hola mundo").backHTML == backHTML)
+        let record = try cardRecord()
+        time.advance(by: minutes(1))
+        var fields = record.fields
+        fields["back"] = .string("tres")
+        fields[SyncedField.back.timeKey] = .int(time.now.wholeMilliseconds)
+
+        iCloud.saveFromAnotherVersionOfFicha(
+            ICloudRecord(id: record.id, type: record.type, fields: fields, systemFields: record.systemFields))
+        try await syncBoth()
+        let iPad = try Device(Engine(location: .inMemory, time: time, calendar: calendar), syncingThrough: iCloud)
+        for _ in 0..<3 {
+            try await iPad.syncNow()
+        }
+
+        for device in [mac, iPhone, iPad] {
+            let card = try device.engine.card(fronted: "Hola mundo")
+            #expect(card.back == "tres")
+            #expect(card.backHTML == nil)
+            #expect(card.frontHTML == frontHTML)
+            #expect(try storedHTML(ofCardFronted: "Hola mundo", on: device) == [frontHTML, nil])
+        }
+    }
+
     /// Makes, on the Mac, a card whose front and back have formatting, and
     /// returns it.
     @discardableResult
