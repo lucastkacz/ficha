@@ -148,6 +148,17 @@ extension Card {
         }
     }
 
+    /// The formatting of the text on `side` (ADR 0052), as the review panel
+    /// and the Cards window show it, and the editor starts from, or nil when
+    /// it has none, which a card read from the database also has when its
+    /// HTML was no longer the formatting of its text.
+    public func textFormatting(on side: CardSide) -> Formatting? {
+        switch side {
+        case .front: frontHTML.map { Formatting(html: $0) }
+        case .back: backHTML.map { Formatting(html: $0) }
+        }
+    }
+
     /// What the front holds when it has no text: its image, or else its
     /// sound, which the Cards window names with a word where it lists the
     /// front (#229). Nil when the front has text.
@@ -237,9 +248,9 @@ extension CardContent {
 
     /// This content with the formatting of `card`'s sides where a side gives
     /// none and its text is the card's, as a way in that doesn't speak HTML
-    /// changes a card: the Cards window's editor, `ficha fix` without
-    /// `"html": true`, or `Engine.fix(_:with:)` with a content. A side whose
-    /// text changed has none.
+    /// changes a card: `ficha fix` without `"html": true`, or
+    /// `Engine.fix(_:with:)` with a content. A side whose text changed has
+    /// none.
     func keepingFormatting(of card: Card) -> CardContent {
         keepingFormatting(front: card.front, frontHTML: card.frontHTML, back: card.back, backHTML: card.backHTML)
     }

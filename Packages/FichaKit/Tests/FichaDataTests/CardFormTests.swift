@@ -9,6 +9,12 @@ struct CardFormTests {
     let time = ManualTimeSource(now: Date(timeIntervalSince1970: 1_760_000_000))
     let engine: Engine
     let scheduler = ReviewSettings.defaults.scheduler
+    /// A front partly in bold, as the form's bar makes it, which its
+    /// canonical HTML writes as `<b>`.
+    let formattedFront = Formatting(html: "<strong>Hola</strong> mundo")
+    /// A back that's a bulleted list, its second item in italics, which its
+    /// canonical HTML writes as `<i>`.
+    let formattedBack = Formatting(html: "<ul><li>uno</li><li><em>dos</em></li></ul>")
 
     init() throws {
         engine = try Engine(location: .inMemory, time: time)
@@ -78,6 +84,74 @@ struct CardFormTests {
 
         let added = try #require(try engine.cards().first)
         #expect(added.source == nil)
+    }
+
+    // The form's bar gives each side its formatting beside its text, and Add
+    // saves both through CardContent, as every way in does.
+    @Test("Add saves each side's formatting as its canonical HTML, beside its plain text", .bug(id: 621))
+    func addSavesEachSidesFormatting() throws {
+        var window = openWindow()
+        window.openNewCardForm()
+        window.type(front: "Hola mundo", back: "uno\ndos")
+        window.format(front: formattedFront, back: formattedBack)
+
+        window.addCard()
+
+        let added = try #require(try engine.cards().first)
+        #expect(added.front == "Hola mundo")
+        #expect(added.frontHTML == "<b>Hola</b> mundo")
+        #expect(added.back == "uno\ndos")
+        #expect(added.backHTML == "<ul><li>uno</li><li><i>dos</i></li></ul>")
+    }
+
+    // So that the next card starts plain.
+    @Test("after Add, the front and back are empty, their formatting too, and the next card has none", .bug(id: 621))
+    func afterAddTheSidesFormattingIsCleared() throws {
+        var window = openWindow()
+        window.openNewCardForm()
+        window.type(front: "Hola mundo", back: "uno\ndos")
+        window.format(front: formattedFront, back: formattedBack)
+
+        window.addCard()
+        let draft = try #require(window.cardForm?.draft)
+        window.type(front: "petricor", back: "El olor de la lluvia.")
+        window.addCard()
+
+        #expect(draft.front.text == "" && draft.front.formatting == nil)
+        #expect(draft.back.text == "" && draft.back.formatting == nil)
+        let next = try #require(try engine.cards().last)
+        #expect(next.front == "petricor")
+        #expect(next.frontHTML == nil && next.backHTML == nil)
+    }
+
+    // As every way in, Add keeps a formatting only as the formatting of its
+    // side's text, which a card keeps without the spaces around it.
+    @Test(
+        "Add saves no formatting whose plain text isn't its side's text, none for marks on the spaces around a side's text alone, and none for a side with no text",
+        .bug(id: 621))
+    func addSavesNoFormattingThatIsntItsSidesText() throws {
+        let bold = Formatting.Marks(isBold: true)
+        var window = openWindow()
+        window.openNewCardForm()
+        window.type(front: "Hola mundo", back: "uno\ndos")
+        window.format(front: Formatting(html: "<b>Hola</b>"), back: formattedBack)
+        window.addCard()
+        window.type(front: "   ", back: "petricor ")
+        window.putImageInForm(.data(try picture(width: 800, height: 600)), on: .front)
+        window.format(
+            front: Formatting(blocks: [.paragraph([Formatting.Run("   ", marks: bold)])]),
+            back: Formatting(blocks: [.paragraph([Formatting.Run("petricor"), Formatting.Run(" ", marks: bold)])]))
+        window.addCard()
+
+        let added = try engine.cards()
+        try #require(added.count == 2)
+        #expect(added[0].front == "Hola mundo")
+        #expect(added[0].frontHTML == nil)
+        #expect(added[0].backHTML == "<ul><li>uno</li><li><i>dos</i></li></ul>")
+        #expect(added[1].frontImage != nil)
+        #expect(added[1].frontHTML == nil)
+        #expect(added[1].back == "petricor")
+        #expect(added[1].backHTML == nil)
     }
 
     // Add stays on, to keep a duplicate on purpose, like the same word with
@@ -245,6 +319,16 @@ extension CardsWindowState {
         guard var draft = cardForm?.draft else { return }
         draft.front.text = front ?? draft.front.text
         draft.back.text = back ?? draft.back.text
+        changeDraft(draft)
+    }
+
+    /// Gives the form's sides the formatting the bar makes, as the user
+    /// would, its text already typed, leaving alone each side whose
+    /// formatting is nil.
+    fileprivate mutating func format(front: Formatting? = nil, back: Formatting? = nil) {
+        guard var draft = cardForm?.draft else { return }
+        draft.front.formatting = front ?? draft.front.formatting
+        draft.back.formatting = back ?? draft.back.formatting
         changeDraft(draft)
     }
 

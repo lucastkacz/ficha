@@ -933,8 +933,9 @@ struct ReviewPanelView: View {
     }
 
     /// The side on top, which `way` says, and Lucas sees first: its image,
-    /// fitted to the panel's width, above its text, large, and its sound's ▶
-    /// under them, each when it has one.
+    /// fitted to the panel's width, above its text, large, with its
+    /// formatting (`SideText`), and its sound's ▶ under them, each when it
+    /// has one.
     private func upperSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
         let side = way.upperSide
         return VStack(alignment: .leading, spacing: 8) {
@@ -942,8 +943,7 @@ struct ReviewPanelView: View {
                 SideImage(image: panel.state.images[image], maximumHeight: imageHeight)
             }
             if !card.text(on: side).isEmpty {
-                TextAsItReads(card.text(on: side))
-                    .cardFont(.title)
+                SideText(text: card.text(on: side), formatting: card.textFormatting(on: side), style: .title)
             }
             if let sound = card.sound(on: side) {
                 soundControls(sound, on: side, in: panel)
@@ -952,9 +952,9 @@ struct ReviewPanelView: View {
     }
 
     /// The other side, under a line, once Lucas flips the card: its image,
-    /// fitted to the panel's width, above its text, and its sound's ▶ under
-    /// them, each when it has one. Not the card's source, which shows nowhere
-    /// (#607).
+    /// fitted to the panel's width, above its text, with its formatting, and
+    /// its sound's ▶ under them, each when it has one. Not the card's source,
+    /// which shows nowhere (#607).
     private func lowerSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
         let side = way.lowerSide
         return VStack(alignment: .leading, spacing: 8) {
@@ -963,8 +963,7 @@ struct ReviewPanelView: View {
                 SideImage(image: panel.state.images[image], maximumHeight: imageHeight)
             }
             if !card.text(on: side).isEmpty {
-                TextAsItReads(card.text(on: side))
-                    .cardFont(.body)
+                SideText(text: card.text(on: side), formatting: card.textFormatting(on: side), style: .body)
             }
             if let sound = card.sound(on: side) {
                 soundControls(sound, on: side, in: panel)
