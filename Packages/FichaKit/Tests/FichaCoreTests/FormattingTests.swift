@@ -36,7 +36,11 @@ struct FormattingTests {
         (colored("color: transparent"), [paragraph(run("rojo"))], "rojo"),
         (colored("color: notacolor"), [paragraph(run("rojo"))], "rojo"),
         (colored("text-decoration: underline; color: #f00"), [red(rgb(255, 0, 0))], redHTML("#ff0000")),
-        ("<div style=\"color: #f00\">rojo</div>", [red(rgb(255, 0, 0))], redHTML("#ff0000")),
+        // A block's end breaks the line, as plainText(fromHTML:) reads it.
+        (
+            "<div style=\"color: #f00\">rojo</div>", [paragraph(run("rojo\n", color: rgb(255, 0, 0)))],
+            "<span style=\"color: #ff0000\">rojo<br></span>"
+        ),
         (colored("font-family: Georgia, serif"), [paragraph(run("rojo", font: .serif))], styled("font-family: serif")),
         (colored("font-family: 'Helvetica Neue', serif"), [paragraph(run("rojo", font: .serif))],
          styled("font-family: serif")),
