@@ -257,6 +257,59 @@ struct CardsWindowDecksTests {
         #expect(try engine.cards().map(\.deck) == [Deck.defaultName])
     }
 
+    // Arte::Pintura is there; Idiomas holds no deck yet, and a folder exists
+    // through its decks alone (ADR 0052).
+    @Test(
+        "New Folder… asks for a folder's name and its first deck's, refuses a blank one, a folder's name with levels or Default's, and OK makes the deck in the folder, asking How fast? about it, or chooses a deck already there, asking nothing",
+        .bug(id: 620))
+    func newFolderMakesItsFirstDeck() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        var window = openWindow()
+
+        window.askToMakeFolder()
+        let asked = window.question
+        let entries = [
+            window.newFolderEntry(folder: "", deck: ""), window.newFolderEntry(folder: "Idiomas", deck: " :: "),
+            window.newFolderEntry(folder: "Idiomas :: Lenguas", deck: "Inglés"),
+            window.newFolderEntry(folder: "default", deck: "Inglés"),
+            window.newFolderEntry(folder: " Idiomas ", deck: " Inglés "),
+        ]
+        window.chooseNewFolder(folder: "Default", deck: "Inglés")
+        let afterRefusal = window.question
+        window.chooseNewFolder(folder: "Idiomas", deck: "Inglés")
+        let howFast = window.howFast?.subject
+        window.cancelQuestion()
+        window.askToMakeFolder()
+        window.chooseNewFolder(folder: "Arte", deck: "Pintura")
+
+        #expect(asked == .makeFolder)
+        #expect(
+            entries == [
+                .blankName, .blankName, .refused(.folderNameWithLevels("Idiomas::Lenguas")),
+                .refused(.defaultDeckName("default")), .name("Idiomas::Inglés"),
+            ])
+        #expect(afterRefusal == .makeFolder)
+        #expect(howFast == .deck("Idiomas::Inglés"))
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(window.sidebarRows.map(\.id) == [.cards(.folder("Arte")), .cards(.folder("Idiomas"))])
+        #expect(window.folderRow("Idiomas")?.decks.map(\.title) == ["Inglés"])
+        #expect(try engine.decks().map(\.name) == ["Arte::Pintura", "Idiomas::Inglés"])
+    }
+
+    @Test("a folder's row is grayed while every deck in it is set aside, and only then", .bug(id: 620))
+    func aFolderIsGrayedWhileAllItsDecksAreSetAside() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("La Piedad", deck: "Arte::Escultura", in: engine)
+        try engine.setAside(deck: "Arte::Pintura")
+        let oneSetAside = openWindow().folderRow("Arte")?.isGrayed
+        try engine.setAside(deck: "Arte::Escultura")
+        let bothSetAside = openWindow().folderRow("Arte")?.isGrayed
+
+        #expect(oneSetAside == false)
+        #expect(bothSetAside == true)
+    }
+
     @Test("New Deck… from the Your Decks title makes the first deck of a window that lists none")
     func newDeckFromTheTitleWithNoDeck() throws {
         var window = openWindow()

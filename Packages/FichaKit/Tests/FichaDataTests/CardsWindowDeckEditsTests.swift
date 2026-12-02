@@ -292,6 +292,60 @@ struct CardsWindowDeckEditsTests {
         #expect(window.failure == nil)
     }
 
+    // The sidebar chose the folder Arte, closed. Pintura, a deck in no
+    // folder, keeps Cultura::Pintura in Cultura; Historia::Roma leaves its
+    // folder.
+    @Test(
+        "a folder's Rename… asks for its name, refuses a blank one, one with levels or Default's, and OK renames it with the sidebar following it, chosen and closed; Delete Folder… asks, and Delete clears the question and leaves its decks out of it, or records why it couldn't",
+        .bug(id: 620))
+    func renamingAndDeletingAFolderFromItsMenu() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte::Barroco", in: engine)
+        try newCardInDeck("Coliseo", deck: "Historia::Roma", in: engine)
+        try newCardInDeck("Guernica", deck: "Pintura", in: engine)
+        var window = openWindow()
+        window.choose(.cards(.folder("Arte")))
+        window.setFolderOpen(false, "Arte")
+
+        window.askToRenameFolder("Música")
+        let notListed = window.question
+        window.askToRenameFolder("Arte")
+        let asked = window.question
+        let entries = [" :: ", "Cultura :: Arte", "Default", " Cultura "].map { window.renameEntry($0) }
+        window.chooseNewName("Cultura")
+        let renamed = (question: window.question, item: window.sidebarItem, isOpen: window.isFolderOpen("Cultura"))
+        window.askToDeleteFolder("Cultura")
+        var askedToDelete: String?
+        if case .deleteFolder(let row)? = window.question {
+            askedToDelete = row.name
+        }
+        window.deleteFolder("Cultura")
+        let refused = (question: window.question, failure: window.failure)
+        let decksAfterRefusal = try engine.cards().map(\.deck)
+        window.dismissFailure()
+        window.askToDeleteFolder("Historia")
+        window.deleteFolder("Historia")
+
+        #expect(notListed == nil)
+        #expect(asked == .renameFolder("Arte"))
+        #expect(
+            entries == [
+                .refused(.blankFolderName), .refused(.folderNameWithLevels("Cultura::Arte")),
+                .refused(.defaultDeckName("Default")), .name("Cultura"),
+            ])
+        #expect(renamed.question == nil)
+        #expect(renamed.item == .cards(.folder("Cultura")))
+        #expect(!renamed.isOpen)
+        #expect(askedToDelete == "Cultura")
+        #expect(refused.question == nil)
+        #expect(refused.failure?.action == .deleteFolder(folder: "Cultura"))
+        #expect(refused.failure?.error == .deckNameTaken("Pintura"))
+        #expect(decksAfterRefusal == ["Cultura::Pintura", "Cultura::Barroco", "Historia::Roma", "Pintura"])
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().map(\.deck) == ["Cultura::Pintura", "Cultura::Barroco", "Roma", "Pintura"])
+    }
+
     /// The window as it opens, on the first deck of the queue new cards come
     /// from that the sidebar lists, with the cards read.
     private func openWindow() -> CardsWindowState {
