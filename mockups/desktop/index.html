@@ -952,7 +952,7 @@
           : html`<p className="none">No card selected</p>`}</aside>`}
         ${makingFolder && html`<div className="sheet-cover"><div className="sheet folder-sheet" role="dialog" aria-label="New Folder">
           <h2>New Folder</h2>
-          <p className="sub">A folder holds decks, one level. Its first deck goes in it now; each deck keeps its own place in the queue.</p>
+          <p className="sub">A folder holds decks. Name its first one too.</p>
           <label>Folder<input type="text" autoFocus value=${makingFolder.folder}
             onInput=${(e) => setMakingFolder({ ...makingFolder, folder: e.target.value })} /></label>
           <label>First deck<input type="text" value=${makingFolder.deck}
