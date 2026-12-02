@@ -231,6 +231,31 @@ struct FormattingTests {
         #expect(Formatting(html: item.html) == item)
     }
 
+    // Reading HTML drops the spaces before the line break a list's start
+    // makes, but not at the end of the text, where a no-break space keeps
+    // them; and a paragraph without text joined to the next leaves its
+    // line break, while one left without text before a list is left out.
+    @Test(
+        "formatting made from blocks leaves out the spaces at the end of a paragraph before a list, but not of the last, and a paragraph left without text",
+        .bug(id: 619))
+    func aParagraphBeforeAListEndsWithoutSpaces() {
+        let beforeAList = Formatting(
+            blocks: [paragraph(run("a "), run("\u{A0}", bold: true)), .list(.bulleted, items: [[run("b")]])])
+        let last = Formatting(blocks: [paragraph(run("a "))])
+        let joined = Formatting(blocks: [paragraph(), paragraph(run("b"))])
+        let blank = Formatting(blocks: [paragraph(run("  ")), .list(.bulleted, items: [[run("b")]])])
+
+        #expect(beforeAList.blocks == [paragraph(run("a")), .list(.bulleted, items: [[run("b")]])])
+        #expect(beforeAList.html == "a<ul><li>b</li></ul>")
+        #expect(Formatting(html: beforeAList.html) == beforeAList)
+        #expect(last.blocks == [paragraph(run("a "))])
+        #expect(Formatting(html: last.html) == last)
+        #expect(joined.blocks == [paragraph(run("\nb"))])
+        #expect(Formatting(html: joined.html) == joined)
+        #expect(blank.blocks == [.list(.bulleted, items: [[run("b")]])])
+        #expect(Formatting(html: blank.html) == blank)
+    }
+
     @Test(
         "in every generated case, formatting made from blocks reads back from its canonical HTML as itself, and is the same made again from its own blocks",
         .bug(id: 619), .timeLimit(.minutes(1)), arguments: 0..<300)
@@ -299,6 +324,10 @@ struct SideFromHTMLTests {
                 "<ul><li>uno</li><li><i>dos</i></li></ul>"
             ),
             ("<ul><li>uno<li><b>dos</b>&nbsp;", "uno\ndos", "<ul><li>uno</li><li><b>dos</b></li></ul>"),
+            // A paragraph of a line break alone, and an empty first item.
+            ("<br><ul><li></li><li>a</li></ul>", "a", "<ul><li>a</li></ul>"),
+            // A list whose one item is a space, which trims away whole.
+            ("<b>a</b><ul><li> </li></ul>", "a", "<b>a</b>"),
         ])
     func aSidesFormattingIsTrimmed(html: String, text: String, kept: String) throws {
         let content = try #require(
@@ -308,6 +337,19 @@ struct SideFromHTMLTests {
         #expect(content.frontHTML == kept)
         #expect(plainText(fromHTML: kept).trimmingCharacters(in: .newlines) == text)
         #expect(CardContent.isFormatting(kept, of: text))
+    }
+
+    // A bold no-break space reads as a space with its marks, which the
+    // side's text leaves out: the formatting has no marks left to keep.
+    @Test(
+        "a side whose only marks are on the spaces around its text keeps no HTML, only its text", .bug(id: 619),
+        arguments: ["hola<b>&nbsp;</b>", "<b>&nbsp;</b>hola"])
+    func aSideWhoseMarksTrimAwayKeepsNoHTML(html: String) throws {
+        let content = try #require(
+            CardContent(type: nil, front: "", back: "Un saludo.", tags: [], source: nil, frontHTML: html))
+
+        #expect(content.front == "hola")
+        #expect(content.frontHTML == nil)
     }
 }
 
