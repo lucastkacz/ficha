@@ -268,9 +268,11 @@
   .queue-row .emoji { font-size: 18px; }
   .queue-row small { display: block; color: var(--secondary-label); font-size: var(--text-subheadline); }
   .about { justify-content: flex-start; gap: 12px; }
+  /* Stands for the app icon, which the app shows here (ADR 0051): its bordeaux sky, the icon document's fill, with
+     the menu-bar icon in the brain's pink, since the drawing's layers are pictures the mock doesn't load. */
   .about .app-icon {
     width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; flex: none;
-    background: linear-gradient(#fdfdfd, #e6e1d6); color: #4a3f2e; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(#7a2433, #1a060b); color: #ffd9ea; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   }
   .copies { width: 100%; border-collapse: collapse; font-size: var(--text-subheadline); }
   .copies td { padding: 4px 12px; border-top: 1px solid var(--separator); color: var(--secondary-label); }
@@ -505,7 +507,7 @@
         ${step === 'start' && html`
           <div className="hello">
             <h2>Ficha lives in the menu bar</h2>
-            <p className="sub">Look for ${Icon.book(13)} at the top of your screen. From there, Ficha shows you a card every so often.
+            <p className="sub">Look for ${Icon.ficha(13)} at the top of your screen. From there, Ficha shows you a card every so often.
               If you can't see the icon, open Ficha again to reach your cards.</p>
           </div>
           <${Divider} />
@@ -1008,7 +1010,7 @@
           onChange=${(v) => app.setCardSize(v)} /></${Row}>
       </${Group}>
       <${Group}>
-        <div className="frow about"><span className="app-icon">${Icon.book(22)}</span>
+        <div className="frow about"><span className="app-icon">${Icon.ficha(26)}</span>
           <div className="flabel"><b>Ficha</b><span>Version 1.0 (1)</span><${Origin} from="About" /></div></div>
         <div className="frow"><button type="button" className="linkish">Privacy Policy</button><${Origin} from="About" /></div>
         <div className="frow"><${Button} title="Photo credits…" /><${Origin} from="new" /></div>
@@ -1210,7 +1212,7 @@
     const front = full ? 'doc' : order[order.length - 1];
     const due = app.dueCount();
     const status = html`<button type="button" ref=${ficha} className="item" aria-label="Ficha" aria-expanded=${menu}
-      onClick=${() => setMenu(!menu)}>${Icon.book(16)}${prefs.showsDueCount && due ? html`<span className="due-count">${due}</span>` : null}</button>`;
+      onClick=${() => setMenu(!menu)}>${Icon.ficha(16)}${prefs.showsDueCount && due ? html`<span className="due-count">${due}</span>` : null}</button>`;
     const app0 = APPS[front] || APPS.doc;
     const running = ['writer', FICHA_WINDOWS.some(isOpen) ? 'ficha' : null, isOpen('call') && 'call',
       isOpen('video') && 'video'].filter(Boolean);

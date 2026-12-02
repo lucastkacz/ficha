@@ -145,7 +145,7 @@ private struct WelcomePage: View {
             .font(.title2.bold())
             Text(
                 """
-                Look for \(Text(Image(systemName: app.menuBarSymbol))) at the top of your screen. From there, \
+                Look for \(Text(Image(menuBarSymbol: app.menuBarSymbol))) at the top of your screen. From there, \
                 \(app.name) shows you a card every so often. If you can't see the icon, open \(app.name) again to \
                 reach your cards.
                 """,

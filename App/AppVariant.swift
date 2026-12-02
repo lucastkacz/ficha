@@ -61,11 +61,14 @@ enum AppVariant {
         "\(bundleIdentifier).svg-drawer"
     }
 
-    /// The menu-bar icon, an SF Symbol: different for each app, so Lucas can tell them apart.
-    var menuBarSymbol: String {
+    /// The app's icon in the menu bar, which the widget's header and the
+    /// Welcome page show too: the real Ficha's own, a brain with a bolt
+    /// (ADR 0051), and Ficha Dev's hammer, so Lucas can tell them apart.
+    /// `Image(menuBarSymbol:)`, in `App/MenuBarSymbolImage.swift`, draws it.
+    var menuBarSymbol: MenuBarSymbol {
         switch self {
-        case .dev: "hammer"
-        case .real: "character.book.closed"
+        case .dev: .systemSymbol("hammer")
+        case .real: .ownSymbol("MenuBarIcon")
         }
     }
 
@@ -162,6 +165,17 @@ enum AppVariant {
         case .real: "Ficha"
         }
     }
+}
+
+/// Which image an app's menu-bar icon is, by its name alone: the CLI and the
+/// iPhone app compile this file too, and draw no icon, so the image itself
+/// is made where the app and the widget draw it (`App/MenuBarSymbolImage.swift`).
+enum MenuBarSymbol {
+    /// An SF Symbol, by its system name.
+    case systemSymbol(String)
+    /// A symbol of our own, by its name in `App/Symbols.xcassets`, which the
+    /// app's bundle and the widget's hold.
+    case ownSymbol(String)
 }
 
 #if os(macOS)

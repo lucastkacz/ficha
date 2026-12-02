@@ -39,12 +39,12 @@ private struct MenuBarIcon: View {
             Label {
                 Text(due, format: .number)
             } icon: {
-                Image(systemName: variant.menuBarSymbol)
+                Image(menuBarSymbol: variant.menuBarSymbol)
             }
             .labelStyle(.titleAndIcon)
             .accessibilityLabel(Text("\(variant.name), \(due) due", comment: "The menu-bar icon, with the due count."))
         } else {
-            Image(systemName: variant.menuBarSymbol)
+            Image(menuBarSymbol: variant.menuBarSymbol)
                 .accessibilityLabel(Text(verbatim: variant.name))
         }
     }

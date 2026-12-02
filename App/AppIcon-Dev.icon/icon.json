@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "srgb:1.00000,0.64706,0.23137,1.00000",
-      "srgb:0.94902,0.43922,0.05882,1.00000"
+      "srgb:0.54118,0.35294,0.12157,1.00000",
+      "srgb:0.10980,0.06275,0.01961,1.00000"
     ],
     "orientation" : {
       "start" : {
@@ -11,7 +11,7 @@
       },
       "stop" : {
         "x" : 0.5,
-        "y" : 0.7
+        "y" : 1
       }
     }
   },
@@ -20,13 +20,23 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "lines.svg",
-          "name" : "lines"
+          "image-name" : "dev-band.png",
+          "name" : "dev-band"
         },
         {
-          "glass" : true,
-          "image-name" : "card.svg",
-          "name" : "card"
+          "glass" : false,
+          "image-name" : "brain.png",
+          "name" : "brain"
+        },
+        {
+          "glass" : false,
+          "image-name" : "card-amber.png",
+          "name" : "card-amber"
+        },
+        {
+          "glass" : false,
+          "image-name" : "storm-amber.png",
+          "name" : "storm-amber"
         }
       ],
       "shadow" : {
@@ -34,7 +44,7 @@
         "opacity" : 0.5
       },
       "translucency" : {
-        "enabled" : true,
+        "enabled" : false,
         "value" : 0.25
       }
     }

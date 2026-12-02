@@ -82,6 +82,7 @@ What `desktop/` shows that the app doesn't yet, or not where the mock has it, an
 - After the Welcome page adds one of Ficha's decks, the mock holds the first appearance back a minute (`notBefore`); the app sets no wait, and its appearance loop, which checks every minute and not while the page is open, brings the first card within 0 to 60 seconds of the page's end, inside active hours.
 - The review panel marks no card as a review ahead, where the app shows `AheadBadge`; and Review now with no card due and none waiting says "No cards to review right now." alone, where the app, while See more has cards to bring, says "No cards are due right now." with Review ahead.
 - The menu, `MenuContent`, never draws the app's warnings above Review now, Last backup failed and iCloud is full, since the toy state has no backups and no iCloud to fail or fill.
+- Settings' About row draws the app icon as a tile of its bordeaux sky with the menu-bar icon on it, where the app shows its application icon, the brain on its card in the storm (ADR 0051), whose layers are pictures the mock doesn't load.
 
 ### Sizes
 

@@ -76,19 +76,19 @@ struct NextCardView: View {
         .widgetURL(WidgetHandover.linkScheme.flatMap(entry.link.url(scheme:)))
     }
 
-    /// The app's icon, and its name unless the small size needs the room for
-    /// the card's badges, and the badges, when it has some.
+    /// The app's menu-bar icon, and its name unless the small size needs the
+    /// room for the card's badges, and the badges, when it has some.
     private var header: some View {
         HStack(spacing: 4) {
             Group {
                 if family == .systemSmall, entry.card?.hasBadges == true {
-                    Image(systemName: variant.menuBarSymbol)
+                    Image(menuBarSymbol: variant.menuBarSymbol)
                         .accessibilityLabel(Text(verbatim: variant.name))
                 } else {
                     Label {
                         Text(verbatim: variant.name)
                     } icon: {
-                        Image(systemName: variant.menuBarSymbol)
+                        Image(menuBarSymbol: variant.menuBarSymbol)
                     }
                 }
             }
