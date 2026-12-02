@@ -1228,7 +1228,7 @@ func scrollSidebarToSelection(of window: NSWindow) throws {
         throw RenderError(
             description: """
                 The Cards window's sidebar selects none of Ficha's decks, even scrolled to its end: fix \
-                scrollSidebarToSelection(of:), or the window's case in window(_:model:), which chooses it.
+                scrollSidebarToSelection(of:), or the window's case in window(_:model:frame:), which chooses it.
                 """)
     }
     sidebar.scrollRowToVisible(sidebar.selectedRow)
@@ -1500,7 +1500,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
             throw RenderError(
                 description: """
                     New Deck… didn't ask How fast? about Música: it says \(String(describing: state.howFast)). Fix \
-                    the window's case in window(_:model:), with a name no deck of the sample cards has at the top.
+                    the window's case in window(_:model:frame:), with a name no deck of the sample cards has at the top.
                     """)
         }
         let window = CardsWindow(model: model)

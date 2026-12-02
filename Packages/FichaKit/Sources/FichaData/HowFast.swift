@@ -20,7 +20,8 @@ import Foundation
 // Cancel changes nothing, so a deck that came in stays last, where it came,
 // and one of Ficha's decks, or a `.ficha`'s, isn't added. The Welcome page
 // asks it too, as a step of its own, for one of Ficha's decks or a deck of
-// the user's own, and its last button starts it (`WelcomePage.swift`).
+// the user's own, and its login step's buttons start it, or How fast?'s
+// Next or Continue when the page doesn't ask (`WelcomePage.swift`).
 
 extension CardsWindowState {
     /// How fast?, while the window asks it: the deck it asks about, the three
@@ -305,8 +306,8 @@ extension Engine {
     /// chosen as `ficha pace` does (`saveProgressSettings(_:changedFrom:)`),
     /// and puts the deck first as `ficha deck queue --first` does
     /// (`moveInQueue(deck:to:)`), when Put it first is ticked. The Cards
-    /// window's Start does it, and so does the Welcome page's last button
-    /// (`WelcomePage.swift`).
+    /// window's Start does it, and so does the Welcome page's answer to
+    /// whether Ficha opens at login (`WelcomePage.swift`).
     func startHowFast(_ howFast: CardsWindowState.HowFast) throws(EngineError) {
         let old = try progressSettings()
         var paced = old
