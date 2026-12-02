@@ -27,8 +27,8 @@ struct PlannedAppearancesTests {
         .bug(id: 601))
     func everyWayPlansABackFirstWayDueFirst() throws {
         let placedAt = start - 10 * day
-        let card: (id: Int64, standing: CardStanding, deck: String, bothWays: Bool, createdAt: Date) = (
-            id: 1, standing: .inReviews, deck: "Palabras lindas", bothWays: true, createdAt: placedAt
+        let card: (id: Int64, standing: CardStanding, decks: [String], bothWays: Bool, createdAt: Date) = (
+            id: 1, standing: .inReviews, decks: ["Palabras lindas"], bothWays: true, createdAt: placedAt
         )
         let log = [
             ReviewLogEntry(
