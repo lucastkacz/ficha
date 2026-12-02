@@ -309,7 +309,7 @@ private struct WelcomePage: View {
     }
 
     /// The Preview sheet, over the first step: the deck's name, its cards as
-    /// tiles, the card chosen beside them, whole, and Done, which closes it,
+    /// tiles, the card chosen under them, whole, and Done, which closes it,
     /// on Return and Esc, with the pick as it was.
     private func previewSheet(_ preview: FichaDeckPreview) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -317,7 +317,7 @@ private struct WelcomePage: View {
                 .font(.headline)
                 .padding(16)
             Divider()
-            HStack(spacing: 0) {
+            VStack(spacing: 0) {
                 ScrollView {
                     FichaDeckGrid(preview: preview) { index in
                         page.choosePreviewCard(index)
@@ -326,7 +326,7 @@ private struct WelcomePage: View {
                     }
                     .padding(16)
                 }
-                .frame(width: 440)
+                .frame(height: 190)
                 Divider()
                 Group {
                     if let card = preview.chosenCard {
@@ -337,9 +337,9 @@ private struct WelcomePage: View {
                         ContentUnavailableView("No card selected", systemImage: "rectangle.on.rectangle")
                     }
                 }
-                .frame(width: 320)
+                .frame(height: 140)
             }
-            .frame(height: 420)
+            .frame(width: 440)
             Divider()
             HStack {
                 Spacer()

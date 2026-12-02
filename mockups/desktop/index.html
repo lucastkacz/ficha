@@ -207,10 +207,10 @@
   .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
   .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
   .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
-  /* The Welcome page's Preview sheet: the same grid, the chosen card beside it, and Done (#598). */
-  .preview-sheet { width: min(760px, calc(100% - 40px)); }
+  /* The Welcome page's Preview sheet: the same grid, the chosen card under it, and Done (#598). */
+  .preview-sheet { width: min(440px, calc(100% - 40px)); }
   .preview-sheet h3 { font-size: var(--text-headline); font-weight: 600; }
-  .preview-sheet .preview-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; min-height: 0; height: 360px; }
+  .preview-sheet .preview-body { display: grid; grid-template-rows: 190px 140px; gap: 14px; min-height: 0; }
   .preview-sheet .gridwrap { overflow: auto; padding: 3px; }
   .preview-sheet .none { color: var(--secondary-label); text-align: center; margin-top: 40%; }
   .deck-tile-wrap { position: relative; display: flex; }
@@ -459,7 +459,7 @@
   // WelcomePage: Ficha's decks, each with its emoji, name and description,
   // or a deck of one's own, named here, or Skip, with no deck; How fast?;
   // then whether it opens at login (#467). Each of Ficha's decks has
-  // Preview…, which opens a sheet with all its cards, the chosen one beside
+  // Preview…, which opens a sheet with all its cards, the chosen one under
   // them, and Done, picking nothing (#598). A deck's .ficha comes in through
   // the Cards window's Open Deck… or a double-click, not here (ADR 0044).
   // Once it ends, one of Ficha's decks comes in at the pace chosen, or the
