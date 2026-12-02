@@ -175,7 +175,8 @@ struct TagsIntoDecksTests {
         let preview = try engine.conversion(ofTags: tags)
         try engine.convertTagsToDecks(tags)
 
-        #expect(preview.decks.map(\.name) == ["ciencia", "historia", "historia::Roma", "Lenguas", "Lenguas::Portugués"])
+        let names = ["ciencia", "historia", "historia::Roma", "Lenguas", "Lenguas::Portugués"]
+        #expect(preview.decks.map(\.name) == names)
         #expect(preview.decks.map(\.chosenToSync) == [false, true, true, true, false])
         #expect(try engine.decks().filter(\.chosenToSync).map(\.name) == ["historia", "historia::Roma", "Lenguas"])
     }
