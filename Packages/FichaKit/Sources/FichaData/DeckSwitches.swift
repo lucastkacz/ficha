@@ -31,7 +31,7 @@ extension Sequence<Deck> {
 /// (`CardStanding.setAsideDecks(of:among:)`), or nil. The one rule for
 /// graying a deck.
 func deckSettingAside(_ name: String, amongSetAside setAside: Set<String>) -> String? {
-    CardStanding.setAsideDecks(of: name, among: setAside).last
+    CardStanding.setAsideDecks(of: [name], among: setAside).last
 }
 
 extension Engine {

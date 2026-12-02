@@ -8,7 +8,8 @@ internal import GRDB
 /// together, and its text may have its formatting, as HTML beside it. The
 /// `ficha` CLI prints it as JSON, without the type, a side's formatting,
 /// images, sounds, source, edited time, flag, time it was set aside on its
-/// own (`buriedAt`) or set-aside decks it doesn't have.
+/// own (`buriedAt`) or set-aside decks it doesn't have, and with its other
+/// decks, `alsoIn`, always, empty for none.
 public struct Card: Sendable, Equatable, Encodable {
     public let id: Int64
     /// Its type, or nil when it has none, as when its user type was deleted,
@@ -35,9 +36,14 @@ public struct Card: Sendable, Equatable, Encodable {
     public let frontSound: SoundName?
     /// The back's sound, or nil when it has none.
     public let backSound: SoundName?
-    /// The deck it lives in, by its whole name, its levels joined by `::`,
-    /// or `Deck.defaultName`, which is empty, for Default.
+    /// The deck it lives in, its home, by its whole name, its levels joined
+    /// by `::`, or `Deck.defaultName`, which is empty, for Default.
     public let deck: String
+    /// The other decks it shows in, beside its home, by their whole names,
+    /// `Deck.defaultName` for Default, in the order they were added, never
+    /// its home nor a deck twice (ADR 0052, #622). Its progress and its
+    /// review log are one, whichever deck shows it.
+    public let alsoIn: [String]
     public let tags: [String]
     public let source: String?
     /// When it came in: when it was added with `ficha add`, the user created
@@ -55,9 +61,9 @@ public struct Card: Sendable, Equatable, Encodable {
     /// prints it, under this name (ADR 0041, #539). Where the card stands is
     /// read from `standing`, never from this.
     public let buriedAt: Date?
-    /// The set-aside deck it's set aside by, its deck alone (ADR 0052),
-    /// flagged or set aside on its own or not, or nil when it isn't set
-    /// aside.
+    /// The set-aside decks it's set aside by, every deck it's in, its home
+    /// and the others, once each is set aside (ADR 0052, #622), flagged or
+    /// set aside on its own or not, or nil when it isn't set aside.
     /// Where the card stands is read from `standing`, never from this.
     public let setAsideBy: [String]?
     /// Whether the user also reviews it back first, its back and then its
@@ -73,22 +79,15 @@ public struct Card: Sendable, Equatable, Encodable {
 }
 
 extension Card {
-    /// The other decks it shows in, beside `deck`, its home, by their whole
-    /// names, in the order they were added, never its home nor a deck twice
-    /// (#622). A stub of the tests' first round: it holds none yet.
-    public var alsoIn: [String] {
-        []
-    }
-
     /// Every deck it's in: its home first, then the others, as `alsoIn`
     /// orders them (#622).
     public var decks: [String] {
         [deck] + alsoIn
     }
 
-    /// A card read from a row of the `card` table, whose tags are a JSON
-    /// array, when the decks in `setAsideDecks` are set aside, and the user's
-    /// types are `userTypes`.
+    /// A card read from a row of the `card` table, whose tags and other
+    /// decks are JSON arrays, when the decks in `setAsideDecks` are set
+    /// aside, and the user's types are `userTypes`.
     init(row: Row, setAsideDecks: Set<String>, userTypes: UserTypes) throws {
         let id: Int64 = try row.decode(forColumn: "id")
         self.id = id
@@ -103,6 +102,9 @@ extension Card {
         frontSound = try fileName(in: row, column: SoundName.columns.front, ofCard: id)
         backSound = try fileName(in: row, column: SoundName.columns.back, ofCard: id)
         deck = try row.decode(forColumn: "deck")
+        // Without its home, which a Ficha from before other decks can move
+        // to one of them through sync.
+        alsoIn = otherDecks(try otherDecksFromJSON(try row.decode(forColumn: "alsoIn")), home: deck)
         tags = try tagsFromJSON(try row.decode(forColumn: "tags"))
         source = try row.decode(forColumn: "source")
         createdAt = try row.decode(forColumn: "createdAt")
@@ -116,7 +118,7 @@ extension Card {
             throw unreadable("Card \(id) has a flag without its note or its time")
         }
         buriedAt = try row.decode(forColumn: "buriedAt")
-        let setAside = CardStanding.setAsideDecks(of: deck, among: setAsideDecks)
+        let setAside = CardStanding.setAsideDecks(of: [deck] + alsoIn, among: setAsideDecks)
         setAsideBy = setAside.isEmpty ? nil : setAside
         bothWays = try row.decode(forColumn: "bothWays")
     }
@@ -350,4 +352,24 @@ func tagsJSON(_ tags: [String]) throws -> String {
 /// them.
 func tagsFromJSON(_ column: String) throws -> [String] {
     try JSONDecoder().decode([String].self, from: Data(column.utf8))
+}
+
+/// A card's other decks as the `card` table keeps them in `alsoIn`: a JSON
+/// array, as its tags are, `[]` for none, which `otherDecksFromJSON(_:)`
+/// reads back (#622).
+func otherDecksJSON(_ decks: [String]) throws -> String {
+    try tagsJSON(decks)
+}
+
+/// The other decks `column`, a card's `alsoIn` column, holds, as
+/// `otherDecksJSON(_:)` writes them.
+func otherDecksFromJSON(_ column: String) throws -> [String] {
+    try tagsFromJSON(column)
+}
+
+/// `decks`, a card's other decks, each once, in their order, without `home`,
+/// its home: as a card keeps them (#622).
+func otherDecks(_ decks: [String], home: String) -> [String] {
+    var seen: Set = [home]
+    return decks.filter { seen.insert($0).inserted }
 }

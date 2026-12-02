@@ -45,12 +45,12 @@ struct CardStandingTests {
         let setAsideDecks: Set = ["Idiomas", "Idiomas::Inglés::Verbos", "Historia", "Idiomas::Francés"]
 
         #expect(
-            CardStanding.setAsideDecks(of: "Idiomas::Inglés::Verbos", among: setAsideDecks)
+            CardStanding.setAsideDecks(of: ["Idiomas::Inglés::Verbos"], among: setAsideDecks)
                 == ["Idiomas::Inglés::Verbos"])
-        #expect(CardStanding.setAsideDecks(of: "Idiomas::Inglés", among: setAsideDecks).isEmpty)
-        #expect(CardStanding.setAsideDecks(of: "Historia Argentina", among: setAsideDecks).isEmpty)
-        #expect(CardStanding.setAsideDecks(of: "", among: setAsideDecks).isEmpty)
-        #expect(CardStanding.setAsideDecks(of: "", among: [""]) == [""])
+        #expect(CardStanding.setAsideDecks(of: ["Idiomas::Inglés"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: ["Historia Argentina"], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: [""], among: setAsideDecks).isEmpty)
+        #expect(CardStanding.setAsideDecks(of: [""], among: [""]) == [""])
     }
 
     @Test(

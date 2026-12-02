@@ -132,7 +132,8 @@ enum SyncedField: String, Sendable, CaseIterable {
     case backSound
     case tags
     case type
-    /// The deck it lives in.
+    /// The deck it lives in, its home, with the other decks it's in
+    /// (#622), which change together.
     case deck
     /// A card's source, or a capture's.
     case source
