@@ -7,11 +7,13 @@ import Foundation
 /// that no way in lets in a card another refuses. Each side, the front and
 /// the back, holds text, an image, a sound, or any of them together, one image
 /// and one sound at most: an image or a sound Ficha already holds, by its
-/// name. It cleans the content up the same way each time: its type, if it has
-/// one, its sides' text, and its source, without surrounding spaces or line
-/// breaks, and its tags as `TagPath.normalized(_:)` writes them, each level
-/// so, without the empty ones. A tag or source left blank is no tag or
-/// source, and a side's text left blank is none.
+/// name. A side's text may have its formatting (ADR 0052, #619), kept as
+/// canonical HTML beside the text, which is the HTML's plain text. It cleans
+/// the content up the same way each time: its type, if it has one, its sides'
+/// text, and its source, without surrounding spaces or line breaks, and its
+/// tags as `TagPath.normalized(_:)` writes them, each level so, without the
+/// empty ones. A tag or source left blank is no tag or source, and a side's
+/// text left blank is none, with no formatting.
 public struct CardContent: Sendable, Equatable {
     /// Its type, or nil when it has none.
     public let type: CardType?
@@ -33,10 +35,10 @@ public struct CardContent: Sendable, Equatable {
     public let backSound: SoundName?
     /// The front's formatting as canonical HTML (`Formatting.html`), or nil
     /// when the front has none.
-    public let frontHTML: String?
+    public private(set) var frontHTML: String?
     /// The back's formatting as canonical HTML, or nil when the back has
     /// none.
-    public let backHTML: String?
+    public private(set) var backHTML: String?
 
     /// What these fields make, or nil when a side, the front or the back, has
     /// neither text, an image nor a sound, since a card needs both sides. A
@@ -56,23 +58,45 @@ public struct CardContent: Sendable, Equatable {
         frontHTML: String? = nil,
         backHTML: String? = nil
     ) {
-        guard !Self.isBlank(front, image: frontImage, sound: frontSound),
-            !Self.isBlank(back, image: backImage, sound: backSound)
+        let front = Self.side(front, html: frontHTML)
+        let back = Self.side(back, html: backHTML)
+        guard !Self.isBlank(front.text, image: frontImage, sound: frontSound),
+            !Self.isBlank(back.text, image: backImage, sound: backSound)
         else {
             return nil
         }
         self.type = type
-        self.front = nonBlank(front) ?? ""
-        self.back = nonBlank(back) ?? ""
+        self.front = nonBlank(front.text) ?? ""
+        self.back = nonBlank(back.text) ?? ""
         self.tags = tags.compactMap(TagPath.normalized)
         self.source = nonBlank(source)
         self.frontImage = frontImage
         self.backImage = backImage
         self.frontSound = frontSound
         self.backSound = backSound
-        // Stub until #619's build: a side's HTML is ignored.
-        self.frontHTML = nil
-        self.backHTML = nil
+        self.frontHTML = front.html
+        self.backHTML = back.html
+    }
+
+    /// A side's text, `text`, or the plain text of its HTML, `html`, when
+    /// it's given, with the HTML's canonical writing when it has formatting
+    /// and its text isn't blank, or else none.
+    private static func side(_ text: String, html: String?) -> (text: String, html: String?) {
+        guard let html else {
+            return (text, nil)
+        }
+        let formatting = Formatting(html: html)
+        let text = plainText(fromHTML: html)
+        return (text, formatting.hasFormatting && !isBlank(text) ? formatting.html : nil)
+    }
+
+    /// Whether `html`, a side's canonical HTML, is the formatting of `text`,
+    /// the side's text as a card keeps it: its plain text, without the
+    /// spaces and line breaks around it, is `text`. A device that knows no
+    /// HTML can change a side's text and leave its HTML behind, which then
+    /// is no longer the side's.
+    public static func isFormatting(_ html: String, of text: String) -> Bool {
+        (nonBlank(plainText(fromHTML: html)) ?? "") == text
     }
 
     /// Whether `side`'s text, a front's or a back's, is blank by the rule
@@ -108,6 +132,25 @@ public struct CardContent: Sendable, Equatable {
         CardContent(
             checked: self, frontImage: frontImage ?? self.frontImage, backImage: backImage ?? self.backImage,
             frontSound: frontSound ?? self.frontSound, backSound: backSound ?? self.backSound)
+    }
+
+    /// This content for a way in that doesn't give a side's HTML, such as an
+    /// edit in the Cards window, the card form or `ficha fix` without
+    /// `"html": true`, to a card whose sides were `front` and `back`, with
+    /// their HTML `frontHTML` and `backHTML`: a side with no HTML of its own
+    /// and the same text keeps the card's HTML, and a side whose text
+    /// changed has none.
+    public func keepingFormatting(
+        front: String, frontHTML: String?, back: String, backHTML: String?
+    ) -> CardContent {
+        var content = self
+        if content.frontHTML == nil, content.front == front {
+            content.frontHTML = frontHTML
+        }
+        if content.backHTML == nil, content.back == back {
+            content.backHTML = backHTML
+        }
+        return content
     }
 
     /// `content` with these images and sounds, which leave no side blank,

@@ -19,6 +19,10 @@ import Foundation
 /// `Deck` column, which the header names, or Anki's `#deck column` header
 /// numbers, holds the card's deck by its whole name, with `::` between a
 /// deck and a deck inside it, as Anki writes its decks, or nothing for none.
+/// A `Front HTML` and a `Back HTML` column, which the header names too, hold
+/// a side's formatting as HTML (ADR 0052, #619), beside its plain text in
+/// the Front or Back column, which a Ficha from before them, or Anki, reads
+/// alone: a line with a side's HTML takes the side's text from it.
 public enum CardsTextFile {
     /// A column of the file.
     public enum Column: String, Sendable, CaseIterable {
@@ -42,6 +46,16 @@ public enum CardsTextFile {
         /// Any text for a card that goes both ways, which an export writes
         /// as `y`, or blank for one that goes one way.
         case bothWays = "Both ways"
+        /// The front's formatting as HTML, whose plain text is the front's,
+        /// or blank for none.
+        case frontHTML = "Front HTML"
+        /// The back's formatting as HTML, as the front's.
+        case backHTML = "Back HTML"
+
+        /// Whether it holds a side's formatting.
+        var isFormatting: Bool {
+            self == .frontHTML || self == .backHTML
+        }
 
         /// Whether it names a side's image.
         var isImage: Bool {
@@ -58,17 +72,20 @@ public enum CardsTextFile {
             isImage || isSound
         }
 
-        /// Whether a line holds it as it is, never as HTML: the tags, the
-        /// deck and a side's file.
+        /// Whether a line holds it as it is, never read as plain text from
+        /// HTML when `#html` says its fields hold HTML: the tags, the deck, a
+        /// side's file, and a side's formatting, which is HTML whatever the
+        /// header says.
         var isNeverHTML: Bool {
-            self == .tags || self == .deck || isFile
+            self == .tags || self == .deck || isFile || isFormatting
         }
 
         /// Whether a file has it only when a header names it, as an export
-        /// writes it only when a card needs it: a side's file, Both ways, or
-        /// the deck, which Anki's `#deck column` header numbers too.
+        /// writes it only when a card needs it: a side's file, Both ways, a
+        /// side's formatting, or the deck, which Anki's `#deck column` header
+        /// numbers too.
         var comesOnlyByName: Bool {
-            isFile || self == .bothWays || self == .deck
+            isFile || self == .bothWays || self == .deck || isFormatting
         }
     }
 
@@ -140,15 +157,19 @@ public enum CardsTextFile {
     /// by, which is the name of its file in the zip the text goes in; and
     /// when a card has a sound, the sound of each side, the same way. When a
     /// card goes both ways, every line also says whether its card does, with
-    /// `y` or a blank field.
+    /// `y` or a blank field. When a side of a card has formatting, every line
+    /// also holds the HTML of its front and of its back, or a blank field for
+    /// a side with none, while its Front and Back columns keep the plain text,
+    /// so `#html` still says its fields hold no HTML.
     public static func text(of cards: [ExportedCard]) -> String {
         let hasDecks = cards.contains { !$0.deck.isEmpty }
         let hasImages = cards.contains { !$0.content.images.isEmpty }
         let hasSounds = cards.contains { !$0.content.sounds.isEmpty }
         let hasBothWays = cards.contains(where: \.bothWays)
+        let hasFormatting = cards.contains { $0.content.frontHTML != nil || $0.content.backHTML != nil }
         let columns = Column.allCases.filter {
             (hasDecks || $0 != .deck) && (hasImages || !$0.isImage) && (hasSounds || !$0.isSound)
-                && (hasBothWays || $0 != .bothWays)
+                && (hasBothWays || $0 != .bothWays) && (hasFormatting || !$0.isFormatting)
         }
         var lines = [
             "#separator:tab",
@@ -196,6 +217,8 @@ public enum CardsTextFile {
         case .frontSound: content.frontSound?.rawValue ?? ""
         case .backSound: content.backSound?.rawValue ?? ""
         case .bothWays: card.bothWays ? "y" : ""
+        case .frontHTML: content.frontHTML ?? ""
+        case .backHTML: content.backHTML ?? ""
         }
     }
 
@@ -221,9 +244,10 @@ public enum CardsTextFile {
 
     /// The card that `fields`, the columns of the record on `line`, make,
     /// each the column `columns` says, and as plain text when `isHTML`, but
-    /// its tags, its deck and its files' names, with the images `images`
-    /// finds and the sounds `sounds` finds, in its deck, its levels cleaned
-    /// up as a tag's are; or the line left out, with why it makes none.
+    /// its tags, its deck, its files' names and its sides' formatting, with
+    /// the images `images` finds and the sounds `sounds` finds, in its deck,
+    /// its levels cleaned up as a tag's are; or the line left out, with why
+    /// it makes none. A side with its HTML takes its text from the HTML.
     private static func card(
         in fields: [String], on line: Int, columns: ColumnMap, isHTML: Bool, images: (String) -> ImageLookup,
         sounds: (String) async -> SoundLookup
@@ -237,8 +261,10 @@ public enum CardsTextFile {
                 values[column] = isHTML && !column.isNeverHTML ? plainText(fromHTML: field) : field
             }
         }
-        let front = values[.front] ?? ""
-        let back = values[.back] ?? ""
+        let frontHTML = nonBlank(values[.frontHTML])
+        let backHTML = nonBlank(values[.backHTML])
+        let front = frontHTML.map { plainText(fromHTML: $0) } ?? values[.front] ?? ""
+        let back = backHTML.map { plainText(fromHTML: $0) } ?? values[.back] ?? ""
         let (frontImage, frontSound) = try await files(
             beside: front, image: values[.frontImage], sound: values[.frontSound], on: line, images: images,
             sounds: sounds)
@@ -249,7 +275,7 @@ public enum CardsTextFile {
             let content = CardContent(
                 type: nil, front: front, back: back, tags: tags(inColumn: values[.tags] ?? ""),
                 source: values[.source], frontImage: frontImage, backImage: backImage, frontSound: frontSound,
-                backSound: backSound)
+                backSound: backSound, frontHTML: frontHTML, backHTML: backHTML)
         else {
             throw LeftOut(
                 line: line,
