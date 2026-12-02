@@ -10,12 +10,13 @@ import SwiftUI
 /// in its text while the clipboard holds no text, and Both ways, under the
 /// flag's note when it's flagged. No type, no tags and no source: Save keeps
 /// the card's own, which the database holds (#538, #607). Return saves,
-/// Option-Return starts a new line, or a new item in a list, and Escape
-/// cancels, unless the search field has the focus. Save is off while a sound
+/// Option-Return and Shift-Return start a new line, or a new item in a list,
+/// and Escape cancels, unless the search field has the focus. Save is off while a sound
 /// converts. Saving with a side that has neither text, an image nor a sound
 /// says, under it, what's missing. The editor keeps the text the user types in
-/// each side, and hands the window each side's formatting as it changes,
-/// which Save gives the side (`CardsWindowState.setFormattingInEditor(_:on:)`).
+/// each side, and hands the window each side's formatting as it changes, and
+/// again as Save saves, which gives it to the side
+/// (`CardsWindowState.setFormattingInEditor(_:on:)`).
 /// When the card can't be saved, the window's alert says why, and the fields
 /// stay as the user left them.
 struct CardEditor: View {
@@ -237,9 +238,14 @@ struct CardEditor: View {
     /// its sides, while Save is on, unless a side has neither text, an image
     /// nor a sound. The content has no type, no tags and no source, and the
     /// card keeps its own, and its sides get the formatting the window holds
-    /// for them (`CardsWindowState.saveCard(_:)`).
+    /// for them (`CardsWindowState.saveCard(_:)`), handed to it here again,
+    /// so that a change the sides' `onChange` hasn't handed it yet still goes
+    /// in, with its text.
     private func submit() {
         guard canSave else { return }
+        for side in CardSide.allCases {
+            setFormatting(sides[side].reading.formatting, side)
+        }
         guard
             let content = CardContent(
                 type: nil, front: text(on: .front), back: text(on: .back), tags: [], source: nil,

@@ -124,6 +124,36 @@ struct CardFormTests {
         #expect(next.frontHTML == nil && next.backHTML == nil)
     }
 
+    // As every way in, Add keeps a formatting only as the formatting of its
+    // side's text, which a card keeps without the spaces around it.
+    @Test(
+        "Add saves no formatting whose plain text isn't its side's text, none for marks on the spaces around a side's text alone, and none for a side with no text",
+        .bug(id: 621))
+    func addSavesNoFormattingThatIsntItsSidesText() throws {
+        let bold = Formatting.Marks(isBold: true)
+        var window = openWindow()
+        window.openNewCardForm()
+        window.type(front: "Hola mundo", back: "uno\ndos")
+        window.format(front: Formatting(html: "<b>Hola</b>"), back: formattedBack)
+        window.addCard()
+        window.type(front: "   ", back: "petricor ")
+        window.putImageInForm(.data(try picture(width: 800, height: 600)), on: .front)
+        window.format(
+            front: Formatting(blocks: [.paragraph([Formatting.Run("   ", marks: bold)])]),
+            back: Formatting(blocks: [.paragraph([Formatting.Run("petricor"), Formatting.Run(" ", marks: bold)])]))
+        window.addCard()
+
+        let added = try engine.cards()
+        try #require(added.count == 2)
+        #expect(added[0].front == "Hola mundo")
+        #expect(added[0].frontHTML == nil)
+        #expect(added[0].backHTML == "<ul><li>uno</li><li><i>dos</i></li></ul>")
+        #expect(added[1].frontImage != nil)
+        #expect(added[1].frontHTML == nil)
+        #expect(added[1].back == "petricor")
+        #expect(added[1].backHTML == nil)
+    }
+
     // Add stays on, to keep a duplicate on purpose, like the same word with
     // another meaning.
     @Test("the warning names the card a front repeats and goes when the front changes")

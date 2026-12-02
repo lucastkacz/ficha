@@ -503,9 +503,11 @@ let namedKeys = [
 ]
 
 /// The modifier keys the tool holds down for a key or a click, by name.
-/// Option and Control are left out: what a key types with them depends on the
-/// keyboard, and no window's shortcut uses them.
-let modifiersByName: [String: NSEvent.ModifierFlags] = ["cmd": .command, "shift": .shift]
+/// Option goes only with a key that types the same in every keyboard layout,
+/// like Return, for the card form's Option-Return: with a letter or a digit,
+/// what it types depends on the keyboard. Control is left out: no window's
+/// shortcut uses it.
+let modifiersByName: [String: NSEvent.ModifierFlags] = ["cmd": .command, "shift": .shift, "option": .option]
 
 /// The Edit menu's items that have a shortcut, as SwiftUI gives them to the
 /// app on macOS 26: each one's title, action, key and the modifier keys held
@@ -538,8 +540,9 @@ let usage = """
       --dark     dark mode instead of light
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
-      --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab
-                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift
+      --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab, option+return
+                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift, option, which
+                 goes only with return, escape, tab, space and delete
       --type     text typed into what holds the focus, like a text field
       --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
@@ -592,6 +595,14 @@ func keyPress(named name: String) throws(RenderError) -> KeyPress {
     }
     guard let code = characterKeyCodes[key] else {
         throw RenderError(description: "Unknown key \(key) in --key \(name).\n\(usage)")
+    }
+    guard !modifiers.contains(.option) else {
+        throw RenderError(
+            description: """
+                --key \(name): Option with a letter, a digit, = or - types a symbol that depends on the keyboard: \
+                hold it with return, escape, tab, space or delete.
+                \(usage)
+                """)
     }
     guard !modifiers.contains(.shift) || key.allSatisfy(\.isLetter) else {
         throw RenderError(
@@ -1296,10 +1307,13 @@ func model(for name: Window) throws -> AppModel {
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
         return try AppModel(engine: engine)
-    case .panelFormatted, .cardsFormatted, .cardsNewCardFormatted:
+    case .panelFormatted, .cardsFormatted:
         let engine = try sampleEngine(at: .inMemory).engine
         try engine.create(try sampleFormattedCard())
         return try AppModel(engine: engine)
+    // Without the card whose text the form holds, which its front would
+    // repeat.
+    case .cardsNewCardFormatted: return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .sync:
         return try syncModel(showing: "when the Mac last synced") { _, sync in
             try sync.finishAFetchWithoutAnError(with: RenderICloud())
@@ -1600,8 +1614,9 @@ func markedCardWindow(
 /// The Cards window of `model`, its cards read, on the deck of the first
 /// card `isWanted` picks among all of them, with that card selected, its
 /// detail showing it, with Details open when `openingDetails` says so, as
-/// `cards-card`, `cards-card-details`, `cards-both-ways` and `cards-arabic`
-/// open; `missing`, a failure that says what to fix, when no card is.
+/// `cards-card`, `cards-card-details`, `cards-both-ways`, `cards-arabic` and
+/// `cards-formatted` open; `missing`, a failure that says what to fix, when no
+/// card is.
 func cardsWindow(
     of model: AppModel, selectingFirst isWanted: (CardRow) -> Bool, openingDetails: Bool = false,
     orElse missing: String
@@ -2094,7 +2109,9 @@ func typeText(_ text: String, in window: NSWindow) throws(RenderError) {
 /// What holds the focus in the key window, the window or the sheet it has
 /// open: its first responder, by class. For a field editor, which types into
 /// a text field, also the field and its placeholder, which tell the fields
-/// apart.
+/// apart; for another text view, such as a side's text in the card form, its
+/// accessibility label, or its scroll view's, which VoiceOver reads and
+/// tells them apart.
 func focus(in window: NSWindow) -> String {
     let target = keyWindow(of: window)
     let place = target === window ? "" : ", in the sheet"
@@ -2102,9 +2119,12 @@ func focus(in window: NSWindow) -> String {
         return target === window ? "the window itself" : "the sheet itself"
     }
     let name = String(describing: type(of: responder))
-    guard let editor = responder as? NSTextView, editor.isFieldEditor, let field = editor.delegate as? NSTextField
-    else {
+    guard let editor = responder as? NSTextView else {
         return name + place
+    }
+    guard editor.isFieldEditor, let field = editor.delegate as? NSTextField else {
+        let label = editor.accessibilityLabel() ?? editor.enclosingScrollView?.accessibilityLabel()
+        return name + (label.map { " \"\($0)\"" } ?? "") + place
     }
     let placeholder = field.placeholderString.map { " \"\($0)\"" } ?? ""
     return "\(name), the field editor of \(type(of: field))\(placeholder)\(place)"

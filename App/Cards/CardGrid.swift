@@ -312,6 +312,13 @@ struct CardTile: View {
         isSetAside ? AnyShapeStyle(.tertiary) : isNew ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary)
     }
 
+    /// How much of a colored run's color shows on the tile, dimmed as
+    /// `textStyle` dims the rest of its text: our own steps, near how macOS's
+    /// secondary and tertiary label colors stand to its label color.
+    private var colorOpacity: Double {
+        isSetAside ? 0.3 : isNew ? 0.6 : 1
+    }
+
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 12)
     }
@@ -412,10 +419,11 @@ struct CardTile: View {
             // Centered, as the mock draws it: centered lines have no side
             // to start from, and SwiftUI gives each its text's own direction,
             // so an Arabic front reads from the right there too. A front with
-            // formatting shows it, its colors as they are, dimmed or not.
+            // formatting shows it, its colors dimmed with the rest of it.
             Group {
                 if let frontFormatting {
-                    FormattedSideText(formatting: frontFormatting, style: .title3, isCentered: true)
+                    FormattedSideText(
+                        formatting: frontFormatting, style: .title3, isCentered: true, colorOpacity: colorOpacity)
                 } else {
                     Text(text)
                         .cardFont(.title3)

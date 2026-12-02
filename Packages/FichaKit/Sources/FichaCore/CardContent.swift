@@ -138,10 +138,9 @@ public struct CardContent: Sendable, Equatable {
             frontSound: frontSound ?? self.frontSound, backSound: backSound ?? self.backSound)
     }
 
-    /// This content for a way in that doesn't give a side's HTML, an edit
-    /// in the Cards window given no formatting, `ficha fix` without
-    /// `"html": true` or `Engine.fix(_:with:)` with a content, to a card
-    /// whose sides were
+    /// This content for a way in that doesn't give a side's HTML, `ficha
+    /// fix` without `"html": true` or `Engine.fix(_:with:)` with a content,
+    /// to a card whose sides were
     /// `front` and `back`, with their HTML `frontHTML` and `backHTML`: a
     /// side with no HTML of its own and the same text keeps the card's HTML,
     /// and a side whose text changed has none.

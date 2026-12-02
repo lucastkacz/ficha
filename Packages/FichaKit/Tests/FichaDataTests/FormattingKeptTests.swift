@@ -1,18 +1,15 @@
 import FichaCore
+import FichaData
 import Foundation
 import Testing
 
-// For `Engine.editFromTheCardsWindow(_:with:formatting:deck:bothWays:)`, the
-// Cards window's edit, which its state calls.
-@testable import FichaData
-
 /// Tests on a side's formatting as a card changes (#619): the ways in that
-/// give a side's text alone, the Cards window's edit given no formatting,
-/// `ficha fix` without `"html": true` and a fix with a content, keep a
-/// side's formatting while its text stays the same, and drop it when the
-/// text changed; `ficha fix` with `"html": true` replaces it, a change to
-/// the formatting alone included; and putting a file on a side, or taking
-/// one off, keeps it.
+/// give a side's text alone, `ficha fix` without `"html": true` and a fix
+/// with a content, keep a side's formatting while its text stays the same,
+/// and drop it when the text changed; `ficha fix` with `"html": true`
+/// replaces it, a change to the formatting alone included; and putting a
+/// file on a side, or taking one off, keeps it. The Cards window's edit,
+/// which gives each side's formatting, is `EditingTests`'.
 struct FormattingKeptTests {
     let time = ManualTimeSource(now: Date(timeIntervalSince1970: 1_760_000_000))
     let engine: Engine
@@ -58,21 +55,6 @@ struct FormattingKeptTests {
         #expect(fixed.back == "uno\ndos")
         #expect(fixed.backHTML == nil)
         #expect(fixed.editedAt == time.now)
-    }
-
-    @Test(
-        "an edit in the Cards window keeps a side's formatting while its text stays the same, and drops it when the text changed",
-        .bug(id: 619))
-    func anEditInTheCardsWindowKeepsTheFormattingOfASideThatStays() throws {
-        let saludo = try formattedCard()
-
-        let edited = try engine.editFromTheCardsWindow(
-            saludo.id, with: card(nil, front: "Hola mundo", back: "uno, dos"), deck: Deck.defaultName,
-            bothWays: false)
-
-        #expect(edited.frontHTML == frontHTML)
-        #expect(edited.back == "uno, dos")
-        #expect(edited.backHTML == nil)
     }
 
     @Test(

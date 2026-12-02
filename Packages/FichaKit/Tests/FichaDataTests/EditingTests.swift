@@ -206,6 +206,75 @@ struct EditingTests {
         #expect(saved.backHTML == backHTML)
     }
 
+    @Test(
+        "an edit in the Cards window that changes a side's formatting saves it as its canonical HTML",
+        .bug(id: 621))
+    func anEditThatChangesASidesFormattingSavesIt() throws {
+        let saludo = try formattedCard()
+        var window = openWindow()
+        window.select([saludo.id])
+
+        window.startEditing()
+        window.setFormattingInEditor(Formatting(html: "<em>Hola</em> mundo"), on: .front)
+        window.saveCard(try card(nil, front: "Hola mundo", back: "uno\ndos"))
+
+        let saved = try engine.card(saludo.id)
+        #expect(window.failure == nil)
+        #expect(saved.front == "Hola mundo")
+        #expect(saved.frontHTML == "<i>Hola</i> mundo")
+        #expect(saved.backHTML == backHTML)
+    }
+
+    // A side's formatting the window holds whose plain text isn't the side's
+    // text, as one the editor never changed while the text did would be,
+    // leaves the side with none: the window's path for #619's rule that a
+    // side whose text changed loses its formatting.
+    @Test(
+        "an edit in the Cards window saves no formatting whose plain text isn't its side's text, and keeps the other side's",
+        .bug(id: 621))
+    func anEditSavesNoFormattingThatIsntItsSidesText() throws {
+        let saludo = try formattedCard()
+        var window = openWindow()
+        window.select([saludo.id])
+
+        window.startEditing()
+        window.saveCard(try card(nil, front: "Hola mundo", back: "uno, dos"))
+
+        let saved = try engine.card(saludo.id)
+        #expect(window.failure == nil)
+        #expect(saved.frontHTML == frontHTML)
+        #expect(saved.back == "uno, dos")
+        #expect(saved.backHTML == nil)
+    }
+
+    @Test("giving a side formatting while no card is edited changes nothing", .bug(id: 621))
+    func givingFormattingOutsideAnEditChangesNothing() throws {
+        let saludo = try formattedCard()
+        var window = openWindow()
+        window.select([saludo.id])
+
+        window.setFormattingInEditor(Formatting(html: "<i>Hola</i> mundo"), on: .front)
+        let outside = window.editedFormatting
+        window.startEditing()
+
+        #expect(outside.front == nil && outside.back == nil)
+        #expect(window.editedFormatting.front == Formatting(html: frontHTML))
+    }
+
+    @Test("a tile of the grid has its card's front formatting, and a plain front's has none", .bug(id: 621))
+    func aTileHasItsFrontsFormatting() throws {
+        let saludo = try formattedCard()
+        let petricor = try engine.create(try card(nil, front: "petricor", back: "El olor de la lluvia."))
+        var window = openWindow()
+        window.choose(.cards(.deck(Deck.defaultName)))
+
+        let formattedTile = try #require(window.tiles.first { $0.id == saludo.id })
+        let plainTile = try #require(window.tiles.first { $0.id == petricor.id })
+
+        #expect(formattedTile.frontFormatting == Formatting(html: frontHTML))
+        #expect(plainTile.frontFormatting == nil)
+    }
+
     /// Opens the Cards window and reads the cards, as the window does once
     /// it listens for the reasons to read them again.
     private func openWindow() -> CardsWindowState {

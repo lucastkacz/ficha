@@ -38,18 +38,13 @@ extension Engine {
     /// and none where its plain text isn't the side's text
     /// (`CardContent.withFormatting(front:back:)`), since a content alone
     /// can't tell a side the editor left untouched from one it took the
-    /// formatting off. With no `formatting`, as for a content alone, a side
-    /// whose text stays the same keeps its formatting, and one whose text
-    /// changed loses it (`CardContent.keepingFormatting(of:)`).
+    /// formatting off.
     @discardableResult
     func editFromTheCardsWindow(
-        _ cardID: Int64, with content: CardContent, formatting: SideFormatting? = nil, deck: String, bothWays: Bool
+        _ cardID: Int64, with content: CardContent, formatting: SideFormatting, deck: String, bothWays: Bool
     ) throws(EngineError) -> Card {
         try edit(cardID) { card, editedAt, db in
-            var sides = content.keepingFormatting(of: card)
-            if let formatting {
-                sides = content.withFormatting(front: formatting.front, back: formatting.back)
-            }
+            let sides = content.withFormatting(front: formatting.front, back: formatting.back)
             _ = try replaceSides(of: card.id, with: sides, at: editedAt, in: db)
             return try setDeckAndBothWays(of: card, deck: deck, bothWays: bothWays, in: db)
         }

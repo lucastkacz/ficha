@@ -27,8 +27,9 @@ struct SideText: View {
 /// the system's design each run names, bold a weight above, and a run's color
 /// as it is in light mode and lightened in dark mode
 /// (`Formatting.Color.nightVariant`); a run without one in the text's own
-/// color. Its paragraphs follow their own direction, as `TextAsItReads` does,
-/// or are centered, as on a tile of the Cards window's grid, and a list's
+/// color, dimmed by `colorOpacity`. Its paragraphs follow their own direction,
+/// as `TextAsItReads` does, or are centered, as on a tile of the Cards
+/// window's grid, where a list lines up at the side it reads from, and a list's
 /// items each start with a bullet or their number, which stands on the side
 /// the item starts reading from: the item lays out in its own direction, as
 /// `alignedAsItReads(_:)` aligns a text at the side it starts from.
@@ -38,6 +39,10 @@ struct FormattedSideText: View {
     /// Whether its lines are centered, as on a tile of the grid, rather than
     /// aligned as each reads.
     var isCentered = false
+    /// How much of a run's own color shows, 1 for all of it, so that a tile
+    /// dimmed with its text, while its card is new or set aside, dims its
+    /// colors too.
+    var colorOpacity: Double = 1
     @Environment(\.cardSize) private var cardSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
@@ -63,7 +68,10 @@ struct FormattedSideText: View {
                     .alignedAsItReads(plainText(of: runs))
             }
         case .list(let listStyle, let items):
-            VStack(alignment: .leading, spacing: 2) {
+            // Centered, a list's items line up at the side it starts reading
+            // from, its first item's; else each item's frame aligns it.
+            let readsFromLeadingSide = layoutDirection.readsFromLeadingSide(plainText(of: items.first ?? []))
+            VStack(alignment: isCentered && !readsFromLeadingSide ? .trailing : .leading, spacing: 2) {
                 ForEach(items.indices, id: \.self) { place in
                     item(items[place], marker: marker(of: listStyle, number: place + 1))
                 }
@@ -102,7 +110,8 @@ struct FormattedSideText: View {
             let font = run.marks.swiftUIFont(bodySize: bodySize, weight: style.weight)
             let color = run.marks.color.map { colorScheme == .dark ? $0.nightVariant : $0 }
             attributes[AttributeScopes.SwiftUIAttributes.FontAttribute.self] = font
-            attributes[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self] = color?.swiftUIColor
+            attributes[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self] =
+                color?.swiftUIColor.opacity(colorOpacity)
             text.append(AttributedString(run.text, attributes: attributes))
         }
         return text

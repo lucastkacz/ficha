@@ -65,17 +65,17 @@ private struct CreatingCards: ViewModifier {
 /// and no source: the card it adds has none of them (#538, #607). Add saves
 /// the card and keeps the form open, with the front and the back cleared, their
 /// formatting too, for the next one, as Anki's Add window does; Return adds
-/// too, Option-Return starts a new line, or a new item in a list, and Escape
-/// closes, as Close does. While the front repeats another card's, the form
-/// says so under it, with Show Card (⌘R), which sets the form aside, as it is,
-/// until it's opened the same way again, and selects that card in the window.
-/// A form taller than the window scrolls above Close and Add.
-/// `CardsWindowState` decides what the form holds after each change, whether
-/// Add is on and what it warns about; the sheet draws it, keeps which field
-/// has the focus, and keeps the text the user types in each side, which it
-/// hands the state as the side's plain text and formatting each time it
-/// changes. When a card can't be added, an alert says why, and the fields stay
-/// as the user left them.
+/// too, Option-Return and Shift-Return start a new line, or a new item in a
+/// list, and Escape closes, as Close does. While the front repeats another
+/// card's, the form says so under it, with Show Card (⌘R), which sets the form
+/// aside, as it is, until it's opened the same way again, and selects that
+/// card in the window. A form taller than the window scrolls above Close and
+/// Add. `CardsWindowState` decides what the form holds after each change,
+/// whether Add is on and what it warns about; the sheet draws it, keeps which
+/// field has the focus, and keeps the text the user types in each side, which
+/// it hands the state as the side's plain text and formatting each time it
+/// changes, and again as Add adds. When a card can't be added, an alert says
+/// why, and the fields stay as the user left them.
 private struct CardFormSheet: View {
     @Binding var state: CardsWindowState
     /// The tallest the sheet gets, as `sheetWithinWindow` hands it.
@@ -222,7 +222,7 @@ private struct CardFormSheet: View {
     /// since a focused text view keeps them from reaching them.
     private func sideEditor(_ side: CardSide, label: Text, height: CGFloat) -> some View {
         FormattedTextEditor(side: $sides[side], label: label, height: height) {
-            state.addCard()
+            add()
         } cancel: {
             state.closeCardForm()
         }
@@ -243,6 +243,15 @@ private struct CardFormSheet: View {
             draft.back.formatting = reading.formatting
         }
         state.changeDraft(draft)
+    }
+
+    /// Adds the card, once the state holds both sides as the user left
+    /// them, so that a change the sides' `onChange` hasn't handed it yet
+    /// still goes in, the formatting with its text.
+    private func add() {
+        takeSide(.front)
+        takeSide(.back)
+        state.addCard()
     }
 
     /// The last card added, Close and Add.
@@ -269,7 +278,7 @@ private struct CardFormSheet: View {
             }
             .keyboardShortcut(.cancelAction)
             Button {
-                state.addCard()
+                add()
             } label: {
                 Text("Add", comment: "The button of the Cards window's card form that saves the card.")
             }

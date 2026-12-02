@@ -393,8 +393,10 @@ public struct Formatting: Sendable, Equatable {
 
     /// A run's marks: none by default, with the system's font at the body's
     /// size. The Mac's card form and editor keep them on the text the user
-    /// types, as an attribute of its own that the pasteboard carries, so
-    /// they're hashable and codable, as their parts are.
+    /// types, as an attribute of its own (FichaData's `FichaMarksAttribute`),
+    /// whose value an `AttributedString` asks to be hashable and, to encode
+    /// it, codable, as their parts are. AppKit's rich text on the pasteboard
+    /// can't carry it, so text copied there may come back without them.
     public struct Marks: Sendable, Hashable, Codable {
         public let isBold: Bool
         public let isItalic: Bool
