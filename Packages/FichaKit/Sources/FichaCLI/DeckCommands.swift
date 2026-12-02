@@ -5,7 +5,8 @@ import Foundation
 
 // The `ficha` CLI's control of decks (ADR 0024): `ficha decks` lists every
 // deck, as the Sync tab lists them to choose from, Default included, and
-// each of `ficha deck`'s commands, and `ficha change-deck`, makes one change
+// each of `ficha deck`'s commands, and `ficha change-deck`, `ficha
+// add-to-deck` and `ficha remove-from-deck`, makes one change
 // through the engine's actions, as the Cards window does, so it syncs, and
 // prints what it changed; but `ficha deck export`, which changes nothing and
 // writes a deck's `.ficha` to standard output, as Share Deck… writes it
@@ -20,14 +21,16 @@ struct DecksCommand: EngineCommand {
         discussion: """
             Decks come in the order of their whole names, Default first. Each says its whole name in "name", with \
             "::" between the folder it's in and its name there, as in "Idiomas::Inglés", or "" for Default, where \
-            a card lives when it has no other deck; in "cards", how many cards live in it, set-aside ones too, and \
-            never those of a deck whose name starts with its own; in "due", how many of those are due now and in \
+            a card lives when it has no other deck; in "cards", how many cards are in it, those that live in it \
+            and those in it too, set-aside ones too, and never those of a deck whose name starts with its own; in \
+            "due", how many of those are due now and in \
             your reviews, which those of a set-aside deck never are; in "setAside" whether it's set aside; its own \
             "color", "emoji" and "description", each left out when it has none; and in "chosenToSync" whether you \
             chose it to sync. A deck takes none of these from another. `ficha queue` \
             prints its place in the queue new cards come from. While only the cards in chosen decks sync, it lists \
-            your other devices' decks too, as Settings' Sync tab does. `ficha deck` changes them, and \
-            `ficha change-deck` moves cards between them.
+            your other devices' decks too, as Settings' Sync tab does. `ficha deck` changes them, \
+            `ficha change-deck` moves cards between them, and `ficha add-to-deck` and `ficha remove-from-deck` put \
+            cards in another too or take them out of one.
             """
     )
 
@@ -110,15 +113,17 @@ struct RenameDeckCommand: EngineCommand {
 struct DeleteDeckCommand: EngineCommand {
     static let configuration = CommandConfiguration(
         commandName: "delete",
-        abstract: "Delete a deck with every card in it, and print what it did.",
+        abstract: "Delete a deck with every card in it and in no other deck, and print what it did.",
         discussion: """
-            Every card in it, set-aside ones too, is deleted with its review log, on every device, whether or not \
-            it syncs, as in Anki; a deck whose name starts with its own stays. A card another device holds in it \
-            that wasn't in it here, and that doesn't sync, moves to Default there. The deck's switch, color, emoji, \
-            description, choice to sync and place in the queue go too. Nothing undoes it, but the daily backups \
-            keep what it deleted, and `ficha restore` brings one back. Default is never deleted: to keep a deck's \
-            cards, move them first with `ficha change-deck`. It prints the deck in "deck" and how many cards it \
-            deleted in "cards".
+            Every card in it and in no other deck, set-aside ones too, is deleted with its review log, on every \
+            device, whether or not it syncs, as in Anki; a card in another deck too stays there, with its \
+            progress, moving to its next deck when this one was its home. A deck whose name starts with its own \
+            stays. A card another device holds in it that wasn't in it here, and that doesn't sync, moves to \
+            Default there, unless it's in another deck too. The deck's switch, color, emoji, description, choice \
+            to sync and place in the queue go too. Nothing undoes it, but the daily backups keep what it deleted, \
+            and `ficha restore` brings one back. Default is never deleted: to keep a deck's cards, move them first \
+            with `ficha change-deck`. It prints the deck in "deck", how many cards it deleted in "cards", and how \
+            many stayed in another deck in "staying".
             """
     )
 
@@ -259,8 +264,9 @@ struct ChangeDeckCommand: EngineCommand {
         abstract: "Move cards to a deck, as Change Deck… in the Cards window does, and print them.",
         discussion: """
             Name the deck by its whole name, as `ficha decks` prints it, with "::" between the folder it's in and \
-            its name there, or "" for Default; one you have none by that name is made. Each card keeps its \
-            progress, its review log and its tags. For example:
+            its name there, or "" for Default; one you have none by that name is made. Each card leaves the deck \
+            it lives in for it, and keeps its other decks, its progress, its review log and its tags; \
+            `ficha add-to-deck` puts it in another deck too instead. For example:
 
               ficha change-deck 12 15 --to Idiomas::Inglés
             """

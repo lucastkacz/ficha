@@ -336,12 +336,13 @@ private func firstMigrationToApply(_ db: Database) throws -> String? {
     return Schema.migrator.migrations.first { !applied.contains($0) }
 }
 
-/// A card `Engine.add(_:)` adds: what it holds, the deck it goes to, by its
-/// whole name, made if it isn't there, or Default, and whether it goes both
-/// ways.
+/// A card `Engine.add(_:)` adds: what it holds, the deck it goes to, its
+/// home, by its whole name, made if it isn't there, or Default, the other
+/// decks it's in too, each made so (#622), and whether it goes both ways.
 struct CardToAdd {
     let content: CardContent
     let deck: String
+    let alsoIn: [String]
     let bothWays: Bool
 }
 

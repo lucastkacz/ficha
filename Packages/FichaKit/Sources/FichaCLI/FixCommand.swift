@@ -22,8 +22,9 @@ struct FixCommand: EngineCommand {
             it, as `ficha cards` prints it in "frontHTML" and "backHTML".
 
             bothWays true or false switches Both ways on or off, so the card comes back first too, its back on \
-            top, or doesn't; left out, the card keeps its own. deck moves the card to that deck; left out, it \
-            stays in its own.
+            top, or doesn't; left out, the card keeps its own. deck moves the card's home, the deck it lives in, \
+            to that deck; left out, it stays in its own. alsoIn is ignored: the card stays in its other decks, \
+            which `ficha add-to-deck` and `ficha remove-from-deck` change.
 
             Only a flagged card can be fixed. Its flag goes, and it goes back to your reviews, with its progress, \
             unless its deck is set aside, and the command prints it.
