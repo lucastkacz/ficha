@@ -581,9 +581,10 @@ private struct WelcomePage: View {
 
     // MARK: Shall we begin?
 
-    /// Shall we begin?, once one of Ficha's decks was added: that its first
-    /// card is ready, and Later and Show Me a Card, at the page's trailing
-    /// side, as the login step's buttons are, each ending the page.
+    /// Shall we begin?, once one of Ficha's decks was added and a review now
+    /// brings its first card: that the card is ready, and Later and Show Me
+    /// a Card, at the page's trailing side, as the login step's buttons are,
+    /// each ending the page.
     @ViewBuilder private var shallWeBegin: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(

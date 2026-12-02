@@ -378,44 +378,62 @@ struct WelcomePageTests {
         #expect(skipping.deckToOpenOn == nil)
     }
 
-    // Flores de Buenos Aires is picked. Show Me a Card is pressed while the
-    // page asks whether Ficha opens at login, and then, once it ended the
-    // page, Later and Next.
+    // Flores de Buenos Aires is picked on two pages, the second on an engine
+    // of its own, so that it offers the deck too. On the first, Show Me a
+    // Card and Later are pressed while the page asks whether Ficha opens at
+    // login, and then, on Shall we begin?, Show Me a Card and Next; on the
+    // second, Later and then Show Me a Card.
     @Test(
-        "Shall we begin?'s buttons act there alone: Show Me a Card does nothing on an earlier step, and Later and Next nothing once Show Me a Card ended the page",
+        "Shall we begin?'s buttons act there alone: Show Me a Card and Later do nothing on an earlier step, Next nothing on Shall we begin?, and Show Me a Card nothing once Later ended the page",
         .bug(id: 597))
     func shallWeBeginsButtonsActThereAlone() async throws {
-        var page = engine.openWelcomePage(
-            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        let decks = try await fichaDecksInTheRepo()
+        let another = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        var endedByLater = another.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
         page.pickFichaDeck(.floresDeBuenosAires)
         page.goOn()
         page.goOn()
+        endedByLater.goOn()
+        endedByLater.pickFichaDeck(.floresDeBuenosAires)
+        endedByLater.goOn()
+        endedByLater.goOn()
+        endedByLater.answer(.notNow)
+        let laterStep = endedByLater.step
 
         page.showMeACard()
-        let stepAfterAnEarlyPress = page.step
-        let overAfterAnEarlyPress = page.isOver
-        let reviewingAfterAnEarlyPress = page.startsReviewNow
+        page.later()
+        let stepAfterEarlyPresses = page.step
+        let overAfterEarlyPresses = page.isOver
+        let reviewingAfterEarlyPresses = page.startsReviewNow
         page.answer(.notNow)
         let stepAfterTheAnswer = page.step
         page.showMeACard()
-        page.later()
         page.goOn()
+        endedByLater.later()
+        endedByLater.showMeACard()
 
-        #expect(stepAfterAnEarlyPress == .openAtLogin)
-        #expect(!overAfterAnEarlyPress)
-        #expect(!reviewingAfterAnEarlyPress)
+        #expect(stepAfterEarlyPresses == .openAtLogin)
+        #expect(!overAfterEarlyPresses)
+        #expect(!reviewingAfterEarlyPresses)
         #expect(stepAfterTheAnswer == .shallWeBegin)
         #expect(page.step == .shallWeBegin)
         #expect(page.isOver)
         #expect(page.startsReviewNow)
         #expect(!page.opensCardsWindow)
+        #expect(laterStep == .shallWeBegin)
+        #expect(endedByLater.isOver)
+        #expect(!endedByLater.startsReviewNow)
+        #expect(endedByLater.opensCardsWindow)
     }
 
     // Another Ficha adds Flores de Buenos Aires, whose cards come in in its
-    // file's order, for its first card to match. The app then opens the
-    // review panel on review now, with its settings and the pace the page
-    // saved.
+    // file's order, for its first card to match by its back, which names its
+    // flower: each of the deck's fronts is a photo, with no text. The app
+    // then opens the review panel on review now, with its settings and the
+    // pace the page saved.
     @Test(
         "Show Me a Card ends the Welcome page for a review now, which brings the first new card of the deck added, in its file's order",
         .bug(id: 597))
@@ -438,7 +456,7 @@ struct WelcomePageTests {
         reviewSettings.progress = try engine.progressSettings()
         let brought = try engine.reviewNow(reviewSettings, startingWith: page.firstCard)
 
-        let first = try #require(try engine.cards().first { $0.front == firstOfTheFile.front })
+        let first = try #require(try engine.cards().first { $0.back == firstOfTheFile.back })
         #expect(stepBefore == .shallWeBegin)
         #expect(page.firstCard == CardWay(cardID: first.id, way: .frontFirst))
         #expect(page.isOver)
@@ -454,7 +472,8 @@ struct WelcomePageTests {
     // at 10:00, and ubuntu, beside it, is still new, so Default goes first in
     // the queue new cards come from until Put it first puts Flores de Buenos
     // Aires ahead of it. Another Ficha adds Flores' file, whose cards come
-    // in in its order, for its first card to match.
+    // in in its order, for its first card to match by its back, which names
+    // its flower, since its front is a photo alone.
     @Test(
         "with a card of another deck due, and Flores de Buenos Aires put first, Shall we begin? follows, and Show Me a Card's review now brings the deck's first new card before the due one",
         .bug(id: 597))
@@ -484,7 +503,7 @@ struct WelcomePageTests {
         let startingWithIt = try engine.reviewNow(reviewSettings, startingWith: page.firstCard).map { $0.card.id }
         let inTheirOrder = try engine.reviewNow(reviewSettings).map { $0.card.id }
 
-        let first = try #require(try engine.cards().first { $0.front == firstOfTheFile.front })
+        let first = try #require(try engine.cards().first { $0.back == firstOfTheFile.back })
         #expect(offeredToPutItFirst)
         #expect(stepAfterTheAnswer == .shallWeBegin)
         #expect(page.firstCard == CardWay(cardID: first.id, way: .frontFirst))

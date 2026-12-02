@@ -803,6 +803,8 @@
     if (state.panel) return 'The panel is open';
     const next = app.nextAppearance();
     if (!next) return 'Nothing to bring yet';
+    // The Welcome page holds every appearance back while it's open, due or not (engine.js, maybeAppear).
+    if (state.welcomeOpen) return 'Held back: the Welcome page is open';
     if (next.heldBack && next.at <= state.now) return `Held back: ${E.SUPPRESSIONS[state.suppression]}`;
     return `Next appearance ${formatWait(next.at - state.now, next.at)}`;
   }
