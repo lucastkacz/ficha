@@ -425,8 +425,13 @@
       const added = new Set(this.state.decks.filter((d) => d.added && !d.setAside).map((d) => d.id));
       return this.state.cards.filter((c) => added.has(c.deckId) && !this.isSetAside(c.id) && !this.isFlagged(c.id));
     }
+    /** A deck's cards: those that live in it and those in it too (#622). */
     deckCards(id) {
-      return this.state.cards.filter((c) => c.deckId === id);
+      return this.state.cards.filter((c) => c.deckId === id || (c.alsoIn || []).includes(id));
+    }
+    /** Every deck a card is in, its home first (#622). */
+    cardDecks(card) {
+      return [card.deckId, ...(card.alsoIn || [])];
     }
     /** Whether the card is set aside on its own, until it's put back. */
     isSetAside(id) {
@@ -727,13 +732,26 @@
      */
     addCard(deckId, { front, back, source = null, bothWays = false }) {
       const s = this.state;
-      const order = this.deckCards(deckId).length;
+      const order = s.cards.filter((c) => c.deckId === deckId).length;
       s.cards = [
         ...s.cards,
         { id: `${deckId}-${order}`, deckId, order, front, back, picture: false, source, bothWays, tags: [], state: 'new',
           step: 0, mem: null, due: null, last: null, createdAt: s.now, editedAt: null, reviewLog: [] },
       ];
       this.log(`Added “${front}” to ${this.deck(deckId).name}`, 'deck');
+      this.changed();
+      this.emit();
+    }
+    /**
+     * Puts a card in another deck too, as the Cards window's Add to Deck…
+     * does (#622): it keeps its home and its progress, and lists in both. A
+     * deck it's in already is left as is.
+     */
+    addToDeck(id, deckId) {
+      const card = this.card(id);
+      if (this.cardDecks(card).includes(deckId)) return;
+      card.alsoIn = [...(card.alsoIn || []), deckId];
+      this.log(`${card.front} is in ${this.deck(deckId).name} too`, 'deck');
       this.changed();
       this.emit();
     }
