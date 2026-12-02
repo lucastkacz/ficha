@@ -309,8 +309,9 @@ private struct WelcomePage: View {
     }
 
     /// The Preview sheet, over the first step: the deck's name, its cards as
-    /// tiles, the card chosen under them, whole, and Done, which closes it,
-    /// on Return and Esc, with the pick as it was.
+    /// tiles, the card chosen under them, whole as it scrolls, and Done,
+    /// which closes it, on Return and Esc, with the pick as it was: 460
+    /// points wide, so it fits inside the page.
     private func previewSheet(_ preview: FichaDeckPreview) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: preview.title)
@@ -339,7 +340,7 @@ private struct WelcomePage: View {
                 }
                 .frame(height: 140)
             }
-            .frame(width: 440)
+            .frame(maxWidth: .infinity)
             Divider()
             HStack {
                 Spacer()
@@ -361,6 +362,7 @@ private struct WelcomePage: View {
             }
             .padding(16)
         }
+        .frame(width: 460)
         .onExitCommand {
             page.closePreview()
         }
