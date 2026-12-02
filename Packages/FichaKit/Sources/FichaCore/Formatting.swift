@@ -12,11 +12,14 @@ public struct Formatting: Sendable, Equatable {
     /// back, so that `Formatting(html: formatting.html)` is `formatting`: a
     /// no-break space is a space, a run without text is left out, adjacent
     /// runs with the same marks are one, and two paragraphs in a row are
-    /// one, with a line break between them, since only a list parts them; a
-    /// paragraph left without text is left out. The spaces at the end of a
-    /// list's item, and of a paragraph before a list, are left out too:
-    /// reading HTML drops them before the line break a block's tag makes, as
-    /// `plainText(fromHTML:)` drops a no-break space there.
+    /// one, with a line break between them, since only a list parts them.
+    /// The spaces at the end of a list's item, and of a paragraph before a
+    /// list, are left out too: reading HTML drops them before the line break
+    /// a block's tag makes, as `plainText(fromHTML:)` drops a no-break space
+    /// there. A paragraph still without text after all that is left out,
+    /// but one without text joined to another leaves its line break in it,
+    /// so `[.paragraph([]), .paragraph([Run("b")])]` is one paragraph,
+    /// `"\nb"`.
     public init(blocks: [Block]) {
         self.blocks = Self.normalized(blocks)
     }
