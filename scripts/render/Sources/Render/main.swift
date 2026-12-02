@@ -40,20 +40,23 @@ enum Window: String, CaseIterable {
     /// sidebar's Ficha's Decks section lists the three, read from the repo's
     /// `App/FichaDecks/`.
     case cardsEmpty = "cards-empty"
-    /// The Cards window on Idiomas, one of the decks the sample's cards sit in,
-    /// with its sidebar's Your Decks section: Default first, then every deck as
-    /// a tree, those at the top with cards in the reviews in the order of the
-    /// queue new cards come from, the rest after them and those set aside last,
-    /// each with how many of its cards are due, Idiomas and Ciencias with a
-    /// color and an emoji, which the decks inside them show too, Ciencias,
-    /// Humanidades and Idiomas › Español closed, so that Sociedad shows, set
-    /// aside and grayed; the bar above the grid, with Idiomas's name and its
-    /// Actions menu; and two of Idiomas's cards selected, which `--key cmd+d`
-    /// asks to move in the Change Deck sheet.
+    /// The Cards window on the folder Idiomas, which holds three of the
+    /// decks the sample's cards sit in, with its sidebar's Your Decks
+    /// section: Default first, then every deck with cards in the reviews in
+    /// the order of the queue new cards come from, the rest after them and
+    /// those set aside last, a folder where its first deck would be, one
+    /// level, with its decks under it by their names past it, as Español ›
+    /// Rioplatense; each deck with how many of its cards are due, Idiomas ›
+    /// Español and Ciencias › Naturales with a color and an emoji of their
+    /// own, which no other deck shows; Ciencias and Humanidades closed, so
+    /// that the deck Sociedad shows, set aside and grayed, beside the folder
+    /// Sociedad, whose deck isn't (ADR 0052); and two of the folder's cards
+    /// selected, from two of its decks, which `--key cmd+d` asks to move in
+    /// the Change Deck sheet.
     case cardsDecks = "cards-decks"
-    /// The same on Idiomas, with the question Delete… in its menu asks,
-    /// which the tool can't open, counting the cards it deletes and the
-    /// decks inside it.
+    /// The Cards window on Idiomas › Español, with the question Delete… in
+    /// its menu asks, which the tool can't open, counting the cards it
+    /// deletes, the deck's alone.
     case cardsDeleteDeck = "cards-delete-deck"
     /// The Cards window on Idiomas › Español with the card form on a new
     /// card, which starts in that deck, the focus in its front: its Deck
@@ -83,7 +86,7 @@ enum Window: String, CaseIterable {
     /// cards are meeting, with each pace's finish date, where it goes in the
     /// queue, and Put it first.
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
-    /// A deck's menu in the Cards window, Idiomas's, as its row's context
+    /// A deck's menu in the Cards window, Idiomas › Español's, as its row's context
     /// menu in the sidebar and the Actions menu above the grid hold it, its
     /// content drawn in a window, since the tool can't open the menu: only
     /// the deck's own actions, Description… and Share Deck… among them, with
@@ -156,8 +159,9 @@ enum Window: String, CaseIterable {
     /// turned sync off.
     case syncRestored = "sync-restored"
     /// Settings, on its Sync tab, once the Mac synced only the cards in the
-    /// decks the user chose, in the tree of every deck: Ciencias, and so the
-    /// decks inside it, and Idiomas::Español, and so Rioplatense.
+    /// decks the user chose, among every deck, each alone: Ciencias ›
+    /// Naturales and Idiomas › Español, and not Idiomas › Español ›
+    /// Rioplatense, whose name starts with its (ADR 0052).
     case syncChosenDecks = "sync-chosen-decks"
     /// Settings, on its Sync tab, off since the Mac held cards before it ever
     /// synced, as the update that brought selective sync leaves Lucas's.
@@ -878,7 +882,7 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
-/// The menu of the sample's Idiomas in the Cards window, its content in a
+/// The menu of the sample's Idiomas › Español in the Cards window, its content in a
 /// window, as SwiftUI lays it out there, as `menuWindow(model:)` draws the
 /// menu under Ficha's icon: its items as buttons and checkboxes, its Color
 /// submenu as a pop-up button and its separators as lines. AppKit draws a
@@ -886,9 +890,9 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
 /// content shows which lines the menu has, and in what order, not how it
 /// looks.
 func deckMenuWindow(model: AppModel) throws -> NSWindow {
-    let state = cardsWindow(onSampleDeck: "Idiomas", of: model)
+    let state = cardsWindow(on: .deck("Idiomas::Español"), of: model)
     guard let menu = state.chosenDeckMenu else {
-        throw RenderError(description: "The Cards window has no menu for Idiomas: fix SampleCards.swift.")
+        throw RenderError(description: "The Cards window has no menu for Idiomas › Español: fix SampleCards.swift.")
     }
     let content = VStack(alignment: .leading) {
         DeckMenuItems(menu: menu, state: .constant(state))
@@ -1034,32 +1038,32 @@ func syncModel(
 }
 
 /// Sets Sociedad aside, as Set Aside in a deck's menu does (ADR 0024), so
-/// that the sidebar grays it and Sociedad › Economía, the deck inside it.
+/// that the sidebar grays it, and not the folder Sociedad's deck Economía
+/// (ADR 0052).
 func setSampleDeckAside(in engine: Engine) throws {
     try engine.setAside(deck: "Sociedad")
 }
 
-/// Gives Idiomas the color purple and an emoji, and Ciencias the color green
-/// and an emoji, as Color and Emoji… in a deck's menu do, which the decks
-/// inside them show too.
+/// Gives Idiomas › Español the color purple and an emoji, and Ciencias ›
+/// Naturales the color green and an emoji, as Color and Emoji… in a deck's
+/// menu do, which no other deck shows (ADR 0052).
 func giveSampleDecksLooks(in engine: Engine) throws {
-    try engine.setColor(.purple, ofDeck: "Idiomas")
-    try engine.setEmoji(try Emoji("🗣️"), ofDeck: "Idiomas")
-    try engine.setColor(.green, ofDeck: "Ciencias")
-    try engine.setEmoji(try Emoji("🔬"), ofDeck: "Ciencias")
+    try engine.setColor(.purple, ofDeck: "Idiomas::Español")
+    try engine.setEmoji(try Emoji("🗣️"), ofDeck: "Idiomas::Español")
+    try engine.setColor(.green, ofDeck: "Ciencias::Naturales")
+    try engine.setEmoji(try Emoji("🔬"), ofDeck: "Ciencias::Naturales")
 }
 
-/// The Cards window of `model` on the sample cards' deck `deck`, its cards
-/// read, with Ciencias, Humanidades and Idiomas › Español closed in the
-/// sidebar, as `cards-decks` and `cards-delete-deck` start, so that
-/// Sociedad shows below the top decks' lines.
-func cardsWindow(onSampleDeck deck: String, of model: AppModel) -> CardsWindowState {
+/// The Cards window of `model` on the sample cards' deck or folder `group`,
+/// its cards read, with the folders Ciencias and Humanidades closed in the
+/// sidebar, as `cards-decks` and `cards-delete-deck` start, so that the
+/// deck Sociedad and the folder Sociedad show below the decks' lines.
+func cardsWindow(on group: CardGroup, of model: AppModel) -> CardsWindowState {
     var state = model.openCardsWindow()
     state.read(with: state.scheduler)
-    state.setDeckOpen(false, "Ciencias")
-    state.setDeckOpen(false, "Humanidades")
-    state.setDeckOpen(false, "Idiomas::Español")
-    state.choose(.cards(.deck(deck)))
+    state.setFolderOpen(false, "Ciencias")
+    state.setFolderOpen(false, "Humanidades")
+    state.choose(.cards(group))
     return state
 }
 
@@ -1291,7 +1295,7 @@ func model(for name: Window) throws -> AppModel {
         return try syncModel(showing: "when the Mac last synced, syncing only the cards in chosen decks") {
             engine, sync in
             try engine.syncOnlyChosenDecks(true)
-            try engine.setChosenToSync(true, ofDeck: "Ciencias")
+            try engine.setChosenToSync(true, ofDeck: "Ciencias::Naturales")
             try engine.setChosenToSync(true, ofDeck: "Idiomas::Español")
             try sync.finishAFetchWithoutAnError(with: RenderICloud())
         } isShown: {
@@ -1404,19 +1408,20 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
         window.makeContent(opening: state)
         return window
     case .cardsDecks:
-        var state = cardsWindow(onSampleDeck: "Idiomas", of: model)
+        var state = cardsWindow(on: .folder("Idiomas"), of: model)
         guard case .success(.cards(let rows)) = state.listing else {
-            throw RenderError(description: "The Cards window lists no cards in Idiomas: fix SampleCards.swift.")
+            throw RenderError(
+                description: "The Cards window lists no cards in the folder Idiomas: fix SampleCards.swift.")
         }
         state.select(Set(rows.filter { ["serendipia", "hygge"].contains($0.card.front) }.map(\.id)))
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
     case .cardsDeleteDeck:
-        var state = cardsWindow(onSampleDeck: "Idiomas", of: model)
-        state.askToDeleteDeck("Idiomas")
+        var state = cardsWindow(on: .deck("Idiomas::Español"), of: model)
+        state.askToDeleteDeck("Idiomas::Español")
         guard case .deleteDeck? = state.question else {
-            throw RenderError(description: "Delete… on Idiomas asked nothing: fix SampleCards.swift.")
+            throw RenderError(description: "Delete… on Idiomas › Español asked nothing: fix SampleCards.swift.")
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)

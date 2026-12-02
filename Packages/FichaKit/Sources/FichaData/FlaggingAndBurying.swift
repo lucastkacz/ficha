@@ -26,7 +26,7 @@ extension Engine {
 
     /// Fixes a flagged card with `content`, as `ficha fix` gives it: its flag
     /// goes, and it goes back to Lucas's reviews, where its review log puts it,
-    /// unless its deck, or a deck it sits inside, is set aside. It keeps its
+    /// unless its deck is set aside. It keeps its
     /// images and sounds, as a draft that leaves them out does (`fix(_:with:)`
     /// with a `CardDraft`); a new front or back keeps when it changed. Returns
     /// the card.
@@ -58,7 +58,7 @@ extension Engine {
 
     /// Unflags a flagged card: its flag goes and its content
     /// stays, and it goes back to Lucas's reviews, where its review log puts
-    /// it, unless its deck, or a deck it sits inside, is set aside.
+    /// it, unless its deck is set aside.
     /// The review panel's ⌘Z unflags a card Lucas flagged there. Returns the
     /// card.
     @discardableResult
@@ -91,7 +91,7 @@ extension Engine {
 
     /// Unburies a card: it goes back to where it was before Lucas buried it,
     /// his reviews, where its review log puts it, or flagged in its deck, or
-    /// it's set aside when its deck, or a deck its deck sits inside, is.
+    /// it's set aside when its deck is.
     /// Returns the card.
     @discardableResult
     public func unbury(_ cardID: Int64) throws(EngineError) -> Card {

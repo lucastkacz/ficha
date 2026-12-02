@@ -4,11 +4,12 @@ import SwiftUI
 
 /// The pop-up of a card's deck, its Deck field, in the card form and in the
 /// card editor: each deck the window offers, Default first, then the others
-/// in the order a tree lists them, each by its emoji, when it shows one, and
-/// its whole name, as “🗣️ Idiomas › Inglés” (`GroupWithLook.title`), and
-/// last New Deck…, which asks for a new deck's name, in the New Deck sheet,
-/// and leaves the deck as it was until one is named. `label` names it for VoiceOver, since the label beside it is
-/// a view of its own.
+/// in the order of their whole names, a folder's together, each by its emoji,
+/// when it has one, and its whole name, as “🗣️ Idiomas › Inglés”
+/// (`GroupWithLook.title`), and last New Deck…, which asks for a new deck's
+/// name, in the New Deck sheet, and leaves the deck as it was until one is
+/// named. `label` names it for VoiceOver, since the label beside it is a
+/// view of its own.
 struct DeckPicker: View {
     /// The deck it holds, by its whole name, or Default's.
     let deck: String

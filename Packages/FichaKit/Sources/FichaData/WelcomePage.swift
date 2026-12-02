@@ -275,21 +275,20 @@ public struct WelcomePageState: Sendable {
 
     /// How fast? for the deck picked, as the Cards window asks it: for one
     /// of Ficha's decks before it comes in, or for the user's own deck, by
-    /// the deck at the top of the tree its name makes, with the paces alone;
+    /// its whole name, with the paces alone;
     /// or nil once it recorded why it couldn't read it.
     private mutating func howFastForThePick() -> CardsWindowState.HowFast? {
         do throws(EngineError) {
-            let topDecks = try engine.decks().filter { TagPath.parent(of: $0.name) == nil }
+            let decks = try engine.decks()
             switch pick {
             case .fichaDeck(let deck):
                 guard let file = fichaDecks.first(where: { $0.deck == deck }) else {
                     throw EngineError.fichaDeckMissing(deck.name)
                 }
-                return try engine.howFast(adding: file, amongTopDecks: topDecks, activeHours: activeHours)
+                return try engine.howFast(adding: file, amongDecks: decks, activeHours: activeHours)
             case .ownDeck:
                 guard case .name(let name)? = ownDeckEntry else { return nil }
-                return try engine.howFast(
-                    aboutNewDeck: TagPath.top(of: name), amongTopDecks: topDecks, activeHours: activeHours)
+                return try engine.howFast(aboutNewDeck: name, amongDecks: decks, activeHours: activeHours)
             case nil:
                 return nil
             }

@@ -5,7 +5,7 @@ import Testing
 
 /// Tests on a deck's description (ADR 0044): one or two lines on what the
 /// deck holds, any deck's, Default's too, kept in its row, at most 160
-/// characters, and its own alone, which the decks inside it don't take. They
+/// characters, and its own alone, which no other deck takes. They
 /// start at 9 in the morning in Buenos Aires, with an engine in memory.
 struct DeckDescriptionTests {
     let engine: Engine
@@ -16,11 +16,11 @@ struct DeckDescriptionTests {
             location: .inMemory, time: ManualTimeSource(now: try morning(of: 14, in: calendar)), calendar: calendar)
     }
 
-    // Arte exists through Arte::Pintura alone, with no row of its own, until
-    // it gets its description.
+    // Arte is the folder of Arte::Pintura, and no deck, until it gets its
+    // description, which makes it a deck beside the folder (ADR 0052).
     @Test(
-        "a deck's description is stored and read back with the deck, Default's too, without the spaces around it, and the decks inside it don't take it",
-        .bug(id: 556))
+        "a deck's description is stored and read back with the deck, Default's too, without the spaces around it, and no deck in a folder of its name takes it",
+        .bug(id: 556), .bug(id: 620))
     func aDecksDescriptionIsReadBack() throws {
         try newCardInDeck("petricor", in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
@@ -31,7 +31,8 @@ struct DeckDescriptionTests {
         try engine.setDescription("  \(arte)\n", ofDeck: "Arte")
         try engine.setDescription(leftOver, ofDeck: Deck.defaultName)
 
-        #expect(before.map(\.description) == [nil, nil, nil])
+        #expect(before.map(\.name) == [Deck.defaultName, "Arte::Pintura"])
+        #expect(before.map(\.description) == [nil, nil])
         #expect(
             try engine.decks() == [
                 Deck(name: Deck.defaultName, description: leftOver), Deck(name: "Arte", description: arte),
@@ -66,7 +67,9 @@ struct DeckDescriptionTests {
         #expect(EngineError.descriptionTooLong.localizedDescription.contains("160 characters"))
     }
 
-    @Test("a renamed deck keeps its description, and a deck inside it its own", .bug(id: 556))
+    @Test(
+        "a renamed deck keeps its description, and a deck in a folder of its name stays where it is, with its own",
+        .bug(id: 556), .bug(id: 620))
     func aRenamedDeckKeepsItsDescription() throws {
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         try engine.setDescription("Lo que está en los museos.", ofDeck: "Arte")
@@ -76,8 +79,8 @@ struct DeckDescriptionTests {
 
         #expect(
             try engine.decks() == [
+                Deck(name: "Arte::Pintura", description: "Cuadros."),
                 Deck(name: "Cultura", description: "Lo que está en los museos."),
-                Deck(name: "Cultura::Pintura", description: "Cuadros."),
             ])
     }
 }

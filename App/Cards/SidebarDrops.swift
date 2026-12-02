@@ -2,10 +2,11 @@ import FichaData
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Dragging in the Cards window onto its sidebar's decks (ADR 0024): cards
-// from the grid, which move to the deck they're dropped on, as Change
-// Deck moves them, and a deck's row, which goes inside the deck it's dropped
-// on, or to the top on the Your Decks section's title. `CardsWindowState`
+// Dragging in the Cards window onto its sidebar's decks and folders (ADR
+// 0024, ADR 0052): cards from the grid, which move to the deck they're
+// dropped on, as Change Deck moves them, and a deck's row, which goes into
+// the folder it's dropped on, or the folder of the deck it's dropped on, or
+// out of any on the Your Decks section's title. `CardsWindowState`
 // decides which drops it takes (`CardsWindowDeckEdits.swift`); this file
 // carries what's dragged, hands what's dropped to it as it came, and draws
 // where it lands.
@@ -30,8 +31,9 @@ extension UTType {
     nonisolated static let sidebarDrag = UTType(exportedAs: AppVariant.current.sidebarDragIdentifier)
 }
 
-/// Where Lucas drops cards or a deck in the sidebar, a deck's row or the
-/// Your Decks section's title, as wide as the list, highlighted while he holds
+/// Where Lucas drops cards or a deck in the sidebar, a deck's row, a
+/// folder's or the Your Decks section's title, as wide as the list,
+/// highlighted while he holds
 /// them over it. `drop` takes what's dropped, and says whether it took it:
 /// when it doesn't, it goes back where it came from.
 private struct SidebarDropTarget: ViewModifier {
@@ -61,9 +63,9 @@ extension View {
         modifier(SidebarDropTarget(drop: drop))
     }
 
-    /// The view, which Lucas drags as `dragged`, a deck onto another's row or
-    /// the Your Decks section's title; or as it is, when `dragged` is nil, as
-    /// for Default, which stays where it is. A tile of the grid drags its
+    /// The view, which Lucas drags as `dragged`, a deck onto a folder's row,
+    /// another deck's or the Your Decks section's title; or as it is, when
+    /// `dragged` is nil, as for Default, which stays where it is. A tile of the grid drags its
     /// cards itself (`CardGrid`).
     @ViewBuilder
     func dragging(_ dragged: CardsWindowState.Dragged?) -> some View {

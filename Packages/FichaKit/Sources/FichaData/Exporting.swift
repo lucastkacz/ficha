@@ -6,8 +6,8 @@ internal import GRDB
 /// (ADR 0044), the one file Ficha writes, which Share Deck… sends (#557)
 /// and `ficha deck export` writes to standard output (#558).
 public enum CardsToExport: Sendable, Hashable {
-    /// Every card in this deck, by its whole name, or in a deck inside it;
-    /// for Default, by `Deck.defaultName`, the cards in Default.
+    /// Every card in this deck, by its whole name, the deck alone (ADR
+    /// 0052); for Default, by `Deck.defaultName`, the cards in Default.
     case deck(String)
 
     /// Whether the export takes `card`, whatever its standing: set-aside
@@ -15,7 +15,7 @@ public enum CardsToExport: Sendable, Hashable {
     /// stand.
     fileprivate func takes(_ card: Card) -> Bool {
         switch self {
-        case .deck(let deck): TagPath.isTag(card.deck, within: deck)
+        case .deck(let deck): card.deck == deck
         }
     }
 }
@@ -28,9 +28,8 @@ extension Engine {
     /// goes both ways, and never where it stands, its review log, its flag or
     /// its burial; the cards' images and sounds beside it, each once, which
     /// its lines name; and `deck.json`, holding the deck's whole name, which
-    /// tells the deck that reads back from one whose cards all sit in a deck
-    /// inside it, and its own emoji and description. Returns how many cards
-    /// it wrote.
+    /// its cards come into as they read back, and its own emoji and
+    /// description. Returns how many cards it wrote.
     @discardableResult
     public func export(_ cards: CardsToExport, to file: URL) throws(EngineError) -> Int {
         // The deck, with its whole name and its own emoji and description.

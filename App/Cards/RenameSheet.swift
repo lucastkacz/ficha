@@ -2,16 +2,27 @@ import FichaCore
 import FichaData
 import SwiftUI
 
-/// The sheet the Cards window opens from Rename… in a deck's menu, with one
-/// field for its name, which starts with the deck's whole name, its levels
-/// joined by `::`, as in "Idiomas::Inglés". OK renames the deck and every
-/// deck inside it, which also moves it inside another deck, or to the top, as
-/// the name's levels say, and joins it with a deck that already has the name,
-/// which keeps what it has of its own; it refuses a blank name, one of
-/// Default's names, or one inside the deck itself. The sheet says why under
-/// the field. `CardsWindowState` decides what OK takes.
+/// The sheet the Cards window opens from Rename… in a deck's menu or a
+/// folder's, with one field for its name. For a deck, the field starts with
+/// its whole name, the folder it's in and its name there joined by `::`, as
+/// in "Idiomas::Inglés"; OK renames the deck alone, which also puts it in the
+/// folder the name's first level names, or in none, and joins it with a deck
+/// that already has the name, which keeps what it has of its own (ADR 0052).
+/// For a folder, the field starts with its name; OK renames it, as each of
+/// its decks' first level. OK refuses a blank name or one of Default's names,
+/// and, for a folder, a name with `::` or one that would join a deck with
+/// another. The sheet says why under the field. `CardsWindowState` decides
+/// what OK takes.
 struct RenameSheet: View {
-    let deck: Deck
+    /// What the sheet renames.
+    enum Renamed {
+        /// A deck, by what it has of its own.
+        case deck(Deck)
+        /// A folder, by its name.
+        case folder(String)
+    }
+
+    let renamed: Renamed
     /// What couldn't be saved, as the alert over the sheet says it.
     let failure: Binding<Failure?>
     /// What OK makes of what the field holds, or nil while the window asks
@@ -24,14 +35,17 @@ struct RenameSheet: View {
     @FocusState private var fieldIsFocused: Bool
 
     init(
-        deck: Deck, failure: Binding<Failure?>,
+        _ renamed: Renamed, failure: Binding<Failure?>,
         entry: @escaping (String) -> CardsWindowState.RenameEntry?, choose: @escaping (String) -> Void
     ) {
-        self.deck = deck
+        self.renamed = renamed
         self.failure = failure
         self.entry = entry
         self.choose = choose
-        _name = State(initialValue: deck.name)
+        switch renamed {
+        case .deck(let deck): _name = State(initialValue: deck.name)
+        case .folder(let folder): _name = State(initialValue: folder)
+        }
     }
 
     var body: some View {
@@ -44,7 +58,9 @@ struct RenameSheet: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             TextField(
-                String(localized: "Name", comment: "The field of the sheet that renames a deck, its whole name."),
+                String(
+                    localized: "Name",
+                    comment: "The field of the sheet that renames a deck, its whole name, or a folder, its name."),
                 text: $name
             )
             .textFieldStyle(.roundedBorder)
@@ -79,21 +95,35 @@ struct RenameSheet: View {
         .failureAlert(failure)
     }
 
-    /// The sheet's title, with the deck's whole name.
+    /// The sheet's title, with the deck's whole name or the folder's.
     private var title: Text {
-        Text(
-            "Rename “\(Deck.shownName(deck.name))”",
-            comment: "The title of the Cards window's sheet that renames a deck, with the deck's whole name.")
+        switch renamed {
+        case .deck(let deck):
+            Text(
+                "Rename “\(Deck.shownName(deck.name))”",
+                comment: "The title of the Cards window's sheet that renames a deck, with the deck's whole name.")
+        case .folder(let folder):
+            Text(
+                "Rename the folder “\(folder)”",
+                comment: "The title of the Cards window's sheet that renames a folder, with the folder's name.")
+        }
     }
 
     /// What the sheet says under its title.
     private var explanation: Text {
-        Text(
-            """
-            Write “::” between a deck and a deck inside it, as in “Idiomas::Inglés”. The decks inside this one move \
-            with it, and a name another deck has joins the two.
-            """,
-            comment: "Under the title of the Cards window's sheet that renames a deck.")
+        switch renamed {
+        case .deck:
+            Text(
+                """
+                Write “::” between a folder and the deck's name in it, as in “Idiomas::Inglés”. A name another deck \
+                has joins the two.
+                """,
+                comment: "Under the title of the Cards window's sheet that renames a deck.")
+        case .folder:
+            Text(
+                "Its decks move with it, each keeping its name in it.",
+                comment: "Under the title of the Cards window's sheet that renames a folder.")
+        }
     }
 
     /// Why OK refuses what the field holds, while it does.

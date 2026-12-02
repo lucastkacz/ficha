@@ -23,7 +23,7 @@ public struct PaceTabState: Sendable {
 
     /// A deck in the queue new cards come from, as Up next lists it.
     public struct QueueRow: Sendable, Equatable, Identifiable {
-        /// The deck at the top of the tree, with its emoji.
+        /// The deck, a deck in a folder too, with its emoji.
         public let deck: Deck
         /// Its new cards still to meet, as `QueuedDeck.newCards` counts them.
         public let newCards: Int

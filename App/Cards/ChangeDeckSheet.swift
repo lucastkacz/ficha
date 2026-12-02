@@ -17,19 +17,20 @@ extension View {
     }
 }
 
-/// The sheet Change Deck… opens: the deck tree, Default first, in which Lucas
-/// picks the deck the selected cards move to, with the arrow keys or a click,
-/// and Move, or Return, moves them there. New Deck…, or ⌘N, asks for a new
-/// deck's whole name in the sheet's place, as “Idiomas::Inglés”, and OK, or
-/// Return, lists it in the tree, chosen, for Move to make it as it moves the
-/// cards; Cancel, or Escape, goes back to the tree. `CardsWindowState` decides what the tree
-/// lists and what OK and Move take (`CardsWindowDecks.swift`).
+/// The sheet Change Deck… opens: every deck, Default first, each by its whole
+/// name, as “Idiomas › Inglés” for a deck in a folder (ADR 0052), in which
+/// Lucas picks the deck the selected cards move to, with the arrow keys or a
+/// click, and Move, or Return, moves them there. New Deck…, or ⌘N, asks for a
+/// new deck's name in the sheet's place, and OK, or Return, lists it,
+/// chosen, for Move to make it as it moves the cards; Cancel, or Escape, goes
+/// back to the list. `CardsWindowState` decides what the list holds and what
+/// OK and Move take (`CardsWindowDecks.swift`).
 struct ChangeDeckSheet: View {
     @Binding var state: CardsWindowState
     /// What couldn't be saved, as the alert over the sheet says it.
     let failure: Binding<Failure?>
     @Environment(\.dismiss) private var dismiss
-    @FocusState private var isTreeFocused: Bool
+    @FocusState private var isListFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -44,7 +45,7 @@ struct ChangeDeckSheet: View {
         .failureAlert(failure)
     }
 
-    /// The deck tree, with New Deck…, Cancel and Move.
+    /// The list of decks, with New Deck…, Cancel and Move.
     @ViewBuilder
     private var choosing: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -59,20 +60,19 @@ struct ChangeDeckSheet: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         List(selection: chosenDeck) {
-            ForEach(state.deckChoices.lines) { line in
+            ForEach(state.deckChoices) { row in
                 Label {
-                    Text(verbatim: line.node.shownTitle)
+                    Text(verbatim: row.shownTitle)
                 } icon: {
-                    line.node.deck.symbol
+                    row.deck.symbol
                 }
-                .padding(.leading, CGFloat(line.depth) * 16)
-                .tag(line.id)
+                .tag(row.id)
             }
         }
         .frame(height: 220)
-        .focused($isTreeFocused)
+        .focused($isListFocused)
         .task {
-            isTreeFocused = true
+            isListFocused = true
         }
         HStack {
             Button(
@@ -118,7 +118,7 @@ struct ChangeDeckSheet: View {
         }
     }
 
-    /// The deck the tree has chosen, which choosing another changes.
+    /// The deck the list has chosen, which choosing another changes.
     private var chosenDeck: Binding<String?> {
         Binding {
             state.deckChange?.chosenDeck

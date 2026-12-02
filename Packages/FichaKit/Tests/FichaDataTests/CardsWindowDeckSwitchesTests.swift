@@ -19,7 +19,8 @@ struct CardsWindowDeckSwitchesTests {
         engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
     }
 
-    // Arte is set aside, so Arte::Pintura sits inside a set-aside deck.
+    // Arte is set aside, a deck beside the folder Arte, whose Arte::Pintura
+    // takes nothing from it (ADR 0052).
     @Test(
         "a deck's menu, Default's too, ticks Set Aside while the deck is set aside on its own", .bug(id: 541))
     func aDecksMenu() throws {
@@ -38,8 +39,8 @@ struct CardsWindowDeckSwitchesTests {
 
     // Each card met the day before is due.
     @Test(
-        "Set Aside in a deck's menu grays it and the decks inside it in the sidebar, and takes their cards out of the due counts, until Lucas chooses it again"
-    )
+        "Set Aside in a deck's menu grays it alone in the sidebar, and takes its cards out of the due counts, until Lucas chooses it again",
+        .bug(id: 620))
     func settingADeckAsideFromItsMenu() throws {
         let cards = [
             try newCardInDeck("petricor", deck: Deck.defaultName, in: engine),
@@ -54,16 +55,16 @@ struct CardsWindowDeckSwitchesTests {
         var window = openWindow()
 
         window.chooseSetAside(onDeck: "Arte")
-        let setAside = window.deckRows.outline
+        let setAside = window.sidebarRows.outline
         window.chooseSetAside(onDeck: Deck.defaultName)
-        let defaultSetAside = window.deckRows.outline
+        let defaultSetAside = window.sidebarRows.outline
         window.chooseSetAside(onDeck: "Arte")
         window.chooseSetAside(onDeck: Deck.defaultName)
 
         // A deck set aside goes last, and Default stays first (#491).
-        #expect(setAside == ["Default 1", "Historia 1", "Arte 0 grayed", "  Pintura 0 grayed"])
-        #expect(defaultSetAside == ["Default 0 grayed", "Historia 1", "Arte 0 grayed", "  Pintura 0 grayed"])
-        #expect(window.deckRows.outline == ["Default 1", "Arte 2", "  Pintura 1", "Historia 1"])
+        #expect(setAside == ["Default 1", "[Arte] 1", "  Pintura 1", "Historia 1", "Arte 0 grayed"])
+        #expect(defaultSetAside == ["Default 0 grayed", "[Arte] 1", "  Pintura 1", "Historia 1", "Arte 0 grayed"])
+        #expect(window.sidebarRows.outline == ["Default 1", "Arte 1", "[Arte] 1", "  Pintura 1", "Historia 1"])
         #expect(try engine.decks().map(\.switchedOn) == [nil, nil, nil, nil])
         #expect(window.failure == nil)
     }

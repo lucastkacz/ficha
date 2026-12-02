@@ -18,13 +18,13 @@ struct DecksCommand: EngineCommand {
         commandName: "decks",
         abstract: "List every deck, Default included, with its counts and what it has of its own.",
         discussion: """
-            Decks come in the order a tree lists them, Default first, each deck inside another right after it. \
-            Each says its whole name in "name", with "::" between a deck and a deck inside it, as in \
-            "Idiomas::Inglés", or "" for Default, where a card lives when it has no other deck; in "cards", how \
-            many cards live in it or in a deck inside it, set-aside ones too; in "due", how many of those are \
-            due now and in your reviews, which those of a set-aside deck never are; in "setAside" whether it's \
-            set aside on its own, which a deck inside it doesn't show; its own "color", "emoji" and "description", \
-            each left out when it has none; and in "chosenToSync" whether you chose it to sync. `ficha queue` \
+            Decks come in the order of their whole names, Default first. Each says its whole name in "name", with \
+            "::" between the folder it's in and its name there, as in "Idiomas::Inglés", or "" for Default, where \
+            a card lives when it has no other deck; in "cards", how many cards live in it, set-aside ones too, and \
+            never those of a deck whose name starts with its own; in "due", how many of those are due now and in \
+            your reviews, which those of a set-aside deck never are; in "setAside" whether it's set aside; its own \
+            "color", "emoji" and "description", each left out when it has none; and in "chosenToSync" whether you \
+            chose it to sync. A deck takes none of these from another. `ficha queue` \
             prints its place in the queue new cards come from. While only the cards in chosen decks sync, it lists \
             your other devices' decks too, as Settings' Sync tab does. `ficha deck` changes them, and \
             `ficha change-deck` moves cards between them.
@@ -42,9 +42,9 @@ struct DeckCommand: ParsableCommand {
         commandName: "deck",
         abstract: "Change your decks, one change a command, and print what changed, or write a deck's file.",
         discussion: """
-            Name a deck by its whole name, as `ficha decks` prints it, with "::" between a deck and a deck inside \
-            it, or "" for Default. Each change syncs to your other devices, as the Cards window's does, and none \
-            asks first.
+            Name a deck by its whole name, as `ficha decks` prints it, with "::" between the folder it's in and \
+            its name there, or "" for Default. Each change reaches that deck alone, syncs to your other devices, as \
+            the Cards window's does, and none asks first.
             """,
         subcommands: [
             MakeDeckCommand.self, RenameDeckCommand.self, DeleteDeckCommand.self, SetDeckAsideCommand.self,
@@ -60,8 +60,9 @@ struct MakeDeckCommand: EngineCommand {
         commandName: "make",
         abstract: "Make a deck, which stays while it holds no card, and print it.",
         discussion: """
-            A name with "::" makes it inside another deck, which it makes too when you have none by that name. A \
-            deck that's there already stays as it is. A deck at the top can't take Default's name. For example:
+            A name with "::" makes it in the folder its first level names, which is there as long as a deck is in \
+            it. A deck that's there already stays as it is. A deck in no folder can't take Default's name. For \
+            example:
 
               ficha deck make Idiomas::Inglés
             """
@@ -80,13 +81,13 @@ struct MakeDeckCommand: EngineCommand {
 struct RenameDeckCommand: EngineCommand {
     static let configuration = CommandConfiguration(
         commandName: "rename",
-        abstract: "Rename a deck, or move it, with every deck inside it, and print it and the decks inside it.",
+        abstract: "Rename a deck, or move it to a folder or out of one, and print it.",
         discussion: """
-            A new name with "::" moves the deck inside another, and one without moves it to the top. Every card \
-            in it, or in a deck inside it, moves along, on every device, keeping its progress, its review log and its \
-            tags, and the deck keeps its switch, color, emoji, description, choice to sync and place in the queue. \
-            Onto a deck that exists, the two join, and the deck there keeps what it had of its own. Default is never \
-            renamed, and no deck moves inside itself. For example:
+            A new name with "::" puts the deck in the folder its first level names, and one without takes it out \
+            of its folder. It reaches the deck alone, never a deck whose name starts with its own. Every card in it \
+            moves along, on every device, keeping its progress, its review log and its tags, and the deck keeps its \
+            switch, color, emoji, description, choice to sync and place in the queue. Onto a deck that exists, the \
+            two join, and the deck there keeps what it had of its own. Default is never renamed. For example:
 
               ficha deck rename Idiomas::Inglés Inglés
             """
@@ -101,7 +102,7 @@ struct RenameDeckCommand: EngineCommand {
     func run(on engine: Engine) throws -> any Encodable {
         let deck = try PrintedDecks(of: engine).existing(deck)
         let name = try engine.renameDeck(deck, to: newName)
-        return try PrintedDecks(of: engine).decks.filter { TagPath.isTag($0.name, within: name) }
+        return try PrintedDecks(of: engine).deck(name)
     }
 }
 
@@ -109,15 +110,15 @@ struct RenameDeckCommand: EngineCommand {
 struct DeleteDeckCommand: EngineCommand {
     static let configuration = CommandConfiguration(
         commandName: "delete",
-        abstract: "Delete a deck, with every deck inside it and every card in them, and print what it did.",
+        abstract: "Delete a deck with every card in it, and print what it did.",
         discussion: """
-            Every card in it, or in a deck inside it, set-aside ones too, is deleted with its review log, on every \
-            device, whether or not it syncs, as in Anki. A card another device holds in it that wasn't in it here, \
-            and that doesn't sync, moves to Default there. The decks' switches, colors, emoji, descriptions, choices \
-            to sync and places in the queue go too. Nothing undoes it, but the daily backups keep what it deleted, \
-            and `ficha restore` brings one back. Default is never deleted: to keep a deck's cards, move them first \
-            with `ficha change-deck`. It prints the deck in "deck", the decks inside it that went with it in \
-            "decksInside", and how many cards it deleted in "cards".
+            Every card in it, set-aside ones too, is deleted with its review log, on every device, whether or not \
+            it syncs, as in Anki; a deck whose name starts with its own stays. A card another device holds in it \
+            that wasn't in it here, and that doesn't sync, moves to Default there. The deck's switch, color, emoji, \
+            description, choice to sync and place in the queue go too. Nothing undoes it, but the daily backups \
+            keep what it deleted, and `ficha restore` brings one back. Default is never deleted: to keep a deck's \
+            cards, move them first with `ficha change-deck`. It prints the deck in "deck" and how many cards it \
+            deleted in "cards".
             """
     )
 
@@ -135,8 +136,8 @@ struct SetDeckAsideCommand: EngineCommand {
         commandName: "set-aside",
         abstract: "Set a deck aside, or with --off stop setting it aside, and print the deck.",
         discussion: """
-            A set-aside deck's cards, and those of the decks inside it, are out of your reviews for now; they keep \
-            their progress.
+            A set-aside deck's cards are out of your reviews for now; they keep their progress. It reaches the \
+            deck alone: another deck, in its folder or not, stays as it is.
             """
     )
 
@@ -163,8 +164,8 @@ struct DeckColorCommand: EngineCommand {
         commandName: "color",
         abstract: "Give a deck a color, or take its color away with none, and print the deck.",
         discussion: """
-            The colors are Finder's: \(TagColor.allCases.map(\.rawValue).joined(separator: ", ")). A deck inside \
-            it with no color of its own shows it.
+            The colors are Finder's: \(TagColor.allCases.map(\.rawValue).joined(separator: ", ")). It's the deck's \
+            alone: no other deck shows it.
             """
     )
 
@@ -188,7 +189,7 @@ struct DeckEmojiCommand: EngineCommand {
     static let configuration = CommandConfiguration(
         commandName: "emoji",
         abstract: "Give a deck an emoji, or take its emoji away with none, and print the deck.",
-        discussion: "A deck inside it with no emoji of its own shows it."
+        discussion: "It's the deck's alone: no other deck shows it."
     )
 
     @Argument(help: "The deck's whole name, as `ficha decks` prints it, or \"\" for Default.")
@@ -209,7 +210,7 @@ struct DeckDescriptionCommand: EngineCommand {
         abstract: "Give a deck a description, or take its description away with none, and print the deck.",
         discussion: """
             One or two lines on what the deck holds, at most \(Deck.longestDescription) characters, which travel \
-            with it in its .ficha, as `ficha deck export` writes it. The decks inside it never take it. For example:
+            with it in its .ficha, as `ficha deck export` writes it. No other deck takes it. For example:
 
               ficha deck description "Arte argentino" "50 pinturas argentinas, del siglo XIX a hoy."
             """
@@ -234,8 +235,8 @@ struct ChooseDeckToSyncCommand: EngineCommand {
         commandName: "choose-to-sync",
         abstract: "Choose a deck to sync, or with --off untick it, and print the deck.",
         discussion: """
-            While only the cards in chosen decks sync, as Settings' Sync tab chooses, a card syncs when its deck, \
-            or a deck its deck sits inside, is chosen; Default can be chosen too. A card that stops syncing leaves \
+            While only the cards in chosen decks sync, as Settings' Sync tab chooses, a card syncs when its own \
+            deck is chosen; Default can be chosen too. A card that stops syncing leaves \
             iCloud and stays on every device. Choosing between every card and chosen decks stays in Settings.
             """
     )
@@ -257,9 +258,9 @@ struct ChangeDeckCommand: EngineCommand {
         commandName: "change-deck",
         abstract: "Move cards to a deck, as Change Deck… in the Cards window does, and print them.",
         discussion: """
-            Name the deck by its whole name, as `ficha decks` prints it, with "::" between a deck and a deck \
-            inside it, or "" for Default; one you have none by that name is made. Each card keeps its progress, its \
-            review log and its tags. For example:
+            Name the deck by its whole name, as `ficha decks` prints it, with "::" between the folder it's in and \
+            its name there, or "" for Default; one you have none by that name is made. Each card keeps its \
+            progress, its review log and its tags. For example:
 
               ficha change-deck 12 15 --to Idiomas::Inglés
             """
@@ -284,7 +285,7 @@ struct ExportDeckCommand: FileCommand {
         commandName: "export",
         abstract: "Write a deck's .ficha to standard output, which you redirect to a file, to share the deck.",
         discussion: """
-            The file holds every card in the deck and in the decks inside it, set-aside ones too, with their images \
+            The file holds every card in the deck, set-aside ones too, and none of another deck, with their images \
             and sounds, and the deck's own emoji and description, and never where its cards stand or their review \
             log, as Share Deck… in the Cards window writes it. Another Ficha opens it with a double-click or Open \
             Deck…. It prints no JSON: the file goes to standard output, and on a terminal, with nothing \
@@ -360,7 +361,7 @@ extension PrintedDeck {
 
 /// Every deck as `ficha decks` prints it, read from the engine at once.
 struct PrintedDecks {
-    /// Every deck, in the order a tree lists them, Default first.
+    /// Every deck, in the order of their whole names, Default first.
     let decks: [PrintedDeck]
 
     /// The decks `engine` holds now, every one, as the Sync tab lists them,
@@ -417,22 +418,22 @@ struct UnknownDeckError: LocalizedError {
     var errorDescription: String? {
         """
         You have no deck named “\(deck)”, so nothing changed. `ficha decks` lists yours, each by its whole name, \
-        with “::” between a deck and a deck inside it, and Default as "". `ficha deck make` makes one.
+        with “::” between the folder it's in and its name there, and Default as "". `ficha deck make` makes one.
         """
     }
 }
 
-/// A deck `ficha deck export` names that holds no card, in it or in a deck
-/// inside it, so it has no file: another Ficha opens no deck's file without
-/// a card, as Share Deck… is off for it. Its message says how to add some.
+/// A deck `ficha deck export` names that holds no card, so it has no file:
+/// another Ficha opens no deck's file without a card, as Share Deck… is off
+/// for it. Its message says how to add some.
 struct EmptyDeckError: LocalizedError {
     /// The name, as it was given.
     let deck: String
 
     var errorDescription: String? {
         """
-        Your deck “\(deck)” holds no card, in it or in a deck inside it, so it has no .ficha to write: another \
-        Ficha opens none without a card. `ficha add` adds cards to it.
+        Your deck “\(deck)” holds no card, so it has no .ficha to write: another Ficha opens none without a \
+        card. `ficha add` adds cards to it.
         """
     }
 }

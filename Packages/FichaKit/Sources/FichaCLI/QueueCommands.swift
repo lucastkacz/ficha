@@ -50,8 +50,8 @@ struct QueueCommand: EngineCommand {
         abstract: "Print the decks new cards come from, in their order, each with when you'll have met its cards.",
         discussion: """
             New cards come from the first deck alone, at the pace, until you've met them all; then from the next. \
-            Each deck is a deck at the top of the tree, with the decks inside it, that still has new cards: \
-            newCards counts them, each way a card goes as one. Its finish is a range of days: soonest if you have \
+            Each deck is a deck that still has new cards, on its own, in a folder or not: newCards counts them, \
+            each way a card goes as one. Its finish is a range of days: soonest if you have \
             appearances every day, latest if on five days in seven. It counts Ficha's own active hours, 9 to 22, \
             since the CLI can't read the app's. A set-aside deck is out of the queue.
             """
@@ -68,9 +68,8 @@ struct QueueDeckCommand: EngineCommand {
         commandName: "queue",
         abstract: "Move a deck in the queue new cards come from, and print the queue.",
         discussion: """
-            A deck inside another moves the deck at the top of the tree it sits in, which every deck inside it \
-            comes with. The decks it passes take each other's places. Each deck keeps its place while it's set \
-            aside, and syncs it to your other devices.
+            It moves the deck alone, in a folder or not; its folder doesn't move. The decks it passes take each \
+            other's places. Each deck keeps its place while it's set aside, and syncs it to your other devices.
             """
     )
 

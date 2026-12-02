@@ -85,18 +85,19 @@ struct PaceAndQueueTests {
         #expect(secondDay == [bonjour.id])
     }
 
-    // Each deck comes in a minute after the one before it; Arte::Barroco
-    // comes in inside Arte.
+    // Each deck comes in a minute after the one before it; Arte::Barroco,
+    // in the folder Arte, comes in as a deck of its own, and Música with it,
+    // after it by name.
     @Test(
-        "a deck that comes in goes last in the queue, or first when asked, and can move to any place, while a deck inside another comes with it",
-        .bug(id: 490))
+        "a deck that comes in goes last in the queue, or first when asked, and can move to any place, a deck in a folder too",
+        .bug(id: 490), .bug(id: 620))
     func aDeckThatComesInGoesLast() throws {
         try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
         time.advance(by: minutes(1))
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         time.advance(by: minutes(1))
         try newCardInDeck("Las Meninas", deck: "Arte::Barroco", in: engine)
-        let withADeckInside = try queuedDecks()
+        let inAFolder = try queuedDecks()
         try newCardInDeck("Bach", deck: "Música", in: engine)
         let lastIn = try queuedDecks()
         time.advance(by: minutes(1))
@@ -108,12 +109,12 @@ struct PaceAndQueueTests {
         let third = try queuedDecks()
         try engine.moveInQueue(deck: "Arte", to: .last)
 
-        #expect(withADeckInside == ["Arte", "Historia"])
-        #expect(lastIn == ["Arte", "Historia", "Música"])
-        #expect(firstIn == ["Lenguaje", "Arte", "Historia", "Música"])
+        #expect(inAFolder == ["Arte", "Historia", "Arte::Barroco"])
+        #expect(lastIn == ["Arte", "Historia", "Arte::Barroco", "Música"])
+        #expect(firstIn == ["Lenguaje", "Arte", "Historia", "Arte::Barroco", "Música"])
         #expect(newCards == [.new(ubuntu)])
-        #expect(third == ["Arte", "Historia", "Lenguaje", "Música"])
-        #expect(try queuedDecks() == ["Historia", "Lenguaje", "Música", "Arte"])
+        #expect(third == ["Arte", "Historia", "Lenguaje", "Arte::Barroco", "Música"])
+        #expect(try queuedDecks() == ["Historia", "Lenguaje", "Arte::Barroco", "Música", "Arte"])
     }
 
     // Each deck comes in a minute after the one before it.
@@ -131,9 +132,9 @@ struct PaceAndQueueTests {
         try engine.stopSettingAside(deck: "Arte")
         let back = try queuedDecks()
 
-        #expect(setAside == ["Historia", "Música"])
+        #expect(setAside == ["Historia", "Música::Barroco"])
         #expect(newWhileSetAside == [.new(coliseo)])
-        #expect(back == ["Arte", "Historia", "Música"])
+        #expect(back == ["Arte", "Historia", "Música::Barroco"])
     }
 
     // Nothing is met yet today, so today still brings 2 new cards: Arte's 3

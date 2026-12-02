@@ -3,7 +3,7 @@ import Foundation
 
 // The Deck field (ADR 0024), in the Cards window's card form and in its editor,
 // which says the deck a card lives in. It offers Default and every deck the
-// sidebar lists, as a tree, then New Deck…, which names a deck in the New Deck
+// sidebar lists, by its whole name, then New Deck…, which names a deck in the New Deck
 // sheet for the field to hold, and Add or Save makes it. A new card's form
 // starts in the deck the sidebar chose, or else the deck Lucas last added a
 // card to, as Anki's Add window does, which each device remembers on its own,
@@ -12,10 +12,9 @@ import Foundation
 
 extension CardsWindowState {
     /// The decks the Deck field of the fields `fields` offers, before New
-    /// Deck…, in the order a tree lists them: Default first, always, then
-    /// every deck the sidebar lists, and the deck the field holds, which New
-    /// Deck… may have named, with the decks it sits inside, as the Change
-    /// Deck sheet's tree lists them (`decksToChoose(adding:)`). Empty while
+    /// Deck…, by name: Default first, always, then every deck the sidebar
+    /// lists, and the deck the field holds, which New Deck… may have named,
+    /// as the Change Deck sheet lists them (`decksToChoose(adding:)`). Empty while
     /// the field isn't there: the card form's while it's closed, and the
     /// editor's while Lucas edits no card.
     public func deckFieldChoices(_ fields: CardFields) -> [Deck] {

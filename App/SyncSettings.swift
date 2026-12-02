@@ -4,8 +4,8 @@ import SwiftUI
 /// Settings' Sync tab, in an app that syncs (ADR 0017): "Sync with iCloud",
 /// and under it the status line, how sync stands and, while it's off, what
 /// turning it on does; then which cards sync, every one or only those in the
-/// decks the user ticks in a list, a tree of decks inside decks, each with
-/// what its images and sounds weigh (ADR 0020, ADR 0024). What the switch
+/// decks the user ticks in a list, each deck by its whole name, with what its
+/// images and sounds weigh (ADR 0020, ADR 0024, ADR 0052). What the switch
 /// shows, the line says and the list holds, the model's `SyncTabState`
 /// decides. Its rows are drawn as `SettingsTab.sync` lays them out (#492).
 enum SyncSection {
@@ -28,8 +28,8 @@ enum SyncSection {
     static var decksFooter: some View {
         Text(
             """
-            Only the cards in a ticked deck, or in a deck inside it, go up to iCloud, with their images and \
-            sounds. Unticking a deck deletes nothing: its cards stay on each of your devices.
+            Only the cards in a ticked deck go up to iCloud, with their images and sounds. Unticking a deck \
+            deletes nothing: its cards stay on each of your devices.
             """,
             comment: "Settings, under Sync, below the list of decks: what ticking and unticking a deck does.")
     }
@@ -204,18 +204,15 @@ struct CardsToSyncRow: View {
     }
 }
 
-/// The list of decks to choose from, as a tree, Default first, each row
-/// named and indented as the state says, with a checkbox and what the images
-/// and sounds of its cards, and of the cards of the decks inside it, weigh,
-/// when they weigh anything. A deck inside a ticked deck shows ticked, since
-/// it syncs with it, and its checkbox waits.
+/// The list of decks to choose from, Default first, each deck alone, named
+/// as the state says, with a checkbox and what the images and sounds of its
+/// cards weigh, when they weigh anything (ADR 0052).
 struct DecksToSyncRows: View {
     let model: AppModel
 
     var body: some View {
         if let sync = model.sync {
-            ForEach(sync.deckLines) { line in
-                let deck = line.node
+            ForEach(sync.decks) { deck in
                 // In a stack, the checkbox comes before the name, as macOS
                 // lists them; a form's label would put it after.
                 HStack {
@@ -223,16 +220,6 @@ struct DecksToSyncRows: View {
                         Text(verbatim: deck.shownTitle)
                     }
                     .toggleStyle(.checkbox)
-                    .disabled(!deck.canChoose)
-                    .help(
-                        deck.canChoose
-                            ? Text(verbatim: "")
-                            : Text(
-                                "It syncs with the ticked deck it sits inside.",
-                                comment: """
-                                    Settings, under Sync: the tooltip of a deck's checkbox, ticked and waiting, \
-                                    inside a ticked deck.
-                                    """))
                     Spacer()
                     if let weight = deck.weight {
                         Text(weight.formatted(.byteCount(style: .file)))
@@ -240,7 +227,6 @@ struct DecksToSyncRows: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.leading, CGFloat(line.depth) * 20)
                 .disabled(!sync.canChoose)
             }
         }

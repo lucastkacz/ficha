@@ -84,8 +84,8 @@ struct DeckFieldTests {
     }
 
     @Test(
-        "the form's Deck field offers Default and every deck as a tree, and New Deck… there refuses Default's name, names a deck the field then holds and offers, and Add makes it"
-    )
+        "the form's Deck field offers Default and every deck by its whole name, and New Deck… there refuses Default's name, names a deck the field then holds and offers, and Add makes it alone",
+        .bug(id: 620))
     func newDeckInTheForm() throws {
         try engine.makeDeck(named: "Arte")
         var window = openWindow()
@@ -110,10 +110,10 @@ struct DeckFieldTests {
         #expect(afterRefusal == .newDeck(.form))
         #expect(window.question == nil)
         #expect(named == "Idiomas::Inglés")
-        #expect(choicesOnceNamed == [Deck.defaultName, "Arte", "Idiomas", "Idiomas::Inglés"])
+        #expect(choicesOnceNamed == [Deck.defaultName, "Arte", "Idiomas::Inglés"])
         #expect(decksBeforeAdding == ["Arte"])
         #expect(try engine.cards().map(\.deck) == ["Idiomas::Inglés"])
-        #expect(try engine.decks().map(\.name) == ["Arte", "Idiomas", "Idiomas::Inglés"])
+        #expect(try engine.decks().map(\.name) == ["Arte", "Idiomas::Inglés"])
     }
 
     // As Change Deck does: the card keeps its progress, its review log and its

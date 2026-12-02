@@ -2,8 +2,8 @@ import FichaCore
 import Foundation
 
 // A deck's description in the Cards window (ADR 0044, #557): it shows above
-// the deck's cards, in the bar above the grid, its own alone, which the decks
-// inside it never take, and Description…, among the deck's actions, edits it
+// the deck's cards, in the bar above the grid, its own alone, which no other
+// deck takes (ADR 0052), and Description…, among the deck's actions, edits it
 // in place, one or two lines, as Emoji… gives the deck its emoji
 // (`CardsWindowDecks.swift`), through `Engine.setDescription(_:ofDeck:)`.
 // One of Ficha's decks shows the description its `deck.json` holds in the

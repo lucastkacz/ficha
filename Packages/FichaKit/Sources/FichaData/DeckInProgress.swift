@@ -9,18 +9,17 @@ internal import GRDB
 // and its queue the one the Cards window reads, with the same settings.
 
 /// The deck in progress, as the menu's deck line says it: the queue's first
-/// deck with new cards left, with its cards met of all its cards, those of
-/// the decks inside it counted, as the Cards window's row says "9 of 14"
+/// deck with new cards left, with its cards met of all its cards, as the
+/// Cards window's row says "9 of 14"
 /// (`CardsWindowState.DeckRow.Line.first(met:of:finish:)`).
 public struct DeckInProgress: Sendable, Equatable {
-    /// The deck at the top of the tree, by its whole name, or `""` for
-    /// Default, as the queue names it.
+    /// The deck, by its whole name, a deck in a folder too, or `""` for
+    /// Default, as the queue names it (ADR 0052).
     public let deck: String
     /// How many of its cards are met, as `CardsInReviews.metCards(in:)` says,
     /// whatever their standing.
     public let met: Int
-    /// How many cards it has, with those of the decks inside it, whatever
-    /// their standing.
+    /// How many cards it has, whatever their standing.
     public let of: Int
 
     /// The deck `deck`, with `met` of its `of` cards met.

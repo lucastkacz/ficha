@@ -1,8 +1,7 @@
 import Foundation
 
 /// Where a card stands: in Lucas's reviews, flagged and waiting in its deck to
-/// be fixed, buried, or set aside with its deck, or a deck its deck sits
-/// inside (ADR 0024). Out of his reviews, each of its ways keeps its
+/// be fixed, buried, or set aside with its deck (ADR 0024, ADR 0052). Out of his reviews, each of its ways keeps its
 /// `WayStanding`, so it comes back as it was when it's fixed, unburied, or its
 /// deck is no longer set aside.
 public enum CardStanding: Sendable, Equatable {
@@ -16,9 +15,10 @@ public enum CardStanding: Sendable, Equatable {
     /// and no longer waiting to be fixed. With the flag it had, if any, since
     /// putting it back brings it back flagged.
     case buried(at: Date, flag: Flag?)
-    /// Set aside by these decks, the card's own or decks it sits inside, as
-    /// the user set them aside, the outermost first: out of Lucas's reviews
-    /// for now, while one of them is set aside (ADR 0011, ADR 0024).
+    /// Set aside by these decks, the card's own alone, since a folder sets
+    /// nothing aside and a deck takes nothing from another (ADR 0052): out
+    /// of Lucas's reviews for now, while it's set aside (ADR 0011,
+    /// ADR 0024).
     case setAside(by: [String])
 }
 
@@ -42,14 +42,14 @@ extension CardStanding {
         }
     }
 
-    /// Which of a card's `deck`, by its whole name, and the decks it sits
-    /// inside, as `TagPath` reads a deck's levels, are set aside while the
-    /// decks in `setAsideDecks` are, the outermost first, whether the card is
-    /// buried, flagged or neither: when it's neither, they set it aside. A
-    /// parent set aside is named as the user set it aside, Idiomas, not
-    /// Idiomas::Inglés. A card's tags never set it aside.
+    /// The card's `deck`, by its whole name, when it's among the decks in
+    /// `setAsideDecks`, or none, whether the card is buried, flagged or
+    /// neither: when it's neither, its deck sets it aside. A deck's set aside
+    /// covers it alone: Idiomas set aside sets nothing aside of
+    /// Idiomas::Inglés, a deck of its own in the folder Idiomas (ADR 0052).
+    /// A card's tags never set it aside.
     public static func setAsideDecks(of deck: String, among setAsideDecks: Set<String>) -> [String] {
-        TagPath.lineage(of: deck).reversed().filter(setAsideDecks.contains)
+        setAsideDecks.contains(deck) ? [deck] : []
     }
 }
 

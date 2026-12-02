@@ -88,7 +88,7 @@ extension CardsWindowState {
         guard let file = shownFichaDeck else { return }
         do throws(EngineError) {
             question = .howFast(
-                try engine.howFast(adding: file, amongTopDecks: listedTopDecks, activeHours: activeHours))
+                try engine.howFast(adding: file, amongDecks: listedDecks, activeHours: activeHours))
         } catch {
             record(error, for: .addFichaDeck(file.deck))
         }
@@ -152,20 +152,19 @@ extension CardsWindowState {
 
 extension Engine {
     /// How fast? as it opens about `file`, one of Ficha's decks, before it
-    /// comes in, among `topDecks`, the decks at the top of the tree the user
-    /// has, with the queue the Cards window reads with `activeHours`: its
+    /// comes in, among `listed`, the decks the user has, with the queue the Cards window reads with `activeHours`: its
     /// emoji, "40 cards · one of Ficha's decks", counting the cards that
     /// would come in, and each pace's finish date. After its Add Deck… in
     /// the Cards window, and once the Welcome page's Next leaves the deck
     /// picked for How fast? (`WelcomePage.swift`).
-    func howFast(adding file: FichaDeckFile, amongTopDecks topDecks: [Deck], activeHours: ActiveHours)
+    func howFast(adding file: FichaDeckFile, amongDecks listed: [Deck], activeHours: ActiveHours)
         throws(EngineError) -> CardsWindowState.HowFast
     {
         let cards = try cardsForHowFast(adding: file.file)
         let settings = try cardsWindowQueueSettings(activeHours: activeHours)
         return CardsWindowState.HowFast(
             about: [file.deck.name], fromFile: .fichaDeck(file.deck), emoji: file.emoji,
-            line: .fichaDeck(cardCount: cards.cardCount), amongTopDecks: topDecks, cards: cards.inReviews,
+            line: .fichaDeck(cardCount: cards.cardCount), amongDecks: listed, cards: cards.inReviews,
             settings: settings, now: now, calendar: calendar)
     }
 

@@ -3,11 +3,11 @@ import Foundation
 
 // How fast? (ADR 0034, #491): a sheet over the Cards window, as a deck comes
 // in, that asks how fast new cards come, for every deck together, and where
-// the deck goes in the queue new cards come from. It opens after the New Deck
-// sheet's OK makes a deck from the sidebar or a deck's menu, with the paces
-// alone, when the sidebar didn't list the deck at the top of the tree it
-// made, the deck or one it sits inside: so "Arte::Barroco" asks about Arte
-// while Arte wasn't listed, and nothing while it was
+// the deck goes in the queue new cards come from. It opens after the New
+// Deck sheet's OK makes a deck from the sidebar or a deck's menu, with the
+// paces alone, when the sidebar didn't list the deck it made, which takes its own
+// turn in the queue, in a folder too (ADR 0052): so "Arte::Barroco" asks
+// about Arte::Barroco, whatever else the folder Arte holds
 // (`CardsWindowDecks.swift`); after Add Deck… on one of Ficha's decks,
 // before it comes in (`CardsWindowFichaDecks.swift`); and after Open Deck…
 // or Finder opened a deck's `.ficha`, before it comes in
@@ -29,8 +29,8 @@ extension CardsWindowState {
     public struct HowFast: Sendable, Equatable {
         /// What How fast? asks about.
         public enum Subject: Sendable, Equatable {
-            /// The deck at the top of the tree, by its whole name, or Default
-            /// by `Deck.defaultName`, that New Deck…'s OK just made.
+            /// The deck, by its whole name, or Default by
+            /// `Deck.defaultName`, that New Deck…'s OK just made.
             case deck(String)
             /// One of Ficha's decks, after its Add Deck…, before it comes in
             /// (#458): its cards counted as they'd come in now, those that
@@ -40,8 +40,8 @@ extension CardsWindowState {
             case fichaDeck(FichaDeck)
             /// The deck a `.ficha` holds, after Open Deck… or Finder opened
             /// it, before it comes in (#554): its cards counted as for one
-            /// of Ficha's decks, into the deck at the top of the tree it
-            /// comes into, and Start adds it.
+            /// of Ficha's decks, into the deck its `deck.json` names, and
+            /// Start adds it.
             case deckFile(DeckFile)
         }
 
@@ -94,7 +94,7 @@ extension CardsWindowState {
         /// the sheet opens, or Steady while their new cards a day are no
         /// pace, until they choose another.
         public internal(set) var pace: Pace
-        /// The decks at the top of the tree with new cards ahead of the deck
+        /// The decks with new cards ahead of the deck
         /// in the queue, in its order, the first the one the user is meeting
         /// now: "Goes after Arte, which you're meeting now." Put it first
         /// puts the deck ahead of them all, and they wait until it's all met:
@@ -180,15 +180,14 @@ extension CardsWindowState {
         }
     }
 
-    /// Asks How fast? about `name`, the deck at the top of the tree New
-    /// Deck…'s OK just made, with no card, by its whole name, or Default by
+    /// Asks How fast? about `name`, the deck New Deck…'s OK just made, with no card, by its whole name, or Default by
     /// `Deck.defaultName`, once the window read it again. When the queue
     /// can't be read, it asks nothing, and says why in the log, so the deck
     /// stays where it came in, at the pace there was, as after Cancel.
     mutating func askHowFast(about name: String) {
         do throws(EngineError) {
             question = .howFast(
-                try engine.howFast(aboutNewDeck: name, amongTopDecks: listedTopDecks, activeHours: activeHours))
+                try engine.howFast(aboutNewDeck: name, amongDecks: listedDecks, activeHours: activeHours))
         } catch {
             logger.error("Couldn't read the queue for How fast?: \(String(describing: error), privacy: .public)")
         }
@@ -205,13 +204,13 @@ extension CardsWindowState.HowFast.Subject {
         }
     }
 
-    /// The deck Put it first puts first, by its whole name: the deck at the
-    /// top of the tree it asks about.
+    /// The deck Put it first puts first, by its whole name: the deck it asks
+    /// about.
     var deckPutFirst: String {
         switch self {
         case .deck(let deck): deck
         case .fichaDeck(let deck): deck.name
-        case .deckFile(let file): TagPath.top(of: file.deck)
+        case .deckFile(let file): file.deck
         }
     }
 }
@@ -229,8 +228,8 @@ extension CardsWindowState.HowFast {
         putsFirst = isFirst
     }
 
-    /// How fast? as it opens about `names`, decks at the top of the tree
-    /// among `topDecks`, those the sidebar lists, or about `file`, one of
+    /// How fast? as it opens about `names`, decks among `listed`, those the
+    /// sidebar lists, or about `file`, one of
     /// Ficha's decks or a `.ficha`'s, by its name alone, before it comes in,
     /// as `names`' one deck, with `emoji` before it, with `line` under their
     /// names, out of `cards`, the cards in the user's reviews, with those of
@@ -242,7 +241,7 @@ extension CardsWindowState.HowFast {
     /// alone.
     init(
         about names: [String], fromFile file: Subject? = nil, emoji: String? = nil, line: Line,
-        amongTopDecks topDecks: [Deck], cards: CardsInReviews, settings: ReviewSettings, now: Date, calendar: Calendar
+        amongDecks listed: [Deck], cards: CardsInReviews, settings: ReviewSettings, now: Date, calendar: Calendar
     ) {
         let queue = settings.queue(of: cards, now: now, calendar: calendar).map(\.deck)
         let inQueueOrder = queue.filter(names.contains) + names.filter { !queue.contains($0) }
@@ -265,7 +264,7 @@ extension CardsWindowState.HowFast {
             decksAhead = Array(queue[..<place])
         }
         var subject = Subject.deck(names[0])
-        var decks = inQueueOrder.compactMap { name in topDecks.first { $0.name == name } }
+        var decks = inQueueOrder.compactMap { name in listed.first { $0.name == name } }
         if let file {
             subject = file
             decks = []
@@ -273,7 +272,7 @@ extension CardsWindowState.HowFast {
         self.init(
             subject: subject, decks: decks, emoji: file == nil ? nil : emoji, line: line,
             pace: Pace(newCardsPerDay: settings.newCardsPerDay) ?? .steady, decksAhead: decksAhead, putsFirst: false,
-            hasOtherDecks: topDecks.contains { !names.contains($0.name) },
+            hasOtherDecks: listed.contains { !names.contains($0.name) },
             pacesWhereItIs: paces(false), pacesFirst: paces(true))
     }
 }
@@ -285,20 +284,20 @@ extension Engine {
         try read { db in try cardsThatShowUp(in: db).inReviews }
     }
 
-    /// How fast? as it opens about `name`, a new deck at the top of the tree
-    /// with no card, by its whole name, or Default by `Deck.defaultName`,
-    /// among `topDecks`, the decks at the top of the tree the user has, with
+    /// How fast? as it opens about `name`, a new deck with no card, by its
+    /// whole name, or Default by `Deck.defaultName`, among `listed`, the
+    /// decks the user has, with
     /// the queue the Cards window reads with `activeHours`: "No cards yet",
     /// and the paces alone. After New Deck…'s OK in the Cards window, and
     /// for the Welcome page's deck of one's own, before the page makes it
     /// (`WelcomePage.swift`).
-    func howFast(aboutNewDeck name: String, amongTopDecks topDecks: [Deck], activeHours: ActiveHours)
+    func howFast(aboutNewDeck name: String, amongDecks listed: [Deck], activeHours: ActiveHours)
         throws(EngineError) -> CardsWindowState.HowFast
     {
         let cards = try cardsForHowFast()
         let settings = try cardsWindowQueueSettings(activeHours: activeHours)
         return CardsWindowState.HowFast(
-            about: [name], line: .noCards, amongTopDecks: topDecks, cards: cards, settings: settings, now: now,
+            about: [name], line: .noCards, amongDecks: listed, cards: cards, settings: settings, now: now,
             calendar: calendar)
     }
 

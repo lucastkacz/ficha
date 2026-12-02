@@ -22,7 +22,8 @@ struct DeckCommandsTests {
     // Libros is purple and chosen to sync, Libros::Argentina has an emoji,
     // and Historia is set aside with no card. Default holds Rosas.
     @Test(
-        "`ficha decks` prints every deck in tree order, Default first by its empty name, with its counts and what it has of its own"
+        "`ficha decks` prints every deck in the order of their whole names, Default first by its empty name, each with its own counts and what it has of its own",
+        .bug(id: 620)
     )
     func decksPrintsEveryDeck() async throws {
         try addCard("Martín Fierro", deck: "Libros::Argentina")
@@ -53,7 +54,7 @@ struct DeckCommandsTests {
                     "setAside" : true
                   },
                   {
-                    "cards" : 2,
+                    "cards" : 1,
                     "chosenToSync" : true,
                     "color" : "purple",
                     "due" : 0,
@@ -79,35 +80,32 @@ struct DeckCommandsTests {
         #expect(try await decks(from: ficha("decks")).map(\.name) == [Deck.defaultName, "Arte"])
     }
 
-    // Arte::Pintura holds La Gioconda; Historia exists with no card.
+    // Arte::Pintura holds La Gioconda, and Arte, a deck of its own beside the
+    // folder Arte, is blue with no card; Historia exists with no card.
     @Test(
-        "`ficha deck make`, `rename` and `delete` make a deck, rename it with the decks inside it, and delete it with its cards, printing each"
+        "`ficha deck make`, `rename` and `delete` make a deck, rename it alone, and delete it with its cards, printing each",
+        .bug(id: 620)
     )
     func makingRenamingAndDeletingADeck() async throws {
         let made = try await deck(from: ficha("deck", "make", " Historia "))
         try addCard("La Gioconda", deck: "Arte::Pintura")
         try engine.setColor(.blue, ofDeck: "Arte")
 
-        let renamed = try await decks(from: ficha("deck", "rename", "Arte", "Historia::Arte"))
-        let deleted = try await ficha("deck", "delete", "Historia")
+        let renamed = try await deck(from: ficha("deck", "rename", "Arte::Pintura", "Historia::Pintura"))
+        let deleted = try await ficha("deck", "delete", "Historia::Pintura")
 
         #expect(made == DeckAsPrinted(name: "Historia"))
-        #expect(renamed.map(\.name) == ["Historia::Arte", "Historia::Arte::Pintura"])
-        #expect(renamed.map(\.color) == ["blue", nil])
-        #expect(renamed.map(\.cards) == [1, 1])
+        #expect(renamed.name == "Historia::Pintura")
+        #expect(renamed.cards == 1)
         #expect(
             deleted == """
                 {
                   "cards" : 1,
-                  "deck" : "Historia",
-                  "decksInside" : [
-                    "Historia::Arte",
-                    "Historia::Arte::Pintura"
-                  ]
+                  "deck" : "Historia::Pintura"
                 }
                 """)
         #expect(try engine.cards().isEmpty)
-        #expect(try await decks(from: ficha("decks")).map(\.name) == [Deck.defaultName])
+        #expect(try await decks(from: ficha("decks")).map(\.name) == [Deck.defaultName, "Arte", "Historia"])
     }
 
     @Test(
@@ -139,7 +137,7 @@ struct DeckCommandsTests {
     }
 
     @Test(
-        "a deck command refuses what the app refuses: a blank name, Default's name, a deck inside itself, Default renamed or deleted, and a deck that isn't there; and `ficha deck prioritize` is gone, as priority decks are",
+        "a deck command refuses what the app refuses: a blank name, Default's name, Default renamed or deleted, and a deck that isn't there; and `ficha deck prioritize` is gone, as priority decks are",
         .bug(id: 541)
     )
     func aDeckCommandRefuses() async throws {
@@ -148,9 +146,6 @@ struct DeckCommandsTests {
 
         await #expect(throws: EngineError.blankDeckName) { try await ficha("deck", "make", " :: ") }
         await #expect(throws: EngineError.defaultDeckName("Default")) { try await ficha("deck", "make", "Default") }
-        await #expect(throws: EngineError.deckInsideItself("Arte")) {
-            try await ficha("deck", "rename", "Arte", "Arte::Pintura::Arte")
-        }
         await #expect(throws: EngineError.defaultDeckStays) { try await ficha("deck", "rename", "", "Arte") }
         await #expect(throws: EngineError.defaultDeckStays) { try await ficha("deck", "delete", "") }
         await #expect(throws: UnknownDeckError.self) { try await ficha("deck", "color", "Música", "red") }
@@ -251,11 +246,11 @@ struct DeckCommandsTests {
         #expect(try await decks(from: ficha("decks")).map(\.name) == [Deck.defaultName, "Arte"])
     }
 
-    // Arte holds a card, and Arte::Pintura, inside it, another; Arte has an
-    // emoji and a description of its own.
+    // Arte holds a card, and Arte::Pintura, a deck in the folder Arte,
+    // another; Arte has an emoji and a description of its own.
     @Test(
-        "`ficha deck export` writes a deck's .ficha, which reads back as that deck with its cards, emoji and description",
-        .bug(id: 558)
+        "`ficha deck export` writes a deck's .ficha, which reads back as that deck with its own cards alone, emoji and description",
+        .bug(id: 558), .bug(id: 620)
     )
     func exportingADeck() async throws {
         try addCard("La Gioconda", deck: "Arte")
@@ -274,7 +269,7 @@ struct DeckCommandsTests {
         #expect(readBack.deck == "Arte")
         #expect(readBack.emoji == "🎨")
         #expect(readBack.description == "50 pinturas argentinas")
-        #expect(readBack.cardCount == 2)
+        #expect(readBack.cardCount == 1)
     }
 
     @Test(

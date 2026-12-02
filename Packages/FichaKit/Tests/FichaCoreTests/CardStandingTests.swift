@@ -38,14 +38,16 @@ struct CardStandingTests {
         )
     }
 
-    @Test("a card's set-aside decks are its deck and the decks it sits inside that are set aside, the outermost first")
-    func setAsideDecksAreTheCardsDeckAndThoseItSitsInside() {
+    @Test(
+        "a card's set-aside decks are its deck alone when it's set aside, never a deck whose name is its folder's",
+        .bug(id: 620))
+    func setAsideDecksAreTheCardsDeckAlone() {
         let setAsideDecks: Set = ["Idiomas", "Idiomas::Inglés::Verbos", "Historia", "Idiomas::Francés"]
 
         #expect(
             CardStanding.setAsideDecks(of: "Idiomas::Inglés::Verbos", among: setAsideDecks)
-                == ["Idiomas", "Idiomas::Inglés::Verbos"])
-        #expect(CardStanding.setAsideDecks(of: "Idiomas::Inglés", among: setAsideDecks) == ["Idiomas"])
+                == ["Idiomas::Inglés::Verbos"])
+        #expect(CardStanding.setAsideDecks(of: "Idiomas::Inglés", among: setAsideDecks).isEmpty)
         #expect(CardStanding.setAsideDecks(of: "Historia Argentina", among: setAsideDecks).isEmpty)
         #expect(CardStanding.setAsideDecks(of: "", among: setAsideDecks).isEmpty)
         #expect(CardStanding.setAsideDecks(of: "", among: [""]) == [""])

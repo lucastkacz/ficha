@@ -23,13 +23,15 @@ final class DecksSyncTests {
         iPhone = try Device(Engine(location: .inMemory, time: time, calendar: calendar), syncingThrough: iCloud)
     }
 
-    // Arte::Escultura has no card, and Historia's only card stays on the Mac
-    // while only chosen decks sync: their rows reach the iPhone all the same,
-    // but under selective sync the iPhone lists only the decks that sync, so
-    // not Historia, which it neither made nor holds cards of.
+    // Arte and Arte::Pintura are chosen, each on its own (ADR 0052);
+    // Arte::Escultura has no card and isn't chosen, and Historia's only card
+    // stays on the Mac while only chosen decks sync: their rows reach the
+    // iPhone all the same, but under selective sync the iPhone lists only the
+    // decks that sync, so neither Arte::Escultura nor Historia, which it
+    // neither made nor holds cards of.
     @Test(
         "a deck made on one device reaches the other with what it has of its own, one with no card too, while only chosen decks sync too",
-        arguments: [false, true])
+        .bug(id: 620), arguments: [false, true])
     func aDeckReachesTheOtherDevice(onlyChosenDecks: Bool) async throws {
         let gioconda = try mac.engine.create(card(.concept, front: "La Gioconda", back: "De Leonardo.", tags: ["arte"]))
         let coliseo = try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."))
@@ -43,15 +45,16 @@ final class DecksSyncTests {
         try mac.engine.setColor(.orange, ofDeck: "Arte")
         try mac.engine.setEmoji(Emoji("🎨"), ofDeck: "Arte")
         try mac.engine.setChosenToSync(true, ofDeck: "Arte")
+        try mac.engine.setChosenToSync(true, ofDeck: "Arte::Pintura")
         try await syncBoth()
 
         let arte = Deck(name: "Arte", switchedOn: .setAside, color: .orange, emoji: "🎨", chosenToSync: true)
-        let artes = [
-            arte, Deck(name: "Arte::Escultura", inheritedColor: .orange, inheritedEmoji: "🎨"),
-            Deck(name: "Arte::Pintura", inheritedColor: .orange, inheritedEmoji: "🎨"),
-        ]
-        #expect(try mac.engine.decks() == artes + [Deck(name: "Historia")])
-        #expect(try iPhone.engine.decks() == artes + (onlyChosenDecks ? [] : [Deck(name: "Historia")]))
+        let escultura = Deck(name: "Arte::Escultura")
+        let pintura = Deck(name: "Arte::Pintura", chosenToSync: true)
+        let historia = Deck(name: "Historia")
+        #expect(try mac.engine.decks() == [arte, escultura, pintura, historia])
+        #expect(
+            try iPhone.engine.decks() == (onlyChosenDecks ? [arte, pintura] : [arte, escultura, pintura, historia]))
         #expect(
             try Set(iPhone.engine.cards().map(\.deck))
                 == (onlyChosenDecks ? ["Arte::Pintura"] : ["Arte::Pintura", "Historia"]))
@@ -77,7 +80,7 @@ final class DecksSyncTests {
 
         for device in [mac, iPhone] {
             #expect(try device.engine.cards().map(\.deck) == ["Lenguaje::Palabras"])
-            #expect(try device.engine.decks().map(\.name) == ["Lenguaje", "Lenguaje::Palabras", "Música"])
+            #expect(try device.engine.decks().map(\.name) == ["Lenguaje::Palabras", "Música"])
         }
 
         time.advance(by: minutes(1))
@@ -153,7 +156,7 @@ final class DecksSyncTests {
             #expect(
                 try device.engine.decks() == [
                     Deck(name: Deck.defaultName), Deck(name: "Historia", color: .blue, emoji: "🏛️"),
-                    Deck(name: "Historia::Roma", inheritedColor: .blue, inheritedEmoji: "🏛️"),
+                    Deck(name: "Historia::Roma"),
                 ])
             #expect(try device.engine.changesToSend().isEmpty)
         }
@@ -201,9 +204,9 @@ final class DecksSyncTests {
         }
     }
 
-    // Historia exists through Historia::Roma, with no row of its own (ADR
-    // 0021): None in its Color submenu mustn't make it a deck that outlives
-    // the decks inside it, on this device or the other.
+    // Historia is a folder, through Historia::Roma, and no deck (ADR 0052):
+    // None for a deck of its name mustn't make it one, on this device or the
+    // other.
     @Test("no color or no emoji for a deck that has none sends nothing to the other device")
     func noColorForADeckWithNoneSendsNothing() async throws {
         let coliseo = try mac.engine.create(card(.concept, front: "Coliseo", back: "Un anfiteatro."))
@@ -223,7 +226,7 @@ final class DecksSyncTests {
         try mac.turnSyncOn()
         try await syncBoth()
 
-        #expect(try iPhone.engine.decks().map(\.name) == ["Idiomas", "Idiomas::Inglés"])
+        #expect(try iPhone.engine.decks().map(\.name) == ["Idiomas::Inglés"])
     }
 
     /// Syncs the Mac, then the iPhone, three times, so that what one sends

@@ -19,12 +19,12 @@ public struct CardsInReviews: Sendable, Equatable {
     /// The cards in Lucas's reviews that go both ways and whose back-first
     /// way is still to come, once their front-first way has an entry, by id.
     let backFirstWaysToCome: Set<Int64>
-    /// The deck at the top of the tree that each card in Lucas's reviews
-    /// lives in, or inside, by the card's id: its place in the queue is the
-    /// card's (ADR 0034).
-    let topDecks: [Int64: String]
-    /// The decks at the top of the tree that hold cards in Lucas's reviews,
-    /// in their places' order, each with its place in the queue.
+    /// The deck each card in Lucas's reviews lives in, by its whole name, by
+    /// the card's id: its place in the queue is the card's (ADR 0034). A
+    /// folder takes no place: each deck in it takes its own (ADR 0052).
+    let decks: [Int64: String]
+    /// The decks that hold cards in Lucas's reviews, in their places' order,
+    /// each with its place in the queue.
     let queue: [PlacedDeck]
     /// The whole review log, in the order it was written.
     let log: [ReviewLogEntry]
@@ -37,12 +37,12 @@ public struct CardsInReviews: Sendable, Equatable {
     /// both ways, its back-first way, once its front-first way has any entry,
     /// its first review or a placement (ADR 0016): the card's standing is
     /// both ways'.
-    /// The queue new ways come from holds each deck at the top of the tree,
-    /// with the decks inside it, at its place (ADR 0034): the one in
-    /// `queuePlaces`, kept when a move put it there, or else when its first
-    /// card came in, so that a deck that comes in goes last. Decks at the
-    /// same place, such as two an import brought, go by name, as on every
-    /// device. The place of a deck inside another counts for nothing.
+    /// The queue new ways come from holds each deck, by its whole name, at
+    /// its place (ADR 0034): the one in `queuePlaces`, kept when a move put
+    /// it there, or else when its first card came in, so that a deck that
+    /// comes in goes last. Decks at the same place, such as two an import
+    /// brought, go by name, as on every device. A folder takes no place:
+    /// two decks in one take a turn each (ADR 0052).
     public init(
         _ cards: [(id: Int64, standing: CardStanding, deck: String, bothWays: Bool, createdAt: Date)],
         queuePlaces: [String: Date] = [:],
@@ -59,17 +59,14 @@ public struct CardsInReviews: Sendable, Equatable {
         }
         waysInReviews = ways
         backFirstWaysToCome = Set(inReviews.filter { $0.bothWays && !metFrontFirst.contains($0.id) }.map(\.id))
-        topDecks = Dictionary(
-            inReviews.map { ($0.id, TagPath.top(of: $0.deck)) }, uniquingKeysWith: { first, _ in first })
-        // Each deck at the top's first card to come in, out of every card,
-        // so that its place stays as its cards are buried, flagged or set
-        // aside.
+        decks = Dictionary(inReviews.map { ($0.id, $0.deck) }, uniquingKeysWith: { first, _ in first })
+        // Each deck's first card to come in, out of every card, so that its
+        // place stays as its cards are buried, flagged or set aside.
         var firstCameIn: [String: Date] = [:]
         for card in cards {
-            let top = TagPath.top(of: card.deck)
-            firstCameIn[top] = min(firstCameIn[top] ?? card.createdAt, card.createdAt)
+            firstCameIn[card.deck] = min(firstCameIn[card.deck] ?? card.createdAt, card.createdAt)
         }
-        queue = Set(topDecks.values)
+        queue = Set(decks.values)
             .map { PlacedDeck(deck: $0, place: queuePlaces[$0] ?? firstCameIn[$0] ?? .distantFuture) }
             .sorted()
         self.log = log
@@ -80,7 +77,7 @@ public struct CardsInReviews: Sendable, Equatable {
         self.ways = ways
         waysInReviews = cards.waysInReviews
         backFirstWaysToCome = cards.backFirstWaysToCome
-        topDecks = cards.topDecks
+        decks = cards.decks
         queue = cards.queue
         log = cards.log
     }
@@ -105,7 +102,7 @@ public struct CardsInReviews: Sendable, Equatable {
     /// from, one deck at a time (ADR 0034).
     func fromTheFirstDeck(_ ways: [CardWay]) -> [CardWay] {
         let ranks = Dictionary(uniqueKeysWithValues: queue.enumerated().map { ($0.element.deck, $0.offset) })
-        let rank = { (way: CardWay) in topDecks[way.cardID].flatMap { ranks[$0] } ?? Int.max }
+        let rank = { (way: CardWay) in decks[way.cardID].flatMap { ranks[$0] } ?? Int.max }
         guard let first = ways.map(rank).min() else {
             return []
         }
@@ -199,8 +196,7 @@ struct Standings {
     }
 }
 
-/// A deck at the top of the tree in the queue new ways come from, at its
-/// place (ADR 0034).
+/// A deck in the queue new ways come from, at its place (ADR 0034).
 struct PlacedDeck: Sendable, Comparable {
     /// The deck's whole name, or `""` for Default.
     let deck: String

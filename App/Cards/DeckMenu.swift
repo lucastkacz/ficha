@@ -21,11 +21,34 @@ struct NewDeckItem: View {
     }
 }
 
-/// The New Deck… button at the foot of the Cards window's sidebar, always in
-/// sight below its sections, whatever they list, no deck too: a plus and its
-/// name, as at the foot of Finder's and Mail's sidebars (#606). It does what
-/// New Deck… in the Your Decks title's menu does, and ⇧⌘N presses it, as it
-/// does Finder's New Folder.
+/// New Folder…, in the menu of the sidebar's Your Decks title: it asks for a
+/// new folder's name and its first deck's, in the New Folder sheet, and OK
+/// makes the deck in the folder, as the sidebar's New Folder… button does
+/// (ADR 0052).
+struct NewFolderItem: View {
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        Button {
+            state.askToMakeFolder()
+        } label: {
+            Text(
+                "New Folder…",
+                comment: """
+                    An item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new \
+                    folder's name and its first deck's, and OK makes the deck in the folder.
+                    """)
+        }
+    }
+}
+
+/// The New Deck… and New Folder… buttons at the foot of the Cards window's
+/// sidebar, side by side, always in sight below its sections, whatever they
+/// list, no deck too: a plus and its name, as at the foot of Finder's and
+/// Mail's sidebars (#606), and a folder with a plus, as Finder draws New
+/// Folder, its name in its help (ADR 0052). They do what New Deck… and New
+/// Folder… in the Your Decks title's menu do, and ⇧⌘N presses New Deck…, as
+/// it does Finder's New Folder: a deck is what Lucas makes most.
 struct NewDeckButton: View {
     @Binding var state: CardsWindowState
 
@@ -34,9 +57,35 @@ struct NewDeckButton: View {
         // the list scrolls under it don't show through.
         VStack(spacing: 0) {
             Divider()
-            button
+            HStack(spacing: 8) {
+                button
+                folderButton
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
         }
         .background(.bar)
+    }
+
+    private var folderButton: some View {
+        Button {
+            state.askToMakeFolder()
+        } label: {
+            Image(systemName: "folder.badge.plus")
+                .accessibilityLabel(Self.newFolder)
+        }
+        .buttonStyle(.borderless)
+        .help(Self.newFolder)
+    }
+
+    /// New Folder…'s name, which its help and VoiceOver say.
+    private static var newFolder: Text {
+        Text(
+            "New Folder…",
+            comment: """
+                A button at the foot of the Cards window's sidebar, beside New Deck…, a folder with a plus: it asks \
+                for a new folder's name and its first deck's, and OK makes the deck in the folder.
+                """)
     }
 
     private var button: some View {
@@ -57,8 +106,6 @@ struct NewDeckButton: View {
         .buttonStyle(.borderless)
         .keyboardShortcut("n", modifiers: [.command, .shift])
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
     }
 }
 
@@ -90,8 +137,9 @@ struct OpenDeckItem: View {
 }
 
 /// The items of the menu of the sidebar's Your Decks title, as the state
-/// lists them (`CardsWindowState.yourDecksTitleMenu`): New Deck… and Open
-/// Deck…, which act on no deck, so no deck's menu holds them.
+/// lists them (`CardsWindowState.yourDecksTitleMenu`): New Deck…, New
+/// Folder… and Open Deck…, which act on no deck, so no deck's menu holds
+/// them.
 struct YourDecksTitleMenuItems: View {
     @Binding var state: CardsWindowState
 
@@ -99,6 +147,7 @@ struct YourDecksTitleMenuItems: View {
         ForEach(CardsWindowState.yourDecksTitleMenu, id: \.self) { item in
             switch item {
             case .newDeck: NewDeckItem(state: $state)
+            case .newFolder: NewFolderItem(state: $state)
             case .openDeck: OpenDeckItem(state: $state)
             }
         }
@@ -109,13 +158,16 @@ struct YourDecksTitleMenuItems: View {
 /// the sidebar's Your Decks section and in the Actions menu above the grid
 /// while the sidebar chose it, as the state lists them (`DeckMenu.items`):
 /// only what acts on that deck (#606). Set Aside, ticked while the deck is
-/// set aside on its own (ADR 0024); Rename…, which opens the rename sheet on
-/// the deck's whole name; Color, with None and Finder's seven colors, each
+/// set aside (ADR 0024); Rename…, which opens the rename sheet on the deck's
+/// whole name; Move to Folder ▸, with None and the folders Your Decks lists,
+/// the deck's ticked (ADR 0052); Color, with None and Finder's seven colors,
+/// each
 /// with a swatch, the deck's own ticked; Emoji…, which opens the emoji sheet;
 /// Description…, which edits the deck's description in place above its cards
 /// (`DeckBar`); Share Deck…, off while the deck holds no card, which opens
 /// macOS's Share menu on its `.ficha` (`ShareDeck.swift`); and Delete…, which
-/// asks first. Default's has neither Rename… nor Delete…. Dividers part Set
+/// asks first. Default's has no Rename…, Move to Folder ▸ or Delete….
+/// Dividers part Set
 /// Aside, the deck's name and looks, Share Deck… and Delete…. Each calls the
 /// state, which reads the decks as they are when Lucas chooses it.
 struct DeckMenuItems: View {
@@ -144,8 +196,8 @@ struct DeckMenuItems: View {
                     "Set Aside",
                     comment: """
                         An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                        above the grid, ticked while the deck is set aside: its cards, and those of the decks \
-                        inside it, are out of Lucas's reviews for now.
+                        above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for \
+                        now.
                         """)
             }
         case .rename:
@@ -156,7 +208,37 @@ struct DeckMenuItems: View {
                     "Rename…",
                     comment: """
                         An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                        above the grid: it asks for the deck's whole name, which moves it too.
+                        above the grid: it asks for the deck's whole name, which can put it in a folder too.
+                        """)
+            }
+        case .moveToFolder:
+            Menu {
+                Toggle(isOn: movesToFolder(nil)) {
+                    Text(
+                        "None",
+                        comment: """
+                            The first item of the Move to Folder submenu of a deck's menu in the Cards window: it \
+                            takes the deck out of its folder, ticked while it's in none.
+                            """)
+                }
+                if !menu.folders.isEmpty {
+                    Divider()
+                }
+                ForEach(menu.folders, id: \.self) { folder in
+                    Toggle(isOn: movesToFolder(folder)) {
+                        Label {
+                            Text(verbatim: folder)
+                        } icon: {
+                            Image(systemName: CardGroup.folder(folder).symbol)
+                        }
+                    }
+                }
+            } label: {
+                Text(
+                    "Move to Folder",
+                    comment: """
+                        A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions \
+                        menu above the grid: None and the user's folders, the deck's ticked, to move it to another.
                         """)
             }
         case .color:
@@ -171,7 +253,7 @@ struct DeckMenuItems: View {
                     "Color",
                     comment: """
                         A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions \
-                        menu above the grid: the deck's color, which the decks inside it show while they have none.
+                        menu above the grid: the deck's own color, which no other deck shows.
                         """)
             }
         case .emoji:
@@ -218,8 +300,7 @@ struct DeckMenuItems: View {
                     "Delete…",
                     comment: """
                         An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                        above the grid: it asks whether to delete the deck, with the decks inside it and their \
-                        cards.
+                        above the grid: it asks whether to delete the deck, with its cards.
                         """)
             }
         }
@@ -230,15 +311,22 @@ struct DeckMenuItems: View {
     private func ticked(_ item: CardsWindowState.ColorItem) -> Binding<Bool> {
         Binding(get: { item.isTicked }, set: { _ in state.chooseColor(item.color, onDeck: menu.deck.name) })
     }
+
+    /// Whether the Move to Folder submenu's item for `folder`, or None for
+    /// nil, is ticked, and choosing it moves the deck there.
+    private func movesToFolder(_ folder: String?) -> Binding<Bool> {
+        Binding(get: { menu.folder == folder }, set: { _ in _ = state.moveDeck(menu.deck.name, toFolder: folder) })
+    }
 }
 
 extension CardsWindowState.DeckMenuItem {
     /// The group of a deck's menu the item is in, which dividers part: Set
-    /// Aside; Rename… and the deck's looks; Share Deck…; Delete….
+    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Share Deck…;
+    /// Delete….
     fileprivate var group: Int {
         switch self {
         case .setAside: 0
-        case .rename, .color, .emoji, .description: 1
+        case .rename, .moveToFolder, .color, .emoji, .description: 1
         case .shareDeck: 2
         case .delete: 3
         }

@@ -20,16 +20,37 @@ func newCardInDeck(
     return try #require(try engine.cards().first { $0.id == created.id })
 }
 
+extension CardsWindowState.DeckRow {
+    /// The row in a line: its title, or Default's name, its due count and
+    /// " grayed" when it's grayed.
+    var outline: String {
+        let shown = deck.isDefault ? "Default" : title
+        return "\(shown) \(counts.due)" + (isGrayed ? " grayed" : "")
+    }
+}
+
 extension [CardsWindowState.DeckRow] {
-    /// The tree, a row per deck in its order, each its title, or Default's
-    /// name, its due count and " grayed" when it's grayed, indented two
-    /// spaces per level.
+    /// A line per deck in its order, as `CardsWindowState.DeckRow.outline`
+    /// says it.
     var outline: [String] {
-        lines.map { line in
-            let row = line.node
-            let title = row.deck.isDefault ? "Default" : row.title
-            let indent = String(repeating: "  ", count: line.depth)
-            return "\(indent)\(title) \(row.counts.due)" + (row.isGrayed ? " grayed" : "")
+        map(\.outline)
+    }
+}
+
+extension [CardsWindowState.SidebarRow] {
+    /// Your Decks, a line per row in its order: a deck as
+    /// `CardsWindowState.DeckRow.outline` says it, and a folder as its name
+    /// in brackets, its due count and " grayed" when it's grayed, then its
+    /// decks, each indented two spaces (ADR 0052).
+    var outline: [String] {
+        flatMap { row -> [String] in
+            switch row {
+            case .deck(let deck):
+                [deck.outline]
+            case .folder(let folder):
+                ["[\(folder.name)] \(folder.counts.due)" + (folder.isGrayed ? " grayed" : "")]
+                    + folder.decks.map { "  " + $0.outline }
+            }
         }
     }
 }

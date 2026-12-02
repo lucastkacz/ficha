@@ -5,7 +5,7 @@ import Testing
 
 /// Tests on a deck's color and emoji (ADR 0024), which Lucas picks so that
 /// subjects stand apart at a glance, as a tag's (#206), each optional, and
-/// which a deck without its own takes from the nearest deck it sits inside.
+/// each the deck's own alone: no deck takes another's (ADR 0052).
 struct DeckColorAndEmojiTests {
     let engine: Engine
 
@@ -15,8 +15,10 @@ struct DeckColorAndEmojiTests {
             location: .inMemory, time: ManualTimeSource(now: try morning(of: 14, in: calendar)), calendar: calendar)
     }
 
-    @Test("a deck's color and emoji are stored and read back, and the decks inside it take them while they have none")
-    func aDecksColorAndEmojiAreReadBackAndInherited() throws {
+    @Test(
+        "a deck's color and emoji are stored and read back, and no deck in a folder of its name takes them",
+        .bug(id: 620))
+    func aDecksColorAndEmojiAreReadBackItsOwnAlone() throws {
         try newCardInDeck("Gioconda", deck: "Arte::Pintura::Renacimiento", in: engine)
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
 
@@ -28,18 +30,19 @@ struct DeckColorAndEmojiTests {
         #expect(
             try engine.decks() == [
                 Deck(name: "Arte", color: .orange, emoji: "🎨"),
-                Deck(name: "Arte::Pintura", emoji: "🖼️", inheritedColor: .orange, inheritedEmoji: "🎨"),
-                Deck(name: "Arte::Pintura::Renacimiento", inheritedColor: .orange, inheritedEmoji: "🖼️"),
+                Deck(name: "Arte::Pintura", emoji: "🖼️"), Deck(name: "Arte::Pintura::Renacimiento"),
                 Deck(name: "Historia", color: .blue),
             ])
         #expect(
             try engine.decks().map { [$0.shownEmoji ?? "-", $0.shownColor?.rawValue ?? "-"] } == [
-                ["🎨", "orange"], ["🖼️", "orange"], ["🖼️", "orange"], ["-", "blue"],
+                ["🎨", "orange"], ["🖼️", "-"], ["-", "-"], ["-", "blue"],
             ])
     }
 
-    @Test("taking a deck's color and emoji away shows its parent's again, and leaves the deck where it was")
-    func takingThemAwayShowsTheParentsAgain() throws {
+    @Test(
+        "taking a deck's color and emoji away leaves it with none, whatever a deck named as its folder has, and leaves the deck where it was",
+        .bug(id: 620))
+    func takingThemAwayLeavesNone() throws {
         try newCardInDeck("Gioconda", deck: "Arte::Pintura", in: engine)
         try engine.setColor(.orange, ofDeck: "Arte")
         try engine.setColor(.purple, ofDeck: "Arte::Pintura")
@@ -50,7 +53,7 @@ struct DeckColorAndEmojiTests {
 
         #expect(
             try engine.decks() == [
-                Deck(name: "Arte", color: .orange), Deck(name: "Arte::Pintura", inheritedColor: .orange),
+                Deck(name: "Arte", color: .orange), Deck(name: "Arte::Pintura"),
             ])
     }
 

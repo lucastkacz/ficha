@@ -3,35 +3,42 @@ import FichaData
 import SwiftUI
 
 /// The Cards window's content, in three panes as Mail lays out its own: a
-/// sidebar to choose a deck or one of Ficha's decks, a grid of the chosen cards
+/// sidebar to choose a deck, a folder or one of Ficha's decks, a grid of the chosen cards
 /// as tiles (`CardGrid.swift`), flagged ones with their flag, narrowed by the
 /// toolbar's search field, and the selected card whole beside it, with what
 /// Lucas can do with it at its foot. The window opens on the deck the Welcome
 /// page made, the user's own (`AppModel.deckToOpenCardsOn`), when it made one;
 /// else on the first deck of the queue new cards come from, the one Lucas is
 /// meeting, or else on the first deck Your Decks lists, and on nothing while
-/// it lists none. The sidebar's Your Decks section lists every deck as a tree,
-/// in the order the state lists them (`CardsWindowDecks.swift`): Default first
-/// while it holds cards or is set aside, then those at the top of the tree
-/// with cards in Lucas's reviews in the order of the queue new cards come
-/// from, one met in full at its place, then the rest alphabetically, and
-/// those set aside last; each with how many of its cards
-/// are due, grayed while its cards are out of Lucas's reviews, and with its
-/// emoji and color, and each at the top of the tree with a line under its
-/// title, in up to two lines, of how far it is and when it's all met (#491); a
+/// it lists none. The sidebar's Your Decks section lists every deck, and
+/// the folders that hold decks, one level, in the order the state lists
+/// them (`CardsWindowDecks.swift`, ADR 0052): Default first while it holds
+/// cards or is set aside, then the decks with cards in Lucas's reviews in
+/// the order of the queue new cards come from, one met in full at its place,
+/// then the rest alphabetically, and those set aside last, a folder where its
+/// first deck would be, with its decks under a disclosure triangle; each deck
+/// with how many of its cards are due, grayed while it's set aside, with its
+/// own emoji and color, and with a line under its title, in up to two lines,
+/// of how far it is and when it's all met (#491); a
 /// deck's context menu, and the Actions menu above the grid while the sidebar
 /// chose it (`DeckMenu.swift`), set it aside, give it a color
 /// and an emoji, rename it, in the rename sheet (`RenameSheet.swift`), which
-/// moves it too, and delete it, with its cards, asking first. A card shows its
+/// can put it in a folder too, move it to a folder or out of one, and delete
+/// it, with its cards, asking first. A folder's context menu renames it, in
+/// the rename sheet, and deletes it, asking first, which leaves its decks out
+/// of any folder, deleting none. A card shows its
 /// deck alone: the database keeps its tags and its type, which the window shows
 /// nowhere (#538). Change Deck… moves the selected cards to the deck Lucas
 /// picks in its sheet, or names there with New Deck… (`ChangeDeckSheet.swift`),
 /// and so does dragging them onto a deck in the sidebar, where a deck dragged
-/// onto another goes inside it, or onto the Your Decks title to the top
-/// (`SidebarDrops.swift`). The card form and the editor have a Deck field,
-/// whose New Deck… names a deck in the New Deck sheet (`NewDeckSheet.swift`),
-/// which the New Deck… button at the sidebar's foot, ⇧⌘N, and New Deck… in
-/// the Your Decks title's menu open too, to make the deck; a deck's menu
+/// onto a folder, or a deck in one, goes into that folder, or onto the Your
+/// Decks title out of any (`SidebarDrops.swift`). The card form and the
+/// editor have a Deck field, whose New Deck… names a deck in the New Deck
+/// sheet (`NewDeckSheet.swift`), which the New Deck… button at the sidebar's
+/// foot, ⇧⌘N, and New Deck… in the Your Decks title's menu open too, to make
+/// the deck; New Folder…, beside it and in that menu, asks for a folder's
+/// name and its first deck's in the New Folder sheet, to make the deck in
+/// the folder; a deck's menu
 /// holds only what acts on that deck (#606). As a deck comes in, made there
 /// or from a file, How fast? asks for the pace and where the deck goes in
 /// the queue new cards come from (`HowFastSheet.swift`). The sidebar's Ficha's Decks section, after Your
@@ -219,9 +226,38 @@ struct CardsView: View {
 
     /// `content` with Delete…'s question about a deck, which says what
     /// deleting it does, on this Mac and on Lucas's other devices, since the
-    /// Cards window has no undo. Its button acts on what the dialog presents.
+    /// Cards window has no undo, and Delete Folder…'s about a folder. Each
+    /// button acts on what its dialog presents.
     private func askingAboutDecks(_ content: some View) -> some View {
         content
+            .confirmationDialog(
+                folderToDelete.map {
+                    Text(
+                        "Delete the folder “\($0.name)”?",
+                        comment: "The title of the Cards window's question before it deletes a folder, with its name.")
+                } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { folderToDelete != nil }, set: { if !$0 { state.cancelQuestion() } }),
+                titleVisibility: .visible,
+                presenting: folderToDelete
+            ) { folder in
+                Button(role: .destructive) {
+                    state.deleteFolder(folder.name)
+                } label: {
+                    Text(
+                        "Delete Folder",
+                        comment: "The button that deletes the folder the Cards window asks about, keeping its decks.")
+                }
+            } message: { folder in
+                Text(
+                    """
+                    Its \(folder.decks.count) decks stay, with their cards, out of any folder, here and on your other \
+                    devices.
+                    """,
+                    comment: """
+                        Under the title of the Cards window's question before it deletes a folder: its decks, counted \
+                        on this Mac, stay, each under its name past the folder.
+                        """)
+            }
             .confirmationDialog(
                 deckToDelete.map {
                     Text(
@@ -251,28 +287,29 @@ struct CardsView: View {
         return deletion
     }
 
+    /// The folder the window asks whether to delete, as the sidebar lists
+    /// it, while it asks.
+    private var folderToDelete: CardsWindowState.FolderRow? {
+        guard case .deleteFolder(let folder) = state.question else { return nil }
+        return folder
+    }
+
     /// What the question before Lucas deletes the deck of `deletion` says
-    /// under its title, a sentence for each thing it does: the decks inside
-    /// it that go too, and the cards in them, counted on this Mac, which go
-    /// here and on his other devices, whether or not they sync, as he
+    /// under its title, a sentence for each thing it does: the cards in it,
+    /// counted on this Mac, which go here and on his other devices, whether
+    /// or not they sync, as he
     /// decided on 2026-10-31 (`DeckChanges.swift`); and that it can't be
     /// undone, though the daily backups hold them. The sentences follow one
     /// another as the String Catalog joins them (`joinedSentences(_:)`).
     private func deckDeletionMessage(for deletion: DeckDeletion) -> String {
         var sentences: [String] = []
-        if !deletion.decksInside.isEmpty {
-            sentences.append(
-                String(
-                    localized: "The \(deletion.decksInside.count) decks inside it go with it.",
-                    comment: "In the Cards window's question before it deletes a deck: the decks inside it."))
-        }
         sentences.append(
             String(
                 localized:
                     "\(deletion.cards) cards go too, with their review logs, here and on your other devices.",
                 comment: """
-                    In the Cards window's question before it deletes a deck: the cards in it and in the decks inside \
-                    it, counted on this Mac.
+                    In the Cards window's question before it deletes a deck: the cards in it, counted on this Mac, \
+                    and never those of another deck in its folder.
                     """))
         sentences.append(
             String(
@@ -335,11 +372,14 @@ struct CardsView: View {
         return deck
     }
 
-    /// The deck the window asks which name to give, while the rename sheet
-    /// asks.
-    private var deckToRename: Deck? {
-        guard case .renameDeck(let deck) = state.question else { return nil }
-        return deck
+    /// The deck or the folder the window asks which name to give, while the
+    /// rename sheet asks.
+    private var toRename: RenameSheet.Renamed? {
+        switch state.question {
+        case .renameDeck(let deck)?: .deck(deck)
+        case .renameFolder(let folder)?: .folder(folder)
+        default: nil
+        }
     }
 
     /// The cards the window asks whether to delete, while it asks.
@@ -357,13 +397,13 @@ struct CardsView: View {
 
     /// Where the alert shows now: over the flag sheet, the emoji sheet, the
     /// rename sheet, the Change Deck sheet, the card form,
-    /// How fast? or the New Deck sheet the sidebar opened while one is open,
-    /// since the window's own alert can't show over its sheet; and over the
-    /// window otherwise.
+    /// How fast?, or the New Deck or New Folder sheet the sidebar opened
+    /// while one is open, since the window's own alert can't show over its
+    /// sheet; and over the window otherwise.
     private var alertPlace: AlertPlace {
         let isSheetOpen =
-            cardToFlag != nil || deckForEmoji != nil || deckToRename != nil || state.deckChange != nil
-            || state.cardForm != nil || state.question == .makeDeck
+            cardToFlag != nil || deckForEmoji != nil || toRename != nil || state.deckChange != nil
+            || state.cardForm != nil || state.question == .makeDeck || state.question == .makeFolder
             || state.howFast != nil
         return isSheetOpen ? .sheet : .window
     }
@@ -493,8 +533,33 @@ struct CardsView: View {
                 title: LocalizedStringResource(
                     "Couldn't move “\(Deck.shownName(deck))”",
                     comment: """
-                        An alert's title in the Cards window, after dragging a deck in the sidebar onto another or \
-                        onto the Your Decks section's title, with the deck's whole name.
+                        An alert's title in the Cards window, after Move to Folder in a deck's menu, or dragging a \
+                        deck in the sidebar onto a folder, a deck in one or the Your Decks section's title, with the \
+                        deck's whole name.
+                        """),
+                error: error)
+        case .renameFolder(let folder):
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't rename the folder “\(folder)”",
+                    comment: "An alert's title in the Cards window's rename sheet, after OK, with the folder's name."),
+                error: error)
+        case .deleteFolder(let folder):
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't delete the folder “\(folder)”",
+                    comment: """
+                        An alert's title in the Cards window, after Delete Folder… in a folder's menu and its \
+                        question, with the folder's name.
+                        """),
+                error: error)
+        case .makeFolder:
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't make the folder",
+                    comment: """
+                        An alert's title in the Cards window's New Folder sheet, after New Folder… in the sidebar \
+                        and OK.
                         """),
                 error: error)
         case .deleteDeck(let deck):
@@ -579,9 +644,9 @@ struct CardsView: View {
     /// What Lucas chooses from, in the sections the state lists, in its
     /// order. One is chosen at a time: the deck the state opens on as the
     /// window opens, and none while Your Decks lists none. The New Deck…
-    /// button sits at its foot, in sight however far the list scrolls and
-    /// whatever it lists, no deck too, and its New Deck sheet hangs here,
-    /// with the sidebar's other sheets.
+    /// and New Folder… buttons sit at its foot, in sight however far the
+    /// list scrolls and whatever it lists, no deck too, and their sheets
+    /// hang here, with the sidebar's other sheets.
     private var sidebar: some View {
         List(selection: chosenItem) {
             ForEach(state.sidebarSections) { section in
@@ -600,9 +665,9 @@ struct CardsView: View {
                 }
             }
         }
-        .sheet(isPresented: Binding(get: { deckToRename != nil }, set: { if !$0 { state.cancelQuestion() } })) {
-            if let deck = deckToRename {
-                RenameSheet(deck: deck, failure: failure(overSheet: true)) { text in
+        .sheet(isPresented: Binding(get: { toRename != nil }, set: { if !$0 { state.cancelQuestion() } })) {
+            if let toRename {
+                RenameSheet(toRename, failure: failure(overSheet: true)) { text in
                     state.renameEntry(text)
                 } choose: { text in
                     state.chooseNewName(text)
@@ -610,23 +675,29 @@ struct CardsView: View {
             }
         }
         .makeDeckSheet($state, failure: failure(overSheet: true))
+        .makeFolderSheet($state, failure: failure(overSheet: true))
     }
 
-    /// The sidebar's section `section`: the decks as a tree, each parent open
-    /// or closed as Lucas left it, each deck with how many of its cards are
-    /// due; or Ficha's decks he hasn't added, each with how many cards it
-    /// brings.
+    /// The sidebar's section `section`: the decks, in folders or in none,
+    /// each folder open or closed as Lucas left it, each deck with how many
+    /// of its cards are due; or Ficha's decks he hasn't added, each with how
+    /// many cards it brings.
     @ViewBuilder
     private func sidebarSection(_ section: CardsWindowState.SidebarSection) -> some View {
         switch section {
         case .decks(let rows):
             Section {
                 ForEach(rows) { row in
-                    DeckBranch(row: row, state: $state)
+                    switch row {
+                    case .deck(let deck): DeckRowView(row: deck, state: $state)
+                    case .folder(let folder): FolderBranch(folder: folder, state: $state)
+                    }
                 }
             } header: {
-                Text("Your Decks", comment: "A section of the Cards window's sidebar: the user's decks, as a tree.")
-                    // A deck dropped here goes to the top.
+                Text(
+                    "Your Decks",
+                    comment: "A section of the Cards window's sidebar: the user's decks, in folders or in none.")
+                    // A deck dropped here leaves its folder.
                     .takingSidebarDrops { state.dropOnDecksTitle($0) }
                     .contextMenu {
                         YourDecksTitleMenuItems(state: $state)
@@ -1142,41 +1213,91 @@ struct CardsView: View {
 
 private typealias SidebarItem = CardsWindowState.SidebarItem
 
-/// A deck's row in the sidebar, its title, after its emoji and its symbol in
-/// its color, with how many of its cards are
-/// due, grayed while its cards are out of Lucas's reviews, as it's set aside
-/// on its own or sits inside a deck that is, with the deck's menu on a right
-/// click, and, at the top of the tree, a line under its title that says how
-/// far it is and when it's all met (#491); and the decks inside it under a
-/// disclosure triangle, open or closed as the window remembers it. Lucas
-/// drags it, unless it's Default, onto another deck's row, and drops cards
-/// and decks on it, as the state takes them.
-private struct DeckBranch: View {
+/// A folder's row in the sidebar (ADR 0052): its name, after Finder's
+/// folder symbol, with how many of its decks' cards are due, grayed while
+/// every deck in it is, with its menu on a right click, Rename… and Delete
+/// Folder…; and its decks under a disclosure triangle, open or closed as the
+/// window remembers it, each titled by its name past the folder. Choosing it
+/// lists its decks' cards. Lucas drops a deck on it, which moves into it; a
+/// folder isn't dragged.
+private struct FolderBranch: View {
+    let folder: CardsWindowState.FolderRow
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        DisclosureGroup(
+            isExpanded: Binding(
+                get: { state.isFolderOpen(folder.name) }, set: { state.setFolderOpen($0, folder.name) })
+        ) {
+            ForEach(folder.decks) { deck in
+                DeckRowView(row: deck, state: $state)
+            }
+        } label: {
+            Label {
+                Text(verbatim: folder.name)
+            } icon: {
+                Image(systemName: CardGroup.folder(folder.name).symbol)
+            }
+            .badge(folder.counts.due)
+            .opacity(folder.isGrayed ? 0.5 : 1)
+            .takingSidebarDrops { state.drop($0, onFolder: folder.name) }
+            .tag(folder.item)
+            .contextMenu {
+                FolderMenuItems(folder: folder.name, state: $state)
+            }
+        }
+    }
+}
+
+/// The items of a folder's menu, on its row in the sidebar, as the state
+/// lists them (`CardsWindowState.folderMenu`): Rename…, which opens the
+/// rename sheet on its name, and Delete Folder…, which asks first.
+private struct FolderMenuItems: View {
+    let folder: String
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        ForEach(CardsWindowState.folderMenu, id: \.self) { item in
+            switch item {
+            case .rename:
+                Button {
+                    state.askToRenameFolder(folder)
+                } label: {
+                    Text(
+                        "Rename…",
+                        comment: """
+                            An item of a folder's menu in the Cards window's sidebar: it asks for the folder's new \
+                            name, which its decks move to.
+                            """)
+                }
+            case .delete:
+                Button {
+                    state.askToDeleteFolder(folder)
+                } label: {
+                    Text(
+                        "Delete Folder…",
+                        comment: """
+                            An item of a folder's menu in the Cards window's sidebar: it asks whether to delete the \
+                            folder, which leaves its decks out of any, deleting none.
+                            """)
+                }
+            }
+        }
+    }
+}
+
+/// A deck's row in the sidebar, in a folder or in none, its title, its name
+/// past its folder, after its emoji and its symbol in its color, with how
+/// many of its cards are due, grayed while it's set aside, with the deck's
+/// menu on a right click, and a line under its title that says how far it is
+/// and when it's all met (#491). Lucas drags it, unless it's Default, onto a
+/// folder's row, another deck's or the Your Decks title, and drops cards and
+/// decks on it, as the state takes them.
+private struct DeckRowView: View {
     let row: CardsWindowState.DeckRow
     @Binding var state: CardsWindowState
 
     var body: some View {
-        if row.children.isEmpty {
-            label
-        } else {
-            DisclosureGroup(
-                isExpanded: Binding(get: { state.isDeckOpen(row.id) }, set: { state.setDeckOpen($0, row.id) })
-            ) {
-                ForEach(row.children) { child in
-                    DeckBranch(row: child, state: $state)
-                }
-            } label: {
-                label
-            }
-        }
-    }
-
-    /// Its own row, which choosing lists its cards: its emoji before its
-    /// title, and its symbol in its color, its own or else the decks' it sits
-    /// inside, and, for a deck at the
-    /// top of the tree, its line under its title, smaller and secondary, on
-    /// up to two lines.
-    private var label: some View {
         Label {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: row.shownTitle)

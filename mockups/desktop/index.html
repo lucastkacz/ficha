@@ -100,6 +100,16 @@
   /* New Deck…, at the sidebar's foot, always in sight, a plus and its name, as the app's (#606). */
   .cards .side-foot { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px; border: 0; background: transparent; color: var(--secondary-label); text-align: left; cursor: default; }
   .cards .side-foot:hover, .cards .side-foot[aria-pressed='true'] { color: var(--label); }
+  .cards .side-feet { display: flex; align-items: center; justify-content: space-between; }
+  .cards .side-feet .side-foot:last-child { padding-right: 8px; }
+  /* A folder's row (ADR 0052): a triangle that opens and closes it, its symbol and name, one level, its decks under it. */
+  .cards .folder-row { display: grid; grid-template-columns: 12px 22px 1fr; column-gap: 4px; align-items: center; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; text-align: left; cursor: default; color: var(--label); }
+  .cards .folder-row:hover { background: var(--fill); }
+  .cards .folder-row .tri { color: var(--secondary-label); font-size: 9px; }
+  .cards .in-folder { padding-left: 24px; }
+  .cards .move-to-folder { font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
+  .cards .folder-sheet label { display: block; margin-top: 8px; color: var(--secondary-label); font-size: var(--text-callout); }
+  .cards .folder-sheet input { width: 100%; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .cards .side-title { padding: 8px 8px 4px; font-size: var(--text-subheadline); font-weight: 600; color: var(--secondary-label); }
   .cards .side-row {
     display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; align-items: center;
@@ -726,6 +736,13 @@
     const sent = state.decks.find((d) => !d.ficha && !d.added);
     const [selected, setSelected] = useState((yours[0] || toAdd[0]).id);
     const [sheet, setSheet] = useState(null);
+    // Folders hold decks, one level (ADR 0052): the mock keeps each deck's
+    // folder here, by its id, where the app keeps it in the deck's whole
+    // name, "Folder::Deck"; and the folders closed in the sidebar.
+    const [folders, setFolders] = useState({});
+    const [closedFolders, setClosedFolders] = useState([]);
+    // New Folder…'s sheet: a folder's name and its first deck's (ADR 0052).
+    const [makingFolder, setMakingFolder] = useState(null);
     // Whether the card form is open, over the window (#538).
     const [form, setForm] = useState(false);
     const [cardId, setCardId] = useState(null);
@@ -804,11 +821,35 @@
     const chosenOutOfReviews = Boolean(chosenCard) && (deck.setAside || chosenSetAsideAt != null || Boolean(chosenFlag));
     const marks = cards.map((c) => markOf(app, c, deck, state.now));
     const sheetDeck = sheet && (sheet === NEW ? deck : app.deck(sheet));
-    const row = (d) => {
+    const row = (d, inFolder = false) => {
       const st = deckStatus(app, state, d);
-      return html`<button type="button" key=${d.id} className=${d.setAside ? 'side-row aside' : 'side-row'}
+      return html`<button type="button" key=${d.id} className=${['side-row', d.setAside && 'aside', inFolder && 'in-folder'].filter(Boolean).join(' ')}
         aria-selected=${d.id === selected} onClick=${() => setSelected(d.id)}>
         <span>${d.emoji}</span><span className="name">${d.name}</span><small>${st.line}</small></button>`;
+    };
+    // Your Decks as the app's sidebar lists them (ADR 0052): a folder where
+    // its first deck would be, its decks under it in the same order, one
+    // level, each deck alone in the queue.
+    const folderNames = [...new Set(Object.values(folders).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const yourRows = [];
+    for (const d of yours) {
+      const f = folders[d.id];
+      if (!f) {
+        yourRows.push(row(d));
+      } else if (!yourRows.some((r) => r.key === `folder-${f}`)) {
+        const open = !closedFolders.includes(f);
+        yourRows.push(html`<button type="button" key=${`folder-${f}`} className="folder-row" aria-expanded=${open}
+          onClick=${() => setClosedFolders(open ? [...closedFolders, f] : closedFolders.filter((x) => x !== f))}>
+          <span className="tri">${open ? '▾' : '▸'}</span><span>${Icon.folder(14)}</span><span className="name">${f}</span></button>`);
+        if (open) yours.filter((x) => folders[x.id] === f).forEach((x) => yourRows.push(row(x, true)));
+      }
+    }
+    const makeFolder = () => {
+      const id = app.newDeck(makingFolder.deck.trim());
+      setFolders({ ...folders, [id]: makingFolder.folder.trim() });
+      setMakingFolder(null);
+      setSelected(id);
+      openSheet(id);
     };
     // One of Ficha's decks not added shows all its cards, and the one chosen
     // whole, read-only, in the card pane (#598).
@@ -823,14 +864,17 @@
       <div className=${browsing ? 'cards with-detail' : 'cards'} style=${{ '--card-scale': state.cardsWindowCardSize / 100 }}>
         <nav className="sidebar" aria-label="Decks">
           <div className="side-list">
-            ${yours.length ? html`<div className="side-title">Your Decks</div>${yours.map(row)}` : null}
+            ${yours.length ? html`<div className="side-title">Your Decks</div>${yourRows}` : null}
             ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${toAdd.map(row)}` : null}
             ${sent && html`<div className="side-title">Your Own</div>
               <button type="button" className="side-row" aria-selected=${selected === sent.id} onClick=${() => setSelected(sent.id)}>
                 <span>📂</span><span className="name">Open Deck…</span><small>Mock: ${sent.file}, a deck someone sent you</small></button>`}
           </div>
-          <button type="button" className="side-foot" aria-pressed=${making} title="New Deck… (⇧⌘N)" onClick=${() => setSelected(NEW)}>
-            ${Icon.plus(12)}<span>New Deck…</span></button>
+          <div className="side-feet">
+            <button type="button" className="side-foot" aria-pressed=${making} title="New Deck… (⇧⌘N)" onClick=${() => setSelected(NEW)}>
+              ${Icon.plus(12)}<span>New Deck…</span></button>
+            <button type="button" className="side-foot" aria-pressed=${Boolean(makingFolder)} title="New Folder…" aria-label="New Folder…"
+              onClick=${() => setMakingFolder({ folder: '', deck: '' })}>${Icon.folderPlus(15)}</button></div>
         </nav>
         <div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
@@ -851,6 +895,9 @@
                 html`<${Button} title="Put it first" onClick=${() => app.putFirst(deck.id)} />`}
                 ${!status.done && !status.empty && html`<${Button} title=${deck.setAside ? 'Put back' : 'Set aside'}
                   onClick=${() => app.setAside(deck.id, !deck.setAside)} />`}
+                <label className="sub">Move to Folder <select className="move-to-folder" value=${folders[deck.id] || ''}
+                  onChange=${(e) => setFolders({ ...folders, [deck.id]: e.target.value || undefined })}>
+                  <option value="">None</option>${folderNames.map((f) => html`<option key=${f} value=${f}>${f}</option>`)}</select></label>
                 ${describing !== deck.id && html`<${Button} title="Description…"
                   onClick=${() => (setDescriptionText(deck.description || ''), setDescribing(deck.id), setSharing(null))} />`}
                 ${!status.empty && html`<span className="share-anchor"><${Button} title="Share Deck…"
@@ -903,6 +950,16 @@
               ? html`<${Button} title="Put Back" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id, false)} />`
               : html`<${Button} title="Set Aside" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id)} />`}</div>`
           : html`<p className="none">No card selected</p>`}</aside>`}
+        ${makingFolder && html`<div className="sheet-cover"><div className="sheet folder-sheet" role="dialog" aria-label="New Folder">
+          <h2>New Folder</h2>
+          <p className="sub">A folder holds decks, one level. Its first deck goes in it now; each deck keeps its own place in the queue.</p>
+          <label>Folder<input type="text" autoFocus value=${makingFolder.folder}
+            onInput=${(e) => setMakingFolder({ ...makingFolder, folder: e.target.value })} /></label>
+          <label>First deck<input type="text" value=${makingFolder.deck}
+            onInput=${(e) => setMakingFolder({ ...makingFolder, deck: e.target.value })} /></label>
+          <div className="row-actions"><${Button} title="Cancel" k="esc" onClick=${() => setMakingFolder(null)} />
+            <${Button} prominent title="OK" k="↩" disabled=${!makingFolder.folder.trim() || !makingFolder.deck.trim()}
+              onClick=${makeFolder} /></div></div></div>`}
         ${sheetDeck && html`<div className="sheet-cover"><div className="sheet" role="dialog" aria-label="How fast?">
           <div className="deck-head"><span className="deck-emoji">${sheetDeck.emoji}</span>
             <div><h2>${sheetDeck.name}</h2>
@@ -1274,7 +1331,12 @@
         comes a minute after the Welcome page. In the Cards window, Open Deck… stands for its open panel, on a made-up
         Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
         .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips.</li>
-      <li>The Cards window, ADR 0041's: the decks alone in the sidebar, each with its row, and the chosen deck's cards
+      <li>Folders that hold decks, one level (ADR 0052): New Folder…, beside New Deck… at the sidebar's foot, asks for a
+        folder's name and its first deck's; a folder sits in Your Decks where its first deck would be, and opens and
+        closes; Move to Folder, on a deck, puts it in a folder or in none. Each deck keeps its own place in the queue,
+        and nothing passes from a folder to its decks. The mock's folder shows no cards of its own when clicked; the
+        app's shows its decks' cards.</li>
+      <li>The Cards window, ADR 0041's: the decks and folders alone in the sidebar, each deck with its row, and the chosen deck's cards
         as a grid, each its front's picture or its text, a dot for met or due. ⌘+, ⌘− and ⌘0 grow and shrink its cards, fewer
         to a row as they grow, apart from the review panel's size. Click one for its front and back, in the detail beside the grid,
         with Set Aside, which takes it out of your reviews: it stays in its deck, dimmed, with Put Back.
