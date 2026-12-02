@@ -27,7 +27,7 @@ struct FixCommand: EngineCommand {
             which `ficha add-to-deck` and `ficha remove-from-deck` change.
 
             Only a flagged card can be fixed. Its flag goes, and it goes back to your reviews, with its progress, \
-            unless its deck is set aside, and the command prints it.
+            unless every deck it's in is set aside, and the command prints it.
             """
     )
 

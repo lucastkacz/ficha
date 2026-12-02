@@ -144,9 +144,11 @@ struct DeletingDecksTests {
         let musica = try engine.deletion(ofDeck: "Música")
 
         #expect(arte.saysWhatStays)
-        #expect([arte.cards, arte.staying] == [1, 1])
+        #expect(arte.cards == 1)
+        #expect(arte.staying == 1)
         #expect(!musica.saysWhatStays)
-        #expect([musica.cards, musica.staying] == [1, 0])
+        #expect(musica.cards == 1)
+        #expect(musica.staying == 0)
     }
 
     // petricor lives in Lenguaje and is in Palabras too.

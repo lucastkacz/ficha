@@ -484,8 +484,8 @@ struct FlagAndSetAside: View {
             Text(
                 "Set aside with \(decks.map(Deck.shownName).formatted(.list(type: .and)))",
                 comment: """
-                    In the Cards window's detail: the card is out of Lucas's reviews for now, since its deck is set \
-                    aside, by its whole name, like “Set aside with Historia › Roma”.
+                    In the Cards window's detail: the card is out of Lucas's reviews for now, since its decks, every \
+                    one it's in, are set aside, by their whole names, like “Set aside with Historia › Roma”.
                     """
             )
             .fixedSize(horizontal: false, vertical: true)

@@ -44,7 +44,8 @@ public enum EngineError: Error, Equatable {
     /// edits it all the same.
     case cardBuried(Int64)
     /// The card with this id isn't set aside on its own, so it can't be put
-    /// back: it never was, or it was put back, or only its deck is set aside.
+    /// back: it never was, or it was put back, or only its decks are set
+    /// aside.
     case cardNotBuried(Int64)
     /// The card with this id is set aside by these decks, every deck it's
     /// in, since it stays in reviews while any of them isn't set aside

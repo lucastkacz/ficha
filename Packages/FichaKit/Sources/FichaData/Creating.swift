@@ -5,8 +5,8 @@ internal import GRDB
 extension Engine {
     /// Creates a card with `content`, as the Cards window's form and the
     /// imports make cards, and returns it. It goes straight into the user's
-    /// reviews as a new card, after the cards before it, unless its deck is
-    /// set aside. It's saved whether or not its
+    /// reviews as a new card, after the cards before it, unless every deck
+    /// it's in is set aside. It's saved whether or not its
     /// front repeats another card's: the duplicate rule only warns. It lives
     /// in the deck `deck`, by its whole name, which is made if it isn't there,
     /// or in Default, as `changeDeck(of:to:)` takes a deck, and refuses one.
