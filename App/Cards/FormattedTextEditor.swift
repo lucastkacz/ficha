@@ -228,8 +228,10 @@ struct FormattedTextEditor: View {
     /// does everywhere, which `EditedText` types: the text view would type
     /// U+2028 for Shift-Return and Control-Return.
     private func pressReturn(_ modifiers: EventModifiers) -> KeyPress.Result {
-        // Caps Lock, and the keypad's Enter, change nothing.
-        let modifiers = modifiers.subtracting([.capsLock, .numericPad, .function])
+        // Only the modifiers a user holds down for a shortcut count: Caps
+        // Lock, the keypad's Enter and the fn key change nothing. The fn
+        // key's own member is deprecated, so it's left out by keeping these.
+        let modifiers = modifiers.intersection([.shift, .control, .option, .command])
         if modifiers.isEmpty {
             submit()
             return .handled
