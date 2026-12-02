@@ -80,7 +80,7 @@ _Avoid_: origin, reference, citation
 ### Reviewing
 
 **Review panel**:
-The small floating window on the Mac where cards show up and the user goes through them.
+The small floating window on the Mac where cards show up and the user goes through them. At its end, it says when the next card comes, or that's all for today, by Ficha's day, as the menu does while no card waits (ADR 0052).
 _Avoid_: popup, window, notification
 
 **Widget**:

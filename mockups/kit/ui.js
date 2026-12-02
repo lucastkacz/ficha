@@ -435,13 +435,17 @@
   }
 
   // ---------------------------------------------------------------------
-  // MenuContent: Ficha's menu in the menu bar (#541): Review now, the deck
-  // in progress, the queue's first deck with new cards left, with how many
-  // of its cards are met, as its row in the Cards window counts them, none
-  // while no deck has new cards left; then Cards…, Settings… and Quit.
+  // MenuContent: Ficha's menu in the menu bar (#541): while no card waits,
+  // a line at its top on when the next card comes (ADR 0052, #601),
+  // "Next card around 16:40", "That's all for today" or "That's all for
+  // now", as NextCard.menuLine says; Review now, the deck in progress, the
+  // queue's first deck with new cards left, with how many of its cards are
+  // met, as its row in the Cards window counts them, none while no deck has
+  // new cards left; then Cards…, Settings… and Quit.
   // ---------------------------------------------------------------------
   function MenuContent({ app, onReviewNow, onCards, onSettings, dismiss }) {
     const due = app.dueCount();
+    const next = app.menuLine(due);
     const current = app.currentDeck();
     const total = current ? app.deckCards(current.id).length : 0;
     const run = (fn) => () => {
@@ -449,6 +453,8 @@
       fn && fn();
     };
     return html`
+      ${next && html`<${MenuNote}>${next.around != null ? `Next card around ${formatTime(next.around)}`
+        : next.allForNow ? "That's all for now" : "That's all for today"}</${MenuNote}><${MenuSeparator} />`}
       <${MenuRow} title=${due ? `Review now (${due} due)` : 'Review now'} onClick=${run(onReviewNow)} />
       <${MenuSeparator} />
       ${current && html`<${MenuNote}>${current.name} · ${total - app.newLeft(current.id)} of ${total}</${MenuNote}>`}
@@ -657,18 +663,28 @@
     }
     // At the end, the panel offers See more while it has cards to bring, as
     // the app's `.done` state does where ReviewPanelState.canSeeMore holds
-    // (#589), and Done otherwise.
+    // (#589), and Done otherwise. It says when the next card comes, as
+    // ReviewPanelState.nextCard, read as the end showed (ADR 0052, #601):
+    // as its title, or under what See more? says.
     if (panel.done) {
       const canSeeMore = app.canSeeMore();
       // Done on Space, and on Return too where See more isn't offered (ADR 0050).
       const done = html`<${Button} prominent=${!canSeeMore} title="Done" k=${canSeeMore ? 'space' : 'space ↩'} onClick=${() => app.close()} />`;
+      const next = panel.nextCard;
+      const nextTitle = !next ? null
+        : next.around != null ? `Next card around ${formatTime(next.around)}.`
+        : next.allForNow ? "That's all for now." : "That's all for today.";
+      const moreTomorrow = next && next.tomorrow != null ? `More tomorrow, from ${formatTime(next.tomorrow)}.` : null;
       return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}>
         <div className="header"><div className="lead">${canSeeMore
           ? html`<span className="done-title">See more?</span>
             <div className="muted">${waiting
               ? `That's today's ${waiting.reviewsADay}. ${waiting.waiting} more ${waiting.waiting === 1 ? 'is' : 'are'} waiting.`
-              : 'You went through every card. More can come: the ones that didn\'t fit, then the closest to being due.'}</div>`
-          : html`<span className="done-title">You went through every card.</span>`}</div>
+              : 'You went through every card. More can come: the ones that didn\'t fit, then the closest to being due.'}</div>
+            ${nextTitle && html`<div className="muted">${nextTitle}${moreTomorrow && html`<br />${moreTomorrow}`}</div>`}`
+          : nextTitle
+            ? html`<span className="done-title">${nextTitle}</span>${moreTomorrow && html`<div className="muted">${moreTomorrow}</div>`}`
+            : html`<span className="done-title">You went through every card.</span>`}</div>
           <div className="icons">${face === 'new' ? moreButton : html`${undo}${close}`}</div></div>
         ${panel.metAll && panel.metAll.length ? html`<${MetThemAll} app=${app} state=${state} onOfferDeck=${onOfferDeck} />` : null}
         <div className="flip-row end-buttons">${done}${canSeeMore ? html`<${Button} prominent title="See more" k="↩" onClick=${() => app.seeMore()} />` : null}</div>

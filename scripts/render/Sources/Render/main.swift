@@ -186,8 +186,19 @@ enum Window: String, CaseIterable {
     /// synced, as the update that brought selective sync leaves Lucas's.
     case syncFirst = "sync-first"
     /// The menu under Ficha's icon while iCloud is full, its content drawn in
-    /// a window, since the tool can't open the menu offscreen.
+    /// a window, since the tool can't open the menu offscreen, with no line
+    /// on the next card, since cards wait.
     case menuICloudFull = "menu-icloud-full"
+    /// The menu's content, drawn as `menu-icloud-full` draws it, at 9:00 on
+    /// a Mac whose only card, met then, is due at 10:00, so no card waits:
+    /// "Next card around 10:00" at its top, in the Mac's time format, above
+    /// Review now (#601).
+    case menuNextCard = "menu-next-card"
+    /// The same at 21:00 on a Mac with three new cards, whose first two
+    /// were met, Easy, the day's two new cards, so the third waits for
+    /// Ficha's next day: "That's all for today" at its top, and the line of
+    /// the deck in progress, with the third's deck (#601).
+    case menuAllForToday = "menu-all-for-today"
     /// Settings, on its General tab, in Ficha Dev, which never starts at
     /// login, with About at its foot, and Photo credits… there.
     case general
@@ -243,14 +254,21 @@ enum Window: String, CaseIterable {
     /// which the panel reads from the repo's `App/FichaDecks/`.
     case panelMetThemAllOffer = "panel-met-them-all-offer"
     /// The review panel at its plain end, as `panel-card` draws it, on a Mac
-    /// whose only card, met just before, it brought and was answered:
-    /// "You went through every card.", with Done on Space and Return alone,
-    /// with no See more and no "You've met them all" (#602).
+    /// whose only card, met at 9:00, it brought due at 10:00 and was
+    /// answered Got it, so it's due again at 14:00: "Next card around
+    /// 14:00.", in the Mac's time format, with Done on Space and Return
+    /// alone, with no See more and no "You've met them all" (#602, #601).
     case panelDone = "panel-done"
+    /// The same at 21:00, on a Mac whose three new cards' first two it
+    /// brought and were answered Easy, the day's two new cards, so the third
+    /// waits for Ficha's next day: "That's all for today.", with "More
+    /// tomorrow, from 9:00." under it (#601).
+    case panelDoneTomorrow = "panel-done-tomorrow"
     /// The review panel done, as `panel-card` draws it, on a Mac back from
     /// thirteen weeks away, with 78 cards due, once an appearance brought
     /// the last of the day's 20 reviews: "See more?", with "That's today's
-    /// 20. 58 more are waiting." (#580).
+    /// 20. 58 more are waiting.", and under it "That's all for today." with
+    /// "More tomorrow, from 9:00." (#580, #601).
     case panelWaiting = "panel-waiting"
     /// The same once the day's 20 were reviewed, as review now opens it,
     /// with no card: "Today's 20 are done." and "58 more are waiting.", with
@@ -1242,7 +1260,10 @@ func hours(_ count: Int) -> TimeInterval {
 /// Backups and Sync, and the menu while iCloud is full, in
 /// `renderDataFolder`, with copies to list, and files to weigh, and for
 /// `panel-waiting` and `panel-review-now-waiting` on a Mac back from a break
-/// (`backAfterABreakModel(reviewed:)`).
+/// (`backAfterABreakModel(reviewed:)`), and for the panel's plain ends and
+/// the menu's line on the next card on a few cards made by hand, at a time
+/// of the sample's first day (`oneCardModel(hoursLater:)`,
+/// `lateInTheDayModel(meetingTwo:)`).
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
@@ -1252,8 +1273,12 @@ func model(for name: Window) throws -> AppModel {
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
-    case .cardsEmpty, .panelMetThemAllOffer, .panelDone:
+    case .cardsEmpty, .panelMetThemAllOffer:
         return try AppModel(engine: try Engine(location: .inMemory, time: SystemTimeSource()))
+    case .panelDone: return try oneCardModel(hoursLater: 1)
+    case .menuNextCard: return try oneCardModel(hoursLater: 0)
+    case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
+    case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
     case .welcome, .welcomeOneButton, .welcomeHowFast, .welcomePreview:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
@@ -1487,6 +1512,7 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .sync, .syncNoAccount, .syncFull, .syncOff, .syncPurged, .syncRestored, .syncChosenDecks, .syncFirst:
         return settingsTabWindow(model: model, openingOn: .sync)
     case .menuICloudFull: return menuWindow(model: model)
+    case .menuNextCard, .menuAllForToday: return try nextCardMenuWindow(model: model)
     case .general: return settingsTabWindow(model: model, openingOn: .general)
     case .photoCredits:
         let credits = PhotoCredits(try fichaDecksInTheRepo(readBy: model.engine))
@@ -1517,6 +1543,7 @@ func window(_ name: Window, model: AppModel) throws -> NSWindow {
     case .panelMetThemAll: return try metThemAllPanelWindow(model: model)
     case .panelMetThemAllOffer: return try metThemAllPanelWindow(model: model, offersFichaDeck: true)
     case .panelDone: return try donePanelWindow(model: model)
+    case .panelDoneTomorrow: return try doneForTodayPanelWindow(model: model)
     case .panelWaiting: return try waitingPanelWindow(model: model)
     case .panelReviewNowWaiting:
         let panel = model.startReviewNow()
@@ -1750,29 +1777,107 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
     return panelWindow(showing: panel, readingFichaDecks: try fichaDecksInTheRepo(readBy: model.engine))
 }
 
-/// The review panel at its plain end, on `model`, a Mac with no cards: the
-/// tool adds one, met as review now meets it, which the panel brings, ahead,
-/// since it isn't due yet, and answers, so it says "You went through every
-/// card." with Done alone (#602).
-func donePanelWindow(model: AppModel) throws -> NSWindow {
-    guard
-        let content = CardContent(type: nil, front: "ubuntu", back: "Soy porque somos.", tags: [], source: nil)
-    else {
-        throw RenderError(
-            description: "The card the tool adds has a blank front or back: fix donePanelWindow(model:).")
+/// Makes a card in Default with `front` and `back`, as the Cards window's
+/// form makes one by hand, for the panel's plain ends and the menu's line on
+/// the next card.
+func makeCardByHand(_ front: String, _ back: String, in engine: Engine) throws -> Card {
+    guard let content = CardContent(type: nil, front: front, back: back, tags: [], source: nil) else {
+        throw RenderError(description: "The card “\(front)” the tool makes has a blank front or back: fix its words.")
     }
-    let card = try model.engine.create(content)
-    try model.engine.record(
-        .review(.again), of: card.id, responseTime: .seconds(8), trigger: .reviewNow, settings: .defaults)
-    let panel = model.startAppearance(with: [.reviewAhead(card)])
+    return try engine.create(content)
+}
+
+/// The app's model on a Mac whose only card, ubuntu, made by hand, was met
+/// at the sample's start, at 9:00 on the 8th, as review now meets it, so
+/// it's due at 10:00, `hoursLater` hours after then: at 9:00 no card waits,
+/// and at 10:00 ubuntu does.
+func oneCardModel(hoursLater: Int) throws -> AppModel {
+    let (calendar, start) = try sampleStart()
+    let time = ManualTimeSource(now: start)
+    let engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+    let ubuntu = try makeCardByHand("ubuntu", "Soy porque somos.", in: engine)
+    try engine.record(
+        .review(.again), of: ubuntu.id, responseTime: .seconds(8), trigger: .reviewNow, settings: .defaults)
+    time.advance(by: hours(hoursLater))
+    return try AppModel(engine: engine)
+}
+
+/// The app's model at 21:00 on the sample's first day, the 8th, an hour
+/// before active hours end, on a Mac with three new cards made by hand,
+/// ubuntu, petricor and serendipia, with the first two met then, Easy, as
+/// review now meets them, when `meetingTwo`: the day's two new cards at
+/// Steady, so serendipia waits for Ficha's next day, from 9:00.
+func lateInTheDayModel(meetingTwo: Bool) throws -> AppModel {
+    let (calendar, start) = try sampleStart()
+    let time = ManualTimeSource(now: start)
+    let engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+    let words = [
+        (front: "ubuntu", back: "Soy porque somos."), (front: "petricor", back: "El olor de la tierra mojada."),
+        (front: "serendipia", back: "Un hallazgo feliz, por casualidad."),
+    ]
+    let cards = try words.map { try makeCardByHand($0.front, $0.back, in: engine) }
+    time.advance(by: hours(12))
+    if meetingTwo {
+        for card in cards.prefix(2) {
+            try engine.record(
+                .review(.easy), of: card.id, responseTime: .seconds(8), trigger: .reviewNow, settings: .defaults)
+        }
+    }
+    return try AppModel(engine: engine)
+}
+
+/// The review panel at its plain end, on `model`, a Mac whose only card,
+/// ubuntu, met at 9:00, is due at 10:00 (`oneCardModel(hoursLater:)`): an
+/// appearance brings it, answered Got it, so it's due again at 14:00, and
+/// the end says "Next card around 14:00." with Done alone (#602, #601).
+func donePanelWindow(model: AppModel) throws -> NSWindow {
+    guard let card = try model.engine.cards().first else {
+        throw RenderError(description: "The tool's Mac has no card: fix oneCardModel(hoursLater:).")
+    }
+    let panel = model.startAppearance(with: [.review(card)])
     guard case .success(let opened) = panel else {
         throw RenderError(
             description: "The review panel didn't open on the tool's card: \(panel). Fix donePanelWindow(model:).")
     }
     try opened.state.answer(.review(.good), responseTime: .seconds(4))
-    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.metThemAll == nil else {
+    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.metThemAll == nil,
+        case .around? = opened.state.nextCard
+    else {
         throw RenderError(
-            description: "Answering the tool's one card didn't reach the plain end: fix donePanelWindow(model:).")
+            description: """
+                Answering the tool's one card didn't reach the plain end that says when the next card comes: it \
+                says \(String(describing: opened.state.nextCard)). Fix donePanelWindow(model:).
+                """)
+    }
+    return panelWindow(showing: panel)
+}
+
+/// The review panel at its plain end, on `model`, at 21:00 with three new
+/// cards (`lateInTheDayModel(meetingTwo:)`, none met): an appearance brings
+/// ubuntu and petricor, answered Easy, the day's two new cards, so
+/// serendipia waits for Ficha's next day, and the end says "That's all for
+/// today." with "More tomorrow, from 9:00." (#601).
+func doneForTodayPanelWindow(model: AppModel) throws -> NSWindow {
+    let cards = try model.engine.cards().prefix(2)
+    let panel = model.startAppearance(with: cards.map { PanelCard.new($0) })
+    guard case .success(let opened) = panel, opened.state.cards.count == 2 else {
+        throw RenderError(
+            description: """
+                The review panel didn't open on the tool's first two cards: \(panel). Fix \
+                lateInTheDayModel(meetingTwo:).
+                """)
+    }
+    for _ in cards {
+        try opened.state.answer(.review(.easy), responseTime: .seconds(4))
+    }
+    guard opened.state.content == .done, !opened.state.canSeeMore, opened.state.metThemAll == nil,
+        case .tomorrow? = opened.state.nextCard
+    else {
+        throw RenderError(
+            description: """
+                Answering the day's two new cards didn't reach the plain end that says more come tomorrow: it says \
+                \(String(describing: opened.state.nextCard)). Fix doneForTodayPanelWindow(model:).
+                """)
     }
     return panelWindow(showing: panel)
 }
@@ -1866,6 +1971,20 @@ func menuWindow(model: AppModel) -> NSWindow {
         window.setContentSize(view.fittingSize)
     }
     return window
+}
+
+/// The menu's content, as `menuWindow(model:)` draws it, once `model` says
+/// when the next card comes while no card waits, so the menu has its line
+/// on the next card at its top (#601).
+func nextCardMenuWindow(model: AppModel) throws -> NSWindow {
+    guard let due = model.progress?.due, model.nextCard?.menuLine(due: due) != nil else {
+        throw RenderError(
+            description: """
+                The menu has no line on the next card: \(String(describing: model.progress?.due)) due, and the \
+                next card \(String(describing: model.nextCard)). Fix the window's case in model(for:).
+                """)
+    }
+    return menuWindow(model: model)
 }
 
 /// Settings, at the size it opens at, on `tab`, scrolled to its foot when
