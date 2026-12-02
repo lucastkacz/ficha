@@ -294,8 +294,8 @@ struct FormattedTextEditor: View {
 /// What the card form's and the editor's text keeps (ADR 0052): Ficha's
 /// marks and lists, and the font and the color they show with, and nothing
 /// else, such as an underline or a background, which pasting can bring.
-struct FichaTextFormatting: AttributedTextFormattingDefinition {
-    struct Scope: AttributeScope {
+nonisolated struct FichaTextFormatting: AttributedTextFormattingDefinition {
+    nonisolated struct Scope: AttributeScope {
         let marks: FichaMarksAttribute
         let listItem: FichaListItemAttribute
         let font: AttributeScopes.SwiftUIAttributes.FontAttribute
@@ -309,7 +309,7 @@ struct FichaTextFormatting: AttributedTextFormattingDefinition {
 
 /// Marks that are none are no marks at all, as a run with none of Ficha's
 /// has, so the editor's text holds the same for both.
-private struct NoMarksAreNone: AttributedTextValueConstraint {
+private nonisolated struct NoMarksAreNone: AttributedTextValueConstraint {
     typealias Scope = FichaTextFormatting.Scope
     typealias AttributeKey = FichaMarksAttribute
 

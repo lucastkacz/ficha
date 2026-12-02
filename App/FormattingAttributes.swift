@@ -20,13 +20,13 @@ import SwiftUI
 
 /// The marks of a run of the text the user edits, Ficha's own, which a run
 /// without it has none of.
-enum FichaMarksAttribute: CodableAttributedStringKey {
+nonisolated enum FichaMarksAttribute: CodableAttributedStringKey {
     typealias Value = Formatting.Marks
     static let name = "com.lucastkacz.ficha.marks"
 }
 
 /// The list a line of the text the user edits is an item of.
-struct FichaListItem: Hashable, Codable, Sendable {
+nonisolated struct FichaListItem: Hashable, Codable, Sendable {
     let style: Formatting.ListStyle
     /// Which of the side's lists, so that two lists of the same style, one
     /// after the other, stay two.
@@ -35,7 +35,7 @@ struct FichaListItem: Hashable, Codable, Sendable {
 
 /// The list a character of the text the user edits is in, on each of its
 /// item's characters, its marker's and the line break before it included.
-enum FichaListItemAttribute: CodableAttributedStringKey {
+nonisolated enum FichaListItemAttribute: CodableAttributedStringKey {
     typealias Value = FichaListItem
     static let name = "com.lucastkacz.ficha.listItem"
 }
