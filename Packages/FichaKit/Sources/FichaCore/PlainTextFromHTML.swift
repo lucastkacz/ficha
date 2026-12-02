@@ -1,8 +1,9 @@
 import Foundation
 
-/// `html`, a field of a file that says it holds HTML, such as Anki's, as the
-/// plain text a card holds: without its tags, with a line break for each
-/// `<br>` and around each block, such as a `<div>` or a `<p>`, and with its
+/// `html`, a field of a file that says it holds HTML, such as Anki's, or a
+/// side's formatting (`Formatting`), as the plain text a card holds: without
+/// its tags, with a line break for each `<br>` and around each block, such
+/// as a `<div>` or a `<p>`, and with its
 /// character references decoded, a no-break space as a space. Spaces and
 /// line breaks in the HTML itself are one space, as a browser shows them,
 /// and none at the start or the end of a line. A ruby's text, the reading a

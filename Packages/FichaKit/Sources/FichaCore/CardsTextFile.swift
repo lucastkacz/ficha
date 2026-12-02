@@ -146,7 +146,8 @@ public enum CardsTextFile {
     /// them, each with its deck's whole name, or an empty one for Default:
     /// `read` reads it back as the same cards, and Anki as notes with a
     /// front, a back and tags, in their decks. Its headers say that tabs
-    /// separate its columns, that its fields hold no HTML, which columns it
+    /// separate its columns, that its fields hold no HTML to read as text,
+    /// which columns it
     /// has, by their names, and which one holds the tags; then each card has
     /// a line with its front, back, tags, type and source, and a blank field
     /// for what it lacks. When a card lives in a deck other than Default,
@@ -160,7 +161,7 @@ public enum CardsTextFile {
     /// `y` or a blank field. When a side of a card has formatting, every line
     /// also holds the HTML of its front and of its back, or a blank field for
     /// a side with none, while its Front and Back columns keep the plain text,
-    /// so `#html` still says its fields hold no HTML.
+    /// which `#html:false` says.
     public static func text(of cards: [ExportedCard]) -> String {
         let hasDecks = cards.contains { !$0.deck.isEmpty }
         let hasImages = cards.contains { !$0.content.images.isEmpty }

@@ -24,8 +24,9 @@ extension Engine {
     /// Writes the cards `cards` takes to `file` as the deck's `.ficha`
     /// (`DeckFile.swift`), in the order they came in: a zip with the text
     /// file the import reads, named after `file`, holding what each card
-    /// says, its front, back, tags, type and source, its deck, and whether it
-    /// goes both ways, and never where it stands, its review log, its flag or
+    /// says, its front, back, tags, type and source, its sides' formatting,
+    /// its deck, and whether it goes both ways, and never where it stands,
+    /// its review log, its flag or
     /// its burial; the cards' images and sounds beside it, each once, which
     /// its lines name; and `deck.json`, holding the deck's whole name, which
     /// tells the deck that reads back from one whose cards all sit in a deck

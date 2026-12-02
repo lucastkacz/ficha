@@ -43,9 +43,9 @@ public struct Card: Sendable, Equatable, Encodable {
     /// When it came in: when it was added with `ficha add`, the user created
     /// it or an import brought it.
     public let createdAt: Date
-    /// When its front or back last changed, a side's image or sound included,
-    /// or nil when neither changed since it came in, or since before Ficha
-    /// kept it.
+    /// When its front or back last changed, a side's formatting, image or
+    /// sound included, or nil when neither changed since it came in, or since
+    /// before Ficha kept it.
     public let editedAt: Date?
     /// Lucas's flag, while the card waits to be fixed, set aside or not.
     /// Where the card stands is read from `standing`, never from this.
