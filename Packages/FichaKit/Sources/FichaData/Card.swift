@@ -5,9 +5,10 @@ internal import GRDB
 /// One small thing Lucas wants to remember, with a front and a back, as the
 /// engine saved it when an agent added it, the user created it or an import
 /// brought it. Each side holds text, an image, a sound, or any of them
-/// together. The `ficha` CLI prints it as JSON, without the type, images,
-/// sounds, source, edited time, flag, time it was set aside on its own
-/// (`buriedAt`) or set-aside decks it doesn't have.
+/// together, and its text may have its formatting, as HTML beside it. The
+/// `ficha` CLI prints it as JSON, without the type, a side's formatting,
+/// images, sounds, source, edited time, flag, time it was set aside on its
+/// own (`buriedAt`) or set-aside decks it doesn't have.
 public struct Card: Sendable, Equatable, Encodable {
     public let id: Int64
     /// Its type, or nil when it has none, as when its user type was deleted,
@@ -20,9 +21,11 @@ public struct Card: Sendable, Equatable, Encodable {
     /// The back's text, or empty when the back holds only an image or a
     /// sound.
     public let back: String
-    /// The front's formatting as canonical HTML, or nil when it has none.
+    /// The front's formatting as canonical HTML (`Formatting.html`), whose
+    /// plain text is the front's, or nil when it has none.
     public let frontHTML: String?
-    /// The back's formatting as canonical HTML, or nil when it has none.
+    /// The back's formatting as canonical HTML, as the front's, or nil when
+    /// it has none.
     public let backHTML: String?
     /// The front's image, or nil when it has none.
     public let frontImage: ImageName?
@@ -82,9 +85,8 @@ extension Card {
         type = try typeColumn.flatMap { try CardType(column: $0, ofCard: id, among: userTypes) }
         front = try row.decode(forColumn: "front")
         back = try row.decode(forColumn: "back")
-        // Stub until #619's build: the card table has no HTML yet.
-        frontHTML = nil
-        backHTML = nil
+        frontHTML = try formatting(in: row, column: "frontHTML", of: front)
+        backHTML = try formatting(in: row, column: "backHTML", of: back)
         frontImage = try fileName(in: row, column: ImageName.columns.front, ofCard: id)
         backImage = try fileName(in: row, column: ImageName.columns.back, ofCard: id)
         frontSound = try fileName(in: row, column: SoundName.columns.front, ofCard: id)
@@ -169,6 +171,34 @@ public enum SideMedia: Sendable, Equatable {
     case sound
 }
 
+/// The formatting a side whose text is `text` has in `column` of its row, its
+/// HTML, or nil for none, or when it's no longer the formatting of the text,
+/// as a record from a Ficha that knows no HTML can leave it, beside a newer
+/// text.
+private func formatting(in row: Row, column: String, of text: String) throws -> String? {
+    let html: String? = try row.decode(forColumn: column)
+    return html.flatMap { CardContent.isFormatting($0, of: text) ? $0 : nil }
+}
+
+/// Drops the HTML of `side` of card `cardID` when it's no longer the
+/// formatting of the side's text: as sync takes a side from a record that a
+/// Ficha that knows no HTML saved with a new text, leaving the HTML it
+/// doesn't know (`SyncedTable.cards`).
+func dropFormatting(ofSide side: CardSide, ofCard cardID: Int64, in db: Database) throws {
+    let (textColumn, htmlColumn) = side == .front ? ("front", "frontHTML") : ("back", "backHTML")
+    guard
+        let row = try Row.fetchOne(
+            db, sql: "SELECT \(textColumn), \(htmlColumn) FROM card WHERE id = ?", arguments: [cardID])
+    else {
+        return
+    }
+    let text: String = try row.decode(forColumn: textColumn)
+    let html: String? = try row.decode(forColumn: htmlColumn)
+    if let html, !CardContent.isFormatting(html, of: text) {
+        try db.execute(sql: "UPDATE card SET \(htmlColumn) = NULL WHERE id = ?", arguments: [cardID])
+    }
+}
+
 /// The file, an image or a sound, a side of card `cardID` refers to in
 /// `column` of its row, or nil for none. A name that isn't one of `Name`
 /// fails, as a card the engine never saved.
@@ -190,6 +220,14 @@ extension CardContent {
         keepingFiles(
             frontImage: card.frontImage, backImage: card.backImage, frontSound: card.frontSound,
             backSound: card.backSound)
+    }
+
+    /// This content with the formatting of `card`'s sides where a side gives
+    /// none and its text is the card's, as a way in that doesn't speak HTML
+    /// changes a card: the Cards window's edit, the card form, or `ficha
+    /// fix` without `"html": true`. A side whose text changed has none.
+    func keepingFormatting(of card: Card) -> CardContent {
+        keepingFormatting(front: card.front, frontHTML: card.frontHTML, back: card.back, backHTML: card.backHTML)
     }
 }
 
@@ -265,11 +303,12 @@ func replaceSides(of cardID: Int64, with content: CardContent, at now: Date, in 
     return try updateCard(
         cardID,
         setting: """
-            front = ?, back = ?, frontImage = ?, backImage = ?, frontSound = ?, backSound = ?, editedAt = ?
+            front = ?, back = ?, frontHTML = ?, backHTML = ?, frontImage = ?, backImage = ?, frontSound = ?,
+            backSound = ?, editedAt = ?
             """,
         to: [
-            content.front, content.back, content.frontImage?.rawValue, content.backImage?.rawValue,
-            content.frontSound?.rawValue, content.backSound?.rawValue,
+            content.front, content.back, content.frontHTML, content.backHTML, content.frontImage?.rawValue,
+            content.backImage?.rawValue, content.frontSound?.rawValue, content.backSound?.rawValue,
             before.hasSides(of: content) ? before.editedAt : now,
         ],
         in: db
@@ -278,13 +317,14 @@ func replaceSides(of cardID: Int64, with content: CardContent, at now: Date, in 
 
 extension Card {
     /// Whether the card's front and back are those of `content`, each with
-    /// its image and its sound.
+    /// its formatting, its image and its sound.
     fileprivate func hasSides(of content: CardContent) -> Bool {
         (front, back, frontImage, backImage, frontSound, backSound)
             == (
                 content.front, content.back, content.frontImage, content.backImage, content.frontSound,
                 content.backSound
             )
+            && (frontHTML, backHTML) == (content.frontHTML, content.backHTML)
     }
 }
 

@@ -33,13 +33,15 @@ extension Engine {
     /// whatever `content` holds, since the window shows none of them, and
     /// the database keeps the three as they are (#538, #607), a user type
     /// this device doesn't hold yet included, which the card reads as no
-    /// type.
+    /// type. The window doesn't show a side's formatting yet (#621), so a
+    /// side whose text stays the same keeps it, and one whose text changed
+    /// loses it.
     @discardableResult
     func editFromTheCardsWindow(_ cardID: Int64, with content: CardContent, deck: String, bothWays: Bool)
         throws(EngineError) -> Card
     {
         try edit(cardID) { card, editedAt, db in
-            _ = try replaceSides(of: card.id, with: content, at: editedAt, in: db)
+            _ = try replaceSides(of: card.id, with: content.keepingFormatting(of: card), at: editedAt, in: db)
             return try setDeckAndBothWays(of: card, deck: deck, bothWays: bothWays, in: db)
         }
     }

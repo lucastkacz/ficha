@@ -70,15 +70,15 @@ extension Engine {
     }
 }
 
-/// What `card` holds, as an export writes it, which every card it read
-/// makes, since every card came in through the same check, its deck, and
-/// whether it goes both ways.
+/// What `card` holds, its sides' formatting included, as an export writes
+/// it, which every card it read makes, since every card came in through the
+/// same check, its deck, and whether it goes both ways.
 private func exportedCard(of card: Card) throws -> CardsTextFile.ExportedCard {
     guard
         let content = CardContent(
             type: card.type, front: card.front, back: card.back, tags: card.tags, source: card.source,
             frontImage: card.frontImage, backImage: card.backImage, frontSound: card.frontSound,
-            backSound: card.backSound)
+            backSound: card.backSound, frontHTML: card.frontHTML, backHTML: card.backHTML)
     else {
         throw unreadable("Card \(card.id) has a blank front or back")
     }
