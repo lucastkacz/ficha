@@ -253,7 +253,10 @@ extension Engine {
     /// repeats one (`repeatedCards(of:in:)`), with its back as the file has
     /// it: so a card of the user's own with a word of Palabras lindas on its
     /// front, such as "serendipia", doesn't count, and an update of the app
-    /// that changes a card's back still finds the deck by the others.
+    /// that changes a card's back still finds the deck by the others. A deck
+    /// of the first edition whose cards the second keeps, as Palabras lindas'
+    /// words and backs, counts the second as added; one whose fronts changed,
+    /// as a picture card's, which now asks its question, doesn't (#644).
     public func hasAdded(_ file: FichaDeckFile) throws(EngineError) -> Bool {
         try !fichaDecks(among: [file], added: true).isEmpty
     }

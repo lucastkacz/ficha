@@ -656,13 +656,14 @@ final class FichaDecksTests {
 
     // The user added Arte argentino, the first edition of Pinturas, with its
     // paintings alone on their fronts and their backs as plain text, and
-    // reviewed its first card.
+    // reviewed its first card. The second edition's fronts carry its
+    // question, so none of its cards repeats one of theirs.
     @Test(
-        "a user who added a deck of the first edition keeps it as it is, and the second edition's deck is offered as not added, and comes in whole beside it",
+        "a user who added Arte argentino, the first edition of Pinturas, keeps it as it is, and the second edition's Pinturas, whose fronts changed, is offered as not added, and comes in whole beside it",
         .bug(id: 644))
-    func aFirstEditionDeckStaysAsItIs() async throws {
+    func aFirstEditionDeckWhoseFrontsChangedStaysAsItIs() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
-        try await engine.addDeck(at: try await firstEditionOfPinturas(from: shipped))
+        try await engine.addDeck(at: try await firstEdition(of: shipped, as: "Arte argentino"))
         try engine.meet(try #require(try engine.cards().first))
         let before = try engine.cards()
         let file = try await engine.readFichaDeck(.pinturas, at: shipped)
@@ -684,6 +685,38 @@ final class FichaDecksTests {
         #expect(added.added == 50)
         #expect(try engine.cards().filter { $0.deck == "Arte argentino" } == before)
         #expect(try engine.cards().count { $0.deck == FichaDeck.pinturas.name } == 50)
+    }
+
+    // The user added Palabras lindas' first edition, out of any folder, with
+    // its words and their backs as plain text, and reviewed its first card.
+    // The second edition keeps its words and their backs, and adds their
+    // formatting beside them, so each of its cards repeats one of theirs, and
+    // the deck counts as added: Lucas starts his cards over rather than keep
+    // the first edition (#644).
+    @Test(
+        "a user who added the first edition of Palabras lindas, whose words and backs the second edition keeps, has the second edition counted as added: the Cards window doesn't offer it, and adding it brings none of its cards",
+        .bug(id: 644))
+    func theFirstEditionOfPalabrasLindasCountsAsAdded() async throws {
+        let shipped = try fichaDeckFileInTheRepo(of: .palabrasLindas)
+        try await engine.addDeck(at: try await firstEdition(of: shipped, as: "Palabras lindas"))
+        try engine.meet(try #require(try engine.cards().first))
+        let before = try engine.cards()
+        let file = try await engine.readFichaDeck(.palabrasLindas, at: shipped)
+        let lunfardo = try await engine.readFichaDeck(.lunfardo, at: try fichaDeckFileInTheRepo(of: .lunfardo))
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+
+        window.offerFichaDecks([.palabrasLindas: .success(file), .lunfardo: .success(lunfardo)])
+        let offered = window.offeredFichaDecks
+        let isAdded = try engine.hasAdded(file)
+        let added = try engine.addFichaDeck(file)
+
+        #expect(before.count == 40)
+        #expect(before.allSatisfy { $0.deck == "Palabras lindas" && $0.frontHTML == nil && $0.backHTML == nil })
+        #expect(offered == [.lunfardo])
+        #expect(isAdded)
+        #expect(added.added == 0)
+        #expect(try engine.cards() == before)
     }
 
     /// When the new cards of `deck` in `engine`'s queue are all met at
@@ -739,20 +772,22 @@ final class FichaDecksTests {
         return file
     }
 
-    /// A first edition of Pinturas, as the app brought it before ADR 0054:
-    /// the deck Arte argentino, out of any folder, its paintings alone on
-    /// their fronts and their backs as plain text, made from `shipped`'s
+    /// A first edition of the one of Ficha's decks `shipped` holds, as the
+    /// app brought it before ADR 0054: the deck `name`, out of any folder,
+    /// its sides as plain text, with no formatting, and a picture card's
+    /// front its picture alone, with no question, made from `shipped`'s
     /// cards in a Ficha of its own and exported as Ficha exports a deck.
-    private func firstEditionOfPinturas(from shipped: URL) async throws -> URL {
+    private func firstEdition(of shipped: URL, as name: String) async throws -> URL {
         let ficha = try Engine(location: .inMemory, time: time, calendar: calendar)
         try await ficha.addDeck(at: shipped)
         for old in try ficha.cards() {
             let content = try card(
-                old.type, front: "", back: old.back, source: old.source, frontImage: old.frontImage)
-            try ficha.edit(old.id, with: content, deck: "Arte argentino")
+                old.type, front: old.frontImage == nil ? old.front : "", back: old.back, source: old.source,
+                frontImage: old.frontImage)
+            try ficha.edit(old.id, with: content, deck: name)
         }
-        let file = folder.appending(path: "Arte argentino.ficha")
-        try ficha.export(.deck("Arte argentino"), to: file)
+        let file = folder.appending(path: "\(name).ficha")
+        try ficha.export(.deck(name), to: file)
         return file
     }
 }
