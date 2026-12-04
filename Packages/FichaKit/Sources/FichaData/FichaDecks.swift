@@ -144,6 +144,10 @@ public struct FichaDeckPreview: Sendable {
         /// The front's text, empty when it has none, which names the tile
         /// for VoiceOver, a picture's too.
         public let front: String
+        /// The formatting of the front's text, which a tile of its text
+        /// shows it with, as an added deck's tile does, or nil when it has
+        /// none (`CardContent.textFormatting(on:)`, #644).
+        public let frontFormatting: Formatting?
     }
 
     /// The deck.
@@ -168,7 +172,9 @@ public struct FichaDeckPreview: Sendable {
         file.cardCount
     }
 
-    /// The chosen card, whole, or nil until one is chosen.
+    /// The chosen card, whole, its sides' formatting too, which shows as an
+    /// added card's does (`CardContent.textFormatting(on:)`, #644), or nil
+    /// until one is chosen.
     public var chosenCard: CardContent? {
         chosenIndex.map { file.preview.cards[$0].content }
     }
@@ -200,7 +206,8 @@ public struct FichaDeckPreview: Sendable {
             let content = card.content
             let face = CardsWindowState.Tile.Face(
                 front: content.front, image: content.frontImage, sound: content.frontSound)
-            return Tile(id: index, face: face, front: content.front)
+            return Tile(
+                id: index, face: face, front: content.front, frontFormatting: content.textFormatting(on: .front))
         }
     }
 

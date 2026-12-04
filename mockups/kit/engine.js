@@ -338,6 +338,11 @@
             order: i,
             front: c.front,
             back: c.back,
+            // Each side's formatting as Ficha's canonical HTML, as the deck's
+            // file holds it, or null for none (#644): the preview of one of
+            // Ficha's decks draws it.
+            frontHTML: c.frontHTML || null,
+            backHTML: c.backHTML || null,
             picture: Boolean(c.picture),
             source: c.source || null,
             tags: c.tags || [],
@@ -781,8 +786,9 @@
       const order = s.cards.filter((c) => c.deckId === deckId).length;
       s.cards = [
         ...s.cards,
-        { id: `${deckId}-${order}`, deckId, order, front, back, picture: false, source, bothWays, tags: [], state: 'new',
-          step: 0, mem: null, due: null, last: null, createdAt: s.now, editedAt: null, reviewLog: [] },
+        { id: `${deckId}-${order}`, deckId, order, front, back, frontHTML: null, backHTML: null, picture: false, source,
+          bothWays, tags: [], state: 'new', step: 0, mem: null, due: null, last: null, createdAt: s.now, editedAt: null,
+          reviewLog: [] },
       ];
       this.log(`Added “${front}” to ${this.deck(deckId).name}`, 'deck');
       this.changed();

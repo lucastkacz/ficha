@@ -525,22 +525,40 @@
   // One of Ficha's decks not added, seen whole (#598), in the Cards window
   // and the Welcome page's preview (#640): its cards as tiles, in its file's
   // order, with no dot, since they aren't the user's yet, and the card
-  // chosen, front and back, with nothing to edit.
+  // chosen, front and back, with nothing to edit. Each side's text shows
+  // its formatting, as the app's preview does (#644).
   // ---------------------------------------------------------------------
   function PreviewGrid({ deck, cards, cardId, setCardId }) {
     return html`<div className="gridwrap"><div className="grid" role="list" aria-label=${`Cards in ${deck.name}, one of Ficha's decks`}>
       ${cards.map((c) => html`<button type="button" role="listitem" key=${c.id} aria-pressed=${c.id === cardId}
         className=${['tile', c.picture && 'picture'].filter(Boolean).join(' ')} onClick=${() => setCardId(c.id)}>
-        ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<span className="f">${c.front}</span>`}</button>`)}
+        ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<${SideText} className="f" text=${c.front} sideHTML=${c.frontHTML} />`}</button>`)}
     </div></div>`;
   }
 
   function PreviewCard({ card }) {
     return card
       ? html`<div className="one-card">${card.picture ? html`<${CardPicture} card=${card} />` : null}
-          ${card.front ? html`<div className="front">${card.front}</div>` : null}
-          <${Divider} /><div className="back">${card.back}</div></div>`
+          ${card.front ? html`<${SideText} className="front" text=${card.front} sideHTML=${card.frontHTML} />` : null}
+          <${Divider} /><${SideText} className="back" text=${card.back} sideHTML=${card.backHTML} /></div>`
       : html`<p className="none">No card selected</p>`;
+  }
+
+  // A side's text, as `SideText` in App/FormattedSideText.swift draws it:
+  // with its formatting, from Ficha's canonical HTML (ADR 0052), when it has
+  // some, else as plain text. The HTML names Title and Small large and
+  // small, which the app draws 1.3 and 0.85 times Body, and Serif serif,
+  // which it draws in New York (App/FormattingAttributes.swift), so the
+  // mock does too. Only the HTML of Ficha's decks' files, from
+  // kit/decks.js, comes here. A color shows as the file holds it, in dark
+  // mode too, where the app lightens it.
+  function SideText({ className, text, sideHTML }) {
+    if (!sideHTML) return html`<span className=${className}>${text}</span>`;
+    const drawn = sideHTML
+      .replace(/font-size: large/g, 'font-size: 1.3em')
+      .replace(/font-size: small/g, 'font-size: 0.85em')
+      .replace(/font-family: serif/g, 'font-family: var(--font-serif)');
+    return html`<span className=${className} dangerouslySetInnerHTML=${{ __html: drawn }} />`;
   }
 
   // ---------------------------------------------------------------------

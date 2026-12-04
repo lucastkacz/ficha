@@ -12,8 +12,8 @@ import SwiftUI
 // what they show.
 
 /// The cards of one of Ficha's decks not added, as tiles at the card size,
-/// as many a row as fit, each its front's picture or else its text, the
-/// chosen one ringed in the accent color. A click chooses a tile, and the
+/// as many a row as fit, each its front's picture or else its text, with
+/// its formatting (#644), the chosen one ringed in the accent color. A click chooses a tile, and the
 /// arrow keys move the choice while the grid has the keyboard, which a click
 /// gives it, as does its appearing when it `takesFocus`. The tiles read their
 /// pictures from the deck's file, which holds them in memory, as an added
@@ -60,7 +60,7 @@ struct FichaDeckGrid: View {
                 CardTile(
                     face: tile.face, front: tile.front, mark: nil, isSelected: preview.chosenIndex == tile.id,
                     thumbnails: thumbnails, images: images, readAt: .distantPast,
-                    thumbnailSide: thumbnailLongestSide(at: cardSize)
+                    thumbnailSide: thumbnailLongestSide(at: cardSize), frontFormatting: tile.frontFormatting
                 )
                 .onTapGesture {
                     isFocused = true
@@ -116,9 +116,10 @@ struct FichaDeckGrid: View {
 
 /// A card of one of Ficha's decks not added, whole, in a box of its own, as
 /// the mock draws it: its front, its image above its text when it has both,
-/// then a line, and its back the same way, at the card size, scrolling when
-/// it's taller than its place. It offers nothing to do with it: the card
-/// isn't the user's until Add Deck….
+/// then a line, and its back the same way, at the card size, each side's
+/// text with its formatting, as the review panel shows it once added
+/// (`SideText`, #644), scrolling when it's taller than its place. It offers
+/// nothing to do with it: the card isn't the user's until Add Deck….
 struct FichaDeckCardView: View {
     let card: CardContent
     /// The space around the box: the Cards window's detail's, or none in the
@@ -139,15 +140,13 @@ struct FichaDeckCardView: View {
                     SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
                 }
                 if !card.front.isEmpty {
-                    TextAsItReads(card.front)
-                        .cardFont(.title3)
+                    SideText(text: card.front, formatting: card.textFormatting(on: .front), style: .title3)
                 }
                 Divider()
                 if let name = card.backImage {
                     SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
                 }
-                TextAsItReads(card.back)
-                    .cardFont(.body)
+                SideText(text: card.back, formatting: card.textFormatting(on: .back), style: .body)
                     .foregroundStyle(.secondary)
             }
             .textSelection(.enabled)

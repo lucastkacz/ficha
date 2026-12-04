@@ -133,8 +133,10 @@ enum Window: String, CaseIterable {
     /// scrolled to the deck's row: its emoji, its name and how many cards it
     /// brings in the grid's place, with Add Deck…, which `--key return` asks
     /// How fast? for, and under them all its cards as tiles, in its file's
-    /// order, with no dot (#598), the first chosen, and shown whole, a word,
-    /// front and back, in the detail's.
+    /// order, with no dot (#598), each word in Serif, and the first chosen,
+    /// and shown whole in the detail's, with its formatting (#644): the word
+    /// in Serif, and its back, what it means, then where it comes from in
+    /// italics.
     case cardsFichaDeckWords = "cards-ficha-deck-words"
     /// The same on Pinturas, with its description under its name, whose
     /// tiles are paintings, each whole on its 4:3 ground, and the first
@@ -274,12 +276,14 @@ enum Window: String, CaseIterable {
     /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
     /// name, and its count of cards, at the top; its cards as tiles at the
     /// leading side, a dozen in view, and its first card, chosen as the
-    /// preview opens, shown whole at the trailing side, from which
-    /// `--key down` chooses the card below it, since the grid takes the
-    /// keyboard as the preview opens; and Done, which `--key escape` presses,
-    /// back to the decks with nothing picked, and Pick This Deck, which
-    /// `--key return` presses, back to the decks with Flores de florería
-    /// picked.
+    /// preview opens, shown whole at the trailing side, with its formatting
+    /// (#644): "¿Qué flor es?" small and gray under its photo, and its back
+    /// the flower's name in bold, its scientific name in green italics, its
+    /// line and its credit, small and gray; from which `--key down` chooses
+    /// the card below it, since the grid takes the keyboard as the preview
+    /// opens; and Done, which `--key escape` presses, back to the decks with
+    /// nothing picked, and Pick This Deck, which `--key return` presses, back
+    /// to the decks with Flores de florería picked.
     case welcomePreview = "welcome-preview"
     /// The same on Pinturas, with the card that draws tallest at the
     /// trailing side chosen, by its picture and its text, which the tool

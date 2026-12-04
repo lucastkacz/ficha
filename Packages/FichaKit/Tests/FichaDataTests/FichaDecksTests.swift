@@ -251,6 +251,46 @@ final class FichaDecksTests {
         #expect(try !engine.hasAdded(words))
     }
 
+    // Neither deck is added. The user chooses Palabras lindas' first word,
+    // then Pinturas' first painting, as the Cards window and the Welcome
+    // page's preview both do.
+    @Test(
+        "one of Ficha's decks not added shows its cards with the formatting its file holds: each tile's front, a word in Serif, and both sides of the card chosen, a painting's question in Small and its title in bold at Title",
+        .bug(id: 644))
+    func aFichaDeckNotAddedShowsItsFormatting() async throws {
+        let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let wordFronts = words.preview.cards.map { $0.content.frontHTML.map { Formatting(html: $0) } }
+        let paintingFronts = pinturas.preview.cards.map { $0.content.frontHTML.map { Formatting(html: $0) } }
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(pinturas)])
+
+        window.choose(.fichaDeck(.palabrasLindas))
+        window.chooseFichaDeckCard(0)
+        let onWords = try #require(window.fichaDeckPreview)
+        window.choose(.fichaDeck(.pinturas))
+        window.chooseFichaDeckCard(0)
+        let onPaintings = try #require(window.fichaDeckPreview)
+        let word = try #require(onWords.chosenCard)
+        let painting = try #require(onPaintings.chosenCard)
+        let wordTile = lineMarks(try #require(onWords.tiles.first?.frontFormatting).html)
+        let question = lineMarks(try #require(painting.textFormatting(on: .front)).html)
+        let paintingBack = try #require(painting.textFormatting(on: .back))
+        let backLines = lineMarks(paintingBack.html)
+
+        #expect(onWords.tiles.map(\.frontFormatting) == wordFronts)
+        #expect(onPaintings.tiles.map(\.frontFormatting) == paintingFronts)
+        #expect(wordTile.map(\.font) == [.serif])
+        #expect(word.textFormatting(on: .front) == onWords.tiles.first?.frontFormatting)
+        #expect(word.textFormatting(on: .back)?.plainText == word.back)
+        #expect(question.map(\.size) == [.small])
+        #expect(paintingBack.plainText == painting.back)
+        #expect(backLines.first?.isBold == true)
+        #expect(backLines.first?.size == .title)
+        #expect(try engine.cards() == [])
+    }
+
     // Neither deck is added; the grid lays Palabras lindas' 40 cards 4 a row.
     // Pinturas' eighth and ninth paintings each have a picture.
     @Test(
