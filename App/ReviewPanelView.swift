@@ -624,7 +624,9 @@ struct ReviewPanelView: View {
     /// for it. An upper side that reads against the panel, a Spanish card in
     /// Arabic, always goes under the line at its top, since beside the menu it
     /// would start from where the menu ends, rather than from the panel's edge
-    /// as its lower side does.
+    /// as its lower side does. So does an upper side with a picture, so that
+    /// the picture centers in the panel's width, as its lower side's does,
+    /// rather than in what the menu leaves of it (#642).
     private func sides<TopLine: View>(
         of card: Card, _ way: Way, showingLowerSide: Bool, buttons: TopButtons, in panel: ReviewPanelModel,
         @ViewBuilder topLine: () -> TopLine
@@ -641,7 +643,9 @@ struct ReviewPanelView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         return ViewThatFits(in: .vertical) {
-            if layoutDirection.readsFromLeadingSide(card.text(on: way.upperSide)) {
+            if card.image(on: way.upperSide) == nil,
+                layoutDirection.readsFromLeadingSide(card.text(on: way.upperSide))
+            {
                 VStack(alignment: .leading, spacing: 16) {
                     header {
                         VStack(alignment: .leading, spacing: 8) {
