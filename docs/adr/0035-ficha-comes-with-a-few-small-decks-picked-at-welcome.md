@@ -8,6 +8,8 @@
 
 > Changed in part by [ADR 0052](0052-a-welcome-page-that-shows-ficha-working-fichas-decks-seen-before-theyre-added-folders-formatting-a-card-in-several-decks-and-done-for-today.md), whose Welcome page first shows Ficha working, lets the user see each of Ficha's decks whole with Preview…, and, after one of them, ends with Shall we begin? and its first card (2026-12-01).
 
+> Changed in part by [ADR 0054](0054-fichas-decks-second-edition-eight-decks-in-three-folders-a-question-on-the-front-photos-of-one-shape-and-a-deck-or-a-folder-to-pick.md), whose Welcome page offers Ficha's decks by folder, eight in three, and takes one deck or a whole folder as its pick (2026-12-04).
+
 ADR 0029 has Ficha come with no decks, not even for the beta: a newcomer who doesn't come from Anki opens it empty, and on 2026-11-06 Lucas said the app is only the app. On 2026-11-13 and 2026-11-14 the examples he gave of what Ficha is for were decks: new words, the types of clouds, the twenty highest mountains, famous paintings (ADR 0032). The seven free days count from the first card (ADR 0029), and Ficha makes no network connection of its own (ADR 0017), so a deck it offers has to come inside the app. In the debate of 2026-11-24 Lucas chose to bring a few inside, for now, and approved it as a decision; later he'd like a web page where people share decks. It changes ADR 0029 in part.
 
 - **Four to six small decks of Ficha's own.** 14 to 50 cards each, in English, inside the app.

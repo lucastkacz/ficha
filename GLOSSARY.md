@@ -46,7 +46,7 @@ The subject a card lives in, like "historia" or "Great Works of Art". Each card 
 _Avoid_: collection, category, nested deck, subdeck, parent
 
 **Folder**:
-What sorts the user's decks in the Cards window, as "Flores" holds Flores de Buenos Aires and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052).
+What sorts the user's decks in the Cards window, as "Flores" holds Flores de Argentina and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052). Ficha's decks come in three, and each comes into its folder, made when the user has none by that name (ADR 0054).
 _Avoid_: collection, group, parent deck
 
 **Default**:
@@ -54,7 +54,7 @@ The home deck of a card the user didn't put in a deck, or of one that came in wi
 _Avoid_: no deck, unsorted, inbox
 
 **Ficha's decks**:
-The three small decks Ficha comes with, in Spanish for now, which the user picks at the Welcome page or later, in the Cards window; they see all of a deck's cards before adding it, there or with Preview… at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
+The eight small decks Ficha comes with, in Spanish for now, in three folders: Flores, with Flores de Argentina, Flores de florería and Flores del mundo; Arte argentino, with Pinturas and Esculturas; and Palabras, with Palabras lindas, Lunfardo and Originarias (ADR 0054). A card with a picture asks under it what it shows, as "¿Qué flor es?", and its back has formatting. The user picks one deck, or a whole folder, at the Welcome page or later, in the Cards window; they see all of a deck's cards before adding it, there or with Preview… at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
 _Avoid_: sample cards, starter deck, preset
 
 **Description**:
@@ -307,7 +307,7 @@ _Avoid_: in sync, all synced
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says welcome, what Ficha is and how it works, naming FSRS, and where to look for its icon in the menu bar, offers Ficha's decks, saying they come with it, each with Preview…, which shows the deck in the page itself (ADR 0053), or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, when a review now would bring its first card, Shall we begin?, whose Show Me a Card brings that card at once, before any other, and whose Later leaves it to come on its own (ADR 0052); Skip passes it with no deck, straight to the question on login.
+The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says welcome, what Ficha is and how it works, naming FSRS, and where to look for its icon in the menu bar, offers Ficha's decks by folder, saying they come with it, each with Preview…, which shows the deck in the page itself (ADR 0053), one deck or a whole folder to pick (ADR 0054), or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks or a folder of them, when a review now would bring its first card, Shall we begin?, whose Show Me a Card brings that card at once, before any other, and whose Later leaves it to come on its own (ADR 0052); Skip passes it with no deck, straight to the question on login.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha
