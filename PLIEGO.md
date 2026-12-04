@@ -38,7 +38,7 @@ What the method's commands read about Ficha (`.claude/method/method.md`), approv
   - `Environment › Method`: the skills, this pliego, `CLAUDE.md`, the documents agents read, the method's page kit and its map, and `mockups/`, the web mocks and the Lab.
   - `Environment › Guards`: CI, the `Makefile`, the hooks, the permissions, the subagents' types.
   - `Environment › Hands-free`: the tools that drive, see and test Ficha, and the hand checks.
-  - `Environment › Publishing`: `make upload`, the try of each build in Ficha Dev before it (ADR 0053), TestFlight, the tags, iCloud's schema.
+  - `Environment › Publishing`: `make upload`, the try of each build in Ficha Dev before it (ADR 0053, provisional), TestFlight, the tags, iCloud's schema.
 
 ## How it's drawn
 
@@ -91,13 +91,13 @@ Each kind of work, as a cloud session does it by `CLAUDE.md`'s Shipping:
 - ✓ Fetching the images of Ficha's decks from Wikimedia Commons: the cloud, in Lucas's environment `ficha`, which reaches `commons.wikimedia.org` and `upload.wikimedia.org`; the built-in one refuses both (ADR 0040).
 - ○ The pictures of Ficha: GitHub's Macs, if the probe shows they draw Ficha's windows (#480); until then, Lucas's Mac, through Remote Control.
 - ✓ The hand checks an agent can run (#473): Lucas's Mac, through Remote Control.
-- ○ The try of a build in Ficha Dev, from scratch, before its upload (ADR 0053): Lucas's Mac, through Remote Control, with the command #646 builds; until then, a `FICHA_DEV_SCRATCH` run under a new name and Debug's Welcome page.
+- ✓ The try of a build in Ficha Dev, from scratch, before its upload (ADR 0053): Lucas's Mac, through Remote Control, with the command #646 builds, provisionally `make try`; until then, a `FICHA_DEV_SCRATCH` run under a new name ("Agents' runs of Ficha Dev's `ficha`") and Debug's Welcome page.
 - ○ An agent's runs of Ficha, with `ficha`, `make render`'s clicks or the simulator: Lucas's Mac, through Remote Control, as the hand checks; GitHub's Macs, if the probe shows they can (#480).
 - ✓ An acceptance criterion's proof: `test` runs where the tests do, `review` where the reviews do, `picture` where its picture is made, above, and `hand` on Lucas's Mac, from the Hand checks issue.
 - ◐ In the cloud, a node's branch is the one the session is given.
 - ○ The guards: no hook of the repo ran in a cloud session on 2026-11-23, and none matches the session's GitHub tools (#479). Until they do, a cloud session keeps them itself.
 
-What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign with his team and reach App Store Connect and his iPhone; and the checks by hand, which need his hands, his meetings and his accounts.
+What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign with his team and reach App Store Connect and his iPhone; the try of each build before its upload (ADR 0053); and the checks by hand, which need his hands, his meetings and his accounts.
 
 ## Model and effort
 
