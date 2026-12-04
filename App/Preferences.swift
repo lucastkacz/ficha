@@ -24,16 +24,13 @@ private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "settin
 /// it starts the run over, leaving Ficha Dev's alone (#646).
 enum Preferences {
     /// Where the settings are stored: the app's own preferences, or a scratch
-    /// run's. A scratch name that can't name one leaves the app's, since the
-    /// app's data folder already fails on it and the app doesn't open.
+    /// run's, as `StartingOver.preferencesDomain(for:in:)` says. A scratch
+    /// name that can't name one leaves the app's, since the app's data folder
+    /// already fails on it and the app doesn't open.
     private static let store: UserDefaults = {
-        guard let scratch = try? AppVariant.current.scratchName,
-            let store = UserDefaults(
-                suiteName: StartingOver.preferencesDomain(of: scratch, in: AppVariant.current.bundleIdentifier))
-        else {
-            return .standard
-        }
-        return store
+        let domain = StartingOver.preferencesDomain(
+            for: try? AppVariant.current.scratchName, in: AppVariant.current.bundleIdentifier)
+        return domain.flatMap(UserDefaults.init(suiteName:)) ?? .standard
     }()
 
     /// The names of the stored settings that couldn't be read so far.

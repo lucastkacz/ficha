@@ -25,7 +25,10 @@ enum WidgetHandover {
     /// them: in the defaults of the app's App Group, Apple's documented way
     /// to share data with an extension, where the app and its widget share
     /// the group (`AppVariant.groupDefaults`).
+    /// A scratch run of Ficha Dev hands nothing over, since the widget shows
+    /// Ficha Dev's own cards, with Ficha Dev's settings (#646).
     static func handOver(_ settings: WidgetSettings) {
+        guard (try? AppVariant.current.scratchName) == nil else { return }
         let group = AppVariant.current.groupDefaults
         group?.set(settings.cardsPerAppearance, forKey: cardsPerAppearanceKey)
         group?.set(StoredReviewsADay(settings.reviewsADay).stored, forKey: reviewsADayKey)

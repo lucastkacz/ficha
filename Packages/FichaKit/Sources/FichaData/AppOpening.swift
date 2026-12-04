@@ -99,9 +99,10 @@ public struct AppOpening: Sendable {
     }
 
     /// Takes the button the user pressed, which sets start at login up, so
-    /// the page never shows again, and turns it on for Open at Login.
+    /// the page never shows again, and turns it on for Open at Login, in the
+    /// real Ficha alone.
     public mutating func answer(_ answer: Answer) {
         isSetUp = true
-        turnsOnStartAtLogin = answer == .openAtLogin
+        turnsOnStartAtLogin = appMayStartAtLogin && answer == .openAtLogin
     }
 }

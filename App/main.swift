@@ -20,32 +20,22 @@ if CommandLine.arguments.dropFirst().first == ScratchZonesDeletion.argument {
 
 /// Starts the scratch run `FICHA_DEV_SCRATCH` names over, as `StartingOver`
 /// says, before the app opens, so the app then opens it as someone new finds
-/// the real Ficha, with the Welcome page. It refuses in the real Ficha and
-/// without a scratch run's name, so Ficha Dev's own cards are never reached,
-/// and quits saying why before anything opens. Its messages are an agent's,
-/// in English and verbatim, as `ScratchZonesDeletion`'s are.
+/// the real Ficha, with the Welcome page. `StartingOver` refuses in the real
+/// Ficha and without a scratch run's name, so Ficha Dev's own cards are never
+/// reached, and then it quits saying why, before anything opens. Its messages
+/// are an agent's, in English and verbatim, as `ScratchZonesDeletion`'s are.
 enum ScratchStartOver {
     /// Whether this launch started the scratch run over, which the app's
     /// opening reads to show the Welcome page.
     private(set) static var happened = false
 
     static func run() {
-        let scratchName: ScratchName?
         do {
-            scratchName = try AppVariant.current.scratchName
-        } catch {
-            stop(error.localizedDescription)
-        }
-        guard let name = scratchName else {
-            stop(
-                """
-                Only a scratch run of Ficha Dev starts over, the one FICHA_DEV_SCRATCH names: run make try, which \
-                opens Ficha Dev with FICHA_DEV_SCRATCH=try and \(StartingOver.argument).
-                """)
-        }
-        do {
+            // StartingOver refuses without a scratch run, before it reaches
+            // the data folder, which is then the app's own.
             try StartingOver.startOver(
-                name, dataFolder: try AppVariant.current.dataFolder, appDomain: AppVariant.current.bundleIdentifier)
+                try AppVariant.current.scratchName, dataFolder: try AppVariant.current.dataFolder,
+                appDomain: AppVariant.current.bundleIdentifier)
         } catch {
             stop(error.localizedDescription)
         }

@@ -89,10 +89,54 @@ final class StartingOverTests {
         #expect(try setting(in: otherScratchDomain) != nil)
     }
 
-    @Test("a scratch run's preferences are a domain of their own, apart from the app's", .bug(id: 646))
+    @Test(
+        "a scratch run keeps its settings in a domain of its own, and a plain launch in the app's",
+        .bug(id: 646))
     func aScratchRunHasPreferencesOfItsOwn() {
         #expect(scratchDomain != appDomain)
         #expect(scratchDomain != otherScratchDomain)
+        #expect(StartingOver.preferencesDomain(for: scratch, in: appDomain) == scratchDomain)
+        #expect(StartingOver.preferencesDomain(for: nil, in: appDomain) == nil)
+    }
+
+    // A deletion path: the real Ficha and a plain Ficha Dev name no scratch
+    // run, and their data folder is their own cards'.
+    @Test("without a scratch run, starting over refuses, and removes nothing", .bug(id: 646))
+    func startingOverRefusesWithoutAScratchRun() throws {
+        try fillTheGroup()
+
+        #expect(throws: StartingOverError.self) {
+            try StartingOver.startOver(nil, dataFolder: ownFolder, appDomain: appDomain)
+        }
+
+        #expect(FileManager.default.fileExists(atPath: ownFolder.appending(path: "Ficha.sqlite").path))
+        #expect(try setting(in: appDomain) != nil)
+    }
+
+    // The run's folder or an item in it that can't be removed, as when
+    // another process holds it or its permissions refuse: the start-over
+    // stops, saying so, and leaves the run's preferences, so a new try starts
+    // the whole run over.
+    @Test(
+        "starting over stops on what it can't remove, and leaves the run's preferences",
+        .bug(id: 646),
+        arguments: ["Images", ""])
+    func startingOverStopsOnWhatItCantRemove(lockedPath: String) throws {
+        try fillTheGroup()
+        let locked = lockedPath.isEmpty ? scratchFolder : scratchFolder.appending(path: lockedPath)
+        // The run's folder can't be listed, or the item's folder can't lose
+        // what it holds.
+        let permissions = lockedPath.isEmpty ? 0o000 : 0o555
+        try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: locked.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path)
+        }
+
+        #expect(throws: StartingOverError.self) {
+            try StartingOver.startOver(scratch, dataFolder: scratchFolder, appDomain: appDomain)
+        }
+
+        #expect(try setting(in: scratchDomain) != nil)
     }
 
     // Its deletion path: a data folder that isn't the run's, such as Ficha
@@ -154,6 +198,15 @@ final class StartingOverTests {
             appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand, startedOver: true)
 
         opening.answer(.openAtLogin)
+
+        #expect(!opening.showsWelcomePage)
+        #expect(!opening.turnsOnStartAtLogin)
+    }
+
+    @Test("a started-over run that's already set up shows no Welcome page", .bug(id: 646))
+    func aSetUpRunShowsNoPage() {
+        let opening = AppOpening(
+            appMayStartAtLogin: false, isSetUp: true, startsAtLogin: false, launch: .byHand, startedOver: true)
 
         #expect(!opening.showsWelcomePage)
     }

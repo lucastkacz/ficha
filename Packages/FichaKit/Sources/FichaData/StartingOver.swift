@@ -24,14 +24,26 @@ public enum StartingOver {
         "\(appDomain).scratch.\(scratch.rawValue)"
     }
 
+    /// The preferences' domain a launch keeps its settings in: the scratch
+    /// run's own when `scratch` names one, or nil for the app's own, its
+    /// standard defaults.
+    public static func preferencesDomain(for scratch: ScratchName?, in appDomain: String) -> String? {
+        scratch.map { preferencesDomain(of: $0, in: appDomain) }
+    }
+
     /// Starts the scratch run `scratch` over: empties `dataFolder`, its data
-    /// folder, `Scratch/<name>/` in the app's group, and removes its
+    /// folder, `Scratch/<name>/` in the app's group, then removes its
     /// preferences' domain, `preferencesDomain(of:in:)` of `appDomain`. It
-    /// refuses a folder that isn't that run's, so it never reaches the app's
-    /// own cards.
+    /// refuses without a scratch run, as in the real Ficha or a plain Ficha
+    /// Dev, and a folder that isn't that run's, so it never reaches the
+    /// app's own cards; an item it can't remove stops it, the preferences
+    /// left as they were.
     public static func startOver(
-        _ scratch: ScratchName, dataFolder: URL, appDomain: String
+        _ scratch: ScratchName?, dataFolder: URL, appDomain: String
     ) throws(StartingOverError) {
+        guard let scratch else {
+            throw .noScratchRun
+        }
         let folder = dataFolder.standardizedFileURL
         guard folder.lastPathComponent == scratch.rawValue,
             folder.deletingLastPathComponent().lastPathComponent == "Scratch"
@@ -60,6 +72,8 @@ public enum StartingOver {
 
 /// Why a scratch run couldn't start over.
 public enum StartingOverError: Error, LocalizedError {
+    /// No scratch run is named, so there's nothing to start over.
+    case noScratchRun
     /// The data folder given isn't the scratch run's, `Scratch/<name>/`.
     case notTheScratchFolder(URL, ScratchName)
     /// An item in the scratch run's folder couldn't be removed, for this
@@ -68,6 +82,9 @@ public enum StartingOverError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
+        case .noScratchRun:
+            "Only a scratch run of Ficha Dev starts over, the one FICHA_DEV_SCRATCH names: run make try, which opens "
+                + "Ficha Dev with FICHA_DEV_SCRATCH=try and \(StartingOver.argument)."
         case .notTheScratchFolder(let folder, let scratch):
             "\(folder.path) isn't the folder of the scratch run \(scratch.rawValue), Scratch/\(scratch.rawValue)/ in "
                 + "Ficha Dev's App Group's folder, so nothing was removed: start over only with FICHA_DEV_SCRATCH set."
