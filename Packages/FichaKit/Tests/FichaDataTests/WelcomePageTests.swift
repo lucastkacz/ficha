@@ -647,7 +647,7 @@ struct WelcomePageTests {
 
         page.cardsChanged()
 
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .pinturas])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.pick == nil)
         #expect(page.preview == nil)
         #expect(page.alreadyYours == [.floresDeFloreria])
@@ -672,7 +672,7 @@ struct WelcomePageTests {
         page.goOn()
 
         #expect(page.step == .start)
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .pinturas])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.failure == nil)
     }
@@ -702,13 +702,14 @@ struct WelcomePageTests {
         let namedAfterNothingCame = page.alreadyYours
         try engine.deleteDeck(FichaDeck.pinturas.name)
         page.cardsChanged()
+        let offeredLast = page.fichaDecks.map(\.deck)
 
         #expect(namedFirst == [.floresDeFloreria])
-        #expect(namedThen == FichaDeck.allCases)
-        #expect(offeredThen.isEmpty)
-        #expect(namedAfterNothingCame == FichaDeck.allCases)
-        #expect(page.fichaDecks.map(\.deck) == [.pinturas])
-        #expect(page.alreadyYours == [.palabrasLindas, .floresDeFloreria])
+        #expect(namedThen == [.floresDeFloreria, .pinturas, .palabrasLindas])
+        #expect(offeredThen == [.floresDeArgentina, .floresDelMundo, .esculturas, .lunfardo, .originarias])
+        #expect(namedAfterNothingCame == [.floresDeFloreria, .pinturas, .palabrasLindas])
+        #expect(offeredLast == [.floresDeArgentina, .floresDelMundo, .pinturas, .esculturas, .lunfardo, .originarias])
+        #expect(page.alreadyYours == [.floresDeFloreria, .palabrasLindas])
         #expect(page.failure == nil)
     }
 
@@ -742,7 +743,7 @@ struct WelcomePageTests {
         #expect(namedAfterNothingCame.isEmpty)
         #expect(page.pick == .fichaDeck(.palabrasLindas))
         #expect(page.preview == opened)
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .pinturas])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.failure == nil)
     }
@@ -778,7 +779,7 @@ struct WelcomePageTests {
         #expect(offeredThen == FichaDeck.allCases)
         #expect(alreadyYoursThen.isEmpty)
         #expect(page.step == .start)
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .pinturas])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.pick == nil)
         #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.failure == nil)
