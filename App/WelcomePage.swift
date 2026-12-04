@@ -317,21 +317,34 @@ private struct WelcomePage: View {
             }
             // One row, which scrolls sideways once the decks are more than
             // three, each tile as wide as the others, and the row as tall as
-            // its tallest, so the step keeps the page's size (#639, #644).
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(page.fichaDecks, id: \.deck) { file in
-                        tile(file)
-                            .frame(width: Self.tileWidth)
+            // its tallest, so the step keeps the page's size (#639, #644). It
+            // comes back, as the preview closes or Back returns to it, with
+            // the deck picked in sight.
+            ScrollViewReader { scroller in
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(page.fichaDecks, id: \.deck) { file in
+                            tile(file)
+                                .frame(width: Self.tileWidth)
+                                .id(file.deck)
+                        }
+                    }
+                    // As tall as the tallest tile, which each fills.
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Room for a focused tile's ring, which the scroll
+                    // view's edges would cut.
+                    .padding(4)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(
+                        Text(
+                            "Ficha's decks",
+                            comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
+                }
+                .onAppear {
+                    if case .fichaDeck(let deck)? = page.pick {
+                        scroller.scrollTo(deck)
                     }
                 }
-                // As tall as the tallest tile, which each fills.
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(
-                    Text(
-                        "Ficha's decks",
-                        comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
             }
             if !page.alreadyYours.isEmpty {
                 // Their names are verbatim, in Spanish for now (ADR 0040).

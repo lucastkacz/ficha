@@ -2272,9 +2272,9 @@ let samplePictureFront = "¿Qué bandera es?"
 /// Adds two cards to the sample cards, made by hand, so that they live in
 /// Default with them, the last to come in, each with Argentina's flag hung
 /// upright on its front, a narrow picture, so that where it sits in the
-/// width shows (#642): one whose front is the picture alone, as many of
-/// Ficha's decks' cards are, and then one whose front has a question under
-/// it and whose back has the Sun of May above its answer.
+/// width shows (#642): one whose front is the picture alone, and then one
+/// whose front has a question under it, as Ficha's decks' cards have (#644),
+/// and whose back has the Sun of May above its answer.
 func addSamplePictureCards(in engine: Engine) throws {
     let upright = try engine.addImage(SamplePicture.upright.png())
     guard
