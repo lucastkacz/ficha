@@ -67,7 +67,10 @@ final class StartingOverTests {
     }
 
     @Test(
-        "starting a scratch run over empties its folder and its preferences, and leaves Ficha Dev's own and another run's",
+        """
+        starting a scratch run over empties its folder and its preferences, and leaves Ficha Dev's own and another \
+        run's
+        """,
         .bug(id: 646))
     func startingOverEmptiesTheScratchRunAlone() throws {
         try fillTheGroup()
