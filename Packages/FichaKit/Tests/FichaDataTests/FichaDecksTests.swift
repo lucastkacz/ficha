@@ -539,6 +539,34 @@ final class FichaDecksTests {
         #expect(try ficha.queue(.defaults).map(\.deck) == [name, "Historia"])
     }
 
+    // How fast? asks for Pinturas, after its Add Deck…; meanwhile the app
+    // reads Ficha's decks again, and Pinturas' file is gone, as from a copy
+    // of the app damaged while it ran, so Start has no file to add.
+    @Test(
+        "Start in How fast? for one of Ficha's decks whose file the app no longer has adds nothing, keeps asking, and says the deck's file is missing, by its name past its folder",
+        .bug(id: 458), .bug(id: 644))
+    func startWithTheFichaDecksFileGone() async throws {
+        let file = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let gone = folder.appending(path: "\(FichaDeck.pinturas.fileName).ficha")
+        let missing = try await #require(throws: EngineError.self) {
+            try await self.engine.readFichaDeck(.pinturas, at: gone)
+        }
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([.pinturas: .success(file)])
+        window.choose(.fichaDeck(.pinturas))
+        window.askToAddFichaDeck()
+        window.offerFichaDecks([.pinturas: .failure(missing)])
+        window.dismissFailure()
+
+        window.startHowFast()
+
+        #expect(window.howFast?.subject == .fichaDeck(.pinturas))
+        #expect(window.failure?.action == .addFichaDeck(.pinturas))
+        #expect(window.failure?.error == .fichaDeckMissing("Pinturas"))
+        #expect(try engine.cards() == [])
+    }
+
     // The Cards window shows Flores de florería, not added, when its
     // cards come into the engine, before the window reads them again, as
     // iCloud would bring them from another Mac where the user added it;
