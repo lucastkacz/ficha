@@ -65,42 +65,53 @@
   .check { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; color: var(--label); white-space: nowrap; }
   .check input { margin: 0; accent-color: var(--accent); }
 
-  /* ---------- WelcomePage (#467, #597) ---------- */
-  /* The window takes each step's size, as the app's, whose view has .fixedSize(), so the buttons follow the text. */
-  .welcome { padding: 4px 28px 20px; display: flex; flex-direction: column; gap: 14px; }
-  .welcome .actions { margin-top: 0; }
-  .welcome .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: start; }
-  .welcome .hello h2 { font-size: var(--text-headline); font-weight: 600; }
+  /* ---------- WelcomePage (#467, #597, #639) ---------- */
+  /* Every step is 732 by 590, as the app's (#639): the window's title bar, 38, over the page's 552 at least, whose
+     padding of 36 the title bar stands for at the top, so the content is 660 wide, the stage's width; the buttons sit at
+     the bottom trailing corner, and a step whose content needs more makes the window taller. */
+  .welcome {
+    box-sizing: border-box; min-height: 552px; padding: 0 36px 36px; display: flex; flex-direction: column; gap: 20px;
+  }
+  .welcome .actions { padding-top: 0; }
+  .welcome .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: start; }
+  .welcome .hello h2 { font-size: var(--text-title); font-weight: 600; }
+  .welcome .hello p, .welcome .question p { font-size: var(--text-title3); }
+  /* The page's own hints, a step up from a callout; How fast?'s keep theirs, as in the Cards window. */
+  .welcome .hello .hint, .welcome > .hint { font-size: var(--text-body); }
   /* The Welcome page's animation, its first step (#597): on the app icon's bordeaux storm (ADR 0051), the same in light
      and dark, a strip like the menu bar with Ficha's icon at its trailing end, and the review panel, which drops from
      under the icon, has Got it pressed and goes back up, in a 6-second loop with App/WelcomeAnimation.swift's moments:
      it drops from 0.4 s to 1.2 s, Got it is pressed from 3.4 s to 3.9 s, and it goes up from 4.2 s to 5 s. With
-     prefers-reduced-motion it stays still, the card in the panel and nothing pressed, as Reduce Motion's still frame. */
+     prefers-reduced-motion it stays still, the card in the panel and nothing pressed, as Reduce Motion's still frame.
+     660 by 300, each length 1.5 times a 440 by 200 drawing's, its fonts too, as WelcomeAnimationView's scale (#639). */
   .welcome-stage {
-    position: relative; flex: none; align-self: center; width: 100%; max-width: 440px; height: 200px; overflow: hidden;
-    border-radius: 12px; background: linear-gradient(#7A2433, #40101C 60%, #1A060B);
+    position: relative; flex: none; align-self: center; width: 100%; max-width: 660px; height: 300px; overflow: hidden;
+    border-radius: 18px; background: linear-gradient(#7A2433, #40101C 60%, #1A060B);
   }
   .welcome-stage .strip {
-    display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: 24px; padding: 0 14px;
+    display: flex; justify-content: flex-end; align-items: center; gap: 21px; height: 36px; padding: 0 21px;
     background: rgba(0, 0, 0, 0.35); color: #fff;
   }
-  .welcome-stage .strip i { width: 13px; height: 13px; border-radius: 3px; background: rgba(255, 255, 255, 0.45); }
+  .welcome-stage .strip i { width: 19.5px; height: 19.5px; border-radius: 4.5px; background: rgba(255, 255, 255, 0.45); }
   /* Under the strip, which hides the panel as it goes up, as if into the icon. */
-  .welcome-stage .below { position: absolute; inset: 24px 0 0 0; overflow: hidden; }
+  .welcome-stage .below { position: absolute; inset: 36px 0 0 0; overflow: hidden; }
   .welcome-stage .card-drop {
-    position: absolute; top: 12px; inset-inline-end: 10px; display: flex; flex-direction: column; align-items: center; gap: 12px;
-    padding: 14px; border-radius: 14px; background: #fff; color: #16212A; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+    position: absolute; top: 18px; inset-inline-end: 15px; display: flex; flex-direction: column; align-items: center; gap: 18px;
+    padding: 21px; border-radius: 21px; background: #fff; color: #16212A; box-shadow: 0 7.5px 30px rgba(0, 0, 0, 0.4);
     animation: welcome-drop 6s infinite;
   }
-  .welcome-stage .card-drop b { font-size: var(--text-title2); font-weight: 600; }
-  .welcome-stage .answers { display: flex; gap: 6px; }
-  .welcome-stage .answers span { padding: 5px 10px; border-radius: 7px; background: #E7E9EC; font-size: var(--text-callout); font-weight: 500; }
+  .welcome-stage .card-drop b { font-size: calc(var(--text-title2) * 1.5); font-weight: 600; }
+  .welcome-stage .answers { display: flex; gap: 9px; }
+  .welcome-stage .answers span {
+    padding: 7.5px 15px; border-radius: 10.5px; background: #E7E9EC;
+    font-size: calc(var(--text-callout) * 1.5); font-weight: 500;
+  }
   .welcome-stage .answers .kind-of { background: var(--yellow); color: #000; }
   .welcome-stage .answers .got-it { background: var(--accent); color: #fff; animation: welcome-press 6s infinite; }
   @keyframes welcome-drop {
-    0%, 6.667% { transform: translateY(-130px); animation-timing-function: ease-in-out; }
+    0%, 6.667% { transform: translateY(-195px); animation-timing-function: ease-in-out; }
     20%, 70% { transform: none; animation-timing-function: ease-in-out; }
-    83.333%, 100% { transform: translateY(-130px); }
+    83.333%, 100% { transform: translateY(-195px); }
   }
   @keyframes welcome-press {
     0%, 56.666% { transform: none; filter: none; }
@@ -111,18 +122,18 @@
     .welcome-stage .card-drop, .welcome-stage .answers .got-it { animation: none; }
   }
   .welcome .hello svg { vertical-align: -2px; }
-  .welcome h3 { font-size: var(--text-headline); font-weight: 600; }
-  .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .welcome h3 { font-size: var(--text-title2); font-weight: 600; }
+  .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .deck-tile {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-    padding: 10px 12px; border: 0; border-radius: 12px; background: var(--fill); text-align: left; cursor: default;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+    padding: 15px 18px; border: 0; border-radius: 12px; background: var(--fill); text-align: left; cursor: default;
   }
-  .deck-tile .emoji { font-size: 24px; }
-  .deck-tile .name { font-weight: 600; }
-  .deck-tile .description { color: var(--secondary-label); font-size: var(--text-callout); }
-  .deck-tile .count { color: var(--tertiary-label); font-size: var(--text-caption); }
+  .deck-tile .emoji { font-size: 32px; }
+  .deck-tile .name { font-size: var(--text-title3); font-weight: 600; }
+  .deck-tile .description { color: var(--secondary-label); font-size: var(--text-body); }
+  .deck-tile .count { color: var(--tertiary-label); font-size: var(--text-callout); }
   .own-deck { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .own-deck input { flex: 1 1 200px; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
+  .own-deck input { flex: 1 1 200px; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .deck-tile[aria-checked='true'] { background: var(--selection); box-shadow: inset 0 0 0 1px var(--accent); }
   .doors { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .drop {
@@ -131,8 +142,8 @@
   }
   .drop b { color: var(--label); }
   .drop.on { border-color: var(--accent); background: var(--selection); }
-  .welcome .question { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: start; }
-  .welcome .question h2 { font-size: var(--text-headline); font-weight: 600; }
+  .welcome .question { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; text-align: start; }
+  .welcome .question h2 { font-size: var(--text-title2); font-weight: 600; }
 
   /* ---------- CardsWindow: the decks and their queue (#491, #458) ---------- */
   .cards { position: absolute; inset: 0; display: grid; grid-template-columns: 250px 1fr; }
@@ -255,8 +266,8 @@
   .preview-sheet .gridwrap { overflow: auto; padding: 3px; }
   .preview-sheet .none { color: var(--secondary-label); text-align: center; margin-top: 40%; }
   .deck-tile-wrap { position: relative; display: flex; }
-  .deck-tile-wrap .deck-tile { flex: 1; padding-bottom: 30px; }
-  .deck-tile-wrap .preview-link { position: absolute; left: 12px; bottom: 10px; font-size: var(--text-caption); }
+  .deck-tile-wrap .deck-tile { flex: 1; padding-bottom: 38px; }
+  .deck-tile-wrap .preview-link { position: absolute; left: 18px; bottom: 15px; font-size: var(--text-callout); }
   .sheet-cover { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); z-index: 5; display: flex; justify-content: center; }
   .sheet {
     width: min(440px, calc(100% - 40px)); align-self: flex-start; padding: 18px 20px; border-radius: 0 0 14px 14px;
@@ -612,14 +623,11 @@
       return () => window.removeEventListener('keydown', onKey);
     });
     const close = () => (step === 'begin' ? later() : finish(false, true));
-    // The Preview sheet needs more height than the decks step: the window
-    // grows to 500 points, its title bar's 38 and the page's 438 and padding,
-    // while it's open.
     return html`<${Window} title="" resizable=${false} fitsContent onClose=${close} ...${win}>
-      <div className="welcome" style=${previewDeck ? { minHeight: 438 } : undefined}>
+      <div className="welcome">
         ${step === 'intro' && html`
           <div className="welcome-stage" role="img" aria-label="A card drops from Ficha's icon in the menu bar, and is answered.">
-            <div className="strip"><i /><i /><i />${Icon.ficha(15)}</div>
+            <div className="strip"><i /><i /><i />${Icon.ficha(22.5)}</div>
             <div className="below"><div className="card-drop"><b>ojalá</b>
               <div className="answers"><span>Forgot</span><span className="kind-of">Kind of</span><span className="got-it">Got it</span></div>
             </div></div>
@@ -630,7 +638,7 @@
               You answer in seconds and get back to work.</p>
             <p>Behind it, FSRS, a spaced-repetition algorithm, optimizes your retention: it brings each card back just
               before you'd forget it.</p>
-            <p className="hint">Look for ${Icon.ficha(12)} at the top of your screen. Can't see it? Open Ficha again to
+            <p className="hint">Look for ${Icon.ficha(13)} at the top of your screen. Can't see it? Open Ficha again to
               reach your cards.</p>
           </div>
           <div className="actions"><${Button} prominent title="Next" k="↩" onClick=${next} /></div>`}
@@ -1457,8 +1465,10 @@
     const running = ['writer', FICHA_WINDOWS.some(isOpen) ? 'ficha' : null, isOpen('call') && 'call',
       isOpen('video') && 'video'].filter(Boolean);
     const centered = (width, height) => ({ x: Math.max(24, Math.round((w - width) / 2)), y: Math.max(menuBar + 16, menuBar + Math.round((free - height) / 2)) });
-    // The Welcome window takes each step's height: this one only centers it.
-    const welcomeSize = { width: 540, height: Math.min(420, free - 30) };
+    // The Welcome window is 732 by 590 on every step, as the app's, and
+    // taller only for a step that needs more (#639): this height only
+    // centers it.
+    const welcomeSize = { width: 732, height: Math.min(590, free - 30) };
     const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
     // Settings opens at most three quarters of the screen tall, and its tab
     // scrolls past that; its corner drags it taller or shorter alone (#603).

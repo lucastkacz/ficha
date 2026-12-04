@@ -23,15 +23,15 @@ final class WelcomeWindow: NSWindow {
     private(set) var isOpen = false
 
     /// The window for `app`'s page, closed, drawing `page`, which the engine
-    /// opened, as large as each step's text, tiles and buttons need in the
-    /// app's language, with its animation moving as `animation` says, which
-    /// only `make render` stills, and taking Ficha's decks once
-    /// `readFichaDecks` read them, away from the main actor, nil when `make
-    /// render` gave `page` them itself. `answered` takes the page's opening as
-    /// soon as the page answered whether Ficha opens at login
-    /// (`AppOpening.isSetUp`), which can come a step before its end, Shall we
-    /// begin?, for the app to keep the answer then. `ended` takes the page
-    /// once it ended (`WelcomePageState.isOver`).
+    /// opened, 732 by 590 points on every step, larger only when a step's
+    /// text, tiles or buttons need more in the app's language (#639), with
+    /// its animation moving as `animation` says, which only `make render`
+    /// stills, and taking Ficha's decks once `readFichaDecks` read them, away
+    /// from the main actor, nil when `make render` gave `page` them itself.
+    /// `answered` takes the page's opening as soon as the page answered
+    /// whether Ficha opens at login (`AppOpening.isSetUp`), which can come a
+    /// step before its end, Shall we begin?, for the app to keep the answer
+    /// then. `ended` takes the page once it ended (`WelcomePageState.isOver`).
     init(
         app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion = .loops,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
@@ -61,8 +61,8 @@ final class WelcomeWindow: NSWindow {
                 ended: ended))
         // The title bar shows nothing, so the page starts at the window's top.
         content.safeAreaRegions = []
-        // The window takes each step's size, which the page fixes, as the
-        // step changes.
+        // The window takes the page's size, which the page fixes, the same on
+        // every step but one whose content needs more, as the step changes.
         content.sizingOptions = [.minSize, .intrinsicContentSize, .maxSize]
         contentView = content
         setContentSize(content.fittingSize)
@@ -96,14 +96,20 @@ final class WelcomeWindow: NSWindow {
 /// Open at Login, the default button, and Not Now, which Esc presses; and,
 /// after one of Ficha's decks whose first card a review now brings, Shall we
 /// begin?, with Show Me a Card, the default button, and Later, which Esc
-/// presses. Its text wraps at a fixed width, so a long language such as German
-/// makes it taller, and its buttons, which can't wrap, make it wider when they
-/// need more.
+/// presses. Every step is 732 by 590 points at least, its content at the top
+/// and its buttons at the bottom trailing corner, so the window keeps its size
+/// from step to step (#639). Its text wraps at the animation's width, so a long
+/// language such as German makes a step taller only when it needs more, and
+/// its buttons, which can't wrap, make it wider when they need more.
 /// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
-    /// The width the text wraps at, which the three tiles and the animation
-    /// share.
-    private static let textWidth = WelcomeAnimationView.size.width
+    /// The space around each step.
+    private static let padding: CGFloat = 36
+    /// The least each step takes inside the padding: as wide as the
+    /// animation, which the text wraps at and the three tiles share, and as
+    /// tall as leaves the window 590 points tall, so it's 732 by 590 on every
+    /// step (#639, provisional).
+    private static let stepSize = CGSize(width: WelcomeAnimationView.size.width, height: 590 - 2 * Self.padding)
 
     let app: AppVariant
     @State private var page: WelcomePageState
@@ -130,16 +136,22 @@ private struct WelcomePage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            switch page.step {
-            case .intro: intro
-            case .start: start
-            case .howFast: howFast
-            case .openAtLogin: openAtLogin
-            case .shallWeBegin: shallWeBegin
+        // Each step's content keeps its ideal height, at the top, and its
+        // buttons, last, take in their frame the height the content leaves,
+        // so they sit at the step's foot, with the stack's spacing over them
+        // once, where a `Spacer` before them would add it twice.
+        SizeAtLeast(least: Self.stepSize) {
+            VStack(alignment: .leading, spacing: 20) {
+                switch page.step {
+                case .intro: intro
+                case .start: start
+                case .howFast: howFast
+                case .openAtLogin: openAtLogin
+                case .shallWeBegin: shallWeBegin
+                }
             }
         }
-        .padding(24)
+        .padding(Self.padding)
         .fixedSize()
         .sheet(isPresented: isPreviewing) {
             if let preview = page.preview {
@@ -163,12 +175,14 @@ private struct WelcomePage: View {
     /// Ficha's icon; and Next.
     @ViewBuilder private var intro: some View {
         WelcomeAnimationView(app: app, motion: animation)
+        // Spaced closer than the other steps' text, so that, under the
+        // animation, it fits in the page's least height with its button.
         VStack(alignment: .leading, spacing: 8) {
             Text(
                 "Welcome to \(app.name)",
                 comment: "The title of the Welcome page's first step, under its animation. The name is the app's."
             )
-            .font(.headline)
+            .font(.title.weight(.semibold))
             Text(
                 """
                 \(app.name) helps you learn anything, a little at a time. Every so often, a small card drops from \
@@ -177,7 +191,9 @@ private struct WelcomePage: View {
                 comment: """
                     On the Welcome page's first step, under Welcome to the app: what the app is and what it does. The \
                     name is the app's.
-                    """)
+                    """
+            )
+            .font(.title3)
             Text(
                 """
                 Behind it, FSRS, a spaced-repetition algorithm, optimizes your retention: it brings each card back \
@@ -186,7 +202,9 @@ private struct WelcomePage: View {
                 comment: """
                     On the Welcome page's first step, after what the app is: how it works. FSRS is the name of the \
                     scheduler the app uses, Free Spaced Repetition Scheduler, which stays as it is.
-                    """)
+                    """
+            )
+            .font(.title3)
             Text(
                 """
                 Look for \(Text(Image(menuBarSymbol: app.menuBarSymbol))) at the top of your screen. Can't see it? \
@@ -197,7 +215,7 @@ private struct WelcomePage: View {
                     icon in the menu bar, drawn in the text. The second is the app's name.
                     """
             )
-            .font(.callout)
+            .font(.body)
             .foregroundStyle(.secondary)
             .accessibilityLabel(
                 Text(
@@ -210,11 +228,11 @@ private struct WelcomePage: View {
                         menu bar, which it names instead. The two values are the app's name.
                         """))
         }
-        .frame(width: Self.textWidth, alignment: .leading)
+        .frame(width: Self.stepSize.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         nextButton
             .controlSize(.large)
-            .frame(minWidth: Self.textWidth, alignment: .trailing)
+            .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     // MARK: The decks
@@ -223,12 +241,12 @@ private struct WelcomePage: View {
     /// come with it, while the page offers one (#638), Ficha's decks and Make
     /// my own deck, and Skip and Next.
     @ViewBuilder private var start: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 15) {
             Text(
                 "What do you want to remember?",
                 comment: "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
             )
-            .font(.headline)
+            .font(.title2.weight(.semibold))
             if page.saysDecksComeWithFicha {
                 Text(
                     "These decks come with \(app.name), ready to start. Pick one, or make your own.",
@@ -237,9 +255,10 @@ private struct WelcomePage: View {
                         the app, to pick from, while it offers one. The name is the app's.
                         """
                 )
+                .font(.title3)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
                 ForEach(page.fichaDecks, id: \.deck) { file in
                     tile(file)
                 }
@@ -251,7 +270,8 @@ private struct WelcomePage: View {
                 Text("Ficha's decks", comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
             ownDeck
         }
-        .frame(width: Self.textWidth, alignment: .leading)
+        .frame(width: Self.stepSize.width, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         HStack {
             Button {
                 act { $0.skip() }
@@ -267,7 +287,7 @@ private struct WelcomePage: View {
                 .disabled(!page.canGoOn)
         }
         .controlSize(.large)
-        .frame(minWidth: Self.textWidth, alignment: .trailing)
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     /// One of Ficha's decks as a tile, which a click picks: its emoji, its
@@ -280,33 +300,33 @@ private struct WelcomePage: View {
         return Button {
             page.pickFichaDeck(file.deck)
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 if let emoji = file.emoji {
                     Text(verbatim: emoji)
-                        .font(.system(size: 24))
+                        .font(.system(size: 32))
                 }
                 Text(verbatim: file.deck.name)
-                    .fontWeight(.semibold)
+                    .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let description = file.description {
                     TextAsItReads(description)
-                        .font(.callout)
+                        .font(.body)
                         .foregroundStyle(.secondary)
                 }
                 Text(
                     "\(file.cardCount) cards",
                     comment: "On a tile of one of Ficha's decks on the Welcome page: how many cards it brings."
                 )
-                .font(.caption)
+                .font(.callout)
                 .foregroundStyle(.tertiary)
                 // Room for Preview…, which sits over it, outside the
                 // button that picks.
                 previewLabel
-                    .padding(.top, 4)
+                    .padding(.top, 6)
                     .hidden()
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
                 if isPicked {
@@ -340,8 +360,8 @@ private struct WelcomePage: View {
                         Welcome page, with the deck's name.
                         """)
             )
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
         }
     }
 
@@ -354,7 +374,7 @@ private struct WelcomePage: View {
                 cards, without picking or adding it.
                 """
         )
-        .font(.caption)
+        .font(.callout)
     }
 
     /// Whether the Preview sheet is open, which closing it by Esc closes in
@@ -431,9 +451,9 @@ private struct WelcomePage: View {
 
     /// Make my own deck, and, once it's picked, the field for its name, which
     /// takes the focus, with why the name is refused, under it, as the New
-    /// Deck sheet says it.
+    /// Deck sheet says it; large, as the page's buttons are.
     private var ownDeck: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 9) {
             Toggle(
                 isOn: Binding(get: { page.pick == .ownDeck }, set: { page.chooseOwnDeck($0) })
             ) {
@@ -462,12 +482,13 @@ private struct WelcomePage: View {
                 }
                 if case .refused(let error)? = page.ownDeckEntry {
                     Text(error.localizedDescription)
-                        .font(.callout)
+                        .font(.body)
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
+        .controlSize(.large)
     }
 
     // MARK: How fast?
@@ -481,15 +502,16 @@ private struct WelcomePage: View {
             } putFirst: { isFirst in
                 page.putHowFastFirst(isFirst)
             }
-            .frame(width: Self.textWidth, alignment: .leading)
+            .frame(width: Self.stepSize.width, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
         Text(
             "You can change it later in Settings, under Pace.",
             comment: "On the Welcome page, under How fast?'s paces."
         )
-        .font(.callout)
+        .font(.body)
         .foregroundStyle(.secondary)
-        .frame(width: Self.textWidth, alignment: .leading)
+        .frame(width: Self.stepSize.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         HStack {
             Button {
@@ -507,7 +529,7 @@ private struct WelcomePage: View {
             nextButton
         }
         .controlSize(.large)
-        .frame(minWidth: Self.textWidth, alignment: .trailing)
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     /// Next, the default button of the first two steps and of How fast?; on
@@ -541,27 +563,30 @@ private struct WelcomePage: View {
     /// failed, to try again.
     @ViewBuilder private var openAtLogin: some View {
         if page.opening.asks {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text(
                     "Open \(app.name) when you log in?",
                     comment: "The question on the Welcome page. The name is the app's."
                 )
-                .font(.headline)
+                .font(.title2.weight(.semibold))
                 Text(
                     "\(app.name) shows you cards only while it's open. You can change this later in Settings.",
-                    comment: "On the Welcome page, under whether the app opens at login. The name is the app's.")
+                    comment: "On the Welcome page, under whether the app opens at login. The name is the app's."
+                )
+                .font(.title3)
             }
-            .frame(width: Self.textWidth, alignment: .leading)
+            .frame(width: Self.stepSize.width, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
         loginButtons
     }
 
-    /// The buttons of whether Ficha opens at login, at the page's trailing
-    /// side, the default one last, as an alert has them, each as wide as its
-    /// title, however wide that makes the page: each gets the deck ready and
-    /// answers, then ends the page, or goes on to Shall we begin? after one
-    /// of Ficha's decks whose first card a review now brings.
+    /// The buttons of whether Ficha opens at login, at the page's bottom
+    /// trailing corner, the default one last, as an alert has them, each as
+    /// wide as its title, however wide that makes the page: each gets the
+    /// deck ready and answers, then ends the page, or goes on to Shall we
+    /// begin? after one of Ficha's decks whose first card a review now
+    /// brings.
     private var loginButtons: some View {
         HStack {
             if page.opening.asks {
@@ -593,7 +618,7 @@ private struct WelcomePage: View {
             }
         }
         .controlSize(.large)
-        .frame(minWidth: Self.textWidth, alignment: .trailing)
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     /// Does `action` on the page, as one of its buttons does, then hands
@@ -616,25 +641,27 @@ private struct WelcomePage: View {
 
     /// Shall we begin?, once one of Ficha's decks was added and a review now
     /// brings its first card: that the card is ready, and Later and Show Me
-    /// a Card, at the page's trailing side, as the login step's buttons are,
-    /// each ending the page.
+    /// a Card, at the page's bottom trailing corner, as the login step's
+    /// buttons are, each ending the page.
     @ViewBuilder private var shallWeBegin: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(
                 "Shall we begin?",
                 comment: "The question of the Welcome page's last step, once one of Ficha's decks was added."
             )
-            .font(.headline)
+            .font(.title2.weight(.semibold))
             if let deck = page.addedFichaDeck {
                 Text(
                     "Your first card from \(deck.name) is ready.",
                     comment: """
                         On the Welcome page's last step, under Shall we begin?. The name is the deck's, one of \
                         Ficha's decks, which the page just added.
-                        """)
+                        """
+                )
+                .font(.title3)
             }
         }
-        .frame(width: Self.textWidth, alignment: .leading)
+        .frame(width: Self.stepSize.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         HStack {
             Button {
@@ -661,7 +688,7 @@ private struct WelcomePage: View {
             .keyboardShortcut(.defaultAction)
         }
         .controlSize(.large)
-        .frame(minWidth: Self.textWidth, alignment: .trailing)
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     /// What the page says went wrong, as an alert, which closing it clears.
@@ -678,5 +705,29 @@ private struct WelcomePage: View {
                 page.dismissFailure()
             }
         }
+    }
+}
+
+/// A Welcome page's step at its ideal size, or at `least` in a dimension
+/// where that's more, laid out in the size it takes, so the page keeps one
+/// size from step to step and grows only for a step that needs more (#639).
+/// The page's `.fixedSize()`, which its window needs to take the page's size,
+/// asks the step for its ideal size, at which a stack ends right under its
+/// content; a frame with an ideal size would take that size even when the
+/// step needs more. Offered the size it takes, the step's stack puts its
+/// buttons at its foot. SwiftUI's `Layout` is standard; this one is ours.
+private struct SizeAtLeast: Layout {
+    let least: CGSize
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let step = subviews.first else {
+            return least
+        }
+        let ideal = step.sizeThatFits(.unspecified)
+        return CGSize(width: max(least.width, ideal.width), height: max(least.height, ideal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

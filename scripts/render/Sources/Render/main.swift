@@ -212,13 +212,14 @@ enum Window: String, CaseIterable {
     /// author, its license and its links (#610).
     case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
-    /// Mac, on its first step (#597): its animation at its first frame, the
-    /// storm and the strip like the menu bar with Ficha's icon, the panel
-    /// still up in it, or at the time `--frame` gives, which names the PNG,
-    /// under it "Welcome to Ficha", what Ficha is and how it works, naming
-    /// FSRS, and, smaller, where to look for Ficha's icon, which the sentence
-    /// draws (#638), and Next, which `--key return` presses, on to Ficha's
-    /// decks.
+    /// Mac, on its first step (#597), 732 by 590 points, as each of the
+    /// page's windows is (#639): its animation, 660 by 300, at its first
+    /// frame, the storm and the strip like the menu bar with Ficha's icon,
+    /// the panel still up in it, or at the time `--frame` gives, which names
+    /// the PNG, under it "Welcome to Ficha", what Ficha is and how it works,
+    /// naming FSRS, and, smaller, where to look for Ficha's icon, which the
+    /// sentence draws (#638), and Next, which `--key return` presses, on to
+    /// Ficha's decks.
     case welcome
     /// The same with the animation at Reduce Motion's still frame, the card
     /// in the panel, nothing pressed, which the tool draws without turning
