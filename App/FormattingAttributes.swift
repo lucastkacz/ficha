@@ -1,3 +1,4 @@
+import AppKit
 import FichaCore
 import SwiftUI
 
@@ -6,7 +7,8 @@ import SwiftUI
 // card form and the editor edit (`EditedText`) and reads that back. The app
 // turns its marks into fonts and colors, as the editor's formatting
 // definition shows them (`FichaTextFormatting`) and as it draws a card
-// (`FormattedSideText`). All of it is here, so the two ways stay one.
+// (`FormattedSideText`), and its colors into the color well's and back
+// (`TextColorWell`). All of it is here, so the two ways stay one.
 
 extension Formatting.Marks {
     /// These marks with what's given in place of theirs.
@@ -69,15 +71,20 @@ extension Formatting.Color {
             opacity: Double(alpha) / 255)
     }
 
-    /// The color `resolved` is, in sRGB, each channel to the nearest whole
-    /// number, and clamped to sRGB's range, which a color from the system's
-    /// color panel can go beyond.
-    init(_ resolved: SwiftUI.Color.Resolved) {
-        func channel(_ value: Float) -> UInt8 {
-            UInt8((min(max(Double(value), 0), 1) * 255).rounded())
-        }
+    /// The color as the formatting bar's color well shows it, in sRGB.
+    var nsColor: NSColor {
+        NSColor(
+            srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255,
+            alpha: CGFloat(alpha) / 255)
+    }
+
+    /// The color `color` is, picked in the system's color panel, as
+    /// `init(sRGBRed:green:blue:alpha:)` takes its sRGB channels; or nil for
+    /// a color with no sRGB equivalent, such as a pattern.
+    init?(_ color: NSColor) {
+        guard let sRGB = color.usingColorSpace(.sRGB) else { return nil }
         self.init(
-            red: channel(resolved.red), green: channel(resolved.green), blue: channel(resolved.blue),
-            alpha: channel(resolved.opacity))
+            sRGBRed: Double(sRGB.redComponent), green: Double(sRGB.greenComponent),
+            blue: Double(sRGB.blueComponent), alpha: Double(sRGB.alphaComponent))
     }
 }

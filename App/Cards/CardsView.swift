@@ -181,8 +181,14 @@ struct CardsView: View {
             .onChange(of: state.lastDeckAddedTo) {
                 Preferences.lastDeckAddedTo = state.lastDeckAddedTo
             }
+            // The color panel the formatting bar opened goes as an edit of a
+            // card's text ends or another starts (#643).
+            .onChange(of: state.textEdits) {
+                TextColorWell.closeColorPanel()
+            }
             .onDisappear {
                 player.stop()
+                TextColorWell.closeColorPanel()
             }
     }
 
