@@ -76,23 +76,48 @@ struct HowFastSheet: View {
 }
 
 /// How fast?'s question, as the mock draws it, in the Cards window's sheet
-/// and on the Welcome page's step after the deck is picked: the deck's emoji
-/// and name, and a line under them, "40 cards · one of Ficha's decks", "12
-/// cards · from Capitales.ficha", "You already have all 30 cards" or "No
-/// cards yet"; the three paces, Chill,
-/// Steady and Faster, each a tile with its radio, its new cards a day and,
-/// when the deck has new cards, when they're all met at it, the chosen one
-/// in the accent; where the deck goes in the queue new cards come from,
+/// and on the Welcome page's step after the deck is picked, its text a step
+/// larger there (#639): the deck's emoji and name, and a line under them,
+/// "40 cards · one of Ficha's decks", "12 cards · from Capitales.ficha",
+/// "You already have all 30 cards" or "No cards yet"; the three paces,
+/// Chill, Steady and Faster, each a tile with its radio, its new cards a day
+/// and, when the deck has new cards, when they're all met at it, the chosen
+/// one in the accent; where the deck goes in the queue new cards come from,
 /// while a deck with new cards is ahead of it, with Put it first; and that
 /// one pace is for all the user's decks, while they have others. The state
 /// that holds `howFast` decides all of it (`HowFast.swift`).
 struct HowFastQuestion: View {
     let howFast: CardsWindowState.HowFast
+    /// Whether its text is a step larger than in the Cards window's sheet,
+    /// as on the Welcome page, whose text is (#639): "How fast?" a title
+    /// there, and the rest one size up.
+    var isLarge = false
     /// Chooses a pace among the tiles.
     let choosePace: (Pace) -> Void
     /// Ticks Put it first, or unticks it.
     let putFirst: (Bool) -> Void
     @Environment(\.colorScheme) private var colorScheme
+
+    /// The font of the deck's name.
+    private var nameFont: Font {
+        isLarge ? .title2 : .title3
+    }
+
+    /// The font of "How fast?".
+    private var titleFont: Font {
+        isLarge ? .title2.weight(.semibold) : .headline
+    }
+
+    /// The font of the line under the deck's name and of the paces' tiles.
+    private var textFont: Font {
+        isLarge ? .title3 : .body
+    }
+
+    /// The font of what it says under the paces: where the deck goes in the
+    /// queue, Put it first, and that one pace is for all the user's decks.
+    private var hintFont: Font {
+        isLarge ? .body : .callout
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -105,7 +130,7 @@ struct HowFastQuestion: View {
                         step after the deck is picked.
                         """
                 )
-                .font(.headline)
+                .font(titleFont)
                 VStack(spacing: 6) {
                     ForEach(howFast.paces, id: \.pace) { option in
                         paceTile(option)
@@ -134,7 +159,7 @@ struct HowFastQuestion: View {
                         """,
                         comment: "At the foot of How fast?, while the user has other decks."
                     )
-                    .font(.callout)
+                    .font(hintFont)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -156,10 +181,11 @@ struct HowFastQuestion: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
-                    .font(.title3)
+                    .font(nameFont)
                     .fontWeight(.semibold)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: howFast.line.text)
+                    .font(textFont)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -211,6 +237,7 @@ struct HowFastQuestion: View {
                         .padding(.vertical, 6)
                 }
             }
+            .font(textFont)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
             .background {
@@ -235,7 +262,7 @@ struct HowFastQuestion: View {
     /// Where the deck goes in the queue, as `whereItGoes` says it.
     private var whereItGoesText: some View {
         Text(verbatim: whereItGoes)
-            .font(.callout)
+            .font(hintFont)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -245,7 +272,7 @@ struct HowFastQuestion: View {
         Toggle(isOn: Binding(get: { howFast.putsFirst }, set: { putFirst($0) })) {
             Text("Put it first", comment: "A checkbox of How fast?: the deck coming in goes first in the queue.")
         }
-        .font(.callout)
+        .font(hintFont)
         .fixedSize()
     }
 

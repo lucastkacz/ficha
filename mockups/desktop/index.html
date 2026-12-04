@@ -76,8 +76,12 @@
   .welcome .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: start; }
   .welcome .hello h2 { font-size: var(--text-title); font-weight: 600; }
   .welcome .hello p, .welcome .question p { font-size: var(--text-title3); }
-  /* The page's own hints, a step up from a callout; How fast?'s keep theirs, as in the Cards window. */
-  .welcome .hello .hint, .welcome > .hint { font-size: var(--text-body); }
+  /* The page's own hints, a step up from a callout, How fast?'s too. */
+  .welcome .hello .hint, .welcome > .hint, .welcome .howfast .hint { font-size: var(--text-body); }
+  /* How fast? on the page, a step larger than in the Cards window's sheet, as the app's HowFastQuestion with isLarge
+     (#639): the deck's name a title2, its line and the paces a title3; "How fast?" is a title2 as the page's h3s are. */
+  .welcome .deck-head h2 { font-size: var(--text-title2); }
+  .welcome .deck-head .sub, .welcome .pace-row { font-size: var(--text-title3); }
   /* The Welcome page's animation, its first step (#597): on the app icon's bordeaux storm (ADR 0051), the same in light
      and dark, a strip like the menu bar with Ficha's icon at its trailing end, and the review panel, which drops from
      under the icon, has Got it pressed and goes back up, in a 6-second loop with App/WelcomeAnimation.swift's moments:

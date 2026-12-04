@@ -566,11 +566,12 @@ private struct WelcomePage: View {
 
     // MARK: How fast?
 
-    /// How fast? for the deck picked, with the hint under it, and Back and
-    /// Next.
+    /// How fast? for the deck picked, its text a step larger than in the
+    /// Cards window's sheet, as the page's is (#639), with the hint under
+    /// it, and Back and Next.
     @ViewBuilder private var howFast: some View {
         if let howFast = page.howFast {
-            HowFastQuestion(howFast: howFast) { pace in
+            HowFastQuestion(howFast: howFast, isLarge: true) { pace in
                 page.chooseHowFastPace(pace)
             } putFirst: { isFirst in
                 page.putHowFastFirst(isFirst)
