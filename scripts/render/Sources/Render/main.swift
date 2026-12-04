@@ -239,9 +239,10 @@ enum Window: String, CaseIterable {
     /// The Welcome page past its animation: "What do you want to
     /// remember?", "These decks come with Ficha, ready to start. Pick one, or
     /// make your own." (#638), with Ficha's decks as tiles, read from the
-    /// repo's `App/FichaDecks/`, each with its emoji, name, description, how
-    /// many cards it brings and Preview…, Make my own deck, Skip, and Next,
-    /// off until a deck is picked.
+    /// repo's `App/FichaDecks/`, in a row that scrolls sideways, three whole
+    /// in sight and the fourth's edge (#644), each with its emoji, name,
+    /// description, how many cards it brings and Preview…, Make my own deck,
+    /// Skip, and Next, off until a deck is picked.
     case welcomeDecks = "welcome-decks"
     /// The same once Flores de florería's cards came into the tool's
     /// engine while the page was open, as iCloud brings them from another
