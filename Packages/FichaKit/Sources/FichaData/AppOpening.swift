@@ -57,7 +57,7 @@ public struct AppOpening: Sendable {
     /// preferences: once it is, the Welcome page never shows again.
     public private(set) var isSetUp: Bool
     /// Whether the app turns start at login on: once the user answered Open
-    /// at Login.
+    /// at Login, in the real Ficha alone.
     public private(set) var turnsOnStartAtLogin = false
     /// Whether the Cards window opens: after the Welcome page when it shows,
     /// unless Show Me a Card ended it (`WelcomePageState.opensCardsWindow`),

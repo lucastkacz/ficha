@@ -51,15 +51,11 @@ public enum StartingOver {
         else {
             throw .notTheScratchFolder(dataFolder, scratch)
         }
-        // Debug's second device keeps its cards in a folder beside the run's,
-        // named after it (`DebugTools`), which starts over with it.
-        let secondDevice = folder.deletingLastPathComponent()
-            .appending(path: "\(scratch.rawValue)-second-device", directoryHint: .isDirectory)
-        let folders = [folder, secondDevice]
+        let folders = [folder, SecondDeviceFolder.beside(folder)]
         // A link would take the emptying into the folder it points at, such
         // as Ficha Dev's own, so both are checked before either is emptied.
         for runFolder in folders where isSymbolicLink(runFolder) {
-            throw .notTheScratchFolder(runFolder, scratch)
+            throw .linkedFolder(runFolder)
         }
         for runFolder in folders {
             try empty(runFolder)
@@ -99,9 +95,12 @@ public enum StartingOver {
 public enum StartingOverError: Error, LocalizedError {
     /// No scratch run is named, so there's nothing to start over.
     case noScratchRun
-    /// The data folder given isn't the scratch run's, `Scratch/<name>/`, or
-    /// it, or its second device's, is a link to another folder.
+    /// The data folder given isn't the scratch run's, `Scratch/<name>/`:
+    /// the app's data folder and `FICHA_DEV_SCRATCH` disagree.
     case notTheScratchFolder(URL, ScratchName)
+    /// The run's folder, or its second device's, is a link to another
+    /// folder, whose content emptying it would remove.
+    case linkedFolder(URL)
     /// An item in the scratch run's folder couldn't be removed, for this
     /// reason.
     case couldNotRemove(URL, String)
@@ -112,13 +111,15 @@ public enum StartingOverError: Error, LocalizedError {
             "Only a scratch run of Ficha Dev starts over, the one FICHA_DEV_SCRATCH names: run make try, which opens "
                 + "Ficha Dev with FICHA_DEV_SCRATCH=try and \(StartingOver.argument)."
         case .notTheScratchFolder(let folder, let scratch):
-            "\(folder.path) isn't a folder of the scratch run \(scratch.rawValue), in Scratch/ in Ficha Dev's App "
-                + "Group's folder, or it's a link to another folder, so nothing was removed. Move it to the Trash and "
-                + "run make try again; if it isn't a link, Ficha Dev's data folder and FICHA_DEV_SCRATCH disagree, a "
-                + "bug: report it with this message."
+            "\(folder.path) isn't the folder of the scratch run \(scratch.rawValue), Scratch/\(scratch.rawValue)/ in "
+                + "Ficha Dev's App Group's folder, so nothing was removed: Ficha Dev's data folder and "
+                + "FICHA_DEV_SCRATCH disagree, a bug. Report it with this message."
+        case .linkedFolder(let link):
+            "\(link.path) is a link to another folder, so nothing was removed: move the link itself to the Trash, "
+                + "not what it points at, and run make try again."
         case .couldNotRemove(let item, let reason):
-            "Couldn't remove \(item.path) to start the scratch run over: \(reason). Quit Ficha Dev and its ficha, "
-                + "and run make try again."
+            "Couldn't remove \(item.path) to start the scratch run over: \(reason). Give it back its write "
+                + "permission, or unlock it in Finder's Get Info, and run make try again."
         }
     }
 }

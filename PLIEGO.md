@@ -123,7 +123,7 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## When publishing
 
-- ✓ Before `make upload`, Lucas tries the build in Ficha Dev, from scratch, as someone new would, with `make try`, and the upload follows once he says the try was good (ADR 0053, "Try a build in Ficha Dev").
+- ✓ Before `make upload`, Lucas tries the build in Ficha Dev, from scratch, as someone new would, and the upload follows once he says the try was good (ADR 0053, "Try a build in Ficha Dev").
   - ◐ `/entregar` offers the try after a merge that changes what he sees; from a node's branch, before its merge, it runs only when he asks (ADR 0053).
 - ✓ `make upload`, from `main` in the main folder: the real Ficha to TestFlight, for its internal and external testers (ADR 0048), and to the App Store only once Lucas submits a version there, tagged `v<version>-<build>`, listing the commits since the last tag that changed a path in `scripts/data-changes.sh`, the cards' database and the scheduler ("Upload to TestFlight").
 - ✓ A new iCloud record type or field deploys to Production first ("A new record type or field in iCloud").

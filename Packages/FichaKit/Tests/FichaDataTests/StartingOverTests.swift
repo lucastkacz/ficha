@@ -48,6 +48,11 @@ final class StartingOverTests {
         try Data("cards".utf8).write(to: file)
     }
 
+    /// Whether `error` is the refusal of a folder that's a link.
+    static func isLinkRefusal(_ error: StartingOverError) -> Bool {
+        if case .linkedFolder = error { true } else { false }
+    }
+
     /// Stores a setting in the preferences' domain `domain`.
     func storeSetting(in domain: String) throws {
         let defaults = try #require(UserDefaults(suiteName: domain))
@@ -118,10 +123,11 @@ final class StartingOverTests {
         #expect(try setting(in: appDomain) != nil)
     }
 
-    // The run's folder or an item in it that can't be removed, as when
-    // another process holds it or its permissions refuse: the start-over
-    // stops, saying so, and leaves the run's preferences, so a new try starts
-    // the whole run over.
+    // The run's folder or an item in it that can't be removed, as when its
+    // permissions refuse or it's locked: the start-over stops, saying so, and
+    // leaves the run's preferences, so a new try starts the whole run over.
+    // An open file, such as a database Ficha Dev holds, is removed all the
+    // same on macOS.
     @Test(
         "starting over stops on what it can't remove, and leaves the run's preferences",
         .bug(id: 646),
@@ -154,9 +160,11 @@ final class StartingOverTests {
         try fillTheGroup()
         let folder = group.appending(path: path, directoryHint: .isDirectory)
 
-        #expect(throws: StartingOverError.self) {
+        let error = try #require(throws: StartingOverError.self) {
             try StartingOver.startOver(scratch, dataFolder: folder, appDomain: appDomain)
         }
+
+        #expect(!Self.isLinkRefusal(error))
 
         for folder in [ownFolder, scratchFolder, otherScratchFolder] {
             #expect(FileManager.default.fileExists(atPath: folder.appending(path: "Ficha.sqlite").path))
@@ -176,10 +184,11 @@ final class StartingOverTests {
         try FileManager.default.removeItem(at: link)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: ownFolder)
 
-        #expect(throws: StartingOverError.self) {
+        let error = try #require(throws: StartingOverError.self) {
             try StartingOver.startOver(scratch, dataFolder: scratchFolder, appDomain: appDomain)
         }
 
+        #expect(Self.isLinkRefusal(error))
         for path in ["Ficha.sqlite", "Images/a.png", "Backups/2026-12-03.sqlite"] {
             #expect(FileManager.default.fileExists(atPath: ownFolder.appending(path: path).path))
         }

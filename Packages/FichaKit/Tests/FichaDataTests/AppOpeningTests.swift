@@ -129,7 +129,9 @@ struct AppOpeningTests {
         #expect(!plain.opensCardsWindow)
     }
 
-    @Test("once a started-over run's Welcome page is answered, it shows no more", .bug(id: 646))
+    @Test(
+        "once a started-over run's Welcome page is answered, it shows no more, and its answer turns nothing on",
+        .bug(id: 646))
     func anAnswerEndsIt() {
         var opening = AppOpening(
             appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand, startedOver: true)
