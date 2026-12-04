@@ -383,6 +383,19 @@ enum Window: String, CaseIterable {
     /// front and back hold that card's text and formatting, as the bar makes
     /// them, the focus in its front, under the formatting bar.
     case cardsNewCardFormatted = "cards-new-card-formatted"
+    /// The review panel on the sample's new card with a picture on each
+    /// side, as `panel-card` draws it: on its front, Argentina's flag,
+    /// centered, above its question, at the leading edge, which `--key space`
+    /// flips to its back, the Sun of May, centered, above its answer (#642).
+    case panelPicture = "panel-picture"
+    /// The review panel on a new card whose front is a picture alone,
+    /// Argentina's flag, centered, as many of Ficha's decks' cards are, which
+    /// the tool adds to the sample cards (#642). `--key space` flips it.
+    case panelPictureAlone = "panel-picture-alone"
+    /// The Cards window on Default with the sample's card with a picture on
+    /// each side selected, its detail showing each picture centered above its
+    /// side's text (#642).
+    case cardsPicture = "cards-picture"
     /// The Cards window on the deck of the sample's card set aside on its
     /// own, with that card selected: its tile dimmed, with an eye crossed out
     /// in its dot's place, the legend above the grid naming it, and its
@@ -1151,7 +1164,7 @@ func sampleEngine(at location: DatabaseLocation) throws -> (engine: Engine, time
     // sound on its back, as the anthem would be.
     guard
         let withImages = CardContent(
-            type: nil, front: "¿De qué país es esta bandera?", back: "De la Argentina. En el centro, el Sol de Mayo.",
+            type: nil, front: samplePictureFront, back: "De la Argentina. En el centro, el Sol de Mayo.",
             tags: ["geografía"], source: nil, frontImage: try engine.addImage(SamplePicture.flag.png()),
             backImage: try engine.addImage(SamplePicture.sun.png()),
             backSound: try waitFor { try await addSampleTone(seconds: 12, to: engine) })
@@ -1662,7 +1675,7 @@ func model(for name: Window) throws -> AppModel {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
         .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours, .cardsDeckMenu, .cardsFichaDeckWords,
         .cardsFichaDeckPicture, .cardsFichaDeckFlower,
-        .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
+        .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll, .panelPicture, .cardsPicture:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -1712,6 +1725,10 @@ func model(for name: Window) throws -> AppModel {
     case .panelArabic, .cardsArabic:
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
+        return try AppModel(engine: engine)
+    case .panelPictureAlone:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try addSamplePictureAloneCard(in: engine)
         return try AppModel(engine: engine)
     case .panelFormatted, .cardsFormatted:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -2013,6 +2030,18 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
             of: model, selectingFirst: { $0.card.front == front },
             orElse: "The Cards window doesn't list the card with formatting: fix sampleFormattedCard().")
     case .cardsNewCardFormatted: return try formattedCardFormWindow(model: model)
+    case .panelPicture: return try panelWindow(model: model, on: samplePictureFront)
+    case .panelPictureAlone:
+        guard let card = try model.engine.cards().first(where: { $0.front.isEmpty && $0.image(on: .front) != nil })
+        else {
+            throw RenderError(
+                description: "No card's front is a picture alone: fix addSamplePictureAloneCard(in:).")
+        }
+        return panelWindow(showing: model.startAppearance(with: [.new(card)]))
+    case .cardsPicture:
+        return try cardsWindow(
+            of: model, selectingFirst: { $0.card.front == samplePictureFront },
+            orElse: "The Cards window doesn't list the sample's card with pictures: fix sampleEngine(at:).")
     case .cardsSetAside:
         return try markedCardWindow(
             of: model, .setAside, choosing: { $0.buriedAt != nil }, named: "card set aside on its own")
@@ -2122,6 +2151,27 @@ func cardsState(
     }
     state.select([wanted.id])
     return state
+}
+
+/// The front of the sample's card with a picture on each side, which
+/// `sampleEngine(at:)` makes.
+let samplePictureFront = "¿De qué país es esta bandera?"
+
+/// Adds a card whose front is a picture alone, Argentina's flag, as many of
+/// Ficha's decks' cards are, to the sample cards, made by hand, so that it
+/// lives in Default with them, the last to come in.
+func addSamplePictureAloneCard(in engine: Engine) throws {
+    guard
+        let content = CardContent(
+            type: nil, front: "", back: "La bandera de la Argentina.", tags: [], source: nil,
+            frontImage: try engine.addImage(SamplePicture.flag.png()))
+    else {
+        throw RenderError(
+            description: """
+                The card whose front is a picture alone has a blank side: fix addSamplePictureAloneCard(in:).
+                """)
+    }
+    try engine.create(content)
 }
 
 /// The front of the card in Arabic `addSampleArabicCard(in:)` adds: the

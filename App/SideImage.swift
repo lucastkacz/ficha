@@ -8,13 +8,20 @@ import SwiftUI
 /// itself at the card size nor taller than `maximumHeight`, its height
 /// following its width, so a panel or a column sizes it as it sizes text. So a
 /// small image grows with the card, as in Anki's zoom, less sharp past its own
-/// size. When it couldn't be read, it says so instead.
+/// size. It sits centered in that width, so a card looks the same in the
+/// review panel, the Cards window and a preview of Ficha's decks, while its
+/// text stays at the leading edge (ADR 0053). When it couldn't be read, it
+/// says so instead, at the leading edge, as text.
 struct SideImage: View {
     /// The image, as a JPEG or a PNG, or why it couldn't be read, or nil
     /// while it isn't read.
     let image: Result<Data, EngineError>?
     /// The tallest it shows.
     var maximumHeight: CGFloat = .infinity
+    /// Whether it sits centered in the width it's offered, as a card's side
+    /// shows it, or at its leading edge, as the card form's well holds it,
+    /// with its Remove button on its corner.
+    var isCentered = true
     @Environment(\.cardSize) private var cardSize
 
     var body: some View {
@@ -28,6 +35,7 @@ struct SideImage: View {
                 }
                 .accessibilityElement()
                 .accessibilityLabel(Text("Image", comment: "The accessibility label of an image on a card's side."))
+                .frame(maxWidth: isCentered ? .infinity : nil)
             } else {
                 unreadable(EngineError.notAnImage.localizedDescription)
             }
