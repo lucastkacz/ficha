@@ -338,11 +338,12 @@ public struct WelcomePageState: Sendable {
         }
     }
 
-    /// Back, on How fast?: goes back to the decks step, keeping what was
-    /// picked, and offers Ficha's decks again there, as a change to the
-    /// user's cards does (`offerAgain()`), so a deck whose cards became the
-    /// user's while How fast? was open leaves the tiles, is no longer picked,
-    /// and the decks step names it (#641). The other steps have no Back.
+    /// Back, on How fast?: goes back to the decks step and offers Ficha's
+    /// decks again there, as a change to the user's cards does
+    /// (`offerAgain()`), keeping what was picked while the page still offers
+    /// it: a deck whose cards became the user's while How fast? was open
+    /// leaves the tiles, is no longer picked, and the decks step names it
+    /// (#641). The other steps have no Back.
     public mutating func goBack() {
         guard step == .howFast else { return }
         step = .start

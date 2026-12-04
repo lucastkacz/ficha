@@ -270,11 +270,12 @@ enum Window: String, CaseIterable {
     /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
     /// name, and its count of cards, at the top; its cards as tiles at the
     /// leading side, a dozen in view, and its first card, chosen as the
-    /// preview opens, shown whole at the trailing side, from which `--key
-    /// down` chooses the card below it, since the grid takes the keyboard as
-    /// the preview opens; and Done, which `--key escape` presses, back to the
-    /// decks with nothing picked, and Pick This Deck, which `--key return`
-    /// presses, back to the decks with Flores de Buenos Aires picked.
+    /// preview opens, shown whole at the trailing side, from which
+    /// `--key down` chooses the card below it, since the grid takes the
+    /// keyboard as the preview opens; and Done, which `--key escape` presses,
+    /// back to the decks with nothing picked, and Pick This Deck, which
+    /// `--key return` presses, back to the decks with Flores de Buenos Aires
+    /// picked.
     case welcomePreview = "welcome-preview"
     /// The same on Arte argentino, with the card whose front's painting is
     /// tallest for its width chosen, which the tool works out from the

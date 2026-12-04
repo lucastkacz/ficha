@@ -89,8 +89,8 @@ struct HowFastSheet: View {
 struct HowFastQuestion: View {
     let howFast: CardsWindowState.HowFast
     /// Whether its text is a step larger than in the Cards window's sheet,
-    /// as on the Welcome page, whose text is (#639): "How fast?" a title
-    /// there, and the rest one size up.
+    /// as all the Welcome page's is (#639): "How fast?" a title there, as
+    /// the page's other steps' titles, and the rest one size up.
     var isLarge = false
     /// Chooses a pace among the tiles.
     let choosePace: (Pace) -> Void
