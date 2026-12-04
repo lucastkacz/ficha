@@ -307,7 +307,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Shows what opening the app shows as `launch` came, as `AppOpening`
-    /// says: the Welcome page, which adds or makes the deck the user picked,
+    /// says, also once `make try` started Ficha Dev's scratch run over: the
+    /// Welcome page, which adds or makes the deck the user picked,
     /// keeps the answer and turns start at login on for Open at Login as
     /// soon as it's answered, a step before Shall we begin? when that
     /// follows, so quitting there loses neither, and goes on once it ended;
@@ -315,7 +316,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showWhatOpeningShows(_ launch: AppOpening.Launch) {
         let appOpening = AppOpening(
             appMayStartAtLogin: StartAtLogin.isAvailable, isSetUp: Preferences.startsAtLoginIsSetUp,
-            startsAtLogin: StartAtLogin.status.startsAtLogin, launch: launch)
+            startsAtLogin: StartAtLogin.status.startsAtLogin, launch: launch, startedOver: ScratchStartOver.happened)
         guard appOpening.showsWelcomePage else {
             finishOpening(opensCardsWindow: appOpening.opensCardsWindow)
             return
