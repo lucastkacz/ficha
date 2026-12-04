@@ -4,13 +4,13 @@ import FichaData
 import SwiftUI
 
 /// The formatting bar's Text Color: a color well that opens the system's
-/// color panel beside the Cards window, at its trailing side, on its display
-/// (`ColorPanel.frameToOpen(ofSize:isOpen:window:sheetParent:in:layoutIsRightToLeft:)`), each time it
-/// opens it, while the panel isn't open already; once open, the panel stays
-/// where the user drags it (#643). It shows `color`, or the text's primary
-/// color while the text has none, and hands each color picked in the panel,
-/// opaque, to `pick`. `closeColorPanel()` closes the panel as an edit of a
-/// card's text ends.
+/// color panel beside the Cards window, at its trailing side, on its
+/// display, each time it opens it, while the panel isn't open already, as
+/// `ColorPanel.frameToOpen(ofSize:isOpen:window:sheetParent:in:layoutIsRightToLeft:)`
+/// decides; once open, the panel stays where the user drags it (#643). It
+/// shows `color`, or the text's primary color while the text has none, and
+/// hands each color picked in the panel, opaque, to `pick`.
+/// `closeColorPanel()` closes the panel as an edit of a card's text ends.
 struct TextColorWell: NSViewRepresentable {
     let color: Formatting.Color?
     let pick: (Formatting.Color) -> Void

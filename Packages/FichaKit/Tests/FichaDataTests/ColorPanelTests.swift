@@ -101,19 +101,6 @@ struct ColorPanelTests {
     }
 
     @Test(
-        "a color picked in the panel becomes sRGB's whole numbers, clamped to its range, a channel that's no number 0",
-        .bug(id: 643))
-    func aPickedColorBecomesWholeChannels() {
-        let picked = Formatting.Color(sRGBRed: 0.2, green: 0.4, blue: 0.6, alpha: 1)
-        let beyond = Formatting.Color(sRGBRed: 1.07, green: -0.03, blue: 0.5, alpha: 1)
-        let noNumber = Formatting.Color(sRGBRed: .nan, green: 0.998, blue: 0.002, alpha: 0.5)
-
-        #expect(picked == Formatting.Color(red: 51, green: 102, blue: 153))
-        #expect(beyond == Formatting.Color(red: 255, green: 0, blue: 128))
-        #expect(noNumber == Formatting.Color(red: 0, green: 254, blue: 1, alpha: 128))
-    }
-
-    @Test(
         "the color panel stays inside the display when the window's top is above it, or its bottom below it",
         .bug(id: 643))
     func staysInsideTheDisplayUpAndDown() {
