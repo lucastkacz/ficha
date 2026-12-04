@@ -288,11 +288,12 @@ enum Window: String, CaseIterable {
     /// The same on Pinturas, with the card that draws tallest at the
     /// trailing side chosen, by its picture and its text, which the tool
     /// works out from the sizes of the file's images and the lines of the
-    /// cards' text at the card's width, as the card lays them out
-    /// (`tallestCard(in:)`): a painting on its 4:3 ground, at the most the preview's
-    /// 200 points tall, with the most lines under it, so the picture shows
-    /// whether the deck's tallest card fits whole at the trailing side
-    /// without scrolling (#640).
+    /// cards' text at the card's width, with their formatting, as the card
+    /// lays them out (`tallestCard(in:)`, #644): a painting on its 4:3
+    /// ground, at the most the preview's 200 points tall, whose question and
+    /// back take the most height under it, so the picture shows whether the
+    /// deck's tallest card fits whole at the trailing side without scrolling
+    /// (#640).
     case welcomePreviewTallest = "welcome-preview-tallest"
     /// The Welcome page's last step, once Flores de florería was picked
     /// and Not Now answered, which added it to the tool's engine (#597):
@@ -1052,29 +1053,39 @@ func welcomeWindow(
 
 /// The place, in the deck `page`'s preview shows, of the card that draws
 /// tallest at the preview's trailing side, as `FichaDeckCardView` stacks it
-/// there at 100%, the page's card size: the first of them when several are
-/// as tall. A card's height is what it stacks and the spacing between them:
-/// each side's image, fitted to the card's width, never wider than `NSImage`
-/// reads it nor taller than the preview's tallest, keeping its proportions,
-/// as `SideImage` fits it; and each side's text, as `NSAttributedString`
-/// measures it wrapped at that width, in a system font of the size and
-/// weight the card draws it in (`cardFont(_:)`), the front's `.title3`
-/// semibold and the back's the body's, whose lines may differ from
-/// SwiftUI's by a little, alike on every card. So among the upright
-/// paintings, which all draw as tall, it's the one with the most lines under
-/// it (#640). The card's padding and the line between its sides are as tall
-/// on every card, so the sum leaves them out. The card's width and its
-/// images' tallest are `App/WelcomePage.swift`'s `previewCardWidth` and
-/// `previewImageHeight`, and its padding and spacing `FichaDeckCardView`'s:
-/// change them here too when they change.
+/// there at 100%, the page's card size: the first of the cards that draw as
+/// tall when several do. A card's height is what it stacks and the spacing
+/// between them: each side's image, fitted to the card's width, never wider
+/// than `NSImage` reads it nor taller than the preview's tallest, keeping its
+/// proportions, as `SideImage` fits it; and each side's text, as
+/// `NSAttributedString` measures it wrapped at that width, as `SideText`
+/// draws it at the size and weight of the side's style, the front's
+/// `.title3` semibold and the back's the body's: with its formatting when it
+/// has some, each run in its marks' font
+/// (`Formatting.Marks.nsFont(bodySize:weight:)`), Title larger and Small
+/// smaller, each block of it apart from the next by `FormattedSideText`'s
+/// spacing, and a list's items by its own, each after its marker; else in
+/// the system font (#644). Its lines may differ from SwiftUI's by a little,
+/// alike on every card. So among the paintings, each on its 4:3 ground,
+/// which all draw as tall, it's the one whose question and back take the
+/// most height under it (#640). The card's padding and the line between its
+/// sides are as tall on every card, so the sum leaves them out. The card's
+/// width and its images' tallest are `App/WelcomePage.swift`'s
+/// `previewCardWidth` and `previewImageHeight`, and its padding and spacing
+/// `FichaDeckCardView`'s and `FormattedSideText`'s: change them here too
+/// when they change.
 func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
     // The card's 250 points less its 16 of padding a side, where it wraps
     // its text and fits its images.
     let width: CGFloat = 250 - 2 * 16
     let imageHeight: CGFloat = 200
     let spacing: CGFloat = 8
-    let frontFont = NSFont.systemFont(ofSize: CardTextStyle.title3.pointSize(at: .normal), weight: .semibold)
-    let backFont = NSFont.systemFont(ofSize: CardTextStyle.body.pointSize(at: .normal))
+    // `FormattedSideText`'s spacing between a side's blocks, and between a
+    // list's items.
+    let blockSpacing: CGFloat = 4
+    let itemSpacing: CGFloat = 2
+    let frontSize = CardTextStyle.title3.pointSize(at: .normal)
+    let backSize = CardTextStyle.body.pointSize(at: .normal)
     guard let preview = page.preview else {
         throw RenderError(
             description: """
@@ -1099,14 +1110,53 @@ func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
         let widthForHeight = picture.size.width / picture.size.height
         return min(width, picture.size.width, imageHeight * widthForHeight) / widthForHeight
     }
-    // The height of `text` wrapped at the card's width in `font`, none
-    // when it's empty.
-    func heightOfText(_ text: String, in font: NSFont) -> CGFloat {
-        guard !text.isEmpty else { return 0 }
-        let bounds = NSAttributedString(string: text, attributes: [.font: font]).boundingRect(
+    // The height of `text` wrapped at the card's width.
+    func heightOfText(_ text: NSAttributedString) -> CGFloat {
+        let bounds = text.boundingRect(
             with: NSSize(width: width, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         return bounds.height.rounded(.up)
+    }
+    // `runs` in their marks' fonts at `bodySize` and `weight`, after
+    // `marker` and a space when there's one, in the font of the first run.
+    func attributed(
+        _ runs: [Formatting.Run], after marker: String?, bodySize: CGFloat, weight: NSFont.Weight
+    ) -> NSAttributedString {
+        let text = NSMutableAttributedString()
+        if let marker {
+            let font = (runs.first?.marks ?? Formatting.Marks()).nsFont(bodySize: bodySize, weight: weight)
+            text.append(NSAttributedString(string: marker + " ", attributes: [.font: font]))
+        }
+        for run in runs {
+            let font = run.marks.nsFont(bodySize: bodySize, weight: weight)
+            text.append(NSAttributedString(string: run.text, attributes: [.font: font]))
+        }
+        return text
+    }
+    // The height of a side's `text` wrapped at the card's width, as
+    // `SideText` draws it at `bodySize` and `weight`: with `formatting` when
+    // it has some, else in the system font. None when it's empty.
+    func heightOfSide(
+        _ text: String, formatting: Formatting?, bodySize: CGFloat, weight: NSFont.Weight
+    ) -> CGFloat {
+        guard !text.isEmpty else { return 0 }
+        guard let formatting else {
+            let font = NSFont.systemFont(ofSize: bodySize, weight: weight)
+            return heightOfText(NSAttributedString(string: text, attributes: [.font: font]))
+        }
+        let blocks = formatting.blocks.map { block -> CGFloat in
+            switch block {
+            case .paragraph(let runs):
+                return heightOfText(attributed(runs, after: nil, bodySize: bodySize, weight: weight))
+            case .list(let style, let items):
+                let lines = items.indices.map { place in
+                    let marker = style == .bulleted ? "•" : "\(place + 1)."
+                    return heightOfText(attributed(items[place], after: marker, bodySize: bodySize, weight: weight))
+                }
+                return lines.reduce(0, +) + itemSpacing * CGFloat(max(lines.count - 1, 0))
+            }
+        }
+        return blocks.reduce(0, +) + blockSpacing * CGFloat(max(blocks.count - 1, 0))
     }
     var tallest: (place: Int, height: CGFloat)?
     for tile in preview.tiles {
@@ -1129,13 +1179,16 @@ func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
             heights.append(try heightOfImage(name, on: "front", of: tile.id, in: shown))
         }
         if !card.front.isEmpty {
-            heights.append(heightOfText(card.front, in: frontFont))
+            heights.append(
+                heightOfSide(
+                    card.front, formatting: card.textFormatting(on: .front), bodySize: frontSize, weight: .semibold))
         }
         heights.append(0)
         if let name = card.backImage {
             heights.append(try heightOfImage(name, on: "back", of: tile.id, in: shown))
         }
-        heights.append(heightOfText(card.back, in: backFont))
+        heights.append(
+            heightOfSide(card.back, formatting: card.textFormatting(on: .back), bodySize: backSize, weight: .regular))
         let height = heights.reduce(0, +) + spacing * CGFloat(heights.count - 1)
         if let tallest, tallest.height >= height {
             continue

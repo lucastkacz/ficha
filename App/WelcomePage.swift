@@ -143,8 +143,9 @@ private struct WelcomePage: View {
     /// The tallest a side's image shows in the preview's card, at 100%: less
     /// than the Cards window's detail's 320, so every card of Ficha's decks
     /// shows whole in the page's height, without scrolling (#640), the one
-    /// that draws tallest too, by its picture and its text, a painting on its
-    /// 4:3 ground with the most lines under it (#644), as `make render`'s
+    /// that draws tallest too, by its picture and its formatted text, a
+    /// painting on its 4:3 ground whose question and back take the most
+    /// height under it (#644), as `make render`'s
     /// `welcome-preview-tallest` draws it. The tool works that card out from
     /// this height and `previewCardWidth` (`tallestCard(in:)` in
     /// `scripts/render`): change them there too.
