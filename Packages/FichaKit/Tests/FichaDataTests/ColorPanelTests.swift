@@ -189,17 +189,6 @@ struct ColorPanelTests {
     }
 }
 
-extension CardsWindowState {
-    /// Types into the form's fields, in place of what they held, as the user
-    /// would, leaving alone each field whose text is nil.
-    fileprivate mutating func typeInForm(front: String? = nil, back: String? = nil) {
-        guard var draft = cardForm?.draft else { return }
-        draft.front.text = front ?? draft.front.text
-        draft.back.text = back ?? draft.back.text
-        changeDraft(draft)
-    }
-}
-
 /// SplitMix64: numbers that look random, the same for the same seed in
 /// every run.
 private struct SeededGenerator: RandomNumberGenerator {
