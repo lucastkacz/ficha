@@ -28,6 +28,12 @@ data_paths=(
   # folder sets nothing aside (ADR 0052), and keeps the cards in his reviews
   # for the planners to pick from.
   'Packages/FichaKit/Sources/FichaCore/Scheduler/'
+  # Which decks a deck sat inside, as tags inside tags are named (ADR 0021,
+  # ADR 0024), which the scheduler no longer reads since folders (ADR 0052),
+  # but the migration that brought folders does, to carry what a deck took
+  # from the decks it sat inside, such as being set aside or chosen to sync,
+  # to each deck.
+  'Packages/FichaKit/Sources/FichaCore/TagsInsideTags.swift'
   # Which cards review now brings, when the review panel shows up on its own
   # and with which cards, the settings' defaults, and the trigger's names,
   # which the review log stores.
