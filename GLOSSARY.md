@@ -307,7 +307,7 @@ _Avoid_: in sync, all synced
 ### First launch
 
 **Welcome page**:
-The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says where to look for its icon in the menu bar, offers Ficha's decks or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, when a review now would bring its first card, Shall we begin?, whose Show Me a Card brings that card at once, before any other, and whose Later leaves it to come on its own (ADR 0052); Skip passes it with no deck, straight to the question on login.
+The one page Ficha shows the first time it opens on a Mac, which shows it working, a card coming from the menu bar into the review panel, says welcome, what Ficha is and how it works, naming FSRS, and where to look for its icon in the menu bar, offers Ficha's decks, saying they come with it, each with Preview…, which shows the deck in the page itself (ADR 0053), or a deck of one's own, then asks How fast? for it, then whether it opens at login, and, after one of Ficha's decks, when a review now would bring its first card, Shall we begin?, whose Show Me a Card brings that card at once, before any other, and whose Later leaves it to come on its own (ADR 0052); Skip passes it with no deck, straight to the question on login.
 _Avoid_: setup page, onboarding, tutorial
 
 ### Buying Ficha
