@@ -11,13 +11,14 @@ import SwiftUI
 /// whose cards iCloud brings meanwhile, or a deck of one's own, or Skip;
 /// then How fast? for it; then asks whether Ficha opens at login, as
 /// `AppOpening` says; and, after one of Ficha's decks, when a review now
-/// brings its first card, asks Shall we begin?, whose Show Me a Card brings that card at once, before
-/// any other (`WelcomePageState.firstCard`). It shows in front of the other apps,
-/// floats over the app's other windows, and only the page's end closes it,
-/// with no close button, so nobody skips the question unawares. `make render`
-/// draws it for the real Ficha, and Ficha Dev's debug menu shows it. The
-/// startup code doesn't wait for it: what follows runs once the page ends, so
-/// App Intents and a second opening reach the app meanwhile.
+/// brings its first card, asks Shall we begin?, whose Show Me a Card brings
+/// that card at once, before any other (`WelcomePageState.firstCard`). It
+/// shows in front of the other apps, floats over the app's other windows,
+/// and only the page's end closes it, with no close button, so nobody skips
+/// the question unawares. `make render` draws it for the real Ficha, and
+/// Ficha Dev's debug menu shows it. The startup code doesn't wait for it:
+/// what follows runs once the page ends, so App Intents and a second opening
+/// reach the app meanwhile.
 final class WelcomeWindow: NSWindow {
     /// Whether the page is open: until its end closes it, also while the app
     /// is hidden, which `isVisible` doesn't say.
@@ -100,19 +101,19 @@ final class WelcomeWindow: NSWindow {
 /// those whose cards became the user's while the page was open, as iCloud
 /// brings them, which it no longer offers: "You already have Flores de
 /// Buenos Aires." (#641), and Make my own deck, with its name field, and
-/// Skip and Next; then How fast? for the
-/// deck picked, with Back and Next, or Continue, which ends the page, for the
-/// user's own deck when it doesn't ask whether Ficha opens at login; then,
-/// when it does, that, with Open at Login, the default button, and Not Now,
-/// which Esc presses; and, after one of Ficha's decks whose first card a
-/// review now brings, Shall we begin?, with Show Me a Card, the default
-/// button, and Later, which Esc presses. Every step, the preview's too, is
-/// 732 by 590 points at least, its content at the top and its buttons at the
-/// bottom trailing corner, so the window keeps its size from step to step
-/// (#639). Its text wraps at the animation's width, so a long language such
-/// as German makes a step taller only when it needs more, and its buttons,
-/// which can't wrap, make it wider when they need more.
-/// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
+/// Skip and Next; then How fast? for the deck picked, with Back and Next, or
+/// Continue, which ends the page, for the user's own deck when it doesn't
+/// ask whether Ficha opens at login; then, when it does, that, with Open at
+/// Login, the default button, and Not Now, which Esc presses; and, after one
+/// of Ficha's decks whose first card a review now brings, Shall we begin?,
+/// with Show Me a Card, the default button, and Later, which Esc presses.
+/// Every step, the preview's too, is 732 by 590 points at least, its content
+/// at the top and its buttons at the bottom trailing corner, so the window
+/// keeps its size from step to step (#639). Its text wraps at the
+/// animation's width, so a long language such as German makes a step taller
+/// only when it needs more, and its buttons, which can't wrap, make it wider
+/// when they need more. `WelcomePageState` decides all of it
+/// (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
     /// The space around each step.
     private static let padding: CGFloat = 36

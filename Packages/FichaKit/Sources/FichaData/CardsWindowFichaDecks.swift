@@ -79,12 +79,12 @@ extension CardsWindowState {
     /// Asks How fast? for the one of Ficha's decks the sidebar chose, after
     /// its Add Deck…: before it comes in, with its cards counted as they'd
     /// come in now, those that repeat none of the user's, which Add Deck…
-    /// skips, or, once they all do, saying the user already has them all
-    /// (#641), into the user's deck by its name, at its place in the queue,
-    /// or else last, as a deck that comes in goes. Its Start adds the deck,
-    /// sets the pace and its place, and the sidebar then chooses the deck in
-    /// Your Decks. When the queue can't be read, it asks nothing, and says
-    /// why.
+    /// skips, into the user's deck by its name, at its place in the queue,
+    /// or else last, as a deck that comes in goes. Once they all repeat the
+    /// user's, How fast? says the user already has them all (#641). Its
+    /// Start adds the deck, sets the pace and its place, and the sidebar
+    /// then chooses the deck in Your Decks. When the queue can't be read, it
+    /// asks nothing, and says why.
     public mutating func askToAddFichaDeck() {
         guard let file = shownFichaDeck else { return }
         do throws(EngineError) {

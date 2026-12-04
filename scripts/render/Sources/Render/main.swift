@@ -1229,11 +1229,12 @@ func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
     try model.engine.addFichaDeck(file)
     state.askToAddFichaDeck()
     guard state.howFast?.line == .allYours(cardCount: file.cardCount) else {
+        let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
         throw RenderError(
             description: """
                 Add Deck… on \(deck.name), whose cards are all the user's, didn't say they already have all \
                 \(file.cardCount): How fast? says \(String(describing: state.howFast?.line)), and the window \
-                \(String(describing: state.failure)). Fix howFast(adding:amongDecks:activeHours:).
+                \(failure). Fix howFast(adding:amongDecks:activeHours:).
                 """)
     }
     return state

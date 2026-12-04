@@ -71,11 +71,11 @@ extension CardsWindowState {
     /// sheet of its own is open, as for one of Ficha's decks the review
     /// panel asks for (`askForTheFichaDeckAskedToAdd()`, which calls it
     /// first). Its cards are counted as they'd come in now, those that
-    /// repeat none of the user's, or, once they all do, How fast? says the
-    /// user already has them all (#641), into the deck the file holds, at
-    /// its place in the queue, or else last. When the queue
-    /// can't be read, it asks nothing, and says why. It forgets the file
-    /// once it asks.
+    /// repeat none of the user's, into the deck the file holds, at its place
+    /// in the queue, or else last. Once they all repeat the user's, How
+    /// fast? says the user already has them all (#641). When the queue can't
+    /// be read, it asks nothing, and says why. It forgets the file once it
+    /// asks.
     mutating func askForTheDeckFileOpened() {
         guard let file = deckFileOpened, question == nil, editing == nil, describedDeckName == nil, cardForm == nil
         else { return }
