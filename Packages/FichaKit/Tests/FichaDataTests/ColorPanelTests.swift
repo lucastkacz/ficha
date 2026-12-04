@@ -65,6 +65,55 @@ struct ColorPanelTests {
     }
 
     @Test(
+        "in a right-to-left layout, the color panel opens over the window's left edge while it fits at neither side, inside the display",
+        .bug(id: 643))
+    func opensOverTheLeftEdgeInARightToLeftLayout() {
+        // 50 points at the left, 30 at the right; then a window whose left
+        // edge is past the display's.
+        let window = CGRect(x: 1970, y: 0, width: 1840, height: 600)
+        let pastTheEdge = CGRect(x: 1800, y: 0, width: 2000, height: 600)
+
+        let frame = ColorPanel.frame(ofSize: panel, beside: window, in: display, layoutIsRightToLeft: true)
+        let clamped = ColorPanel.frame(ofSize: panel, beside: pastTheEdge, in: display, layoutIsRightToLeft: true)
+
+        #expect(frame == CGRect(x: 1970, y: 200, width: 230, height: 400))
+        #expect(clamped == CGRect(x: 1920, y: 200, width: 230, height: 400))
+    }
+
+    @Test(
+        "the color panel opens beside the window a sheet is on, and stays where it is while it's open already",
+        .bug(id: 643))
+    func opensBesideTheSheetsWindowAndStaysWhileOpen() {
+        let cards = CGRect(x: 2120, y: 0, width: 800, height: 600)
+        // The card form's sheet, inside the Cards window.
+        let sheet = CGRect(x: 2220, y: 100, width: 600, height: 450)
+
+        let fromTheWindow = ColorPanel.frameToOpen(
+            ofSize: panel, isOpen: false, window: cards, sheetParent: nil, in: display)
+        let fromTheSheet = ColorPanel.frameToOpen(
+            ofSize: panel, isOpen: false, window: sheet, sheetParent: cards, in: display)
+        let whileOpen = ColorPanel.frameToOpen(
+            ofSize: panel, isOpen: true, window: cards, sheetParent: nil, in: display)
+
+        #expect(fromTheWindow == CGRect(x: 2920, y: 200, width: 230, height: 400))
+        #expect(fromTheSheet == CGRect(x: 2920, y: 200, width: 230, height: 400))
+        #expect(whileOpen == nil)
+    }
+
+    @Test(
+        "a color picked in the panel becomes sRGB's whole numbers, clamped to its range, a channel that's no number 0",
+        .bug(id: 643))
+    func aPickedColorBecomesWholeChannels() {
+        let picked = Formatting.Color(sRGBRed: 0.2, green: 0.4, blue: 0.6, alpha: 1)
+        let beyond = Formatting.Color(sRGBRed: 1.07, green: -0.03, blue: 0.5, alpha: 1)
+        let noNumber = Formatting.Color(sRGBRed: .nan, green: 0.998, blue: 0.002, alpha: 0.5)
+
+        #expect(picked == Formatting.Color(red: 51, green: 102, blue: 153))
+        #expect(beyond == Formatting.Color(red: 255, green: 0, blue: 128))
+        #expect(noNumber == Formatting.Color(red: 0, green: 254, blue: 1, alpha: 128))
+    }
+
+    @Test(
         "the color panel stays inside the display when the window's top is above it, or its bottom below it",
         .bug(id: 643))
     func staysInsideTheDisplayUpAndDown() {

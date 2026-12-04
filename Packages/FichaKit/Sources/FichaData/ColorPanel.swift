@@ -37,6 +37,22 @@ public enum ColorPanel {
         return CGRect(x: x, y: y, width: panel.width, height: panel.height)
     }
 
+    /// The frame the panel takes as Text Color opens it, `panel` its size,
+    /// or nil while it's open already, `isOpen`, since once open it stays
+    /// where the user drags it: beside `window`, the frame of the window
+    /// the well is in, or, while that's a sheet, beside `sheetParent`, the
+    /// frame of the window the sheet is on, such as the card form's on the
+    /// Cards window's, on `display`, as `frame(ofSize:beside:in:layoutIsRightToLeft:)`
+    /// places it.
+    public static func frameToOpen(
+        ofSize panel: CGSize, isOpen: Bool, window: CGRect, sheetParent: CGRect?, in display: CGRect,
+        layoutIsRightToLeft: Bool = false
+    ) -> CGRect? {
+        guard !isOpen else { return nil }
+        return frame(
+            ofSize: panel, beside: sheetParent ?? window, in: display, layoutIsRightToLeft: layoutIsRightToLeft)
+    }
+
     /// `x`, moved so that `width` from it stays inside `display`, from side
     /// to side.
     private static func clamped(_ x: CGFloat, _ width: CGFloat, into display: CGRect) -> CGFloat {

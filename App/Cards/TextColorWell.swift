@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The formatting bar's Text Color: a color well that opens the system's
 /// color panel beside the Cards window, at its trailing side, on its display
-/// (`ColorPanel.frame(ofSize:beside:in:layoutIsRightToLeft:)`), each time it
+/// (`ColorPanel.frameToOpen(ofSize:isOpen:window:sheetParent:in:layoutIsRightToLeft:)`), each time it
 /// opens it, while the panel isn't open already; once open, the panel stays
 /// where the user drags it (#643). It shows `color`, or the text's primary
 /// color while the text has none, and hands each color picked in the panel,
@@ -43,11 +43,7 @@ struct TextColorWell: NSViewRepresentable {
     /// What the well shows for `color`: it, or the text's primary color for
     /// none.
     private static func shown(_ color: Formatting.Color?) -> NSColor {
-        color.map {
-            NSColor(
-                srgbRed: CGFloat($0.red) / 255, green: CGFloat($0.green) / 255, blue: CGFloat($0.blue) / 255,
-                alpha: CGFloat($0.alpha) / 255)
-        } ?? .labelColor
+        color?.nsColor ?? .labelColor
     }
 
     /// Closes the system's color panel, when it was ever created, so nothing
@@ -72,6 +68,10 @@ struct TextColorWell: NSViewRepresentable {
 
         /// The well's action, as the user picks a color in the panel.
         @objc func pickColor(_ well: NSColorWell) {
+            // As the well opens the panel, the panel takes the well's color,
+            // which may send this action: that color is no pick, and the
+            // text's primary color, for none, would color the text.
+            if let placing = well as? PlacingColorWell, placing.isOpeningPanel { return }
             guard let picked = Formatting.Color(well.color), picked != shown else { return }
             shown = picked
             pick(picked)
@@ -109,39 +109,31 @@ final class PlacingColorWell: NSColorWell {
             self, selector: #selector(panelCloses(_:)), name: Self.panelCloses, object: nil)
     }
 
+    /// Whether the well is opening the panel, which then takes the well's
+    /// color: a color the well's action sends meanwhile is no pick.
+    private(set) var isOpeningPanel = false
+
     override func activate(_ exclusive: Bool) {
         let panel = NSColorPanel.shared
-        // A sheet's window, such as the card form's, sits over the Cards
-        // window: the panel goes beside the Cards window.
-        if !panel.isVisible, let window, let screen = window.screen {
-            let frame = ColorPanel.frame(
-                ofSize: panel.frame.size, beside: (window.sheetParent ?? window).frame, in: screen.visibleFrame,
+        // Before the panel's size is read, since the opacity slider takes
+        // room of its own.
+        panel.showsAlpha = false
+        if let window, let screen = window.screen,
+            let frame = ColorPanel.frameToOpen(
+                ofSize: panel.frame.size, isOpen: panel.isVisible, window: window.frame,
+                sheetParent: window.sheetParent?.frame, in: screen.visibleFrame,
                 layoutIsRightToLeft: userInterfaceLayoutDirection == .rightToLeft)
+        {
             panel.setFrame(frame, display: false)
         }
-        panel.showsAlpha = false
+        isOpeningPanel = true
         super.activate(exclusive)
+        isOpeningPanel = false
     }
 
     @objc private func panelCloses(_ notification: Notification) {
         if isActive {
             deactivate()
         }
-    }
-}
-
-extension Formatting.Color {
-    /// The color `color` is, in sRGB, each channel to the nearest whole
-    /// number, and clamped to sRGB's range, which a color from the system's
-    /// color panel can go beyond; or nil for a color with no sRGB
-    /// equivalent, such as a pattern.
-    fileprivate init?(_ color: NSColor) {
-        guard let sRGB = color.usingColorSpace(.sRGB) else { return nil }
-        func channel(_ value: CGFloat) -> UInt8 {
-            UInt8((min(max(Double(value), 0), 1) * 255).rounded())
-        }
-        self.init(
-            red: channel(sRGB.redComponent), green: channel(sRGB.greenComponent), blue: channel(sRGB.blueComponent),
-            alpha: channel(sRGB.alphaComponent))
     }
 }
