@@ -879,7 +879,7 @@ func welcomeWindow(
                 description: """
                     The Welcome page still offers \(arriving.name), or doesn't name it alone as a deck the user \
                     already has, once its cards came in while the page was open: it names \
-                    \(page.alreadyYours.map(\.name)). Fix cardsChanged().
+                    \(page.alreadyYours.map(\.name)). Fix cardsChanged() and offerAgain().
                     """)
         }
     }
