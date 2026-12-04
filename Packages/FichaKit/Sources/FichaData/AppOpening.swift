@@ -47,6 +47,9 @@ public struct AppOpening: Sendable {
     private let appMayStartAtLogin: Bool
     /// Whether macOS starts the app at login now.
     private let startsAtLogin: Bool
+    /// Whether this launch started Ficha Dev's scratch run over, as `make
+    /// try` asks it (`StartingOver`, #646).
+    private let startedOver: Bool
     /// Whether start at login is set up, which the app keeps in its
     /// preferences: once it is, the Welcome page never shows again.
     public private(set) var isSetUp: Bool
@@ -61,9 +64,12 @@ public struct AppOpening: Sendable {
     /// The opening as the app launches: `appMayStartAtLogin` for the real
     /// Ficha, `isSetUp` as the app's preferences keep it, `startsAtLogin` when
     /// macOS starts the app at login now, and `launch`, how this launch came.
-    public init(appMayStartAtLogin: Bool, isSetUp: Bool, startsAtLogin: Bool, launch: Launch) {
+    public init(
+        appMayStartAtLogin: Bool, isSetUp: Bool, startsAtLogin: Bool, launch: Launch, startedOver: Bool = false
+    ) {
         self.appMayStartAtLogin = appMayStartAtLogin
         self.startsAtLogin = startsAtLogin
+        self.startedOver = startedOver
         self.isSetUp = isSetUp
         opensCardsWindow = appMayStartAtLogin && (!isSetUp || launch == .byHand)
     }
