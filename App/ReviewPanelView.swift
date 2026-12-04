@@ -103,8 +103,8 @@ struct ReviewPanelView: View {
     /// Whatever shows the note clears it first, in the same action, since a
     /// selection in the last note may lie past the end of the new one.
     @State private var noteSelection: TextSelection?
-    /// Whether the panel reads right to left, which says whether a card's
-    /// upper side can sit beside the ⋯ menu.
+    /// Whether the panel reads right to left, which says, with whether it
+    /// has a picture, whether a card's upper side can sit beside the ⋯ menu.
     @Environment(\.layoutDirection) private var layoutDirection
     /// Whether the panel looks as it does with the keyboard, which macOS
     /// draws a prominent button's color in: without it, Kind of is gray, as

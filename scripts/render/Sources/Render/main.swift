@@ -2313,7 +2313,8 @@ func panelWindow(
     model: AppModel, on front: String, as panelCard: (Card) -> PanelCard = { .new($0) }
 ) throws -> NSWindow {
     guard let card = try model.engine.cards().first(where: { $0.front == front }) else {
-        throw RenderError(description: "No sample card's front is “\(front)”: fix SampleCards.swift.")
+        throw RenderError(
+            description: "No card's front is “\(front)”: fix SampleCards.swift, or the tool's function that adds it.")
     }
     return panelWindow(showing: model.startAppearance(with: [panelCard(card)]))
 }
