@@ -66,7 +66,7 @@ struct PhotoCreditsView: View {
                                 PhotoCreditRow(credit: credit)
                             }
                         } header: {
-                            TextAsItReads([deck.emoji, deck.deck.name].compactMap { $0 }.joined(separator: " "))
+                            TextAsItReads([deck.emoji, deck.deck.shownName].compactMap { $0 }.joined(separator: " "))
                         }
                     }
                     ForEach(credits.unreadable, id: \.deck) { unreadable in

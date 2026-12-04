@@ -622,7 +622,7 @@ struct CardsView: View {
         case .addFichaDeck(let deck):
             return Failure(
                 title: LocalizedStringResource(
-                    "Couldn't add “\(deck.name)”",
+                    "Couldn't add “\(deck.shownName)”",
                     comment: """
                         An alert's title in the Cards window, after Add Deck… or How fast?'s Start on one of Ficha's \
                         decks, with its name.
@@ -631,7 +631,7 @@ struct CardsView: View {
         case .readFichaDeck(let deck):
             return Failure(
                 title: LocalizedStringResource(
-                    "Couldn't read Ficha's deck “\(deck.name)”",
+                    "Couldn't read Ficha's deck “\(deck.shownName)”",
                     comment: """
                         An alert's title in the Cards window as it opens, when the file of one of the decks that \
                         come with Ficha couldn't be read, with the deck's name.
@@ -862,7 +862,7 @@ struct CardsView: View {
                         .font(.system(size: 32))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: file.deck.name)
+                    Text(verbatim: file.deck.shownName)
                         .font(.title3)
                         .fontWeight(.semibold)
                     Text(verbatim: CardsWindowState.HowFast.Line.fichaDeck(cardCount: file.cardCount).text)
@@ -1514,7 +1514,7 @@ private struct FichaDeckRow: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: [file.emoji, file.deck.name].compactMap(\.self).joined(separator: " "))
+                Text(verbatim: [file.emoji, file.deck.shownName].compactMap(\.self).joined(separator: " "))
                 Text(
                     "\(file.cardCount) cards",
                     comment: """

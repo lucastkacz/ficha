@@ -204,7 +204,7 @@ struct HowFastQuestion: View {
     private var name: String {
         switch howFast.subject {
         case .deck(let deck): Deck.shownName(deck)
-        case .fichaDeck(let deck): deck.name
+        case .fichaDeck(let deck): deck.shownName
         case .deckFile(let file): Deck.shownName(file.deck)
         }
     }

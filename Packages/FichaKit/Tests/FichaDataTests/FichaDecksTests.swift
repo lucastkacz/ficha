@@ -306,7 +306,7 @@ final class FichaDecksTests {
         .bug(id: 458))
     func aDeckThatCouldNotBeReadIsNotListed() async throws {
         let arte = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
-        let missing = EngineError.fichaDeckMissing(FichaDeck.floresDeFloreria.name)
+        let missing = EngineError.fichaDeckMissing(FichaDeck.floresDeFloreria.shownName)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
 

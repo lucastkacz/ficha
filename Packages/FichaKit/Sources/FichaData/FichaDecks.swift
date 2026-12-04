@@ -28,7 +28,11 @@ public enum FichaDeck: String, Sendable, CaseIterable {
     /// The folder it comes into, its whole name's first level (ADR 0052),
     /// which an import makes when the user has none by that name.
     public var folder: String {
-        ""
+        switch self {
+        case .floresDeArgentina, .floresDeFloreria, .floresDelMundo: "Flores"
+        case .pinturas, .esculturas: "Arte argentino"
+        case .palabrasLindas, .lunfardo, .originarias: "Palabras"
+        }
     }
 
     /// Its name past the folder, as its tile, its head and the Welcome page
@@ -50,7 +54,7 @@ public enum FichaDeck: String, Sendable, CaseIterable {
     /// "Flores::Flores de Argentina", which each of its cards names in its
     /// file's Deck column, and which it comes into.
     public var name: String {
-        shownName
+        [folder, shownName].joined(separator: TagPath.separator)
     }
 
     /// Its file's name in the app's resources, `App/FichaDecks/` in the repo,
@@ -152,10 +156,10 @@ public struct FichaDeckPreview: Sendable {
     private let file: FichaDeckFile
 
     /// What names it above its cards, at the top of the Welcome page's
-    /// preview: its emoji, when its file has one, and its name, as its file
-    /// writes them, in Spanish for now (ADR 0040), so verbatim.
+    /// preview: its emoji, when its file has one, and its name past its
+    /// folder, in Spanish for now (ADR 0040), so verbatim.
     public var title: String {
-        [file.emoji, deck.name].compactMap(\.self).joined(separator: " ")
+        [file.emoji, deck.shownName].compactMap(\.self).joined(separator: " ")
     }
 
     /// How many cards its file holds, which the Welcome page's preview says
@@ -236,7 +240,7 @@ extension Engine {
     public func readFichaDeck(_ deck: FichaDeck, at file: URL) async throws(EngineError) -> FichaDeckFile {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
             logger.error("The file of one of Ficha's decks isn't there: \(deck.fileName, privacy: .public).ficha")
-            throw .fichaDeckMissing(deck.name)
+            throw .fichaDeckMissing(deck.shownName)
         }
         return FichaDeckFile(deck: deck, file: try await readDeckFile(at: file))
     }

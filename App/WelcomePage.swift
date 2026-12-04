@@ -100,7 +100,7 @@ final class WelcomeWindow: NSWindow {
 /// presses, and Pick This Deck, the default button (#598, #640), under them
 /// those whose cards became the user's while the page was open, as iCloud
 /// brings them, which it no longer offers: "You already have Flores de
-/// Buenos Aires." (#641), and Make my own deck, with its name field, and
+/// florería." (#641), and Make my own deck, with its name field, and
 /// Skip and Next; then How fast? for the deck picked, with Back and Next, or
 /// Continue, which ends the page, for the user's own deck when it doesn't
 /// ask whether Ficha opens at login; then, when it does, that, with Open at
@@ -319,7 +319,7 @@ private struct WelcomePage: View {
             if !page.alreadyYours.isEmpty {
                 // Their names are verbatim, in Spanish for now (ADR 0040).
                 Text(
-                    "You already have \(page.alreadyYours.map(\.name).formatted(.list(type: .and))).",
+                    "You already have \(page.alreadyYours.map(\.shownName).formatted(.list(type: .and))).",
                     comment: """
                         On the Welcome page, under the decks that come with the app, to pick from: those whose cards \
                         became the user's while the page was open, as iCloud brought them from another device, which \
@@ -367,7 +367,7 @@ private struct WelcomePage: View {
                     Text(verbatim: emoji)
                         .font(.system(size: 32))
                 }
-                Text(verbatim: file.deck.name)
+                Text(verbatim: file.deck.shownName)
                     .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let description = file.description {
@@ -413,7 +413,7 @@ private struct WelcomePage: View {
             .buttonStyle(.link)
             .accessibilityLabel(
                 Text(
-                    "Preview \(file.deck.name)",
+                    "Preview \(file.deck.shownName)",
                     comment: """
                         What VoiceOver reads for the Preview… button on a tile of one of Ficha's decks on the \
                         Welcome page, with the deck's name.
@@ -732,7 +732,7 @@ private struct WelcomePage: View {
             .font(.title2.weight(.semibold))
             if let deck = page.addedFichaDeck {
                 Text(
-                    "Your first card from \(deck.name) is ready.",
+                    "Your first card from \(deck.shownName) is ready.",
                     comment: """
                         On the Welcome page's last step, under Shall we begin?. The name is the deck's, one of \
                         Ficha's decks, which the page just added.

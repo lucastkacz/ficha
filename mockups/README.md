@@ -28,7 +28,7 @@ No build step: React 18.3.1 from cdnjs and htm 3.1.1 from jsDelivr, pinned, so c
 | `kit/ui.css` | The look of macOS 26 controls, Liquid Glass, the review panel, and the mock's own bar. |
 | `kit/ui.js` | React components named after their SwiftUI counterparts, the fake Mac, and `MockControls`. |
 | `kit/engine.js` | The toy engine: FSRS-6, the learning steps, the appearance rules, the clock, the pace, the queue and the finish date, and each card's review log. Plain JavaScript, so it also runs in Node. |
-| `kit/decks.js` | Ficha's three decks, `ficha: true`, with the cards the app ships in `App/FichaDecks/`, which the Claude project's `build_decks.py` writes between its `// <ficha-decks>` lines, from `/mnt/project-files/mazos-ficha/build/` in its sessions (`PLIEGO.md`, An artifact's sources), and a made-up deck someone sent the user, as its `.ficha` (#554). |
+| `kit/decks.js` | Ficha's eight decks, `ficha: true`, each with its folder, with the cards the app ships in `App/FichaDecks/`, their sides' text and formatting as HTML, and their descriptions, which the Claude project's `build_decks.py` writes between its `// <ficha-decks>` lines, from `/mnt/project-files/mazos-ficha-2/build/` in its sessions (`PLIEGO.md`, An artifact's sources), and a made-up deck someone sent the user, as its `.ficha` (#554). |
 | `kit/lab.js` | The Lab's simulator: weeks of the toy engine in a made-up life (the Mac's hours, meetings, snoozed appearances, ratings as FSRS predicts), run several times and averaged. Plain JavaScript; the Lab page and `tools/simulate.js` share it. |
 
 ### From the mock to SwiftUI
@@ -105,7 +105,7 @@ The mocks show how Ficha feels in a minute; the Lab and the terminal tool show w
 
 A number from the Lab is a lead, not a fact: like a rule from a mock, it goes into the decision's issue and is checked by FichaCore's tests. The made-up life is in "How the Lab works" on the page and in `DEFAULTS` in `kit/lab.js`.
 
-How fast?'s range holds in the Lab's made-up life: Ficha's three decks, 120 cards, are all met on day 72 at Steady, against a promise of day 60 to 84, and on day 37 at Faster, against 30 to 42. The Lab's "All cards met" shows both for any setting but "Ficha before", which promised no date.
+How fast?'s range holds in the Lab's made-up life: three of Ficha's decks, Flores de florería, Palabras lindas and Pinturas, 120 cards, are all met on day 72 at Steady, against a promise of day 60 to 84, and on day 37 at Faster, against 30 to 42. The Lab's "All cards met" shows both for any setting but "Ficha before", which promised no date.
 
 ## A debate's mock
 

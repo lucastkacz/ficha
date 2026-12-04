@@ -140,7 +140,7 @@ extension CardsWindowState {
     /// it couldn't: whether it did.
     mutating func addFichaDeck(_ deck: FichaDeck) -> Bool {
         guard let file = fichaDeckFiles.first(where: { $0.deck == deck }) else {
-            record(.fichaDeckMissing(deck.name), for: .addFichaDeck(deck))
+            record(.fichaDeckMissing(deck.shownName), for: .addFichaDeck(deck))
             return false
         }
         guard perform(.addFichaDeck(deck), { engine throws(EngineError) in _ = try engine.addFichaDeck(file) }) else {

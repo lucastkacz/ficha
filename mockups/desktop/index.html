@@ -430,8 +430,8 @@
   // ---------------------------------------------------------------------
   /**
    * 'welcome': a Mac where Ficha just opened for the first time, with no
-   * decks, at 9:40. 'weeks': 25 days in at Steady, Flores de Buenos Aires
-   * all met, Palabras lindas under way, Arte argentino next; Ficha quiet
+   * decks, at 9:40. 'weeks': 25 days in at Steady, Flores de florería
+   * all met, Palabras lindas under way, Pinturas next; Ficha quiet
    * until its next appearance. 'break': 'weeks', then thirteen weeks away,
    * back at 10:00 with today's 20 reviews had, each rated good, and the
    * other cards due waiting for another day (ADR 0046, #580): Review now
@@ -464,7 +464,7 @@
       return app;
     }
     const app = new E.ToyFicha({ decks: FichaDecks, now: morning.getTime() - 25 * E.DAY, speed: 60 });
-    ['flores-de-buenos-aires', 'palabras-lindas', 'arte-argentino'].forEach((id) => app.addDeck(id));
+    ['flores-de-floreria', 'palabras-lindas', 'pinturas'].forEach((id) => app.addDeck(id));
     app.fastForward(morning.getTime());
     // A card flagged in the panel a few days ago, which waits in its deck.
     const flagged = app.deckCards('palabras-lindas').find((c) => c.state !== 'new');
@@ -550,7 +550,7 @@
   // come with Ficha, while it offers one (#638), and Ficha's decks,
   // each with its emoji, name and description, under them those whose cards
   // the mock's "iCloud brings" made the user's while the page was open,
-  // which it no longer offers: "You already have Flores de Buenos Aires."
+  // which it no longer offers: "You already have Flores de florería."
   // (#641), or a deck of one's own, named here, or Skip, with no deck; How
   // fast?, which one of them becoming the user's leaves as it was, until
   // Back offers the decks again without it, naming it (#641); then whether
@@ -1590,7 +1590,7 @@
         decks come with it (#638), and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
         opens the review panel on the deck's first card, and Later opens the Cards window, the card coming in an
         appearance (#597). No appearance comes while the page is open.</li>
-      <li>Ficha's three decks, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
+      <li>Ficha's eight decks, in three folders, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
         window, Open Deck… stands for its open panel, on a made-up Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
         .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips. At the
         first launch, "iCloud brings" in this bar makes one of them the user's, as iCloud would from another Mac: the

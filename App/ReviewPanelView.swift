@@ -536,7 +536,7 @@ struct ReviewPanelView: View {
             panel.state.close(.byLucas)
         } label: {
             Text(
-                "\([emoji, deck.name].compactMap(\.self).joined(separator: " "))…",
+                "\([emoji, deck.shownName].compactMap(\.self).joined(separator: " "))…",
                 comment: """
                     A button in the review panel, once nothing waits in the queue, with the emoji, when it has \
                     one, and the name of one of Ficha's decks: it opens the Cards window to add it.

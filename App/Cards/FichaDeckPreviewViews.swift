@@ -79,7 +79,7 @@ struct FichaDeckGrid: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(
             Text(
-                "Cards in \(preview.deck.name), one of Ficha's decks",
+                "Cards in \(preview.deck.shownName), one of Ficha's decks",
                 comment: """
                     What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards \
                     window and the Welcome page's preview, with the deck's name.

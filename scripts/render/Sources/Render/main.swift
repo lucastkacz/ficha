@@ -87,7 +87,7 @@ enum Window: String, CaseIterable {
     /// queue, and Put it first.
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
     /// The Cards window with How fast? over it, once Add Deck… on Flores de
-    /// Buenos Aires, one of Ficha's decks, which the sidebar's Ficha's Decks
+    /// florería, one of Ficha's decks, which the sidebar's Ficha's Decks
     /// section listed, read from the repo's `App/FichaDecks/`, asked it after
     /// the deck's cards came into the tool's engine, as iCloud brings them
     /// from another Mac where the user added it (#641): none of its cards
@@ -119,31 +119,34 @@ enum Window: String, CaseIterable {
     /// content drawn in a window, as `cards-deck-menu` draws a deck's:
     /// Rename… and Delete Folder… (ADR 0052).
     case cardsFolderMenu = "cards-folder-menu"
-    /// The Cards window on Arte argentino, one of Ficha's decks, which the
-    /// tool adds to the sample cards from the repo's `App/FichaDecks/`: its
-    /// description, from its `deck.json`, in the bar above its cards.
+    /// The Cards window on Pinturas, one of Ficha's decks, in its folder Arte
+    /// argentino, which the tool adds to the sample cards from the repo's
+    /// `App/FichaDecks/`: its description, from its `deck.json`, in the bar
+    /// above its cards.
     case cardsDeckDescription = "cards-deck-description"
     /// The same once Description… in its menu, which the tool can't open,
     /// opened the field in the description's place, with Cancel and Done.
     case cardsDescriptionField = "cards-description-field"
     /// The Cards window on Palabras lindas, one of Ficha's decks, which its
     /// sidebar's Ficha's Decks section lists after Your Decks with the other
-    /// two, all three read from the repo's `App/FichaDecks/`, its sidebar
+    /// seven, all eight read from the repo's `App/FichaDecks/`, its sidebar
     /// scrolled to the deck's row: its emoji, its name and how many cards it
     /// brings in the grid's place, with Add Deck…, which `--key return` asks
     /// How fast? for, and under them all its cards as tiles, in its file's
     /// order, with no dot (#598), the first chosen, and shown whole, a word,
     /// front and back, in the detail's.
     case cardsFichaDeckWords = "cards-ficha-deck-words"
-    /// The same on Arte argentino, with its description under its name,
-    /// whose tiles are paintings, and the first chosen: its front the
-    /// painting, and its back the painting's title, painter, year and museum,
-    /// and its credit.
+    /// The same on Pinturas, with its description under its name, whose
+    /// tiles are paintings, each whole on its 4:3 ground, and the first
+    /// chosen: its front the painting with "¿Qué cuadro es?" under it, and
+    /// its back the painting's title, in bold, painter, year and museum, and
+    /// its credit, small and gray.
     case cardsFichaDeckPicture = "cards-ficha-deck-picture"
-    /// The same on Flores de Buenos Aires, whose tiles are photos of flowers,
-    /// and the first chosen: its front a photo of a rose alone, with no text,
-    /// and its back the flower's name, a line about it and the photo's
-    /// credit.
+    /// The same on Flores de Argentina (#644), whose tiles are photos of
+    /// flowers, all 4:3, and the first chosen, the ceibo: its front its photo
+    /// with "¿Qué flor es?" under it, small and gray, and its back the
+    /// flower's name in bold, its scientific name in green italics, a line
+    /// about it and the photo's credit, small and gray.
     case cardsFichaDeckFlower = "cards-ficha-deck-flower"
     /// Settings, on its Advanced tab, scrolled to its foot, where Backups
     /// shows, as "Last backup failed" in the menu opens it.
@@ -240,12 +243,12 @@ enum Window: String, CaseIterable {
     /// many cards it brings and Preview…, Make my own deck, Skip, and Next,
     /// off until a deck is picked.
     case welcomeDecks = "welcome-decks"
-    /// The same once Flores de Buenos Aires' cards came into the tool's
+    /// The same once Flores de florería's cards came into the tool's
     /// engine while the page was open, as iCloud brings them from another
     /// Mac where the user added it, and the page offered Ficha's decks again,
-    /// as the app's change to the cards has it do (#641): Flores de Buenos
-    /// Aires' tile gone, the other two left, and under them "You already
-    /// have Flores de Buenos Aires.".
+    /// as the app's change to the cards has it do (#641): Flores de
+    /// florería's tile gone, the other seven left, and under them "You already
+    /// have Flores de florería.".
     case welcomeDecksAlreadyYours = "welcome-decks-already-yours"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
     /// at login, once Make my own deck was picked and named Mis palabras: its
@@ -258,14 +261,14 @@ enum Window: String, CaseIterable {
     /// changes it, and Back and Next, which `--key return` presses, on to
     /// whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
-    /// The Welcome page past How fast?, once Flores de Buenos Aires was
+    /// The Welcome page past How fast?, once Flores de florería was
     /// picked and Next went on: "Open Ficha when you log in?", under it that
     /// Ficha shows cards only while it's open and that Settings changes it,
     /// and Not Now, which `--key escape` presses, and Open at Login, which
     /// `--key return` presses, each printing that the app keeps the answer at
     /// once, on to Shall we begin?.
     case welcomeLogin = "welcome-login"
-    /// The Welcome page's preview of Flores de Buenos Aires, in the page in
+    /// The Welcome page's preview of Flores de florería, in the page in
     /// place of its decks, which Preview… on the deck's tile opens, since the
     /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
     /// name, and its count of cards, at the top; its cards as tiles at the
@@ -274,21 +277,21 @@ enum Window: String, CaseIterable {
     /// `--key down` chooses the card below it, since the grid takes the
     /// keyboard as the preview opens; and Done, which `--key escape` presses,
     /// back to the decks with nothing picked, and Pick This Deck, which
-    /// `--key return` presses, back to the decks with Flores de Buenos Aires
+    /// `--key return` presses, back to the decks with Flores de florería
     /// picked.
     case welcomePreview = "welcome-preview"
-    /// The same on Arte argentino, with the card that draws tallest at the
+    /// The same on Pinturas, with the card that draws tallest at the
     /// trailing side chosen, by its picture and its text, which the tool
     /// works out from the sizes of the file's images and the lines of the
     /// cards' text at the card's width, as the card lays them out
-    /// (`tallestCard(in:)`): an upright painting, at the most the preview's
+    /// (`tallestCard(in:)`): a painting on its 4:3 ground, at the most the preview's
     /// 200 points tall, with the most lines under it, so the picture shows
     /// whether the deck's tallest card fits whole at the trailing side
     /// without scrolling (#640).
     case welcomePreviewTallest = "welcome-preview-tallest"
-    /// The Welcome page's last step, once Flores de Buenos Aires was picked
+    /// The Welcome page's last step, once Flores de florería was picked
     /// and Not Now answered, which added it to the tool's engine (#597):
-    /// "Shall we begin?", "Your first card from Flores de Buenos Aires is
+    /// "Shall we begin?", "Your first card from Flores de florería is
     /// ready.", and Later, which `--key escape` presses, and Show Me a Card,
     /// which `--key return` presses, each printing what the app does then.
     case welcomeBegin = "welcome-begin"
@@ -374,6 +377,22 @@ enum Window: String, CaseIterable {
     /// in four colors, lightened in dark mode, and a line in Mono and in
     /// Small.
     case panelFormatted = "panel-formatted"
+    /// The review panel on the first card of Flores de Argentina, one of
+    /// Ficha's decks, which the tool adds to the sample cards from the repo's
+    /// `App/FichaDecks/` (#644): the ceibo, its photo with "¿Qué flor es?",
+    /// small and gray, under it, which `--key space` flips to its back: the
+    /// name in bold at Title, the scientific name in green italics, its line,
+    /// and the photo's credit, small, gray and in italics.
+    case panelFichaDeckFlower = "panel-ficha-deck-flower"
+    /// The same on Pinturas' first painting, whole on its 4:3 ground, with
+    /// "¿Qué cuadro es?", and its back's title, painter, year and museum.
+    case panelFichaDeckPainting = "panel-ficha-deck-painting"
+    /// The same on Esculturas' first sculpture, with "¿Qué escultura es?",
+    /// and its back's title, sculptor, year and where it stands.
+    case panelFichaDeckSculpture = "panel-ficha-deck-sculpture"
+    /// The same on Lunfardo's first word, in Serif at Title, and its back,
+    /// what it means, then where it comes from in italics.
+    case panelFichaDeckLunfardo = "panel-ficha-deck-lunfardo"
     /// The Cards window on Default with that card selected, the last of its
     /// tiles, which shows its front's formatting, centered, its detail
     /// showing both sides', which `--key cmd+l` edits in the editor, with the
@@ -1281,7 +1300,7 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
-/// The Cards window's state once Add Deck… on Flores de Buenos Aires, one of
+/// The Cards window's state once Add Deck… on Flores de florería, one of
 /// Ficha's decks, which the sidebar's Ficha's Decks section lists, read from
 /// the repo's `App/FichaDecks/`, asked How fast? after the deck's cards came
 /// into `model`'s engine, before the window read the cards again, as iCloud
@@ -1692,7 +1711,7 @@ func model(for name: Window) throws -> AppModel {
     case .cardsDeckDescription, .cardsDescriptionField:
         let engine = try sampleEngine(at: .inMemory).engine
         guard case .success(let arte)? = try fichaDecksInTheRepo(readBy: engine)[.pinturas] else {
-            throw RenderError(description: "Arte argentino's file couldn't be read: fix App/FichaDecks/.")
+            throw RenderError(description: "Pinturas' file couldn't be read: fix App/FichaDecks/.")
         }
         try engine.addFichaDeck(arte)
         return try AppModel(engine: engine)
@@ -1716,6 +1735,14 @@ func model(for name: Window) throws -> AppModel {
     case .panelFormatted, .cardsFormatted:
         let engine = try sampleEngine(at: .inMemory).engine
         try engine.create(try sampleFormattedCard())
+        return try AppModel(engine: engine)
+    case .panelFichaDeckFlower, .panelFichaDeckPainting, .panelFichaDeckSculpture, .panelFichaDeckLunfardo:
+        let engine = try sampleEngine(at: .inMemory).engine
+        let deck = try fichaDeck(shownBy: name)
+        guard case .success(let file)? = try fichaDecksInTheRepo(readBy: engine)[deck] else {
+            throw RenderError(description: "\(deck.shownName)'s file couldn't be read: fix App/FichaDecks/.")
+        }
+        try engine.addFichaDeck(file)
         return try AppModel(engine: engine)
     // Without the card whose text the form holds, which its front would
     // repeat.
@@ -1866,7 +1893,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
             switch name {
             case .cardsFichaDeckWords: .palabrasLindas
             case .cardsFichaDeckPicture: .pinturas
-            default: .floresDeFloreria
+            default: .floresDeArgentina
             }
         var state = model.openCardsWindow()
         state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
@@ -2007,6 +2034,12 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
             of: model, selectingFirst: { $0.card.front == sampleArabicFront },
             orElse: "The Cards window doesn't list the card in Arabic: fix addSampleArabicCard(in:).")
     case .panelFormatted: return try panelWindow(model: model, on: try sampleFormattedCard().front)
+    case .panelFichaDeckFlower, .panelFichaDeckPainting, .panelFichaDeckSculpture, .panelFichaDeckLunfardo:
+        let deck = try fichaDeck(shownBy: name)
+        guard let card = try model.engine.cards().first(where: { $0.deck == deck.name }) else {
+            throw RenderError(description: "No card of \(deck.shownName) came in: fix Engine.addFichaDeck(_:).")
+        }
+        return panelWindow(showing: model.startAppearance(with: [.new(card)]))
     case .cardsFormatted:
         let front = try sampleFormattedCard().front
         return try cardsWindow(
@@ -2230,6 +2263,19 @@ func bothWaysModel() throws -> AppModel {
         .review(.good), of: card.id, way: .backFirst, responseTime: .seconds(5), trigger: .reviewNow,
         settings: settings)
     return try AppModel(engine: engine)
+}
+
+/// The one of Ficha's decks whose first card the review panel's window
+/// `name` shows (#644), or an error for a window that shows none.
+func fichaDeck(shownBy name: Window) throws -> FichaDeck {
+    switch name {
+    case .panelFichaDeckFlower: return .floresDeArgentina
+    case .panelFichaDeckPainting: return .pinturas
+    case .panelFichaDeckSculpture: return .esculturas
+    case .panelFichaDeckLunfardo: return .lunfardo
+    default:
+        throw RenderError(description: "\(name.rawValue) shows none of Ficha's decks: fix fichaDeck(shownBy:).")
+    }
 }
 
 /// The review panel on the sample's card whose front is `front`, as an
