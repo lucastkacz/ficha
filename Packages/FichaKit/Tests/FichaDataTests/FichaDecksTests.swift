@@ -344,18 +344,22 @@ final class FichaDecksTests {
     }
 
     // Flores de florería's file is missing, as from a damaged copy of the
-    // app, and Palabras lindas' wasn't read.
+    // app: the app reads it where it isn't. Palabras lindas' wasn't read.
     @Test(
-        "the Cards window lists those of Ficha's decks the app could read, in their order, and says why the one it couldn't read isn't there",
-        .bug(id: 458))
+        "the Cards window lists those of Ficha's decks the app could read, in their order, and says why the one it couldn't read isn't there, a missing file naming its deck by its name past its folder",
+        .bug(id: 458), .bug(id: 644))
     func aDeckThatCouldNotBeReadIsNotListed() async throws {
         let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
-        let missing = EngineError.fichaDeckMissing(FichaDeck.floresDeFloreria.shownName)
+        let gone = folder.appending(path: "\(FichaDeck.floresDeFloreria.fileName).ficha")
+        let missing = try await #require(throws: EngineError.self) {
+            try await self.engine.readFichaDeck(.floresDeFloreria, at: gone)
+        }
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
 
         window.offerFichaDecks([.floresDeFloreria: .failure(missing), .pinturas: .success(pinturas)])
 
+        #expect(missing == .fichaDeckMissing("Flores de florería"))
         #expect(window.offeredFichaDecks == [.pinturas])
         #expect(window.failure?.action == .readFichaDeck(.floresDeFloreria))
         #expect(window.failure?.error == missing)
@@ -619,11 +623,13 @@ final class FichaDecksTests {
     }
 
     // A picture card's back: its name, in bold at Title; a flower's scientific
-    // name, in italics, in green; what goes with it at Body; and its credit,
-    // in Small italics, gray. A word card's front: the word, in Serif at
-    // Title; its back what it means, then where it comes from in italics.
+    // name, in italics, in green, at Body; the lines that go with it, plain at
+    // Body; and its credit, in Small italics, gray. A word card's front: the
+    // word, in Serif at Title; its back what it means, plain at Body, then
+    // where it comes from in italics. Each side's formatting reads as its
+    // text.
     @Test(
-        "every card with a picture has its deck's question as its front's text, in Small and gray, and a back in ADR 0054's order, with its formatting, and every word card its word in Serif at Title and where it comes from in italics",
+        "every card with a picture has its deck's question as its front's text, in Small and gray, and a back in ADR 0054's order, with its formatting, its middle lines plain but a flower's scientific name, and every word card its word in Serif at Title, what it means plain, and where it comes from in italics",
         .bug(id: 644), arguments: FichaDeck.allCases)
     func everyCardHasItsQuestionAndItsFormattedBack(deck: FichaDeck) async throws {
         let file = try await engine.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
@@ -636,29 +642,34 @@ final class FichaDecksTests {
             case .esculturas: "¿Qué escultura es?"
             case .palabrasLindas, .lunfardo, .originarias: nil
             }
+        // A line with no mark: Body, in the system's font and the text's
+        // own color.
+        let plain = Formatting.Marks()
         var wrong: [String] = []
 
         for card in cards {
             let front = lineMarks(card.frontHTML)
             let back = lineMarks(card.backHTML)
+            let frontReads = card.frontHTML.map { Formatting(html: $0).plainText } == card.front
             let backReads = card.backHTML.map { Formatting(html: $0).plainText } == card.back
             if let question {
                 let frontIsQuestion =
                     card.front == question && card.frontImage != nil && front.count == 1
                     && front.first.map { $0.size == .small && isGray($0.color) && !$0.isBold } == true
+                let scientificName = Formatting.Marks(isItalic: true, color: back.dropFirst().first?.color)
                 let backIsInOrder =
                     back.count == 4 && back[0].isBold && back[0].size == .title
-                    && (!isFlower || (back[1].isItalic && isGreen(back[1].color)))
-                    && back[back.count - 1].isItalic && back[back.count - 1].size == .small
-                    && isGray(back[back.count - 1].color)
-                if !frontIsQuestion || !backIsInOrder || !backReads {
+                    && (isFlower ? back[1] == scientificName && isGreen(back[1].color) : back[1] == plain)
+                    && back[2] == plain
+                    && back[3].isItalic && back[3].size == .small && isGray(back[3].color)
+                if !frontIsQuestion || !backIsInOrder || !frontReads || !backReads {
                     wrong.append(card.back.components(separatedBy: "\n").first ?? card.back)
                 }
             } else {
                 let frontIsWord =
                     front.count == 1 && front.first.map { $0.font == .serif && $0.size == .title } == true
-                let backIsInOrder = back.count == 2 && !back[0].isItalic && back[1].isItalic
-                if !frontIsWord || !backIsInOrder || !backReads {
+                let backIsInOrder = back.count == 2 && back[0] == plain && back[1].isItalic
+                if !frontIsWord || !backIsInOrder || !frontReads || !backReads {
                     wrong.append(card.front)
                 }
             }
