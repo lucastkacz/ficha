@@ -187,16 +187,17 @@ struct WelcomePageTests {
     }
 
     // Arte argentino is picked; then the user previews Flores de Buenos
-    // Aires and chooses its fifth flower. Another Ficha adds Flores de
-    // Buenos Aires, whose cards come in in its file's order, for the card
-    // chosen to match.
+    // Aires, which opens on its first flower, and chooses its fifth.
+    // Another Ficha adds Flores de Buenos Aires, whose cards come in in its
+    // file's order, for the cards chosen to match.
     @Test(
-        "the Welcome page's Preview… opens a sheet on one of Ficha's decks with all its cards, choosing one shows it whole, and Done closes it on the decks step with the pick as it was, adding nothing",
-        .bug(id: 598))
+        "the Welcome page's Preview… opens on one of Ficha's decks with all its cards and its first card chosen, choosing another shows it whole, and Done closes it on the decks step with the pick as it was, adding nothing",
+        .bug(id: 598), .bug(id: 640))
     func previewShowsADeckAndLeavesThePick() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
         try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        let firstFlower = try #require(try ficha.cards().first)
         let flower = try #require(try ficha.cards().dropFirst(4).first)
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
@@ -213,7 +214,8 @@ struct WelcomePageTests {
 
         #expect(opened.deck == .floresDeBuenosAires)
         #expect(tileIDs == Array(0..<30))
-        #expect(opened.chosenIndex == nil)
+        #expect(opened.chosenIndex == 0)
+        #expect(opened.chosenCard?.back == firstFlower.back)
         #expect(chosen.chosenIndex == 4)
         #expect(chosen.chosenCard?.front == flower.front)
         #expect(chosen.chosenCard?.back == flower.back)
@@ -228,11 +230,11 @@ struct WelcomePageTests {
 
     // Arte argentino is picked, and How fast? asks for it; back on the decks
     // step, the page's engine adds Arte argentino, then Flores de Buenos
-    // Aires while its Preview sheet is open, as another device's cards would
-    // come in, and the page reads Ficha's decks again each time.
+    // Aires while its preview is open, as another device's cards would come
+    // in, and the page reads Ficha's decks again each time.
     @Test(
-        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, an arrow key chooses its first card, and the sheet closes once the page no longer offers its deck",
-        .bug(id: 598))
+        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, with its first card chosen, from which an arrow key moves, and the preview closes once the page no longer offers its deck",
+        .bug(id: 598), .bug(id: 640))
     func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
         let arte = try #require(try decks[.arteArgentino]?.get())
@@ -251,7 +253,6 @@ struct WelcomePageTests {
         page.previewFichaDeck(.arteArgentino)
         let onADeckNotOffered = page.preview
         page.previewFichaDeck(.floresDeBuenosAires)
-        page.movePreviewChoice(.down, tilesPerRow: 3)
         let firstChosen = page.preview?.chosenIndex
         page.movePreviewChoice(.down, tilesPerRow: 3)
         let belowIt = page.preview?.chosenIndex
@@ -265,6 +266,30 @@ struct WelcomePageTests {
         #expect(page.preview == nil)
         #expect(page.step == .start)
         #expect(page.pick == nil)
+    }
+
+    // Arte argentino is picked; then the user previews Flores de Buenos
+    // Aires, and Pick This Deck picks it.
+    @Test(
+        "the Welcome page's preview's Pick This Deck picks the deck it shows in place of the one picked, and closes it on the decks step, adding nothing",
+        .bug(id: 640))
+    func pickThisDeckPicksThePreviewedDeck() async throws {
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.arteArgentino)
+        page.previewFichaDeck(.floresDeBuenosAires)
+        let opened = page.preview?.deck
+
+        page.pickPreviewedDeck()
+
+        #expect(opened == .floresDeBuenosAires)
+        #expect(page.pick == .fichaDeck(.floresDeBuenosAires))
+        #expect(page.preview == nil)
+        #expect(page.step == .start)
+        #expect(page.canGoOn)
+        #expect(page.howFast == nil)
+        #expect(try engine.cards() == [])
     }
 
     // Flores de Buenos Aires is picked, at the pace How fast? chose for it.

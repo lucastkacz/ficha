@@ -369,6 +369,13 @@ public struct WelcomePageState: Sendable {
         preview = nil
     }
 
+    /// The preview's Pick This Deck (#640): picks the deck it shows, as
+    /// `pickFichaDeck(_:)` does, and closes it, back on the decks step.
+    public mutating func pickPreviewedDeck() {
+        // Tests first (#640): a stub that does nothing, which the code round
+        // replaces.
+    }
+
     /// Closes what the page says went wrong.
     public mutating func dismissFailure() {
         failure = nil
