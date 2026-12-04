@@ -275,6 +275,13 @@ enum Window: String, CaseIterable {
     /// Pick This Deck, which `--key return` presses, back to the decks with
     /// Flores de Buenos Aires picked.
     case welcomePreview = "welcome-preview"
+    /// The same on Arte argentino, with the card whose front's painting is
+    /// tallest for its width chosen, which the tool works out from the
+    /// sizes of the file's images, as the card draws them (`SideImage`): an
+    /// upright painting, at the most the preview's 200 points tall, with its
+    /// lines under it, shown whole at the trailing side without scrolling
+    /// (#640).
+    case welcomePreviewTallest = "welcome-preview-tallest"
     /// The Welcome page's last step, once Flores de Buenos Aires was picked
     /// and Not Now answered, which added it to the tool's engine (#597):
     /// "Shall we begin?", "Your first card from Flores de Buenos Aires is
@@ -810,20 +817,21 @@ func newUsersEngine() throws -> Engine {
 /// says so, with Ficha's decks read from the repo, on `step`: its animation,
 /// moving as `animation` says; past it, Ficha's decks, without `arriving`
 /// once its cards came into the engine, as iCloud brings them, and the page
-/// offered the decks again, when it names a deck, or the preview in
-/// their place, open on `previewing` with its first card chosen, when it
-/// names a deck; How fast?, once `picking`, one of Ficha's decks, or, when
-/// it's nil, the user's own deck, named Mis palabras, was picked and Next
-/// went on; whether Ficha opens at login, once Next went on from How fast?,
-/// when the page asks; or Shall we begin?, once Not Now added the deck
-/// picked. A button's keyboard shortcut prints what the page did, as the app
-/// would take it. The page hears of no change to the cards but those the
-/// tool tells it of. It stops when the window isn't 732 by 590 points, as
-/// every step of the page is (#639).
+/// offered the decks again, when it names a deck, or the preview in their
+/// place, open on `previewing` with its first card chosen, when it names a
+/// deck, or, when `choosingTallestPicture`, the card whose front's picture
+/// is tallest for its width (`tallestFrontPicture(in:)`); How fast?, once
+/// `picking`, one of Ficha's decks, or, when it's nil, the user's own deck,
+/// named Mis palabras, was picked and Next went on; whether Ficha opens at
+/// login, once Next went on from How fast?, when the page asks; or Shall we
+/// begin?, once Not Now added the deck picked. A button's keyboard shortcut
+/// prints what the page did, as the app would take it. The page hears of no
+/// change to the cards but those the tool tells it of. It stops when the
+/// window isn't 732 by 590 points, as every step of the page is (#639).
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
-    previewing: FichaDeck? = nil, arriving: FichaDeck? = nil
+    previewing: FichaDeck? = nil, choosingTallestPicture: Bool = false, arriving: FichaDeck? = nil
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     let decks = try fichaDecksInTheRepo(readBy: model.engine)
@@ -917,12 +925,23 @@ func welcomeWindow(
     }
     if let previewing {
         page.previewFichaDeck(previewing)
-        guard page.preview?.deck == previewing, page.preview?.chosenIndex == 0 else {
+        guard let opened = page.preview, opened.deck == previewing, opened.chosenIndex == 0 else {
             throw RenderError(
                 description: """
                     The Welcome page's preview didn't open on \(previewing.name) with its first card chosen: fix \
                     previewFichaDeck(_:).
                     """)
+        }
+        if choosingTallestPicture {
+            let tallest = try tallestFrontPicture(in: opened)
+            page.choosePreviewCard(tallest)
+            guard page.preview?.chosenIndex == tallest else {
+                throw RenderError(
+                    description: """
+                        The Welcome page's preview of \(previewing.name) didn't choose its card \(tallest), whose \
+                        front's picture is tallest for its width: fix choosePreviewCard(_:).
+                        """)
+            }
         }
     }
     let window = WelcomeWindow(app: .real, page: page, animation: animation) {
@@ -961,6 +980,38 @@ func welcomeWindow(
                 """)
     }
     return window
+}
+
+/// The place, in `preview`'s deck, of the card whose front's picture is
+/// tallest for its width, as `NSImage` reads its size, as the card's side
+/// draws it (`SideImage`): the first of them when several are as tall.
+func tallestFrontPicture(in preview: FichaDeckPreview) throws -> Int {
+    let images = preview.tileImages
+    var tallest: (place: Int, heightForWidth: CGFloat)?
+    for tile in preview.tiles {
+        guard case .picture(let name) = tile.face else { continue }
+        guard case .success(let data)? = images.image(name), let picture = NSImage(data: data),
+            picture.size.width > 0
+        else {
+            throw RenderError(
+                description: """
+                    The picture on the front of \(preview.deck.name)'s card \(tile.id) can't be read as an image: \
+                    fix App/FichaDecks/.
+                    """)
+        }
+        let heightForWidth = picture.size.height / picture.size.width
+        if heightForWidth > tallest?.heightForWidth ?? 0 {
+            tallest = (place: tile.id, heightForWidth: heightForWidth)
+        }
+    }
+    guard let tallest else {
+        throw RenderError(
+            description: """
+                No card of \(preview.deck.name) has a picture on its front: preview a deck whose cards do, such as \
+                Arte argentino.
+                """)
+    }
+    return tallest.place
 }
 
 /// An engine at `location` with Ficha Dev's sample cards, as Lucas would have
@@ -1545,7 +1596,7 @@ func model(for name: Window) throws -> AppModel {
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
     case .welcome, .welcomeStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeOneButton, .welcomeHowFast,
-        .welcomeLogin, .welcomePreview, .welcomeBegin:
+        .welcomeLogin, .welcomePreview, .welcomePreviewTallest, .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -1836,6 +1887,9 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         return try welcomeWindow(model: model, asks: true, on: .openAtLogin, picking: .floresDeBuenosAires)
     case .welcomePreview:
         return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeBuenosAires)
+    case .welcomePreviewTallest:
+        return try welcomeWindow(
+            model: model, asks: true, on: .start, previewing: .arteArgentino, choosingTallestPicture: true)
     case .welcomeBegin:
         return try welcomeWindow(model: model, asks: true, on: .shallWeBegin, picking: .floresDeBuenosAires)
     case .diagnostics:

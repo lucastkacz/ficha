@@ -135,7 +135,8 @@ private struct WelcomePage: View {
     /// The tallest a side's image shows in the preview's card, at 100%: less
     /// than the Cards window's detail's 320, so every card of Ficha's decks,
     /// an upright painting with its lines under it too, shows whole in the
-    /// page's height, without scrolling (#640).
+    /// page's height, without scrolling (#640), as `make render`'s
+    /// `welcome-preview-tallest` draws it.
     private static let previewImageHeight: CGFloat = 200
 
     let app: AppVariant
