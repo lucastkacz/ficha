@@ -582,11 +582,12 @@
     const closePreview = () => setPreviewing(null);
     const pickPreviewed = () => (setChoice(previewing), setPreviewing(null));
     // Ficha's decks the page offers, those not added as it opens, and those
-    // it offered until their cards became the user's while it was open, on
-    // its animation or its decks, as iCloud brings them (#641), which the
-    // decks step names under the tiles. Each change to which decks are
-    // added offers them again, as the app's cardsChanged() does; on How
-    // fast? and after, the pick stays.
+    // it offered until their cards became the user's while it was open, as
+    // iCloud brings them (#641), which the decks step names under the tiles.
+    // Each change to which decks are added offers them again on the
+    // animation or the decks, as the app's cardsChanged() does; on How fast?
+    // nothing changes, and Back offers them again, as the app's goBack()
+    // does, so a deck that came meanwhile leaves, picked or not.
     const [offered, setOffered] = useState(() => state.decks.filter((d) => d.ficha && !d.added).map((d) => d.id));
     const [alreadyYours, setAlreadyYours] = useState([]);
     const added = state.decks.filter((d) => d.ficha && d.added).map((d) => d.id).join(' ');
@@ -598,7 +599,7 @@
       setAlreadyYours(state.decks.filter((d) => alreadyYours.includes(d.id) || left.includes(d.id)).map((d) => d.id));
       if (left.includes(choice)) setChoice(null);
       if (left.includes(previewing)) setPreviewing(null);
-    }, [added]);
+    }, [added, step]);
     const fichaDecks = state.decks.filter((d) => offered.includes(d.id));
     // How fast?'s line, as Next made it, which stays until Back and Next
     // make it again, as the app's How fast? does.

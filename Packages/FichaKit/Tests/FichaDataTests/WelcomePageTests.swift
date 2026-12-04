@@ -653,9 +653,9 @@ struct WelcomePageTests {
     // its cards come into the page's engine, as iCloud would bring them from
     // another Mac where the user added it; then Back goes back to the decks.
     @Test(
-        "once the Welcome page is on How fast?, the cards of the deck picked becoming the user's leave the pick and the decks it offers as they were, since adding a deck twice adds nothing",
+        "once the Welcome page is on How fast?, the cards of the deck picked becoming the user's leave How fast?, the pick and the decks it offers as they were, and Back to the decks offers it no more, picks nothing, and names it as one they already have",
         .bug(id: 641))
-    func aDeckWhoseCardsBecameTheUsersOnHowFastStaysPicked() async throws {
+    func aDeckWhoseCardsBecameTheUsersOnHowFastLeavesThePageOnceBack() async throws {
         let decks = try await fichaDecksInTheRepo()
         let flores = try #require(try decks[.floresDeBuenosAires]?.get())
         var page = engine.openWelcomePage(
@@ -669,13 +669,20 @@ struct WelcomePageTests {
         page.cardsChanged()
         let stepThen = page.step
         let howFastThen = page.howFast
+        let pickThen = page.pick
+        let offeredThen = page.fichaDecks.map(\.deck)
+        let alreadyYoursThen = page.alreadyYours
         page.goBack()
 
         #expect(stepThen == .howFast)
         #expect(howFastThen == asked)
-        #expect(page.pick == .fichaDeck(.floresDeBuenosAires))
-        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases)
-        #expect(page.alreadyYours.isEmpty)
+        #expect(pickThen == .fichaDeck(.floresDeBuenosAires))
+        #expect(offeredThen == FichaDeck.allCases)
+        #expect(alreadyYoursThen.isEmpty)
+        #expect(page.step == .start)
+        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.pick == nil)
+        #expect(page.alreadyYours == [.floresDeBuenosAires])
         #expect(page.failure == nil)
     }
 

@@ -200,7 +200,8 @@ private struct WelcomePage: View {
                 page.offerFichaDecks(read)
             }
             // A deck whose cards became the user's, as iCloud brings them,
-            // leaves the decks the page offers, until How fast? (#641).
+            // leaves the decks the page offers on its animation and its
+            // decks, and, from How fast?, once Back returns there (#641).
             for await _ in cardsChanging {
                 page.cardsChanged()
             }
