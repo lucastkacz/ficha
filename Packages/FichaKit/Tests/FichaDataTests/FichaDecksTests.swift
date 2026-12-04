@@ -490,6 +490,30 @@ final class FichaDecksTests {
         #expect(try ficha.queue(.defaults).map(\.deck) == [name, "Historia"])
     }
 
+    // The Cards window shows Flores de Buenos Aires, not added, when its
+    // cards come into the engine, before the window reads them again, as
+    // iCloud would bring them from another Mac where the user added it;
+    // then Add Deck… asks How fast?, as the Welcome page's Next does.
+    @Test(
+        "How fast? for one of Ficha's decks whose cards are all the user's already says they have all of them, with the count of its file's cards, never 0 cards",
+        .bug(id: 641))
+    func howFastForAFichaDeckWhoseCardsAreAllTheUsers() async throws {
+        let file = try await engine.readFichaDeck(
+            .floresDeBuenosAires, at: try fichaDeckFileInTheRepo(of: .floresDeBuenosAires))
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([file.deck: .success(file)])
+        window.choose(.fichaDeck(.floresDeBuenosAires))
+        try engine.addFichaDeck(file)
+
+        window.askToAddFichaDeck()
+        let asked = try #require(window.howFast)
+
+        #expect(file.cardCount == 30)
+        #expect(asked.subject == .fichaDeck(.floresDeBuenosAires))
+        #expect(asked.line == .allYours(cardCount: 30))
+    }
+
     /// When the new cards of `deck` in `engine`'s queue are all met at
     /// `pace`, now, with Ficha's other settings, as `ficha queue` says it:
     /// nil while the deck isn't in the queue.

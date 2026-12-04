@@ -60,6 +60,11 @@ extension CardsWindowState {
             /// with a count of the cards that would come in, as for one of
             /// Ficha's decks, and the file's name.
             case deckFile(cardCount: Int, fileName: String)
+            /// "You already have all 30 cards" (#641): one of Ficha's decks,
+            /// or the deck of a `.ficha`, none of whose cards would come in,
+            /// since they all repeat the user's, with the count of the
+            /// file's cards.
+            case allYours(cardCount: Int)
         }
 
         /// A pace, as How fast? offers it, in its radio group.

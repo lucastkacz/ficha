@@ -350,6 +350,15 @@ extension CardsWindowState.HowFast.Line {
                     In How fast?, under the name of the deck of a deck's .ficha file, which Open Deck… or Finder \
                     opened: how many cards it brings, and the file's name.
                     """)
+        case .allYours(let cardCount):
+            // Tests first (#641): a placeholder, which the code round words
+            // with its plural variants in the String Catalog.
+            String(
+                localized: "You already have all \(cardCount) cards",
+                comment: """
+                    In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its \
+                    cards repeat the user's, so none would come in: how many cards the file holds.
+                    """)
         }
     }
 }

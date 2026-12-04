@@ -87,6 +87,11 @@ public struct WelcomePageState: Sendable {
     /// the page offers, seen whole, with the card chosen in it, or nil while
     /// it's closed.
     public internal(set) var preview: FichaDeckPreview?
+    /// Ficha's decks the page offered until their cards became the user's
+    /// while it was open, as iCloud brings them (#641), in `FichaDeck`'s
+    /// order, each once, which the decks step names under the tiles: "You
+    /// already have Flores de Buenos Aires."
+    public internal(set) var alreadyYours: [FichaDeck] = []
     /// What the user picked, or nil until they pick.
     public internal(set) var pick: Pick?
     /// What the name field of the user's own deck holds.
@@ -199,6 +204,17 @@ public struct WelcomePageState: Sendable {
         if let deck = preview?.deck, !fichaDecks.contains(where: { $0.deck == deck }) {
             preview = nil
         }
+    }
+
+    /// Offers Ficha's decks again once the user's cards changed while the
+    /// page is open, as when iCloud brings them (#641), among the files
+    /// `offerFichaDecks(_:)` took, as it offers them: a deck whose cards
+    /// became the user's leaves the tiles, is no longer picked, its preview
+    /// closes, and `alreadyYours` names it. Only on the animation and the
+    /// decks step: on How fast? and after, the pick stays.
+    public mutating func cardsChanged() {
+        // Tests first (#641): a stub that does nothing, which the code
+        // round replaces; `alreadyYours` stays empty until then.
     }
 
     /// Picks `deck`, one of Ficha's decks the page offers.

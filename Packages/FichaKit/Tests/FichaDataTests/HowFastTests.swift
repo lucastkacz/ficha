@@ -176,6 +176,29 @@ final class HowFastTests {
         #expect(faster.wording?.startsToday == false)
     }
 
+    // The user has Coliseo, one of Historia's three cards, in a deck of
+    // their own; then Historia's .ficha comes in whole, as another device's
+    // cards would, and the same file opens again.
+    @Test(
+        "How fast? for a deck's .ficha counts the cards that come in while some repeat the user's, and once they all do, says the user already has all of them, with the count of the file's cards, never 0 cards",
+        .bug(id: 641))
+    func howFastForADeckFileWhoseCardsAreAllTheUsers() async throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let historiaFile = try writeDeck("Historia.ficha", historia)
+        var window = openWindow()
+        await window.openDeckAndWait(historiaFile)
+        let someComingIn = window.howFast?.line
+        window.cancelQuestion()
+        try await engine.addDeck(at: historiaFile)
+        window.read(with: scheduler)
+
+        await window.openDeckAndWait(historiaFile)
+        let noneComingIn = window.howFast?.line
+
+        #expect(someComingIn == .deckFile(cardCount: 2, fileName: "Historia.ficha"))
+        #expect(noneComingIn == .allYours(cardCount: 3))
+    }
+
     /// The window as it opens, on the first deck of the queue new cards come
     /// from, with the cards read.
     private func openWindow() -> CardsWindowState {

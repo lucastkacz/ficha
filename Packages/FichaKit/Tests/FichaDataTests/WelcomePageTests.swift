@@ -623,6 +623,32 @@ struct WelcomePageTests {
         #expect(!offeringNone.saysDecksComeWithFicha)
     }
 
+    // Flores de Buenos Aires is picked and its preview open when its cards
+    // come into the page's engine, as iCloud would bring them from another
+    // Mac where the user added it.
+    @Test(
+        "once the cards of a deck the Welcome page offers become the user's while it's open, the page offers it no more, picks nothing, closes its preview, and names it as one they already have",
+        .bug(id: 641))
+    func aDeckWhoseCardsBecameTheUsersLeavesThePage() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.previewFichaDeck(.floresDeBuenosAires)
+        try engine.addFichaDeck(flores)
+
+        page.cardsChanged()
+
+        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.pick == nil)
+        #expect(page.preview == nil)
+        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.step == .start)
+        #expect(page.failure == nil)
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.
