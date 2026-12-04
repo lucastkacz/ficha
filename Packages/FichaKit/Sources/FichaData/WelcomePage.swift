@@ -1,13 +1,15 @@
 import FichaCore
 import Foundation
 
-// The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, #467,
-// #597): the page opens on an animation of Ficha at work, which the app draws,
-// whose Next goes on to Ficha's decks, each with its emoji, name and
-// description, or a deck of one's own, which asks for its name, with the New
-// Deck sheet's checks (`CardsWindowState.NewDeckEntry`). Each of Ficha's decks
-// has Preview…, which opens a sheet over the decks step with all its cards, as
-// the Cards window shows one not added (`FichaDeckPreview`, #598), until its
+// The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, ADR 0053,
+// #467, #597, #638): the page opens on an animation of Ficha at work, which
+// the app draws, under which it says welcome, what Ficha is and how it works;
+// its Next goes on to Ficha's decks, which it says come with Ficha while it
+// offers one, each with its emoji, name and description, or a deck of one's
+// own, which asks for its name, with the New Deck sheet's checks
+// (`CardsWindowState.NewDeckEntry`). Each of Ficha's decks has Preview…,
+// which opens a sheet over the decks step with all its cards, as the Cards
+// window shows one not added (`FichaDeckPreview`, #598), until its
 // Done, picking and adding nothing; then How fast?, for the deck picked, as
 // the Cards window asks it (`HowFast.swift`): for one of Ficha's decks before
 // it comes in, as after its Add Deck… (`CardsWindowFichaDecks.swift`), and for
@@ -40,10 +42,12 @@ public struct WelcomePageState: Sendable {
     /// whether Ficha opens at login; there's no Back but How fast?'s.
     public enum Step: Sendable, Equatable {
         /// The first step (#597): an animation of Ficha at work, a card
-        /// dropping from its menu-bar icon and answered, with where to look
-        /// for the icon, and Next.
+        /// dropping from its menu-bar icon and answered, with welcome, what
+        /// Ficha is and how it works (#638), where to look for the icon, and
+        /// Next.
         case intro
-        /// The decks step, "What do you want to remember?": Ficha's decks,
+        /// The decks step, "What do you want to remember?": that Ficha's
+        /// decks come with it, while it offers one (#638), Ficha's decks,
         /// Make my own deck, and Skip.
         case start
         /// How fast?, for the deck picked.
@@ -149,9 +153,7 @@ public struct WelcomePageState: Sendable {
     /// that the decks come with Ficha, ready to start (#638): while the page
     /// offers one of Ficha's decks.
     public var saysDecksComeWithFicha: Bool {
-        // Tests first (#638): a stub that never says it, which the code
-        // round replaces.
-        false
+        !fichaDecks.isEmpty
     }
 
     /// Whether the page asks for the name of the user's own deck: once Make

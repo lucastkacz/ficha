@@ -18,6 +18,9 @@
         }
       }
     },
+    "%@ helps you learn anything, a little at a time. Every so often, a small card drops from the menu bar. You answer in seconds and get back to work." : {
+      "comment" : "On the Welcome page's first step, under Welcome to the app: what the app is and what it does. The name is the app's."
+    },
     "%@ never does, so it doesn't get in the real Ficha's way." : {
 
     },
@@ -414,9 +417,6 @@
     "A card drops from %@'s icon in the menu bar, and is answered." : {
       "comment" : "What VoiceOver reads for the Welcome page's animation, where a card drops from the app's icon in the menu bar as the review panel, and Got it answers it. The name is the app's."
     },
-    "A card every so often, from the menu bar." : {
-      "comment" : "On the Welcome page's first step, under its animation of a card from the menu bar."
-    },
     "A card needs a back." : {
       "comment" : "In the Cards window, under a card's back, when Lucas saves it blank."
     },
@@ -620,6 +620,9 @@
     },
     "Before taking iCloud's copy" : {
       "comment" : "Settings, under Backups: a copy's kind, saved before this Mac replaced its cards with those another device restored and synced through iCloud."
+    },
+    "Behind it, FSRS, a spaced-repetition algorithm, optimizes your retention: it brings each card back just before you'd forget it." : {
+      "comment" : "On the Welcome page's first step, after what the app is: how it works. FSRS is the name of the scheduler the app uses, Free Spaced Repetition Scheduler, which stays as it is."
     },
     "Blue" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
@@ -1670,24 +1673,24 @@
     "Longest interval" : {
       "comment" : "Settings, under Advanced: the longest a card can wait after a review, in days."
     },
-    "Look for %@ at the top of your screen. From there, %@ shows you a card every so often. If you can't see the icon, open %@ again to reach your cards." : {
-      "comment" : "On the Welcome page's first step, under its animation and that a card comes every so often from the menu bar. The first value is the app's icon in the menu bar, drawn in the text. The other two are the app's name.",
+    "Look for %@ at the top of your screen. Can't see it? Open %@ again to reach your cards." : {
+      "comment" : "On the Welcome page's first step, smaller, after how the app works. The first value is the app's icon in the menu bar, drawn in the text. The second is the app's name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Look for %1$@ at the top of your screen. From there, %2$@ shows you a card every so often. If you can't see the icon, open %3$@ again to reach your cards."
+            "value" : "Look for %1$@ at the top of your screen. Can't see it? Open %2$@ again to reach your cards."
           }
         }
       }
     },
-    "Look for the %@ icon at the top of your screen. From there, %@ shows you a card every so often. If you can't see the icon, open %@ again to reach your cards." : {
-      "comment" : "What VoiceOver reads on the Welcome page for the sentence that draws the app's icon in the menu bar, which it names instead. The three values are the app's name.",
+    "Look for the %@ icon at the top of your screen. Can't see it? Open %@ again to reach your cards." : {
+      "comment" : "What VoiceOver reads on the Welcome page for the sentence that draws the app's icon in the menu bar, which it names instead. The two values are the app's name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Look for the %1$@ icon at the top of your screen. From there, %2$@ shows you a card every so often. If you can't see the icon, open %3$@ again to reach your cards."
+            "value" : "Look for the %1$@ icon at the top of your screen. Can't see it? Open %2$@ again to reach your cards."
           }
         }
       }
@@ -2576,6 +2579,9 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "These decks come with %@, ready to start. Pick one, or make your own." : {
+      "comment" : "On the Welcome page, under What do you want to remember? and over the decks that come with the app, to pick from, while it offers one. The name is the app's."
+    },
     "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends all your cards to your iCloud." : {
       "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends every card."
     },
@@ -2661,6 +2667,9 @@
     },
     "Way" : {
       "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own."
+    },
+    "Welcome to %@" : {
+      "comment" : "The title of the Welcome page's first step, under its animation. The name is the app's."
     },
     "What do you want to remember?" : {
       "comment" : "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."

@@ -215,19 +215,21 @@ enum Window: String, CaseIterable {
     /// Mac, on its first step (#597): its animation at its first frame, the
     /// storm and the strip like the menu bar with Ficha's icon, the panel
     /// still up in it, or at the time `--frame` gives, which names the PNG,
-    /// under it "A card every so often, from the menu bar." and where to look
-    /// for Ficha's icon, which the sentence draws, and Next, which `--key
-    /// return` presses, on to Ficha's decks.
+    /// under it "Welcome to Ficha", what Ficha is and how it works, naming
+    /// FSRS, and, smaller, where to look for Ficha's icon, which the sentence
+    /// draws (#638), and Next, which `--key return` presses, on to Ficha's
+    /// decks.
     case welcome
     /// The same with the animation at Reduce Motion's still frame, the card
     /// in the panel, nothing pressed, which the tool draws without turning
     /// the setting on.
     case welcomeStill = "welcome-still"
     /// The Welcome page past its animation: "What do you want to
-    /// remember?", with Ficha's decks as tiles, read from the repo's
-    /// `App/FichaDecks/`, each with its emoji, name, description, how many
-    /// cards it brings and Preview…, Make my own deck, Skip, and Next, off
-    /// until a deck is picked.
+    /// remember?", "These decks come with Ficha, ready to start. Pick one, or
+    /// make your own." (#638), with Ficha's decks as tiles, read from the
+    /// repo's `App/FichaDecks/`, each with its emoji, name, description, how
+    /// many cards it brings and Preview…, Make my own deck, Skip, and Next,
+    /// off until a deck is picked.
     case welcomeDecks = "welcome-decks"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
     /// at login, once Make my own deck was picked and named Mis palabras: its

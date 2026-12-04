@@ -4,12 +4,13 @@ import FichaData
 import SwiftUI
 
 /// The Welcome page, in a window of its own, the first time the real Ficha
-/// opens on a Mac (ADR 0035, ADR 0052, #467, #597): it shows Ficha working, a
-/// card dropping from its icon in the menu bar, and says where to look for the
-/// icon; then offers Ficha's decks or a deck of one's own, or Skip; then How
-/// fast? for it; then asks whether Ficha opens at login, as `AppOpening` says;
-/// and, after one of Ficha's decks, when a review now brings its first card,
-/// asks Shall we begin?, whose Show Me a Card brings that card at once, before
+/// opens on a Mac (ADR 0035, ADR 0052, ADR 0053, #467, #597, #638): it shows
+/// Ficha working, a card dropping from its icon in the menu bar, says welcome,
+/// what Ficha is and how it works, and where to look for the icon; then offers
+/// Ficha's decks, saying they come with it, or a deck of one's own, or Skip;
+/// then How fast? for it; then asks whether Ficha opens at login, as
+/// `AppOpening` says; and, after one of Ficha's decks, when a review now
+/// brings its first card, asks Shall we begin?, whose Show Me a Card brings that card at once, before
 /// any other (`WelcomePageState.firstCard`). It shows in front of the other apps,
 /// floats over the app's other windows, and only the page's end closes it,
 /// with no close button, so nobody skips the question unawares. `make render`
@@ -83,9 +84,10 @@ final class WelcomeWindow: NSWindow {
 
 /// What the Welcome page says, step by step, as the desktop mock draws it
 /// (`mockups/desktop/index.html`, `WelcomePage`): first its animation
-/// (`WelcomeAnimationView`), "A card every so often, from the menu bar.",
-/// where to look for Ficha's icon, and Next; then "What do you want to
-/// remember?", with Ficha's decks as tiles, each with its emoji, name,
+/// (`WelcomeAnimationView`), "Welcome to Ficha", what Ficha is and how it
+/// works, naming FSRS, where to look for Ficha's icon, and Next (#638); then
+/// "What do you want to remember?", that the decks come with Ficha, while it
+/// offers one, with Ficha's decks as tiles, each with its emoji, name,
 /// description, how many cards it brings and Preview…, which opens a sheet
 /// with all its cards and Done (#598), and Make my own deck, with its name
 /// field, and Skip and Next; then How fast? for the deck picked, with Back and
@@ -156,37 +158,56 @@ private struct WelcomePage: View {
 
     // MARK: The animation
 
-    /// The animation, with what it shows under it, a card every so often
-    /// from the menu bar, where to look for Ficha's icon, and Next.
+    /// The animation, with what it says under it (#638): welcome, what Ficha
+    /// is and how it works, naming FSRS, and, smaller, where to look for
+    /// Ficha's icon; and Next.
     @ViewBuilder private var intro: some View {
         WelcomeAnimationView(app: app, motion: animation)
         VStack(alignment: .leading, spacing: 8) {
             Text(
-                "A card every so often, from the menu bar.",
-                comment: "On the Welcome page's first step, under its animation of a card from the menu bar."
+                "Welcome to \(app.name)",
+                comment: "The title of the Welcome page's first step, under its animation. The name is the app's."
             )
             .font(.headline)
             Text(
                 """
-                Look for \(Text(Image(menuBarSymbol: app.menuBarSymbol))) at the top of your screen. From there, \
-                \(app.name) shows you a card every so often. If you can't see the icon, open \(app.name) again to \
-                reach your cards.
+                \(app.name) helps you learn anything, a little at a time. Every so often, a small card drops from \
+                the menu bar. You answer in seconds and get back to work.
                 """,
                 comment: """
-                    On the Welcome page's first step, under its animation and that a card comes every so often from \
-                    the menu bar. The first value is the app's icon in the menu bar, drawn in the text. The other two \
-                    are the app's name.
+                    On the Welcome page's first step, under Welcome to the app: what the app is and what it does. The \
+                    name is the app's.
+                    """)
+            Text(
+                """
+                Behind it, FSRS, a spaced-repetition algorithm, optimizes your retention: it brings each card back \
+                just before you'd forget it.
+                """,
+                comment: """
+                    On the Welcome page's first step, after what the app is: how it works. FSRS is the name of the \
+                    scheduler the app uses, Free Spaced Repetition Scheduler, which stays as it is.
+                    """)
+            Text(
+                """
+                Look for \(Text(Image(menuBarSymbol: app.menuBarSymbol))) at the top of your screen. Can't see it? \
+                Open \(app.name) again to reach your cards.
+                """,
+                comment: """
+                    On the Welcome page's first step, smaller, after how the app works. The first value is the app's \
+                    icon in the menu bar, drawn in the text. The second is the app's name.
                     """
             )
+            .font(.callout)
+            .foregroundStyle(.secondary)
             .accessibilityLabel(
                 Text(
                     """
-                    Look for the \(app.name) icon at the top of your screen. From there, \(app.name) shows you a \
-                    card every so often. If you can't see the icon, open \(app.name) again to reach your cards.
+                    Look for the \(app.name) icon at the top of your screen. Can't see it? Open \(app.name) again \
+                    to reach your cards.
                     """,
                     comment: """
                         What VoiceOver reads on the Welcome page for the sentence that draws the app's icon in the \
-                        menu bar, which it names instead. The three values are the app's name.
+                        menu bar, which it names instead. The two values are the app's name.
                         """))
         }
         .frame(width: Self.textWidth, alignment: .leading)
@@ -198,7 +219,9 @@ private struct WelcomePage: View {
 
     // MARK: The decks
 
-    /// Ficha's decks and Make my own deck, and Skip and Next.
+    /// "What do you want to remember?", with, under it, that Ficha's decks
+    /// come with it, while the page offers one (#638), Ficha's decks and Make
+    /// my own deck, and Skip and Next.
     @ViewBuilder private var start: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(
@@ -206,6 +229,16 @@ private struct WelcomePage: View {
                 comment: "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
             )
             .font(.headline)
+            if page.saysDecksComeWithFicha {
+                Text(
+                    "These decks come with \(app.name), ready to start. Pick one, or make your own.",
+                    comment: """
+                        On the Welcome page, under What do you want to remember? and over the decks that come with \
+                        the app, to pick from, while it offers one. The name is the app's.
+                        """
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(alignment: .top, spacing: 8) {
                 ForEach(page.fichaDecks, id: \.deck) { file in
                     tile(file)

@@ -512,8 +512,10 @@
   // WelcomePage: first, Ficha at work (#597): a card drops from Ficha's icon
   // in a strip like the menu bar, as the review panel, on the app icon's
   // bordeaux storm, has Got it pressed and goes back up, in a loop, still
-  // with prefers-reduced-motion; under it "A card every so often, from the
-  // menu bar.", where to look for the icon, and Next. Then Ficha's decks,
+  // with prefers-reduced-motion; under it "Welcome to Ficha", what Ficha is
+  // and how it works, naming FSRS, and, smaller, where to look for the icon,
+  // and Next (#638). Then "What do you want to remember?", that these decks
+  // come with Ficha, while it offers one (#638), and Ficha's decks,
   // each with its emoji, name and description, or a deck of one's own, named
   // here, or Skip, with no deck; How fast?; then whether it opens at login
   // (#467), whose answer brings in the deck picked, or makes the user's own,
@@ -623,13 +625,19 @@
             </div></div>
           </div>
           <div className="hello">
-            <h2>A card every so often, from the menu bar.</h2>
-            <p>Look for ${Icon.ficha(13)} at the top of your screen. From there, Ficha shows you a card every so often.
-              If you can't see the icon, open Ficha again to reach your cards.</p>
+            <h2>Welcome to Ficha</h2>
+            <p>Ficha helps you learn anything, a little at a time. Every so often, a small card drops from the menu bar.
+              You answer in seconds and get back to work.</p>
+            <p>Behind it, FSRS, a spaced-repetition algorithm, optimizes your retention: it brings each card back just
+              before you'd forget it.</p>
+            <p className="hint">Look for ${Icon.ficha(12)} at the top of your screen. Can't see it? Open Ficha again to
+              reach your cards.</p>
           </div>
           <div className="actions"><${Button} prominent title="Next" k="↩" onClick=${next} /></div>`}
         ${step === 'start' && html`
-          <h3>What do you want to remember?</h3>
+          <div className="question"><h3>What do you want to remember?</h3>
+            ${fichaDecks.length > 0 && html`<p>These decks come with Ficha, ready to start. Pick one, or make your own.</p>`}
+          </div>
           <div className="deck-grid" role="radiogroup" aria-label="Ficha's decks">
             ${fichaDecks.map((d) => html`<div className="deck-tile-wrap" key=${d.id}>
               <button type="button" role="radio" aria-checked=${choice === d.id}
@@ -1509,7 +1517,8 @@
         deck in the queue until you've met them all, then from the next. A finish date is a range: the soonest if every
         day has appearances, the latest if five days in seven do. 85% desired retention.</li>
       <li>The Welcome page opens on Ficha at work, a card dropping from its icon in the menu bar on the app icon's
-        bordeaux, still with Reduce Motion, and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
+        bordeaux, still with Reduce Motion, says welcome, what Ficha is and how it works, naming FSRS, and that Ficha's
+        decks come with it (#638), and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
         opens the review panel on the deck's first card, and Later opens the Cards window, the card coming in an
         appearance (#597). No appearance comes while the page is open.</li>
       <li>Ficha's three decks, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
