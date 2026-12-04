@@ -157,7 +157,7 @@ struct MetThemAllTests {
             let text =
                 "#separator:tab\n#html:false\n#columns:Front\tBack\tDeck\n#deck column:3\n"
                 + "\(front)\tLo que quiere decir «\(front)».\t\(deck.name)\n"
-            try makeZip(at: file, holding: [("\(deck.name).txt", Data(text.utf8)), ("deck.json", Data("{}".utf8))])
+            try makeZip(at: file, holding: [("\(deck.fileName).txt", Data(text.utf8)), ("deck.json", Data("{}".utf8))])
             files[deck] = .success(try await engine.readFichaDeck(deck, at: file))
         }
         try engine.meet(try newCardInDeck("ubuntu", deck: "Lenguaje", in: engine))

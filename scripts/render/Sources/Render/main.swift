@@ -37,7 +37,7 @@ enum Window: String, CaseIterable {
     case cardsCardDetails = "cards-card-details"
     /// The Cards window with no cards at all, as a new user's opens: it
     /// offers New Card and Open Deck… in plain sight, and its
-    /// sidebar's Ficha's Decks section lists the three, read from the repo's
+    /// sidebar's Ficha's Decks section lists the eight, read from the repo's
     /// `App/FichaDecks/`.
     case cardsEmpty = "cards-empty"
     /// The Cards window on the folder Idiomas, which holds three of the
@@ -322,8 +322,8 @@ enum Window: String, CaseIterable {
     /// one, so nothing waits in the queue once it's met: "Next card around
     /// 13:00.", when Arte's card, met Got it, is due on its second learning
     /// step, and "Nothing waits in the queue. Another of Ficha's decks?",
-    /// with a button for Palabras lindas, the first of them, which the panel
-    /// reads from the repo's `App/FichaDecks/` (#601).
+    /// with a button for Flores de Argentina, the first of them, which the
+    /// panel reads from the repo's `App/FichaDecks/` (#601, #644).
     case panelMetThemAllOffer = "panel-met-them-all-offer"
     /// The review panel at its plain end, as `panel-card` draws it, on a Mac
     /// whose only card, met at 9:00, it brought due at 10:00 and was
@@ -411,7 +411,7 @@ enum Window: String, CaseIterable {
     /// answer (#642).
     case panelPicture = "panel-picture"
     /// The review panel on a new card whose front is a picture alone, that
-    /// upright flag, centered, as many of Ficha's decks' cards are, which the
+    /// upright flag, centered, as a card of the user's own may be, which the
     /// tool adds to the sample cards (#642). `--key space` flips it.
     case panelPictureAlone = "panel-picture-alone"
     /// The Cards window on Default with that card with a picture on each
@@ -927,20 +927,20 @@ func welcomeWindow(
     }
     if let arriving {
         guard case .success(let file)? = decks[arriving] else {
-            throw RenderError(description: "\(arriving.name)'s file couldn't be read: fix App/FichaDecks/.")
+            throw RenderError(description: "\(arriving.shownName)'s file couldn't be read: fix App/FichaDecks/.")
         }
         try model.engine.addFichaDeck(file)
         page.cardsChanged()
         guard page.alreadyYours == [arriving], !page.fichaDecks.contains(where: { $0.deck == arriving }) else {
             throw RenderError(
                 description: """
-                    The Welcome page still offers \(arriving.name), or doesn't name it alone as a deck the user \
+                    The Welcome page still offers \(arriving.shownName), or doesn't name it alone as a deck the user \
                     already has, once its cards came in while the page was open: it names \
-                    \(page.alreadyYours.map(\.name)). Fix cardsChanged() and offerAgain().
+                    \(page.alreadyYours.map(\.shownName)). Fix cardsChanged() and offerAgain().
                     """)
         }
     }
-    let picked = deck?.name ?? "the user's own deck"
+    let picked = deck?.shownName ?? "the user's own deck"
     if [.howFast, .openAtLogin, .shallWeBegin].contains(step) {
         if let deck {
             page.pickFichaDeck(deck)
@@ -992,7 +992,7 @@ func welcomeWindow(
         guard let opened = page.preview, opened.deck == previewing, opened.chosenIndex == 0 else {
             throw RenderError(
                 description: """
-                    The Welcome page's preview didn't open on \(previewing.name) with its first card chosen: fix \
+                    The Welcome page's preview didn't open on \(previewing.shownName) with its first card chosen: fix \
                     previewFichaDeck(_:).
                     """)
         }
@@ -1002,7 +1002,7 @@ func welcomeWindow(
             guard page.preview?.chosenIndex == tallest else {
                 throw RenderError(
                     description: """
-                        The Welcome page's preview of \(previewing.name) didn't choose its card \(tallest), which \
+                        The Welcome page's preview of \(previewing.shownName) didn't choose its card \(tallest), which \
                         draws tallest at its trailing side: fix choosePreviewCard(_:).
                         """)
             }
@@ -1034,7 +1034,7 @@ func welcomeWindow(
     // size, which SwiftUI lays out the same below the desktop picture.
     let size = window.contentView?.frame.size ?? .zero
     guard size == CGSize(width: 732, height: 590) else {
-        let shown = page.preview.map { "preview of \($0.deck.name)" } ?? "step \(page.step)"
+        let shown = page.preview.map { "preview of \($0.deck.shownName)" } ?? "step \(page.step)"
         throw RenderError(
             description: """
                 The Welcome page's \(shown) is \(String(format: "%g by %g", size.width, size.height)) points, not \
@@ -1088,7 +1088,7 @@ func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
         else {
             throw RenderError(
                 description: """
-                    The picture on the \(side) of \(shown.deck.name)'s card \(place) can't be read as an image: \
+                    The picture on the \(side) of \(shown.deck.shownName)'s card \(place) can't be read as an image: \
                     fix App/FichaDecks/.
                     """)
         }
@@ -1111,7 +1111,7 @@ func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
         guard let shown = choosing.preview, shown.chosenIndex == tile.id, let card = shown.chosenCard else {
             throw RenderError(
                 description: """
-                    The Welcome page's preview of \(preview.deck.name) didn't choose its card \(tile.id) to measure \
+                    The Welcome page's preview of \(preview.deck.shownName) didn't choose its card \(tile.id) to measure \
                     it: fix choosePreviewCard(_:).
                     """)
         }
@@ -1140,7 +1140,7 @@ func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
     }
     guard let tallest else {
         throw RenderError(
-            description: "\(preview.deck.name)'s file holds no cards to preview: fix App/FichaDecks/.")
+            description: "\(preview.deck.shownName)'s file holds no cards to preview: fix App/FichaDecks/.")
     }
     return tallest.place
 }
@@ -1345,7 +1345,7 @@ func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
     let deck = FichaDeck.floresDeFloreria
     let read = try fichaDecksInTheRepo(readBy: model.engine)
     guard case .success(let file)? = read[deck] else {
-        throw RenderError(description: "\(deck.name)'s file couldn't be read: fix App/FichaDecks/.")
+        throw RenderError(description: "\(deck.shownName)'s file couldn't be read: fix App/FichaDecks/.")
     }
     var state = model.openCardsWindow()
     state.offerFichaDecks(read)
@@ -1357,7 +1357,7 @@ func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
         let asked = state.howFast.map { "How fast? says \(String(describing: $0.line))" } ?? "no How fast? opened"
         throw RenderError(
             description: """
-                Add Deck… on \(deck.name), whose cards are all the user's, didn't say they already have all \
+                Add Deck… on \(deck.shownName), whose cards are all the user's, didn't say they already have all \
                 \(file.cardCount): \(asked), and the window \(failure). Fix howFast(adding:amongDecks:activeHours:).
                 """)
     }
@@ -1414,7 +1414,9 @@ func fichaDecksInTheRepo(readBy engine: Engine) throws -> [FichaDeck: Result<Fic
         let file = folder.appending(path: "\(deck.fileName).ficha")
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
             throw RenderError(
-                description: "App/FichaDecks/\(deck.fileName).ficha isn't in the repo: add the file of \(deck.name).")
+                description: """
+                    App/FichaDecks/\(deck.fileName).ficha isn't in the repo: add the file of \(deck.shownName).
+                    """)
         }
         read[deck] = .success(try waitFor { try await engine.readFichaDeck(deck, at: file) })
     }
@@ -1744,10 +1746,10 @@ func model(for name: Window) throws -> AppModel {
     case .panelReviewNowWaiting: return try backAfterABreakModel(reviewed: 20)
     case .cardsDeckDescription, .cardsDescriptionField:
         let engine = try sampleEngine(at: .inMemory).engine
-        guard case .success(let arte)? = try fichaDecksInTheRepo(readBy: engine)[.pinturas] else {
+        guard case .success(let pinturas)? = try fichaDecksInTheRepo(readBy: engine)[.pinturas] else {
             throw RenderError(description: "Pinturas' file couldn't be read: fix App/FichaDecks/.")
         }
-        try engine.addFichaDeck(arte)
+        try engine.addFichaDeck(pinturas)
         return try AppModel(engine: engine)
     case .cardsBothWays: return try bothWaysModel()
     case .cardsSetAside, .cardsFlagged, .cardsAddToDeck:

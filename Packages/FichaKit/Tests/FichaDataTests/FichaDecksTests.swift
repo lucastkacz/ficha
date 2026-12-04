@@ -62,7 +62,7 @@ final class FichaDecksTests {
     }
 
     @Test(
-        "each of Ficha's decks comes in through the same import as any deck's .ficha, into its deck, with no tag, each picture's front its image alone, and the emoji its file holds, and adding it again adds nothing",
+        "each of Ficha's decks comes in through the same import as any deck's .ficha, into its deck, with no tag, each card's front with its text, under its picture when it has one, and the emoji its file holds, and adding it again adds nothing",
         .bug(id: 458), .bug(id: 542), .bug(id: 644), arguments: FichaDeck.allCases)
     func eachDeckComesInThroughTheImport(deck: FichaDeck) async throws {
         let cardCount = try #require(fichaDeckSizes[deck])
@@ -137,8 +137,8 @@ final class FichaDecksTests {
     func anUpdateLeavesAnAddedDeckAsItWas() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
         let data = folder.appending(path: "Ficha", directoryHint: .isDirectory)
-        let before = try await addArte(from: shipped, in: data)
-        let newer = try await newerArte(than: shipped)
+        let before = try await addPinturas(from: shipped, in: data)
+        let newer = try await newerPinturas(than: shipped)
 
         let updated = try Engine(location: .folder(data), time: time, ids: CountingIDSource(), calendar: calendar)
         let file = try await updated.readFichaDeck(.pinturas, at: newer)
@@ -176,7 +176,7 @@ final class FichaDecksTests {
         let words = try #require(window.fichaDeckPreview)
         let word = try #require(words.chosenCard)
         window.choose(.fichaDeck(.pinturas))
-        let arte = try #require(window.shownFichaDeck)
+        let pinturas = try #require(window.shownFichaDeck)
         window.chooseFichaDeckCard(0)
         let painting = try #require(window.fichaDeckPreview?.chosenCard)
         let image = try #require(painting.frontImage)
@@ -191,7 +191,7 @@ final class FichaDecksTests {
         #expect(!word.front.isEmpty)
         #expect(word.frontImage == nil)
         #expect(word.back.components(separatedBy: "\n").count == 2)
-        #expect(arte.cardCount == 50)
+        #expect(pinturas.cardCount == 50)
         #expect(painting.front == "¿Qué cuadro es?")
         #expect(painting.back.components(separatedBy: "\n").count == 4)
         #expect(picture?.isEmpty == false)
@@ -212,14 +212,14 @@ final class FichaDecksTests {
         .bug(id: 598))
     func theCardsWindowShowsAFichaDeckWhole() async throws {
         let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
-        let arte = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         let wordsInTheFile = words.preview.cards.map(\.content)
-        let arteInTheFile = arte.preview.cards.map(\.content)
-        let painting = try #require(arteInTheFile.dropFirst(7).first)
+        let paintingsInTheFile = pinturas.preview.cards.map(\.content)
+        let painting = try #require(paintingsInTheFile.dropFirst(7).first)
         let image = try #require(painting.frontImage)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(arte)])
+        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(pinturas)])
 
         window.choose(.fichaDeck(.palabrasLindas))
         let wordTiles = window.fichaDeckPreview?.tiles ?? []
@@ -229,15 +229,15 @@ final class FichaDecksTests {
         let chosen = try #require(window.fichaDeckPreview)
         let picture = try? window.images[image]?.get()
         let wordFaces = wordTiles.map(\.face)
-        let arteFaces = before.tiles.map(\.face)
-        let arteIDs = before.tiles.map(\.id)
+        let paintingFaces = before.tiles.map(\.face)
+        let paintingIDs = before.tiles.map(\.id)
 
         #expect(wordsInTheFile.count == 40)
         #expect(wordFaces == wordsInTheFile.map { face(of: $0) })
-        #expect(arteInTheFile.count == 50)
+        #expect(paintingsInTheFile.count == 50)
         #expect(before.deck == .pinturas)
-        #expect(arteIDs == Array(0..<50))
-        #expect(arteFaces == arteInTheFile.map { face(of: $0) })
+        #expect(paintingIDs == Array(0..<50))
+        #expect(paintingFaces == paintingsInTheFile.map { face(of: $0) })
         #expect(before.chosenIndex == nil)
         #expect(before.chosenCard == nil)
         #expect(chosen.chosenIndex == 7)
@@ -247,24 +247,24 @@ final class FichaDecksTests {
         #expect(picture?.isEmpty == false)
         #expect(window.sidebarItem == .fichaDeck(.pinturas))
         #expect(try engine.cards() == [])
-        #expect(try !engine.hasAdded(arte))
+        #expect(try !engine.hasAdded(pinturas))
         #expect(try !engine.hasAdded(words))
     }
 
     // Neither deck is added; the grid lays Palabras lindas' 40 cards 4 a row.
-    // Pinturas's eighth and ninth paintings each have a picture.
+    // Pinturas' eighth and ninth paintings each have a picture.
     @Test(
         "in one of Ficha's decks not added, an arrow key chooses its first card while none is chosen and then moves in its grid, a card the file doesn't hold isn't chosen, the card chosen stays with its deck while the sidebar chooses another, and only the chosen card's pictures are read",
         .bug(id: 598))
     func choosingTheCardsOfAFichaDeck() async throws {
         let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
-        let arte = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
-        let paintings = arte.preview.cards.map(\.content)
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let paintings = pinturas.preview.cards.map(\.content)
         let eighth = try #require(paintings.dropFirst(7).first?.frontImage)
         let ninth = try #require(paintings.dropFirst(8).first?.frontImage)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(arte)])
+        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(pinturas)])
         window.choose(.fichaDeck(.palabrasLindas))
 
         var moves: [Int?] = []
@@ -275,7 +275,7 @@ final class FichaDecksTests {
         window.chooseFichaDeckCard(40)
         let afterOutOfRange = window.fichaDeckPreview?.chosenIndex
         window.choose(.fichaDeck(.pinturas))
-        let onArte = try #require(window.fichaDeckPreview)
+        let onPinturas = try #require(window.fichaDeckPreview)
         window.choose(.fichaDeck(.palabrasLindas))
         let backOnWords = window.fichaDeckPreview?.chosenIndex
         window.choose(.fichaDeck(.pinturas))
@@ -284,8 +284,8 @@ final class FichaDecksTests {
 
         #expect(moves == [0, 4, 5, 1])
         #expect(afterOutOfRange == 1)
-        #expect(onArte.chosenIndex == nil)
-        #expect(onArte.image(eighth) == nil)
+        #expect(onPinturas.chosenIndex == nil)
+        #expect(onPinturas.image(eighth) == nil)
         #expect(backOnWords == 1)
         #expect(painting.image(eighth) != nil)
         #expect(painting.image(ninth) == nil)
@@ -303,18 +303,18 @@ final class FichaDecksTests {
         return .text(content.front)
     }
 
-    // Flores de florería' file is missing, as from a damaged copy of the
+    // Flores de florería's file is missing, as from a damaged copy of the
     // app, and Palabras lindas' wasn't read.
     @Test(
         "the Cards window lists those of Ficha's decks the app could read, in their order, and says why the one it couldn't read isn't there",
         .bug(id: 458))
     func aDeckThatCouldNotBeReadIsNotListed() async throws {
-        let arte = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         let missing = EngineError.fichaDeckMissing(FichaDeck.floresDeFloreria.shownName)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
 
-        window.offerFichaDecks([.floresDeFloreria: .failure(missing), .pinturas: .success(arte)])
+        window.offerFichaDecks([.floresDeFloreria: .failure(missing), .pinturas: .success(pinturas)])
 
         #expect(window.offeredFichaDecks == [.pinturas])
         #expect(window.failure?.action == .readFichaDeck(.floresDeFloreria))
@@ -329,11 +329,11 @@ final class FichaDecksTests {
         "the review panel's ask for one of Ficha's decks waits while the Cards window asks something else, and How fast? asks for it as soon as that closes, after a new deck's own How fast?, with the sidebar where it was meanwhile",
         .bug(id: 458))
     func anAskForOneOfFichasDecksWaits() async throws {
-        let arte = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.pinturas: .success(arte)])
+        window.offerFichaDecks([.pinturas: .success(pinturas)])
 
         window.askToMakeDeck()
         window.askToAddFichaDeck(.pinturas)
@@ -364,12 +364,12 @@ final class FichaDecksTests {
         "the review panel's ask for one of Ficha's decks waits while the card form is open, so Show Card shows the card the front repeats, and How fast? asks for it at the window's next read",
         .bug(id: 458))
     func anAskForOneOfFichasDecksWaitsForShowCard() async throws {
-        let arte = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         let serendipia = try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
         try engine.makeDeck(named: "Historia")
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.pinturas: .success(arte)])
+        window.offerFichaDecks([.pinturas: .success(pinturas)])
         window.choose(.cards(.deck("Historia")))
         window.openNewCardForm()
         var draft = try #require(window.cardForm?.draft)
@@ -740,7 +740,7 @@ final class FichaDecksTests {
     /// folder `data`, as Add Deck… does, meets its first two cards, and
     /// reviews the first again once it's due; and returns its cards and the
     /// review log as they are then, once that Ficha is gone.
-    private func addArte(from shipped: URL, in data: URL) async throws -> (cards: [Card], log: [ReviewLogEntry]) {
+    private func addPinturas(from shipped: URL, in data: URL) async throws -> (cards: [Card], log: [ReviewLogEntry]) {
         let ficha = try Engine(location: .folder(data), time: time, ids: CountingIDSource(), calendar: calendar)
         let file = try await ficha.readFichaDeck(.pinturas, at: shipped)
         try ficha.addFichaDeck(file)
@@ -755,7 +755,7 @@ final class FichaDecksTests {
     /// A newer file of Pinturas than `shipped`, as an update of the app
     /// could bring: its cards, with the first one's back changed, and one
     /// card more, exported as Ficha exports a deck, from a Ficha of its own.
-    private func newerArte(than shipped: URL) async throws -> URL {
+    private func newerPinturas(than shipped: URL) async throws -> URL {
         let ficha = try Engine(location: .inMemory, time: time, calendar: calendar)
         try await ficha.addDeck(at: shipped)
         let first = try #require(try ficha.cards().first)
@@ -878,7 +878,7 @@ func fichaDeckFileInTheRepo(of deck: FichaDeck) throws -> URL {
         .appending(path: "App/FichaDecks/\(deck.fileName).ficha")
     try #require(
         FileManager.default.fileExists(atPath: file.path(percentEncoded: false)),
-        "App/FichaDecks/\(deck.fileName).ficha isn't in the repo: add the file of \(deck.name).")
+        "App/FichaDecks/\(deck.fileName).ficha isn't in the repo: add the file of \(deck.shownName).")
     return file
 }
 

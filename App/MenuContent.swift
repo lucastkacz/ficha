@@ -137,8 +137,8 @@ struct MenuContent: View {
     /// The deck in progress, the queue's first deck with new cards left, by
     /// the name the app shows it by, with how many of its cards are met of
     /// all its cards, as its row in the Cards window counts them: "Arte
-    /// argentino · 9 of 50". Nil while no deck has new cards left, and the
-    /// menu shows no line.
+    /// argentino › Pinturas · 9 of 50". Nil while no deck has new cards
+    /// left, and the menu shows no line.
     private var deckLine: String? {
         guard let deck = model.deckInProgress else {
             return nil

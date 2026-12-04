@@ -5,9 +5,10 @@ import Testing
 
 /// Tests on Ficha's decks as decks' files (ADR 0044, #554): each a `.ficha`
 /// in the repo's `App/FichaDecks/`, which the app bundles, whose `deck.json`
-/// holds its emoji and its description, in Spanish (ADR 0040), and which no
-/// source writes. They start at 9 in the morning in Buenos Aires, with an
-/// engine in memory. Each fails while a file it reads isn't in the repo.
+/// holds its whole name, its emoji and its description, in Spanish (ADR
+/// 0040, ADR 0054), and which no source writes. They start at 9 in the
+/// morning in Buenos Aires, with an engine in memory. Each fails while a
+/// file it reads isn't in the repo.
 struct FichaDeckFilesTests {
     let engine: Engine
 
@@ -45,10 +46,12 @@ struct FichaDeckFilesTests {
         #expect(names.filter { $0.hasSuffix(".zip") } == [])
     }
 
-    // The words: the emoji of Ficha's decks, which `FichaDeck.emoji` writes in
-    // the code today, and their deck.json holds once they're .ficha files:
-    // 💬; 🖼, without the variation selector that follows it in 🖼️, so that
-    // either spelling is found; and 💐. And the start of each one's
+    // The words: the emoji of Ficha's decks, which their deck.json alone
+    // holds since they're .ficha files: 💬; 🖼, without the variation
+    // selector that follows it in 🖼️, so that either spelling is found; 💐,
+    // 🌺, 🌸 and 🪶; but Esculturas' 🏛️ and Lunfardo's 🗣️, which other
+    // sources write as any deck's emoji (`CardsNames.swift`,
+    // `DeckPicker.swift`, the render tool). And the start of each one's
     // description, which deck.json alone holds, as a description written in
     // the code was built and reverted in PR #547 (#554's body). No source is
     // exempt: FichaKit's tests, which aren't sources, name them as what the
@@ -56,10 +59,12 @@ struct FichaDeckFilesTests {
     // (`DeckColorAndEmojiTests`).
     @Test(
         "FichaDeck has no emoji of its own: no Swift source writes the emoji or the description of one of Ficha's decks, which their files alone hold",
-        .bug(id: 554))
+        .bug(id: 554), .bug(id: 644))
     func noSourceWritesTheirEmoji() throws {
         let words = [
-            "💬", "\u{1F5BC}", "💐", "40 palabras del español", "50 pinturas de 15 artistas", "30 flores y follajes",
+            "💬", "\u{1F5BC}", "💐", "🌺", "🌸", "🪶", "40 palabras del español", "50 pinturas de 15 artistas",
+            "30 flores y follajes", "30 flores nativas", "30 flores que son", "14 esculturas de artistas",
+            "30 palabras del lunfardo", "30 palabras que el español",
         ]
 
         let found = try RepoText.lines(holding: words, in: RepoText.swiftSources())
@@ -74,9 +79,9 @@ struct FichaDeckFilesTests {
 }
 
 /// What the `deck.json` of `deck`'s file holds, for a deck of the first
-/// edition, which the second keeps (ADR 0054): its emoji, as `FichaDeck.emoji`
-/// wrote it, and its description, in Spanish (ADR 0040), as #554's body gives
-/// it; nil for a new deck.
+/// edition, which the second keeps (ADR 0054): its emoji, as the first
+/// edition's file held it, and its description, in Spanish (ADR 0040), as
+/// #554's body gives it; nil for a new deck.
 private func firstEditionDeckJSON(of deck: FichaDeck) -> DeckJSON? {
     switch deck {
     case .palabrasLindas:

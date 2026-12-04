@@ -31,7 +31,7 @@ struct EngineMessagesTests {
         .fileNotASound("bandera.png"), .notAnImageOrSound("notas.txt"), .noFileNamed("bandera.png"), .imagesFolder,
         .soundsFolder, .unreadableFile("Capitales.ficha", .cannotOpen),
         .unreadableFile("Capitales.zip", .notADeckFile), .unreadableFile("Capitales.ficha", .damagedDeckFile),
-        .unwritableFile("Capitales.ficha"), .fichaDeckMissing("Arte argentino"), .descriptionTooLong,
+        .unwritableFile("Capitales.ficha"), .fichaDeckMissing("Pinturas"), .descriptionTooLong,
     ]
 
     @Test("the samples hold every case of the engine's errors, nested ones included")

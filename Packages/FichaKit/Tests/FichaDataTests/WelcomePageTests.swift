@@ -32,7 +32,7 @@ struct WelcomePageTests {
         .bug(id: 467), .bug(id: 597))
     func pickingOneOfFichasDecksAddsItAtThePaceChosen() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
-        let arte = try await engine.readFichaDeck(.pinturas, at: shipped)
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: shipped)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
         try ficha.addFichaDeck(try await ficha.readFichaDeck(.pinturas, at: shipped))
         let old = try ficha.progressSettings()
@@ -70,11 +70,11 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
         #expect(page.opening.isSetUp)
         #expect(try engine.cards().map(content(of:)) == ficha.cards().map(content(of:)))
-        #expect(try engine.cards().count == arte.cardCount)
+        #expect(try engine.cards().count == pinturas.cardCount)
         let deck = try #require(try engine.decks().first { $0.name == FichaDeck.pinturas.name })
-        #expect(deck.emoji == arte.emoji)
-        #expect(deck.description == arte.description)
-        #expect(arte.description != nil)
+        #expect(deck.emoji == pinturas.emoji)
+        #expect(deck.description == pinturas.description)
+        #expect(pinturas.description != nil)
         #expect(try engine.progressSettings() == ficha.progressSettings())
         #expect(try engine.progressSettings().newCardsPerDay == Pace.faster.newCardsPerDay)
     }
@@ -237,7 +237,7 @@ struct WelcomePageTests {
         .bug(id: 598), .bug(id: 640))
     func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let arte = try #require(try decks[.pinturas]?.get())
+        let pinturas = try #require(try decks[.pinturas]?.get())
         let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
@@ -248,7 +248,7 @@ struct WelcomePageTests {
         page.previewFichaDeck(.floresDeFloreria)
         let onHowFast = page.preview
         page.goBack()
-        try engine.addFichaDeck(arte)
+        try engine.addFichaDeck(pinturas)
         page.offerFichaDecks(decks)
         page.previewFichaDeck(.pinturas)
         let onADeckNotOffered = page.preview
@@ -462,9 +462,9 @@ struct WelcomePageTests {
 
     // Another Ficha adds Flores de florería, whose cards come in in its
     // file's order, for its first card to match by its back, which names its
-    // flower: each of the deck's fronts is a photo, with no text. The app
-    // then opens the review panel on review now, with its settings and the
-    // pace the page saved.
+    // flower: each of the deck's fronts is a photo with the same question
+    // under it, "¿Qué flor es?". The app then opens the review panel on
+    // review now, with its settings and the pace the page saved.
     @Test(
         "Show Me a Card ends the Welcome page for a review now, which brings the first new card of the deck added, in its file's order",
         .bug(id: 597))
@@ -502,9 +502,10 @@ struct WelcomePageTests {
     // Serendipia, a card of the user's own in Default, met at 9:00, is due
     // at 10:00, and ubuntu, beside it, is still new, so Default goes first in
     // the queue new cards come from until Put it first puts Flores de
-    // florería ahead of it. Another Ficha adds Flores' file, whose cards come
-    // in in its order, for its first card to match by its back, which names
-    // its flower, since its front is a photo alone.
+    // florería ahead of it. Another Ficha adds Flores de florería's file,
+    // whose cards come in in its order, for its first card to match by its
+    // back, which names its flower, since every front is a photo with the
+    // same question.
     @Test(
         "with a card of another deck due, and Flores de florería put first, Shall we begin? follows, and Show Me a Card's review now brings the deck's first new card before the due one",
         .bug(id: 597))
@@ -605,8 +606,8 @@ struct WelcomePageTests {
         #expect(try engine.cards().count == palabras.cardCount + 2)
     }
 
-    // The first page opens on a new install, with all three of Ficha's
-    // decks to offer; then the page's engine adds all three, as another
+    // The first page opens on a new install, with every one of Ficha's
+    // decks to offer; then the page's engine adds them all, as another
     // device's cards would come in, and a second page opens on it.
     @Test(
         "the Welcome page's decks step says the decks come with Ficha while it offers one of them, and not when it offers none",
@@ -655,7 +656,7 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
     }
 
-    // Flores de florería' cards come into the page's engine while the
+    // Flores de florería's cards come into the page's engine while the
     // page is on its animation, as iCloud would bring them; then Next goes
     // on to the decks.
     @Test(
@@ -677,9 +678,9 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
     }
 
-    // On the decks step, Flores de florería' cards come in alone; then
-    // Palabras lindas' and Pinturas's together; then a change that
-    // brings none of Ficha's decks; then Pinturas's cards are all
+    // On the decks step, Flores de florería's cards come in alone; then
+    // Palabras lindas' and Pinturas' together; then a change that
+    // brings none of Ficha's decks; then Pinturas' cards are all
     // deleted, as on the other device.
     @Test(
         "the decks the Welcome page names as already the user's are in Ficha's order, each once, whatever order their cards came in, and one whose cards are all deleted is offered again and named no more",
@@ -713,9 +714,9 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
     }
 
-    // Palabras lindas is picked and Pinturas's preview open, on its
+    // Palabras lindas is picked and Pinturas' preview open, on its
     // first card, when a change brings none of Ficha's decks, then when
-    // Flores de florería' cards come in.
+    // Flores de florería's cards come in.
     @Test(
         "a change to the user's cards that leaves a deck the Welcome page offers keeps another deck's pick and preview as they were, and one that brings none of its decks changes nothing",
         .bug(id: 641))

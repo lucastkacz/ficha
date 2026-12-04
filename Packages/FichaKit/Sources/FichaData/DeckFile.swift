@@ -25,7 +25,8 @@ public struct DeckFile: Sendable, Equatable {
     /// The deck the file holds, by its whole name, or Default by
     /// `Deck.defaultName`, which the emoji and the description describe: the
     /// one deck all its cards come into, as they come in new, which its
-    /// `deck.json` names, or names none, as Ficha's own decks' files.
+    /// `deck.json` names, or names none, as the first edition of Ficha's own
+    /// decks' files did (#554, #644).
     public let deck: String
     /// The emoji its `deck.json` holds, which the deck takes when it comes in
     /// new: nil for none.
@@ -85,8 +86,8 @@ public enum DeckFileProblem: Error, Sendable, Equatable {
 /// What a deck's file's `deck.json` holds: the deck's whole name, as its
 /// cards name it in the text file, "" for Default, and its own emoji and
 /// description, each null when it has none, all three always written. A
-/// `deck.json` without the name, as those of Ficha's own decks' files, leaves
-/// the deck to its cards.
+/// `deck.json` without the name, as those of the first edition of Ficha's
+/// own decks' files (#554, #644), leaves the deck to its cards.
 private struct DeckJSON: Codable {
     let deck: String?
     let emoji: String?
