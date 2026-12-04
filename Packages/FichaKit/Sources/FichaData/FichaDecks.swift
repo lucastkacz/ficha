@@ -97,7 +97,7 @@ public struct FichaDeckFile: Sendable, Equatable {
 }
 
 /// One of Ficha's decks seen whole before it's added (#598), as the Cards
-/// window and the Welcome page's Preview sheet show it: its cards as tiles,
+/// window and the Welcome page's preview show it (#640): its cards as tiles,
 /// in its file's order, as an added deck's grid shows them, but with no dot
 /// or mark, since they aren't the user's yet, and the card chosen among them,
 /// whole, front and back, which nothing edits. Its cards and their images
@@ -124,11 +124,17 @@ public struct FichaDeckPreview: Sendable {
     /// The deck's file, which holds its cards and their images.
     private let file: FichaDeckFile
 
-    /// What names it above its cards, as the Welcome page's Preview sheet's
-    /// title: its emoji, when its file has one, and its name, as its file
+    /// What names it above its cards, at the top of the Welcome page's
+    /// preview: its emoji, when its file has one, and its name, as its file
     /// writes them, in Spanish for now (ADR 0040), so verbatim.
     public var title: String {
         [file.emoji, deck.name].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// How many cards its file holds, which the Welcome page's preview says
+    /// under its title, as the deck's tile does: "30 cards".
+    public var cardCount: Int {
+        file.cardCount
     }
 
     /// The chosen card, whole, or nil until one is chosen.

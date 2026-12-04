@@ -250,11 +250,15 @@ enum Window: String, CaseIterable {
     /// `--key return` presses, each printing that the app keeps the answer at
     /// once, on to Shall we begin?.
     case welcomeLogin = "welcome-login"
-    /// The Welcome page's decks with the Preview sheet over them, which
-    /// Preview… on Flores de Buenos Aires' tile opens, since the tool's clicks
-    /// don't press buttons (#598): the deck's emoji and name, its cards as
-    /// tiles, its fifth chosen, shown whole beside them, and Done, which
-    /// `--key return` presses, back to the decks with nothing picked.
+    /// The Welcome page's preview of Flores de Buenos Aires, in the page in
+    /// place of its decks, which Preview… on the deck's tile opens, since the
+    /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
+    /// name, and its count of cards, at the top; its cards as tiles at the
+    /// leading side, a dozen in view, and its first card, chosen as the
+    /// preview opens, shown whole at the trailing side; and Done, which
+    /// `--key escape` presses, back to the decks with nothing picked, and
+    /// Pick This Deck, which `--key return` presses, back to the decks with
+    /// Flores de Buenos Aires picked.
     case welcomePreview = "welcome-preview"
     /// The Welcome page's last step, once Flores de Buenos Aires was picked
     /// and Not Now answered, which added it to the tool's engine (#597):
@@ -789,13 +793,14 @@ func newUsersEngine() throws -> Engine {
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`: its animation,
-/// moving as `animation` says; past it, Ficha's decks, with the Preview sheet
-/// open on `previewing`, its fifth card chosen, when it names a deck; How
-/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the user's
-/// own deck, named Mis palabras, was picked and Next went on; whether Ficha
-/// opens at login, once Next went on from How fast?, when the page asks; or
-/// Shall we begin?, once Not Now added the deck picked. A button's keyboard
-/// shortcut prints what the page did, as the app would take it.
+/// moving as `animation` says; past it, Ficha's decks, or the preview in
+/// their place, open on `previewing` with its first card chosen, when it
+/// names a deck; How fast?, once `picking`, one of Ficha's decks, or, when
+/// it's nil, the user's own deck, named Mis palabras, was picked and Next
+/// went on; whether Ficha opens at login, once Next went on from How fast?,
+/// when the page asks; or Shall we begin?, once Not Now added the deck
+/// picked. A button's keyboard shortcut prints what the page did, as the app
+/// would take it.
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
@@ -878,12 +883,11 @@ func welcomeWindow(
     }
     if let previewing {
         page.previewFichaDeck(previewing)
-        page.choosePreviewCard(4)
-        guard page.preview?.chosenCard != nil else {
+        guard page.preview?.deck == previewing, page.preview?.chosenIndex == 0 else {
             throw RenderError(
                 description: """
-                    The Welcome page's Preview sheet didn't open on \(previewing.name) with a card chosen: fix \
-                    previewFichaDeck(_:) or choosePreviewCard(_:).
+                    The Welcome page's preview didn't open on \(previewing.name) with its first card chosen: fix \
+                    previewFichaDeck(_:).
                     """)
         }
     }

@@ -2,22 +2,24 @@ import FichaCore
 import Foundation
 
 // The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, ADR 0053,
-// #467, #597, #638): the page opens on an animation of Ficha at work, which
-// the app draws, under which it says welcome, what Ficha is and how it works;
-// its Next goes on to Ficha's decks, which it says come with Ficha while it
-// offers one, each with its emoji, name and description, or a deck of one's
-// own, which asks for its name, with the New Deck sheet's checks
+// #467, #597, #638, #640): the page opens on an animation of Ficha at work,
+// which the app draws, under which it says welcome, what Ficha is and how it
+// works; its Next goes on to Ficha's decks, which it says come with Ficha
+// while it offers one, each with its emoji, name and description, or a deck
+// of one's own, which asks for its name, with the New Deck sheet's checks
 // (`CardsWindowState.NewDeckEntry`). Each of Ficha's decks has Preview…,
-// which opens a sheet over the decks step with all its cards, as the Cards
-// window shows one not added (`FichaDeckPreview`, #598), until its
-// Done, picking and adding nothing; then How fast?, for the deck picked, as
-// the Cards window asks it (`HowFast.swift`): for one of Ficha's decks before
-// it comes in, as after its Add Deck… (`CardsWindowFichaDecks.swift`), and for
-// the user's own with the paces alone, as after New Deck…'s OK; then whether
-// Ficha opens at login, as `AppOpening` asks it. Its button adds the deck
-// picked through the import of Ficha's deck files (`Engine.addFichaDeck(_:)`),
-// or makes the user's own deck with no card, saves the pace chosen, and puts
-// the deck first when Put it first is ticked, as How fast?'s Start does
+// which shows the deck in the page, in place of the decks step, with all its
+// cards and its first chosen, as the Cards window shows one not added
+// (`FichaDeckPreview`, #598), until its Done, which picks and adds nothing,
+// or its Pick This Deck, which picks it and adds nothing either; then How
+// fast?, for the deck picked, as the Cards window asks it (`HowFast.swift`):
+// for one of Ficha's decks before it comes in, as after its Add Deck…
+// (`CardsWindowFichaDecks.swift`), and for the user's own with the paces
+// alone, as after New Deck…'s OK; then whether Ficha opens at login, as
+// `AppOpening` asks it. Its button adds the deck picked through the import
+// of Ficha's deck files (`Engine.addFichaDeck(_:)`), or makes the user's own
+// deck with no card, saves the pace chosen, and puts the deck first when Put
+// it first is ticked, as How fast?'s Start does
 // (`Engine.startHowFast(_:)`). After the user's own deck, that ends the page,
 // naming the deck the Cards window opens on; after one of Ficha's decks, the
 // page goes on to Shall we begin?, when a review now brings the deck's first
@@ -48,7 +50,8 @@ public struct WelcomePageState: Sendable {
         case intro
         /// The decks step, "What do you want to remember?": that Ficha's
         /// decks come with it, while it offers one (#638), Ficha's decks,
-        /// Make my own deck, and Skip.
+        /// Make my own deck, and Skip; or, in its place while `preview`
+        /// holds one, the preview of one of Ficha's decks (#640).
         case start
         /// How fast?, for the deck picked.
         case howFast
@@ -87,9 +90,9 @@ public struct WelcomePageState: Sendable {
     /// those the user hasn't added, as another device may have, and none
     /// whose file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
-    /// The Preview sheet over the decks step (#598): one of Ficha's decks
-    /// the page offers, seen whole, with the card chosen in it, or nil while
-    /// it's closed.
+    /// The preview, which the page shows in place of the decks step, at the
+    /// page's size (#598, #640): one of Ficha's decks the page offers, seen
+    /// whole, with the card chosen in it, or nil while it's closed.
     public internal(set) var preview: FichaDeckPreview?
     /// Ficha's decks the page offered until their cards became the user's
     /// while it was open, as iCloud brings them (#641), in `FichaDeck`'s
@@ -360,38 +363,43 @@ public struct WelcomePageState: Sendable {
         isOver = true
     }
 
-    /// Preview…, on a tile of the decks step: opens the sheet on `deck`, one
-    /// of Ficha's decks the page offers, with no card chosen, picking and
-    /// adding nothing.
+    /// Preview…, on a tile of the decks step: opens the preview on `deck`,
+    /// one of Ficha's decks the page offers, in place of the decks step,
+    /// with the deck's first card chosen, so the card's side of the preview
+    /// is never empty (#640), picking and adding nothing.
     public mutating func previewFichaDeck(_ deck: FichaDeck) {
         guard step == .start, let file = fichaDecks.first(where: { $0.deck == deck }) else { return }
-        preview = FichaDeckPreview(file)
+        var opened = FichaDeckPreview(file)
+        opened.choose(0)
+        preview = opened
     }
 
-    /// Chooses the card at `index` in the Preview sheet's deck, which the
-    /// sheet shows whole.
+    /// Chooses the card at `index` in the preview's deck, which the preview
+    /// shows whole.
     public mutating func choosePreviewCard(_ index: Int) {
         preview?.choose(index)
     }
 
-    /// Chooses the card an arrow key goes to in the Preview sheet's grid,
-    /// its tiles laid out `tilesPerRow` a row, or its first card while none
-    /// is chosen.
+    /// Chooses the card an arrow key goes to in the preview's grid, its
+    /// tiles laid out `tilesPerRow` a row, or its first card while none is
+    /// chosen.
     public mutating func movePreviewChoice(_ move: CardsWindowState.TileMove, tilesPerRow: Int) {
         preview?.move(move, tilesPerRow: tilesPerRow)
     }
 
-    /// The Preview sheet's Done: closes it, back on the decks step, which it
+    /// The preview's Done: closes it, back on the decks step, which it
     /// opened from, with the pick as it was.
     public mutating func closePreview() {
         preview = nil
     }
 
-    /// The preview's Pick This Deck (#640): picks the deck it shows, as
-    /// `pickFichaDeck(_:)` does, and closes it, back on the decks step.
+    /// The preview's Pick This Deck (#640): picks the deck it shows, in
+    /// place of what was picked, as `pickFichaDeck(_:)` does, and closes it,
+    /// back on the decks step, adding nothing.
     public mutating func pickPreviewedDeck() {
-        // Tests first (#640): a stub that does nothing, which the code round
-        // replaces.
+        guard let deck = preview?.deck else { return }
+        pickFichaDeck(deck)
+        closePreview()
     }
 
     /// Closes what the page says went wrong.

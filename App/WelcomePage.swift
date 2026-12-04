@@ -88,19 +88,21 @@ final class WelcomeWindow: NSWindow {
 /// works, naming FSRS, where to look for Ficha's icon, and Next (#638); then
 /// "What do you want to remember?", that the decks come with Ficha, while it
 /// offers one, with Ficha's decks as tiles, each with its emoji, name,
-/// description, how many cards it brings and Preview…, which opens a sheet
-/// with all its cards and Done (#598), and Make my own deck, with its name
-/// field, and Skip and Next; then How fast? for the deck picked, with Back and
-/// Next, or Continue, which ends the page, for the user's own deck when it
-/// doesn't ask whether Ficha opens at login; then, when it does, that, with
-/// Open at Login, the default button, and Not Now, which Esc presses; and,
-/// after one of Ficha's decks whose first card a review now brings, Shall we
-/// begin?, with Show Me a Card, the default button, and Later, which Esc
-/// presses. Every step is 732 by 590 points at least, its content at the top
-/// and its buttons at the bottom trailing corner, so the window keeps its size
-/// from step to step (#639). Its text wraps at the animation's width, so a long
-/// language such as German makes a step taller only when it needs more, and
-/// its buttons, which can't wrap, make it wider when they need more.
+/// description, how many cards it brings and Preview…, which shows the deck
+/// in the page, its cards beside the one chosen, with Done, which Esc
+/// presses, and Pick This Deck, the default button (#598, #640), and Make my
+/// own deck, with its name field, and Skip and Next; then How fast? for the
+/// deck picked, with Back and Next, or Continue, which ends the page, for the
+/// user's own deck when it doesn't ask whether Ficha opens at login; then,
+/// when it does, that, with Open at Login, the default button, and Not Now,
+/// which Esc presses; and, after one of Ficha's decks whose first card a
+/// review now brings, Shall we begin?, with Show Me a Card, the default
+/// button, and Later, which Esc presses. Every step, the preview's too, is
+/// 732 by 590 points at least, its content at the top and its buttons at the
+/// bottom trailing corner, so the window keeps its size from step to step
+/// (#639). Its text wraps at the animation's width, so a long language such
+/// as German makes a step taller only when it needs more, and its buttons,
+/// which can't wrap, make it wider when they need more.
 /// `WelcomePageState` decides all of it (`WelcomePage.swift` in FichaData).
 private struct WelcomePage: View {
     /// The space around each step.
@@ -110,6 +112,21 @@ private struct WelcomePage: View {
     /// tall as leaves the window 590 points tall, so it's 732 by 590 on every
     /// step (#639, provisional).
     private static let stepSize = CGSize(width: WelcomeAnimationView.size.width, height: 590 - 2 * Self.padding)
+    /// The width of the card chosen in the preview of one of Ficha's decks,
+    /// at the page's trailing side (#640, provisional).
+    private static let previewCardWidth: CGFloat = 250
+    /// The space between the preview's grid and its card.
+    private static let previewSpacing: CGFloat = 20
+    /// The width of the preview's grid, at the page's leading side, which its
+    /// card leaves it: 390 points, which hold three tiles a row at 100%, so
+    /// four rows, a dozen tiles, show in the page's height; four a row would
+    /// take 478 (`CardSize.tileWidth`), leaving the card too narrow.
+    private static let previewGridWidth = Self.stepSize.width - Self.previewCardWidth - Self.previewSpacing
+    /// The tallest a side's image shows in the preview's card, at 100%: less
+    /// than the Cards window's detail's 320, so every card of Ficha's decks,
+    /// an upright painting with its lines under it too, shows whole in the
+    /// page's height, without scrolling (#640).
+    private static let previewImageHeight: CGFloat = 200
 
     let app: AppVariant
     @State private var page: WelcomePageState
@@ -144,7 +161,12 @@ private struct WelcomePage: View {
             VStack(alignment: .leading, spacing: 20) {
                 switch page.step {
                 case .intro: intro
-                case .start: start
+                case .start:
+                    if let preview = page.preview {
+                        previewOfADeck(preview)
+                    } else {
+                        start
+                    }
                 case .howFast: howFast
                 case .openAtLogin: openAtLogin
                 case .shallWeBegin: shallWeBegin
@@ -153,11 +175,6 @@ private struct WelcomePage: View {
         }
         .padding(Self.padding)
         .fixedSize()
-        .sheet(isPresented: isPreviewing) {
-            if let preview = page.preview {
-                previewSheet(preview)
-            }
-        }
         .task {
             // Away from the main actor, since reading them takes a while:
             // nil when `make render` gave the page its own.
@@ -313,12 +330,9 @@ private struct WelcomePage: View {
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
-                Text(
-                    "\(file.cardCount) cards",
-                    comment: "On a tile of one of Ficha's decks on the Welcome page: how many cards it brings."
-                )
-                .font(.callout)
-                .foregroundStyle(.tertiary)
+                cardCount(file.cardCount)
+                    .font(.callout)
+                    .foregroundStyle(.tertiary)
                 // Room for Preview…, which sits over it, outside the
                 // button that picks.
                 previewLabel
@@ -370,83 +384,22 @@ private struct WelcomePage: View {
         Text(
             "Preview…",
             comment: """
-                A button on a tile of one of Ficha's decks on the Welcome page: opens a sheet with all the deck's \
-                cards, without picking or adding it.
+                A button on a tile of one of Ficha's decks on the Welcome page: shows all the deck's cards in the \
+                page, without picking or adding it.
                 """
         )
         .font(.callout)
     }
 
-    /// Whether the Preview sheet is open, which closing it by Esc closes in
-    /// the state too.
-    private var isPreviewing: Binding<Bool> {
-        Binding {
-            page.preview != nil
-        } set: {
-            if !$0 {
-                page.closePreview()
-            }
-        }
-    }
-
-    /// The Preview sheet, over the decks: the deck's name, its cards as
-    /// tiles, the card chosen under them, whole as it scrolls, and Done,
-    /// which closes it, on Return and Esc, with the pick as it was: 460
-    /// points wide, so it fits inside the page.
-    private func previewSheet(_ preview: FichaDeckPreview) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: preview.title)
-                .font(.headline)
-                .padding(16)
-            Divider()
-            VStack(spacing: 0) {
-                ScrollView {
-                    FichaDeckGrid(preview: preview) { index in
-                        page.choosePreviewCard(index)
-                    } move: { move, tilesPerRow in
-                        page.movePreviewChoice(move, tilesPerRow: tilesPerRow)
-                    }
-                    .padding(16)
-                }
-                .frame(height: 190)
-                Divider()
-                Group {
-                    if let card = preview.chosenCard {
-                        FichaDeckCardView(card: card) { name in
-                            preview.image(name)
-                        }
-                    } else {
-                        ContentUnavailableView("No card selected", systemImage: "rectangle.on.rectangle")
-                    }
-                }
-                .frame(height: 140)
-            }
-            .frame(maxWidth: .infinity)
-            Divider()
-            HStack {
-                Spacer()
-                Button {
-                    page.closePreview()
-                } label: {
-                    // A key of its own, since "Done" names other buttons,
-                    // which a language may word apart from this one.
-                    Text(
-                        String(
-                            localized: "preview.done", defaultValue: "Done",
-                            comment: """
-                                The button that closes the Welcome page's Preview sheet of one of Ficha's decks, \
-                                back to the decks to pick from.
-                                """))
-                }
-                .keyboardShortcut(.defaultAction)
-                .controlSize(.large)
-            }
-            .padding(16)
-        }
-        .frame(width: 460)
-        .onExitCommand {
-            page.closePreview()
-        }
+    /// How many cards one of Ficha's decks brings, "30 cards", as its tile
+    /// and its preview say it.
+    private func cardCount(_ count: Int) -> Text {
+        Text(
+            "\(count) cards",
+            comment: """
+                On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards \
+                it brings.
+                """)
     }
 
     /// Make my own deck, and, once it's picked, the field for its name, which
@@ -489,6 +442,87 @@ private struct WelcomePage: View {
             }
         }
         .controlSize(.large)
+    }
+
+    // MARK: The preview
+
+    /// One of Ficha's decks seen whole, in the page in place of the decks
+    /// step, at the page's size (#640): its emoji and name at the top, with
+    /// how many cards it brings under them; then its cards as tiles at the
+    /// leading side, which scroll, three a row at 100%, so a dozen show in
+    /// the page's height, and the card chosen, whole, at the trailing side;
+    /// and Done, on Esc, which closes it with the pick as it was, and Pick
+    /// This Deck, on Return, which picks the deck, each back to the decks.
+    /// The arrow keys move the choice while the grid has the keyboard, which
+    /// a click or Tab gives it, as in the Cards window.
+    @ViewBuilder private func previewOfADeck(_ preview: FichaDeckPreview) -> some View {
+        VStack(alignment: .leading, spacing: 15) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: preview.title)
+                    .font(.title2.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                cardCount(preview.cardCount)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: Self.stepSize.width, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: Self.previewSpacing) {
+                ScrollView {
+                    FichaDeckGrid(preview: preview) { index in
+                        page.choosePreviewCard(index)
+                    } move: { move, tilesPerRow in
+                        page.movePreviewChoice(move, tilesPerRow: tilesPerRow)
+                    }
+                    // Room for the chosen tile's ring and shadow, which the
+                    // scroll view's edges would cut.
+                    .padding(4)
+                }
+                .frame(idealWidth: Self.previewGridWidth, maxWidth: .infinity)
+                Group {
+                    if let card = preview.chosenCard {
+                        FichaDeckCardView(card: card, margin: 0, imageHeight: Self.previewImageHeight) { name in
+                            preview.image(name)
+                        }
+                    }
+                }
+                .frame(width: Self.previewCardWidth)
+            }
+            // The grid and the card take the height the page leaves them,
+            // and ask for none, so the page's least size, not the deck's
+            // length, sets the page's: 732 by 590.
+            .frame(minHeight: 0, idealHeight: 0, maxHeight: .infinity, alignment: .top)
+        }
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .topLeading)
+        HStack {
+            Button {
+                page.closePreview()
+            } label: {
+                // A key of its own, since "Done" names other buttons, which a
+                // language may word apart from this one.
+                Text(
+                    String(
+                        localized: "preview.done", defaultValue: "Done",
+                        comment: """
+                            A button of the Welcome page's preview of one of Ficha's decks, on Esc: back to the \
+                            decks to pick from, with the pick as it was.
+                            """))
+            }
+            .keyboardShortcut(.cancelAction)
+            Button {
+                page.pickPreviewedDeck()
+            } label: {
+                Text(
+                    "Pick This Deck",
+                    comment: """
+                        The default button of the Welcome page's preview of one of Ficha's decks: picks the deck it \
+                        shows, back to the decks to pick from.
+                        """)
+            }
+            .keyboardShortcut(.defaultAction)
+        }
+        .controlSize(.large)
+        .frame(minWidth: Self.stepSize.width, alignment: .trailing)
     }
 
     // MARK: How fast?

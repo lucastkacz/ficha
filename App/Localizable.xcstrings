@@ -154,7 +154,7 @@
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
     "%lld cards" : {
-      "comment" : "On a tile of one of Ficha's decks on the Welcome page: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
+      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -728,7 +728,7 @@
       "comment" : "What VoiceOver names the Cards window's grid while it lists a deck's cards, with the deck's whole name, like “Idiomas › Inglés”."
     },
     "Cards in %@, one of Ficha's decks" : {
-      "comment" : "What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards window and the Welcome page's Preview sheet, with the deck's name."
+      "comment" : "What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards window and the Welcome page's preview, with the deck's name."
     },
     "Cards in Default" : {
       "comment" : "What VoiceOver names the Cards window's grid while it lists Default's cards, the deck of cards with no other."
@@ -2173,6 +2173,9 @@
     "Photo credits…" : {
       "comment" : "Settings, under General's About: the button that lists the photos of Ficha's decks, each with its author, its license and links to its page and its license."
     },
+    "Pick This Deck" : {
+      "comment" : "The default button of the Welcome page's preview of one of Ficha's decks: picks the deck it shows, back to the decks to pick from."
+    },
     "Play Sound" : {
       "comment" : "The button that plays the sound on a side of a card.\nThe tooltip of the button that plays the sound on a card's side."
     },
@@ -2186,7 +2189,7 @@
       "comment" : "What VoiceOver reads for the Preview… button on a tile of one of Ficha's decks on the Welcome page, with the deck's name."
     },
     "Preview…" : {
-      "comment" : "A button on a tile of one of Ficha's decks on the Welcome page: opens a sheet with all the deck's cards, without picking or adding it."
+      "comment" : "A button on a tile of one of Ficha's decks on the Welcome page: shows all the deck's cards in the page, without picking or adding it."
     },
     "Privacy Policy" : {
 
@@ -2840,7 +2843,7 @@
       "comment" : "In the Cards window's detail's Due and Back-first due rows: the card is due, front first or back first."
     },
     "preview.done" : {
-      "comment" : "The button that closes the Welcome page's Preview sheet of one of Ficha's decks, back to the decks to pick from.",
+      "comment" : "A button of the Welcome page's preview of one of Ficha's decks, on Esc: back to the decks to pick from, with the pick as it was.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {

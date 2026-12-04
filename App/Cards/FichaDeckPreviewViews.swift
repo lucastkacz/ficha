@@ -7,8 +7,9 @@ import SwiftUI
 // grid draws them but with no dot, and the card chosen among them, whole,
 // with nothing to edit. The Cards window draws the grid in the middle pane,
 // under the deck's head, and the card in the detail; the Welcome page's
-// Preview sheet draws both side by side (`App/WelcomePage.swift`).
-// `FichaDeckPreview`, in FichaData, decides what they show.
+// preview draws both side by side, at the page's size
+// (`App/WelcomePage.swift`, #640). `FichaDeckPreview`, in FichaData, decides
+// what they show.
 
 /// The cards of one of Ficha's decks not added, as tiles at the card size,
 /// as many a row as fit, each its front's picture or else its text, the
@@ -75,7 +76,7 @@ struct FichaDeckGrid: View {
                 "Cards in \(preview.deck.name), one of Ficha's decks",
                 comment: """
                     What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards \
-                    window and the Welcome page's Preview sheet, with the deck's name.
+                    window and the Welcome page's preview, with the deck's name.
                     """)
         )
         .focusable(interactions: .edit)
@@ -104,10 +105,18 @@ struct FichaDeckGrid: View {
 
 /// A card of one of Ficha's decks not added, whole, in a box of its own, as
 /// the mock draws it: its front, its image above its text when it has both,
-/// then a line, and its back the same way, at the card size. It offers
-/// nothing to do with it: the card isn't the user's until Add Deck….
+/// then a line, and its back the same way, at the card size, scrolling when
+/// it's taller than its place. It offers nothing to do with it: the card
+/// isn't the user's until Add Deck….
 struct FichaDeckCardView: View {
     let card: CardContent
+    /// The space around the box: the Cards window's detail's, or none in the
+    /// Welcome page's preview, whose page has its own.
+    var margin: CGFloat = 20
+    /// The tallest a side's image shows, at 100%: the Cards window's detail's,
+    /// or less in the Welcome page's preview, so a card fits whole beside the
+    /// grid (#640).
+    var imageHeight: CGFloat = 320
     /// The image named a name on the card's sides, as the file holds it.
     let image: (ImageName) -> Result<Data, EngineError>?
     @Environment(\.cardSize) private var cardSize
@@ -116,7 +125,7 @@ struct FichaDeckCardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 if let name = card.frontImage {
-                    SideImage(image: image(name), maximumHeight: cardSize.scaled(320))
+                    SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
                 }
                 if !card.front.isEmpty {
                     TextAsItReads(card.front)
@@ -124,7 +133,7 @@ struct FichaDeckCardView: View {
                 }
                 Divider()
                 if let name = card.backImage {
-                    SideImage(image: image(name), maximumHeight: cardSize.scaled(320))
+                    SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
                 }
                 TextAsItReads(card.back)
                     .cardFont(.body)
@@ -134,7 +143,7 @@ struct FichaDeckCardView: View {
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
             .background(.fill.quaternary, in: .rect(cornerRadius: 12))
-            .padding(20)
+            .padding(margin)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
