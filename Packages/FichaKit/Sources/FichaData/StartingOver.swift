@@ -32,10 +32,11 @@ public enum StartingOver {
     }
 
     /// Starts the scratch run `scratch` over: empties `dataFolder`, its data
-    /// folder, `Scratch/<name>/` in the app's group, then removes its
-    /// preferences' domain, `preferencesDomain(of:in:)` of `appDomain`. It
-    /// refuses without a scratch run, as in the real Ficha or a plain Ficha
-    /// Dev, and a folder that isn't that run's, so it never reaches the
+    /// folder, `Scratch/<name>/` in the app's group, and its second device's,
+    /// `Scratch/<name>-second-device/`, then removes its preferences' domain,
+    /// `preferencesDomain(of:in:)` of `appDomain`. It refuses without a
+    /// scratch run, as in the real Ficha or a plain Ficha Dev, a folder that
+    /// isn't that run's, and either folder as a link, so it never reaches the
     /// app's own cards; an item it can't remove stops it, the preferences
     /// left as they were.
     public static func startOver(
@@ -50,11 +51,36 @@ public enum StartingOver {
         else {
             throw .notTheScratchFolder(dataFolder, scratch)
         }
+        // Debug's second device keeps its cards in a folder beside the run's,
+        // named after it (`DebugTools`), which starts over with it.
+        let secondDevice = folder.deletingLastPathComponent()
+            .appending(path: "\(scratch.rawValue)-second-device", directoryHint: .isDirectory)
+        let folders = [folder, secondDevice]
+        // A link would take the emptying into the folder it points at, such
+        // as Ficha Dev's own, so both are checked before either is emptied.
+        for runFolder in folders where isSymbolicLink(runFolder) {
+            throw .notTheScratchFolder(runFolder, scratch)
+        }
+        for runFolder in folders {
+            try empty(runFolder)
+        }
+        UserDefaults.standard.removePersistentDomain(forName: preferencesDomain(of: scratch, in: appDomain))
+    }
+
+    /// Whether `item` is a symbolic link itself, which `attributesOfItem`
+    /// reads without following it; false when there's nothing there.
+    private static func isSymbolicLink(_ item: URL) -> Bool {
+        let type = try? FileManager.default.attributesOfItem(atPath: item.path)[.type] as? FileAttributeType
+        return type == .typeSymbolicLink
+    }
+
+    /// Removes everything in `folder`, which stays, or nothing when there's
+    /// no folder yet, as for a run that never ran, whose engine makes it.
+    private static func empty(_ folder: URL) throws(StartingOverError) {
         let items: [URL]
         do {
             items = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         } catch CocoaError.fileReadNoSuchFile {
-            // A run that never ran has no folder yet, which its engine makes.
             items = []
         } catch {
             throw .couldNotRemove(folder, error.localizedDescription)
@@ -66,7 +92,6 @@ public enum StartingOver {
                 throw .couldNotRemove(item, error.localizedDescription)
             }
         }
-        UserDefaults.standard.removePersistentDomain(forName: preferencesDomain(of: scratch, in: appDomain))
     }
 }
 
@@ -74,7 +99,8 @@ public enum StartingOver {
 public enum StartingOverError: Error, LocalizedError {
     /// No scratch run is named, so there's nothing to start over.
     case noScratchRun
-    /// The data folder given isn't the scratch run's, `Scratch/<name>/`.
+    /// The data folder given isn't the scratch run's, `Scratch/<name>/`, or
+    /// it, or its second device's, is a link to another folder.
     case notTheScratchFolder(URL, ScratchName)
     /// An item in the scratch run's folder couldn't be removed, for this
     /// reason.
@@ -86,8 +112,10 @@ public enum StartingOverError: Error, LocalizedError {
             "Only a scratch run of Ficha Dev starts over, the one FICHA_DEV_SCRATCH names: run make try, which opens "
                 + "Ficha Dev with FICHA_DEV_SCRATCH=try and \(StartingOver.argument)."
         case .notTheScratchFolder(let folder, let scratch):
-            "\(folder.path) isn't the folder of the scratch run \(scratch.rawValue), Scratch/\(scratch.rawValue)/ in "
-                + "Ficha Dev's App Group's folder, so nothing was removed: start over only with FICHA_DEV_SCRATCH set."
+            "\(folder.path) isn't a folder of the scratch run \(scratch.rawValue), in Scratch/ in Ficha Dev's App "
+                + "Group's folder, or it's a link to another folder, so nothing was removed. Move it to the Trash and "
+                + "run make try again; if it isn't a link, Ficha Dev's data folder and FICHA_DEV_SCRATCH disagree, a "
+                + "bug: report it with this message."
         case .couldNotRemove(let item, let reason):
             "Couldn't remove \(item.path) to start the scratch run over: \(reason). Quit Ficha Dev and its ficha, "
                 + "and run make try again."

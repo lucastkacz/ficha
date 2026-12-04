@@ -33,6 +33,12 @@ final class StartingOverTests {
     var ownFolder: URL { group.appending(path: "Ficha Dev", directoryHint: .isDirectory) }
     var scratchFolder: URL { group.appending(path: "Scratch/try", directoryHint: .isDirectory) }
     var otherScratchFolder: URL { group.appending(path: "Scratch/agent-304", directoryHint: .isDirectory) }
+    /// Where Debug's second device keeps the run's cards, and the other
+    /// run's.
+    var secondDeviceFolder: URL { group.appending(path: "Scratch/try-second-device", directoryHint: .isDirectory) }
+    var otherSecondDeviceFolder: URL {
+        group.appending(path: "Scratch/agent-304-second-device", directoryHint: .isDirectory)
+    }
 
     /// Writes a file at `path` inside `folder`, with the folders it's in.
     func write(_ path: String, in folder: URL) throws {
@@ -54,9 +60,10 @@ final class StartingOverTests {
     }
 
     /// Ficha Dev's own cards and settings, and another scratch run's, with
-    /// the run `try`'s, all of them in the test's group.
+    /// the run `try`'s, and each run's second device's cards, all of them in
+    /// the test's group.
     func fillTheGroup() throws {
-        for folder in [ownFolder, scratchFolder, otherScratchFolder] {
+        for folder in [ownFolder, scratchFolder, otherScratchFolder, secondDeviceFolder, otherSecondDeviceFolder] {
             try write("Ficha.sqlite", in: folder)
             try write("Images/a.png", in: folder)
             try write("Backups/2026-12-03.sqlite", in: folder)
@@ -68,8 +75,8 @@ final class StartingOverTests {
 
     @Test(
         """
-        starting a scratch run over empties its folder and its preferences, and leaves Ficha Dev's own and another \
-        run's
+        starting a scratch run over empties its folder, its second device's and its preferences, and leaves Ficha \
+        Dev's own and another run's
         """,
         .bug(id: 646))
     func startingOverEmptiesTheScratchRunAlone() throws {
@@ -77,10 +84,12 @@ final class StartingOverTests {
 
         try StartingOver.startOver(scratch, dataFolder: scratchFolder, appDomain: appDomain)
 
-        let left = (try? FileManager.default.contentsOfDirectory(atPath: scratchFolder.path)) ?? []
-        #expect(left.isEmpty)
+        for folder in [scratchFolder, secondDeviceFolder] {
+            let left = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            #expect(left.isEmpty)
+        }
         #expect(try setting(in: scratchDomain) == nil)
-        for folder in [ownFolder, otherScratchFolder] {
+        for folder in [ownFolder, otherScratchFolder, otherSecondDeviceFolder] {
             for path in ["Ficha.sqlite", "Images/a.png", "Backups/2026-12-03.sqlite"] {
                 #expect(FileManager.default.fileExists(atPath: folder.appending(path: path).path))
             }
@@ -89,12 +98,8 @@ final class StartingOverTests {
         #expect(try setting(in: otherScratchDomain) != nil)
     }
 
-    @Test(
-        "a scratch run keeps its settings in a domain of its own, and a plain launch in the app's",
-        .bug(id: 646))
+    @Test("a scratch run keeps its settings in its own preferences, and a plain launch in the app's", .bug(id: 646))
     func aScratchRunHasPreferencesOfItsOwn() {
-        #expect(scratchDomain != appDomain)
-        #expect(scratchDomain != otherScratchDomain)
         #expect(StartingOver.preferencesDomain(for: scratch, in: appDomain) == scratchDomain)
         #expect(StartingOver.preferencesDomain(for: nil, in: appDomain) == nil)
     }
@@ -159,6 +164,28 @@ final class StartingOverTests {
         #expect(try setting(in: scratchDomain) != nil)
     }
 
+    // A deletion path: the run's folder, or its second device's, as a link
+    // to Ficha Dev's own folder, which the emptying would follow.
+    @Test(
+        "starting over refuses the run's folder or its second device's as a link, and removes nothing",
+        .bug(id: 646),
+        arguments: ["Scratch/try", "Scratch/try-second-device"])
+    func startingOverRefusesALink(linkPath: String) throws {
+        try fillTheGroup()
+        let link = group.appending(path: linkPath, directoryHint: .isDirectory)
+        try FileManager.default.removeItem(at: link)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: ownFolder)
+
+        #expect(throws: StartingOverError.self) {
+            try StartingOver.startOver(scratch, dataFolder: scratchFolder, appDomain: appDomain)
+        }
+
+        for path in ["Ficha.sqlite", "Images/a.png", "Backups/2026-12-03.sqlite"] {
+            #expect(FileManager.default.fileExists(atPath: ownFolder.appending(path: path).path))
+        }
+        #expect(try setting(in: scratchDomain) != nil)
+    }
+
     @Test("starting over a scratch run that never ran leaves an empty folder", .bug(id: 646))
     func startingOverANewRun() throws {
         try StartingOver.startOver(scratch, dataFolder: scratchFolder, appDomain: appDomain)
@@ -172,42 +199,5 @@ final class StartingOverTests {
         #expect(StartingOver.isAsked(by: ["/Applications/Ficha Dev.app/Contents/MacOS/Ficha Dev", "--start-over"]))
         #expect(!StartingOver.isAsked(by: ["/Applications/Ficha Dev.app/Contents/MacOS/Ficha Dev"]))
         #expect(!StartingOver.isAsked(by: ["Ficha Dev", "--delete-scratch-zones"]))
-    }
-
-    @Test(
-        """
-        a scratch run started over shows the Welcome page as it opens, with the question, as the real Ficha's first \
-        launch does, then the Cards window; a plain Ficha Dev doesn't
-        """,
-        .bug(id: 646))
-    func aStartedOverRunShowsTheWelcomePage() {
-        let startedOver = AppOpening(
-            appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand, startedOver: true)
-        let plain = AppOpening(appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand)
-
-        #expect(startedOver.showsWelcomePage)
-        #expect(startedOver.asks)
-        #expect(startedOver.opensCardsWindow)
-        #expect(!plain.showsWelcomePage)
-        #expect(!plain.opensCardsWindow)
-    }
-
-    @Test("once a started-over run's Welcome page is answered, it shows no more", .bug(id: 646))
-    func anAnswerEndsIt() {
-        var opening = AppOpening(
-            appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand, startedOver: true)
-
-        opening.answer(.openAtLogin)
-
-        #expect(!opening.showsWelcomePage)
-        #expect(!opening.turnsOnStartAtLogin)
-    }
-
-    @Test("a started-over run that's already set up shows no Welcome page", .bug(id: 646))
-    func aSetUpRunShowsNoPage() {
-        let opening = AppOpening(
-            appMayStartAtLogin: false, isSetUp: true, startsAtLogin: false, launch: .byHand, startedOver: true)
-
-        #expect(!opening.showsWelcomePage)
     }
 }

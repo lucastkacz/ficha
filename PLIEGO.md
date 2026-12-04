@@ -91,7 +91,8 @@ Each kind of work, as a cloud session does it by `CLAUDE.md`'s Shipping:
 - ✓ Fetching the images of Ficha's decks from Wikimedia Commons: the cloud, in Lucas's environment `ficha`, which reaches `commons.wikimedia.org` and `upload.wikimedia.org`; the built-in one refuses both (ADR 0040).
 - ○ The pictures of Ficha: GitHub's Macs, if the probe shows they draw Ficha's windows (#480); until then, Lucas's Mac, through Remote Control.
 - ✓ The hand checks an agent can run (#473): Lucas's Mac, through Remote Control.
-- ✓ The try of a build in Ficha Dev, from scratch, before its upload (ADR 0053): Lucas's Mac, through Remote Control, with `make try`, from `main` in the main folder, brought up to date first ("Try a build in Ficha Dev").
+- ✓ The try of a build in Ficha Dev, from scratch, before its upload (ADR 0053): Lucas's Mac, through Remote Control, from `main` in the main folder, brought up to date first ("Try a build in Ficha Dev").
+  - ◐ With `make try`, on the scratch run `try` (ADR 0053's provisional names).
 - ○ An agent's runs of Ficha, with `ficha`, `make render`'s clicks or the simulator: Lucas's Mac, through Remote Control, as the hand checks; GitHub's Macs, if the probe shows they can (#480).
 - ✓ An acceptance criterion's proof: `test` runs where the tests do, `review` where the reviews do, `picture` where its picture is made, above, and `hand` on Lucas's Mac, from the Hand checks issue.
 - ◐ In the cloud, a node's branch is the one the session is given.
@@ -122,7 +123,8 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## When publishing
 
-- ✓ Before `make upload`, Lucas tries the build in Ficha Dev, from scratch, as someone new would, with `make try`, which `/entregar` offers after a merge that changes what he sees, and the upload follows once he says the try was good (ADR 0053, "Try a build in Ficha Dev").
+- ✓ Before `make upload`, Lucas tries the build in Ficha Dev, from scratch, as someone new would, with `make try`, and the upload follows once he says the try was good (ADR 0053, "Try a build in Ficha Dev").
+  - ◐ `/entregar` offers the try after a merge that changes what he sees; from a node's branch, before its merge, it runs only when he asks (ADR 0053).
 - ✓ `make upload`, from `main` in the main folder: the real Ficha to TestFlight, for its internal and external testers (ADR 0048), and to the App Store only once Lucas submits a version there, tagged `v<version>-<build>`, listing the commits since the last tag that changed a path in `scripts/data-changes.sh`, the cards' database and the scheduler ("Upload to TestFlight").
 - ✓ A new iCloud record type or field deploys to Production first ("A new record type or field in iCloud").
 - ✓ `site/` publishes itself on GitHub Pages when it changes on `main` (`.github/workflows/pages.yml`).

@@ -25,12 +25,27 @@ private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "settin
 enum Preferences {
     /// Where the settings are stored: the app's own preferences, or a scratch
     /// run's, as `StartingOver.preferencesDomain(for:in:)` says. A scratch
-    /// name that can't name one leaves the app's, since the app's data folder
-    /// already fails on it and the app doesn't open.
+    /// name that can't name one gets a domain of its own too, never the
+    /// app's, though the app's data folder fails on it and the app doesn't
+    /// open.
     private static let store: UserDefaults = {
-        let domain = StartingOver.preferencesDomain(
-            for: try? AppVariant.current.scratchName, in: AppVariant.current.bundleIdentifier)
-        return domain.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        let appDomain = AppVariant.current.bundleIdentifier
+        let domain: String?
+        do {
+            domain = StartingOver.preferencesDomain(for: try AppVariant.current.scratchName, in: appDomain)
+        } catch {
+            domain = "\(appDomain).scratch-unusable"
+        }
+        guard let domain else {
+            return .standard
+        }
+        // Only the app's own domain and the global one make no suite, and
+        // these are neither.
+        guard let store = UserDefaults(suiteName: domain) else {
+            logger.error("Couldn't open the preferences \(domain, privacy: .public): using the app's own")
+            return .standard
+        }
+        return store
     }()
 
     /// The names of the stored settings that couldn't be read so far.

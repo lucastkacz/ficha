@@ -70,7 +70,7 @@ struct AppOpeningTests {
     // So `make run`, which Lucas runs all day, stays quiet: its debug menu
     // shows the page.
     @Test(
-        "Ficha Dev shows nothing as it launches, whatever else is so",
+        "Ficha Dev not started over shows nothing as it launches, whatever else is so",
         arguments: AppOpening.Launch.allCases, [false, true])
     func fichaDevShowsNothing(launch: AppOpening.Launch, isSetUp: Bool) {
         for startsAtLogin in [false, true] {
@@ -109,5 +109,42 @@ struct AppOpeningTests {
         opening.answer(.notNow)
 
         #expect(opening.opensCardsWindow)
+    }
+
+    @Test(
+        """
+        a scratch run started over shows the Welcome page as it opens, with the question, as the real Ficha's first \
+        launch does, then the Cards window; a plain Ficha Dev doesn't
+        """,
+        .bug(id: 646))
+    func aStartedOverRunShowsTheWelcomePage() {
+        let startedOver = AppOpening(
+            appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand, startedOver: true)
+        let plain = AppOpening(appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand)
+
+        #expect(startedOver.showsWelcomePage)
+        #expect(startedOver.asks)
+        #expect(startedOver.opensCardsWindow)
+        #expect(!plain.showsWelcomePage)
+        #expect(!plain.opensCardsWindow)
+    }
+
+    @Test("once a started-over run's Welcome page is answered, it shows no more", .bug(id: 646))
+    func anAnswerEndsIt() {
+        var opening = AppOpening(
+            appMayStartAtLogin: false, isSetUp: false, startsAtLogin: false, launch: .byHand, startedOver: true)
+
+        opening.answer(.openAtLogin)
+
+        #expect(!opening.showsWelcomePage)
+        #expect(!opening.turnsOnStartAtLogin)
+    }
+
+    @Test("a started-over run that's already set up shows no Welcome page", .bug(id: 646))
+    func aSetUpRunShowsNoPage() {
+        let opening = AppOpening(
+            appMayStartAtLogin: false, isSetUp: true, startsAtLogin: false, launch: .byHand, startedOver: true)
+
+        #expect(!opening.showsWelcomePage)
     }
 }

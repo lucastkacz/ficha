@@ -12,7 +12,8 @@ import Foundation
 if CommandLine.arguments.dropFirst().first == ScratchZonesDeletion.argument {
     ScratchZonesDeletion.run()
 } else {
-    if StartingOver.isAsked(by: CommandLine.arguments) {
+    // The real Ficha never starts over, so it opens as usual.
+    if AppVariant.current == .dev, StartingOver.isAsked(by: CommandLine.arguments) {
         ScratchStartOver.run()
     }
     FichaApp.main()
@@ -20,10 +21,11 @@ if CommandLine.arguments.dropFirst().first == ScratchZonesDeletion.argument {
 
 /// Starts the scratch run `FICHA_DEV_SCRATCH` names over, as `StartingOver`
 /// says, before the app opens, so the app then opens it as someone new finds
-/// the real Ficha, with the Welcome page. `StartingOver` refuses in the real
-/// Ficha and without a scratch run's name, so Ficha Dev's own cards are never
-/// reached, and then it quits saying why, before anything opens. Its messages
-/// are an agent's, in English and verbatim, as `ScratchZonesDeletion`'s are.
+/// the real Ficha, with the Welcome page: in Ficha Dev alone, since the real
+/// Ficha ignores the argument. `StartingOver` refuses without a scratch run's
+/// name, so Ficha Dev's own cards are never reached, and then it quits saying
+/// why, before anything opens. Its messages are a debug tool's, in English and
+/// verbatim, as `ScratchZonesDeletion`'s are (`CODING_STANDARDS.md`, UI).
 enum ScratchStartOver {
     /// Whether this launch started the scratch run over, which the app's
     /// opening reads to show the Welcome page.
