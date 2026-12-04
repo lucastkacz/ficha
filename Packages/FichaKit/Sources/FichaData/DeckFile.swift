@@ -54,7 +54,8 @@ public struct DeckFile: Sendable, Equatable {
 
     /// How many cards the file holds, the deck's own size. How fast? counts
     /// those that come in, fewer when some repeat the user's, which
-    /// `Engine.addDeck(_:)` skips.
+    /// `Engine.addDeck(_:)` skips, and says this count once they all do:
+    /// "You already have all 12 cards" (#641).
     public var cardCount: Int {
         preview.cardCount
     }

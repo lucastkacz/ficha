@@ -4,10 +4,11 @@ import FichaData
 import SwiftUI
 
 /// The Welcome page, in a window of its own, the first time the real Ficha
-/// opens on a Mac (ADR 0035, ADR 0052, ADR 0053, #467, #597, #638): it shows
-/// Ficha working, a card dropping from its icon in the menu bar, says welcome,
-/// what Ficha is and how it works, and where to look for the icon; then offers
-/// Ficha's decks, saying they come with it, or a deck of one's own, or Skip;
+/// opens on a Mac (ADR 0035, ADR 0052, ADR 0053, #467, #597, #638, #641): it
+/// shows Ficha working, a card dropping from its icon in the menu bar, says
+/// welcome, what Ficha is and how it works, and where to look for the icon;
+/// then offers Ficha's decks, saying they come with it, and no longer those
+/// whose cards iCloud brings meanwhile, or a deck of one's own, or Skip;
 /// then How fast? for it; then asks whether Ficha opens at login, as
 /// `AppOpening` says; and, after one of Ficha's decks, when a review now
 /// brings its first card, asks Shall we begin?, whose Show Me a Card brings that card at once, before
@@ -28,12 +29,17 @@ final class WelcomeWindow: NSWindow {
     /// its animation moving as `animation` says, which only `make render`
     /// stills, and taking Ficha's decks once `readFichaDecks` read them, away
     /// from the main actor, nil when `make render` gave `page` them itself.
-    /// `answered` takes the page's opening as soon as the page answered
-    /// whether Ficha opens at login (`AppOpening.isSetUp`), which can come a
-    /// step before its end, Shall we begin?, for the app to keep the answer
-    /// then. `ended` takes the page once it ended (`WelcomePageState.isOver`).
+    /// The page listens to the stream `changes` makes, of the changes to the
+    /// user's cards, from before it reads Ficha's decks, and offers the decks
+    /// again at each (`WelcomePageState.cardsChanged()`, #641); `make
+    /// render`'s stream ends at once. `answered` takes the page's opening as
+    /// soon as the page answered whether Ficha opens at login
+    /// (`AppOpening.isSetUp`), which can come a step before its end, Shall we
+    /// begin?, for the app to keep the answer then. `ended` takes the page
+    /// once it ended (`WelcomePageState.isOver`).
     init(
         app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion = .loops,
+        changes: @escaping () -> AsyncStream<Void>,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
         answered: @escaping (AppOpening) -> Void,
         ended: @escaping (WelcomePageState) -> Void
@@ -57,8 +63,8 @@ final class WelcomeWindow: NSWindow {
         isRestorable = false
         let content = NSHostingView(
             rootView: WelcomePage(
-                app: app, page: page, animation: animation, readFichaDecks: readFichaDecks, answered: answered,
-                ended: ended))
+                app: app, page: page, animation: animation, changes: changes, readFichaDecks: readFichaDecks,
+                answered: answered, ended: ended))
         // The title bar shows nothing, so the page starts at the window's top.
         content.safeAreaRegions = []
         // The window takes the page's size, which the page fixes, the same on
@@ -90,8 +96,11 @@ final class WelcomeWindow: NSWindow {
 /// offers one, with Ficha's decks as tiles, each with its emoji, name,
 /// description, how many cards it brings and Preview…, which shows the deck
 /// in the page, its cards beside the one chosen, with Done, which Esc
-/// presses, and Pick This Deck, the default button (#598, #640), and Make my
-/// own deck, with its name field, and Skip and Next; then How fast? for the
+/// presses, and Pick This Deck, the default button (#598, #640), under them
+/// those whose cards became the user's while the page was open, as iCloud
+/// brings them, which it no longer offers: "You already have Flores de
+/// Buenos Aires." (#641), and Make my own deck, with its name field, and
+/// Skip and Next; then How fast? for the
 /// deck picked, with Back and Next, or Continue, which ends the page, for the
 /// user's own deck when it doesn't ask whether Ficha opens at login; then,
 /// when it does, that, with Open at Login, the default button, and Not Now,
@@ -132,6 +141,10 @@ private struct WelcomePage: View {
     @State private var page: WelcomePageState
     /// How the animation moves: in its loop, but for `make render`.
     let animation: WelcomeAnimation.Motion
+    /// The user's cards' changes, from now on, as iCloud brings them from
+    /// another device too, which the page offers Ficha's decks again at
+    /// (#641).
+    let changes: () -> AsyncStream<Void>
     let readFichaDecks: () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?
     let answered: (AppOpening) -> Void
     let ended: (WelcomePageState) -> Void
@@ -140,6 +153,7 @@ private struct WelcomePage: View {
 
     init(
         app: AppVariant, page: WelcomePageState, animation: WelcomeAnimation.Motion,
+        changes: @escaping () -> AsyncStream<Void>,
         readFichaDecks: @escaping () async -> [FichaDeck: Result<FichaDeckFile, EngineError>]?,
         answered: @escaping (AppOpening) -> Void,
         ended: @escaping (WelcomePageState) -> Void
@@ -147,6 +161,7 @@ private struct WelcomePage: View {
         self.app = app
         _page = State(initialValue: page)
         self.animation = animation
+        self.changes = changes
         self.readFichaDecks = readFichaDecks
         self.answered = answered
         self.ended = ended
@@ -176,10 +191,18 @@ private struct WelcomePage: View {
         .padding(Self.padding)
         .fixedSize()
         .task {
+            // Listening before reading, so no change falls in between, as the
+            // Cards window does.
+            let cardsChanging = changes()
             // Away from the main actor, since reading them takes a while:
             // nil when `make render` gave the page its own.
             if let read = await readFichaDecks() {
                 page.offerFichaDecks(read)
+            }
+            // A deck whose cards became the user's, as iCloud brings them,
+            // leaves the decks the page offers, until How fast? (#641).
+            for await _ in cardsChanging {
+                page.cardsChanged()
             }
         }
         .failureAlert(failure)
@@ -255,8 +278,9 @@ private struct WelcomePage: View {
     // MARK: The decks
 
     /// "What do you want to remember?", with, under it, that Ficha's decks
-    /// come with it, while the page offers one (#638), Ficha's decks and Make
-    /// my own deck, and Skip and Next.
+    /// come with it, while the page offers one (#638), Ficha's decks, those
+    /// whose cards became the user's while the page was open, by name, under
+    /// them (#641), and Make my own deck, and Skip and Next.
     @ViewBuilder private var start: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text(
@@ -285,6 +309,20 @@ private struct WelcomePage: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(
                 Text("Ficha's decks", comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
+            if !page.alreadyYours.isEmpty {
+                // Their names are verbatim, in Spanish for now (ADR 0040).
+                Text(
+                    "You already have \(page.alreadyYours.map(\.name).formatted(.list(type: .and))).",
+                    comment: """
+                        On the Welcome page, under the decks that come with the app, to pick from: those whose cards \
+                        became the user's while the page was open, as iCloud brought them from another device, which \
+                        it no longer offers. The value is their names, as a list.
+                        """
+                )
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             ownDeck
         }
         .frame(width: Self.stepSize.width, alignment: .leading)

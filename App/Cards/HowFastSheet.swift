@@ -78,7 +78,8 @@ struct HowFastSheet: View {
 /// How fast?'s question, as the mock draws it, in the Cards window's sheet
 /// and on the Welcome page's step after the deck is picked: the deck's emoji
 /// and name, and a line under them, "40 cards · one of Ficha's decks", "12
-/// cards · from Capitales.ficha" or "No cards yet"; the three paces, Chill,
+/// cards · from Capitales.ficha", "You already have all 30 cards" or "No
+/// cards yet"; the three paces, Chill,
 /// Steady and Faster, each a tile with its radio, its new cards a day and,
 /// when the deck has new cards, when they're all met at it, the chosen one
 /// in the accent; where the deck goes in the queue new cards come from,
@@ -351,8 +352,6 @@ extension CardsWindowState.HowFast.Line {
                     opened: how many cards it brings, and the file's name.
                     """)
         case .allYours(let cardCount):
-            // Tests first (#641): a placeholder, which the code round words
-            // with its plural variants in the String Catalog.
             String(
                 localized: "You already have all \(cardCount) cards",
                 comment: """

@@ -86,6 +86,14 @@ enum Window: String, CaseIterable {
     /// cards are meeting, with each pace's finish date, where it goes in the
     /// queue, and Put it first.
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
+    /// The Cards window with How fast? over it, once Add Deck… on Flores de
+    /// Buenos Aires, one of Ficha's decks, which the sidebar's Ficha's Decks
+    /// section listed, read from the repo's `App/FichaDecks/`, asked it after
+    /// the deck's cards came into the tool's engine, as iCloud brings them
+    /// from another Mac where the user added it (#641): none of its cards
+    /// would come in, so "You already have all 30 cards", never "0 cards",
+    /// with the paces.
+    case cardsHowFastAlreadyYours = "cards-how-fast-already-yours"
     /// A deck's menu in the Cards window, Idiomas › Español's, as its row's
     /// context menu in the sidebar and the Actions menu above the grid hold
     /// it, its content drawn in a window, since the tool can't open the menu:
@@ -232,6 +240,13 @@ enum Window: String, CaseIterable {
     /// many cards it brings and Preview…, Make my own deck, Skip, and Next,
     /// off until a deck is picked.
     case welcomeDecks = "welcome-decks"
+    /// The same once Flores de Buenos Aires' cards came into the tool's
+    /// engine while the page was open, as iCloud brings them from another
+    /// Mac where the user added it, and the page offered Ficha's decks again,
+    /// as the app's change to the cards has it do (#641): Flores de Buenos
+    /// Aires' tile gone, the other two left, and under them "You already
+    /// have Flores de Buenos Aires.".
+    case welcomeDecksAlreadyYours = "welcome-decks-already-yours"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
     /// at login, once Make my own deck was picked and named Mis palabras: its
     /// Continue makes the deck and ends the page, since no question is left
@@ -793,22 +808,25 @@ func newUsersEngine() throws -> Engine {
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`: its animation,
-/// moving as `animation` says; past it, Ficha's decks, or the preview in
+/// moving as `animation` says; past it, Ficha's decks, without `arriving`
+/// once its cards came into the engine, as iCloud brings them, and the page
+/// offered the decks again, when it names a deck, or the preview in
 /// their place, open on `previewing` with its first card chosen, when it
 /// names a deck; How fast?, once `picking`, one of Ficha's decks, or, when
 /// it's nil, the user's own deck, named Mis palabras, was picked and Next
 /// went on; whether Ficha opens at login, once Next went on from How fast?,
 /// when the page asks; or Shall we begin?, once Not Now added the deck
 /// picked. A button's keyboard shortcut prints what the page did, as the app
-/// would take it.
+/// would take it. The page hears of no change to the cards but those the
+/// tool tells it of.
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
-    previewing: FichaDeck? = nil
+    previewing: FichaDeck? = nil, arriving: FichaDeck? = nil
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
-    var page = model.engine.openWelcomePage(
-        opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), settings: model.settings)
+    let decks = try fichaDecksInTheRepo(readBy: model.engine)
+    var page = model.engine.openWelcomePage(opening, fichaDecks: decks, settings: model.settings)
     guard page.fichaDecks.count == FichaDeck.allCases.count else {
         throw RenderError(
             description: """
@@ -832,6 +850,21 @@ func welcomeWindow(
         guard page.step == .start else {
             throw RenderError(
                 description: "The Welcome page's Next didn't go on from its animation to Ficha's decks: fix goOn().")
+        }
+    }
+    if let arriving {
+        guard case .success(let file)? = decks[arriving] else {
+            throw RenderError(description: "\(arriving.name)'s file couldn't be read: fix App/FichaDecks/.")
+        }
+        try model.engine.addFichaDeck(file)
+        page.cardsChanged()
+        guard page.alreadyYours == [arriving], !page.fichaDecks.contains(where: { $0.deck == arriving }) else {
+            throw RenderError(
+                description: """
+                    The Welcome page still offers \(arriving.name), or doesn't name it alone as a deck the user \
+                    already has, once its cards came in while the page was open: it names \
+                    \(page.alreadyYours.map(\.name)). Fix cardsChanged().
+                    """)
         }
     }
     let picked = deck?.name ?? "the user's own deck"
@@ -892,6 +925,8 @@ func welcomeWindow(
         }
     }
     return WelcomeWindow(app: .real, page: page, animation: animation) {
+        AsyncStream { $0.finish() }
+    } readFichaDecks: {
         nil
     } answered: { opening in
         print(
@@ -1097,6 +1132,35 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
             description: """
                 Open Deck… didn't ask How fast? for Capitales.ficha: it says \(String(describing: state.failure)). \
                 Fix deckFileState(of:).
+                """)
+    }
+    return state
+}
+
+/// The Cards window's state once Add Deck… on Flores de Buenos Aires, one of
+/// Ficha's decks, which the sidebar's Ficha's Decks section lists, read from
+/// the repo's `App/FichaDecks/`, asked How fast? after the deck's cards came
+/// into `model`'s engine, before the window read the cards again, as iCloud
+/// brings them from another Mac where the user added it (#641): none of
+/// them would come in, so How fast? says the user already has all of them,
+/// with the count of its file's cards.
+func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
+    let deck = FichaDeck.floresDeBuenosAires
+    let read = try fichaDecksInTheRepo(readBy: model.engine)
+    guard case .success(let file)? = read[deck] else {
+        throw RenderError(description: "\(deck.name)'s file couldn't be read: fix App/FichaDecks/.")
+    }
+    var state = model.openCardsWindow()
+    state.offerFichaDecks(read)
+    state.choose(.fichaDeck(deck))
+    try model.engine.addFichaDeck(file)
+    state.askToAddFichaDeck()
+    guard state.howFast?.line == .allYours(cardCount: file.cardCount) else {
+        throw RenderError(
+            description: """
+                Add Deck… on \(deck.name), whose cards are all the user's, didn't say they already have all \
+                \(file.cardCount): How fast? says \(String(describing: state.howFast?.line)), and the window \
+                \(String(describing: state.failure)). Fix howFast(adding:amongDecks:activeHours:).
                 """)
     }
     return state
@@ -1451,7 +1515,7 @@ func hours(_ count: Int) -> TimeInterval {
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
-        .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsDeckMenu, .cardsFichaDeckWords,
+        .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours, .cardsDeckMenu, .cardsFichaDeckWords,
         .cardsFichaDeckPicture, .cardsFichaDeckFlower,
         .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
@@ -1465,8 +1529,8 @@ func model(for name: Window) throws -> AppModel {
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeStill, .welcomeDecks, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview,
-        .welcomeBegin:
+    case .welcome, .welcomeStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeOneButton, .welcomeHowFast,
+        .welcomeLogin, .welcomePreview, .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -1631,6 +1695,10 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let window = CardsWindow(model: model)
         window.makeContent(opening: try deckFileState(of: model))
         return window
+    case .cardsHowFastAlreadyYours:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try alreadyYoursState(of: model))
+        return window
     case .cardsDeckMenu:
         return try deckMenuWindow(model: model)
     case .cardsDeckDescription, .cardsDescriptionField:
@@ -1745,6 +1813,8 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .welcome: return try welcomeWindow(model: model, asks: true, animation: .frozen(at: frame ?? 0))
     case .welcomeStill: return try welcomeWindow(model: model, asks: true, animation: .still)
     case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
+    case .welcomeDecksAlreadyYours:
+        return try welcomeWindow(model: model, asks: true, on: .start, arriving: .floresDeBuenosAires)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast, picking: nil)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .welcomeLogin:

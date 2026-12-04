@@ -51,19 +51,22 @@ extension CardsWindowState {
             /// "No cards yet": the deck New Deck…'s OK just made.
             case noCards
             /// "40 cards · one of Ficha's decks": one of Ficha's decks, with a
-            /// count of its cards: in How fast?, those that would come in,
-            /// those of its file that repeat none of the user's (#458); and
-            /// under the deck's name in the Cards window, before its Add
-            /// Deck…, every card its file holds (`FichaDeckFile.cardCount`).
+            /// count of its cards, never 0: in How fast?, those that would
+            /// come in, those of its file that repeat none of the user's
+            /// (#458), while some would, and `allYours` once none would
+            /// (#641); and under the deck's name in the Cards window, before
+            /// its Add Deck…, every card its file holds
+            /// (`FichaDeckFile.cardCount`).
             case fichaDeck(cardCount: Int)
             /// "12 cards · from Capitales.ficha": the deck of a `.ficha`,
             /// with a count of the cards that would come in, as for one of
-            /// Ficha's decks, and the file's name.
+            /// Ficha's decks, never 0, and the file's name.
             case deckFile(cardCount: Int, fileName: String)
             /// "You already have all 30 cards" (#641): one of Ficha's decks,
             /// or the deck of a `.ficha`, none of whose cards would come in,
-            /// since they all repeat the user's, with the count of the
-            /// file's cards.
+            /// since they all repeat the user's, as when iCloud brought them
+            /// from another device, with the count of the file's cards, in
+            /// place of "0 cards".
             case allYours(cardCount: Int)
         }
 
@@ -218,6 +221,19 @@ extension CardsWindowState.HowFast.Subject {
         case .fichaDeck(let deck): deck.name
         case .deckFile(let file): file.deck
         }
+    }
+}
+
+extension CardsWindowState.HowFast.Line {
+    /// The line under the name of the deck of a file, one of Ficha's decks
+    /// or a `.ficha`'s, that holds `fileCardCount` cards, of which `comingIn`
+    /// would come in: `counting` that many, while some would; or, once none
+    /// would, since they all repeat the user's, "You already have all 30
+    /// cards", with the file's count, so that How fast? never says "0 cards"
+    /// (#641).
+    static func forFile(holding fileCardCount: Int, comingIn: Int, counting: (Int) -> Self) -> Self {
+        guard comingIn == 0, fileCardCount > 0 else { return counting(comingIn) }
+        return .allYours(cardCount: fileCardCount)
     }
 }
 

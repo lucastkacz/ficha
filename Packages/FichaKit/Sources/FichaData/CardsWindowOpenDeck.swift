@@ -71,8 +71,9 @@ extension CardsWindowState {
     /// sheet of its own is open, as for one of Ficha's decks the review
     /// panel asks for (`askForTheFichaDeckAskedToAdd()`, which calls it
     /// first). Its cards are counted as they'd come in now, those that
-    /// repeat none of the user's, into the deck the file holds, at its place
-    /// in the queue, or else last. When the queue
+    /// repeat none of the user's, or, once they all do, How fast? says the
+    /// user already has them all (#641), into the deck the file holds, at
+    /// its place in the queue, or else last. When the queue
     /// can't be read, it asks nothing, and says why. It forgets the file
     /// once it asks.
     mutating func askForTheDeckFileOpened() {
@@ -85,10 +86,12 @@ extension CardsWindowState {
             // A deck the user has keeps its own emoji, and one that comes in
             // new takes the file's.
             let emoji = listedDeck(file.deck).map(\.shownEmoji) ?? file.emoji
+            let line = HowFast.Line.forFile(holding: file.cardCount, comingIn: cards.cardCount) {
+                .deckFile(cardCount: $0, fileName: file.fileName)
+            }
             question = .howFast(
                 HowFast(
-                    about: [file.deck], fromFile: .deckFile(file), emoji: emoji,
-                    line: .deckFile(cardCount: cards.cardCount, fileName: file.fileName),
+                    about: [file.deck], fromFile: .deckFile(file), emoji: emoji, line: line,
                     amongDecks: listedDecks, cards: cards.inReviews, settings: settings, now: engine.now,
                     calendar: engine.calendar))
         } catch {

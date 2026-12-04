@@ -2,12 +2,15 @@ import FichaCore
 import Foundation
 
 // The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, ADR 0053,
-// #467, #597, #638, #640): the page opens on an animation of Ficha at work,
-// which the app draws, under which it says welcome, what Ficha is and how it
-// works; its Next goes on to Ficha's decks, which it says come with Ficha
-// while it offers one, each with its emoji, name and description, or a deck
-// of one's own, which asks for its name, with the New Deck sheet's checks
-// (`CardsWindowState.NewDeckEntry`). Each of Ficha's decks has Preview…,
+// #467, #597, #638, #640, #641): the page opens on an animation of Ficha at
+// work, which the app draws, under which it says welcome, what Ficha is and
+// how it works; its Next goes on to Ficha's decks, which it says come with
+// Ficha while it offers one, each with its emoji, name and description, or a
+// deck of one's own, which asks for its name, with the New Deck sheet's
+// checks (`CardsWindowState.NewDeckEntry`). Until How fast?, a deck whose
+// cards become the user's while the page is open, as iCloud brings them from
+// another device, leaves the decks it offers, and the decks step names it
+// under them. Each of Ficha's decks has Preview…,
 // which shows the deck in the page, in place of the decks step, with all its
 // cards and its first chosen, as the Cards window shows one not added
 // (`FichaDeckPreview`, #598), until its Done, which picks and adds nothing,
@@ -50,8 +53,9 @@ public struct WelcomePageState: Sendable {
         case intro
         /// The decks step, "What do you want to remember?": that Ficha's
         /// decks come with it, while it offers one (#638), Ficha's decks,
-        /// Make my own deck, and Skip; or, in its place while `preview`
-        /// holds one, the preview of one of Ficha's decks (#640).
+        /// those that became the user's while the page was open, under them
+        /// (#641), Make my own deck, and Skip; or, in its place while
+        /// `preview` holds one, the preview of one of Ficha's decks (#640).
         case start
         /// How fast?, for the deck picked.
         case howFast
@@ -87,8 +91,9 @@ public struct WelcomePageState: Sendable {
     public internal(set) var step: Step = .intro
     /// Ficha's decks the page offers, as the app read them from its bundle,
     /// in `FichaDeck`'s order, each with its emoji, name and description:
-    /// those the user hasn't added, as another device may have, and none
-    /// whose file couldn't be read.
+    /// those the user hasn't added, as another device may have, also while
+    /// the page is open, until How fast? (`cardsChanged()`), and none whose
+    /// file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
     /// The preview, which the page shows in place of the decks step, at the
     /// page's size (#598, #640): one of Ficha's decks the page offers, seen
@@ -99,6 +104,11 @@ public struct WelcomePageState: Sendable {
     /// order, each once, which the decks step names under the tiles: "You
     /// already have Flores de Buenos Aires."
     public internal(set) var alreadyYours: [FichaDeck] = []
+    /// Ficha's decks as the app read them from its bundle, every file it
+    /// could read, in `FichaDeck`'s order, which `cardsChanged()` offers
+    /// again as the user's cards change: none until it gives them
+    /// (`offerFichaDecks(_:)`).
+    var fichaDeckFiles: [FichaDeckFile] = []
     /// What the user picked, or nil until they pick.
     public internal(set) var pick: Pick?
     /// What the name field of the user's own deck holds.
@@ -189,37 +199,65 @@ public struct WelcomePageState: Sendable {
 
     /// Takes Ficha's decks as the app read them from its bundle
     /// (`Engine.readFichaDeck(_:at:)`), each deck's file or why it couldn't
-    /// be read, and offers those the user hasn't added, in `FichaDeck`'s
+    /// be read, keeps the files it could read, which `cardsChanged()` offers
+    /// again, and offers those the user hasn't added, in `FichaDeck`'s
     /// order: none whose file couldn't be read, such as one missing from a
     /// damaged copy of the app, which the log says, as the Cards window
     /// leaves it out. When the engine can't tell which are added, it offers
     /// them all, since adding one twice adds nothing, and says why. A deck
-    /// picked that it no longer offers is no longer picked.
+    /// picked that it no longer offers is no longer picked, and its preview
+    /// closes.
     public mutating func offerFichaDecks(_ read: [FichaDeck: Result<FichaDeckFile, EngineError>]) {
-        let files = FichaDeck.files(in: read).files
+        fichaDeckFiles = FichaDeck.files(in: read).files
         do throws(EngineError) {
-            fichaDecks = try engine.fichaDecks(among: files)
+            fichaDecks = try engine.fichaDecks(among: fichaDeckFiles)
         } catch {
-            fichaDecks = files
+            fichaDecks = fichaDeckFiles
             failure = error
         }
+        dropWhatItNoLongerOffers()
+    }
+
+    /// Offers Ficha's decks again once the user's cards changed while the
+    /// page is on its animation or its decks, as when iCloud brings them
+    /// from another device (#641), among the files `offerFichaDecks(_:)`
+    /// kept, as it offers them: a deck whose cards became the user's leaves
+    /// the tiles, is no longer picked, its preview closes, and
+    /// `alreadyYours` names it, until it's offered again, as once its cards
+    /// were all deleted on that device. When the engine can't tell which are
+    /// added, it keeps what it offers, and the log says why, with no alert,
+    /// since the user asked for nothing. On How fast? and after, it does
+    /// nothing, so the pick stays: adding a deck twice adds nothing, since
+    /// the import skips the cards that repeat the user's.
+    public mutating func cardsChanged() {
+        guard step == .intro || step == .start else { return }
+        let offered: [FichaDeckFile]
+        do throws(EngineError) {
+            offered = try engine.fichaDecks(among: fichaDeckFiles)
+        } catch {
+            logger.error(
+                """
+                Couldn't tell which of Ficha's decks the user has once their cards changed, so the Welcome page \
+                offers the same: \(String(describing: error), privacy: .public)
+                """)
+            return
+        }
+        let isOffered = { (deck: FichaDeck) in offered.contains { $0.deck == deck } }
+        let named = alreadyYours + fichaDecks.map(\.deck).filter { !isOffered($0) }
+        alreadyYours = FichaDeck.allCases.filter { named.contains($0) && !isOffered($0) }
+        fichaDecks = offered
+        dropWhatItNoLongerOffers()
+    }
+
+    /// Unpicks the one of Ficha's decks picked, and closes the preview of
+    /// one, once the page no longer offers it.
+    private mutating func dropWhatItNoLongerOffers() {
         if case .fichaDeck(let deck) = pick, !fichaDecks.contains(where: { $0.deck == deck }) {
             pick = nil
         }
         if let deck = preview?.deck, !fichaDecks.contains(where: { $0.deck == deck }) {
             preview = nil
         }
-    }
-
-    /// Offers Ficha's decks again once the user's cards changed while the
-    /// page is open, as when iCloud brings them (#641), among the files
-    /// `offerFichaDecks(_:)` took, as it offers them: a deck whose cards
-    /// became the user's leaves the tiles, is no longer picked, its preview
-    /// closes, and `alreadyYours` names it. Only on the animation and the
-    /// decks step: on How fast? and after, the pick stays.
-    public mutating func cardsChanged() {
-        // Tests first (#641): a stub that does nothing, which the code
-        // round replaces; `alreadyYours` stays empty until then.
     }
 
     /// Picks `deck`, one of Ficha's decks the page offers.

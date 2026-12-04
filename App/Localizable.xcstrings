@@ -2701,9 +2701,35 @@
     "Yellow" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
+    "You already have %@." : {
+      "comment" : "On the Welcome page, under the decks that come with the app, to pick from: those whose cards became the user's while the page was open, as iCloud brought them from another device, which it no longer offers. The value is their names, as a list."
+    },
     "You already have a type named “%@”, so nothing changed. Pick that type, or write another name." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "You already have all %lld cards" : {
+      "comment" : "In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its cards repeat the user's, so none would come in: how many cards the file holds.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You already have its only card"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You already have all %lld cards"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "You can change it later in Settings, under Pace." : {
       "comment" : "On the Welcome page, under How fast?'s paces."

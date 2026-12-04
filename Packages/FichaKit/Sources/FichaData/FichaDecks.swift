@@ -85,7 +85,8 @@ public struct FichaDeckFile: Sendable, Equatable {
 
     /// How many cards the file holds, the deck's own size, which the Cards
     /// window says of it: "40 cards". How fast? counts those that come in,
-    /// fewer when some repeat the user's, which Add Deck… skips.
+    /// fewer when some repeat the user's, which Add Deck… skips, and says
+    /// this count once they all do: "You already have all 40 cards" (#641).
     public var cardCount: Int {
         file.cardCount
     }

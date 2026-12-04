@@ -244,7 +244,8 @@ func repeatedCards(of cards: [ImportedCard], in db: Database) throws -> [Card?] 
 /// of the cards in `db`, as `Engine.importCards(_:)` adds them: those that
 /// repeat none of the user's, in their order, each with the deck it comes
 /// into and whether it goes both ways. How fast? counts a deck's `.ficha` by
-/// them, before it comes in (#458, #554).
+/// them, before it comes in (#458, #554), and, when there are none, says the
+/// user already has all the file's cards (#641).
 func cardsComingIn(_ preview: ImportPreview, at now: Date, in db: Database) throws -> [CardComingIn] {
     var coming: [CardComingIn] = []
     for (card, repeated) in zip(preview.cards, try repeatedCards(of: preview.cards, in: db)) where repeated == nil {

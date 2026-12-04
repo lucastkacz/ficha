@@ -649,6 +649,36 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
     }
 
+    // Flores de Buenos Aires is picked and Next went on to How fast? when
+    // its cards come into the page's engine, as iCloud would bring them from
+    // another Mac where the user added it; then Back goes back to the decks.
+    @Test(
+        "once the Welcome page is on How fast?, the cards of the deck picked becoming the user's leave the pick and the decks it offers as they were, since adding a deck twice adds nothing",
+        .bug(id: 641))
+    func aDeckWhoseCardsBecameTheUsersOnHowFastStaysPicked() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.goOn()
+        let asked = try #require(page.howFast)
+        try engine.addFichaDeck(flores)
+
+        page.cardsChanged()
+        let stepThen = page.step
+        let howFastThen = page.howFast
+        page.goBack()
+
+        #expect(stepThen == .howFast)
+        #expect(howFastThen == asked)
+        #expect(page.pick == .fichaDeck(.floresDeBuenosAires))
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases)
+        #expect(page.alreadyYours.isEmpty)
+        #expect(page.failure == nil)
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.
