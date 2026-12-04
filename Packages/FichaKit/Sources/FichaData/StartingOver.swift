@@ -37,8 +37,8 @@ public enum StartingOver {
     /// `preferencesDomain(of:in:)` of `appDomain`. It refuses without a
     /// scratch run, as in the real Ficha or a plain Ficha Dev, a folder that
     /// isn't that run's, and either folder as a link, so it never reaches the
-    /// app's own cards; an item it can't remove stops it, the preferences
-    /// left as they were.
+    /// app's own cards; a folder it can't list or an item it can't remove
+    /// stops it, the preferences left as they were.
     public static func startOver(
         _ scratch: ScratchName?, dataFolder: URL, appDomain: String
     ) throws(StartingOverError) {
@@ -118,8 +118,9 @@ public enum StartingOverError: Error, LocalizedError {
             "\(link.path) is a link to another folder, so nothing was removed: move the link itself to the Trash, "
                 + "not what it points at, and run make try again."
         case .couldNotRemove(let item, let reason):
-            "Couldn't empty \(item.path) to start the scratch run over: \(reason). In Finder's Get Info for it, "
-                + "give yourself Read & Write under Sharing & Permissions and uncheck Locked, and run make try again."
+            "Starting the scratch run over stopped at \(item.path): \(reason). In Finder's Get Info for it and for "
+                + "the folder it's in, give yourself Read & Write under Sharing & Permissions and uncheck Locked, and "
+                + "run make try again."
         }
     }
 }
