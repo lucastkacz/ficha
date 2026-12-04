@@ -80,10 +80,11 @@ extension CardsWindowState {
     /// its Add Deck…: before it comes in, with its cards counted as they'd
     /// come in now, those that repeat none of the user's, which Add Deck…
     /// skips, into the user's deck by its name, at its place in the queue,
-    /// or else last, as a deck that comes in goes. Its Start adds the deck,
-    /// sets the pace and its place, and the sidebar then chooses the deck in
-    /// Your Decks. When the queue can't be read, it asks nothing, and says
-    /// why.
+    /// or else last, as a deck that comes in goes. Once they all repeat the
+    /// user's, How fast? says the user already has them all (#641). Its
+    /// Start adds the deck, sets the pace and its place, and the sidebar
+    /// then chooses the deck in Your Decks. When the queue can't be read, it
+    /// asks nothing, and says why.
     public mutating func askToAddFichaDeck() {
         guard let file = shownFichaDeck else { return }
         do throws(EngineError) {
@@ -154,18 +155,22 @@ extension Engine {
     /// How fast? as it opens about `file`, one of Ficha's decks, before it
     /// comes in, among `listed`, the decks the user has, with the queue the Cards window reads with `activeHours`: its
     /// emoji, "40 cards · one of Ficha's decks", counting the cards that
-    /// would come in, and each pace's finish date. After its Add Deck… in
-    /// the Cards window, and once the Welcome page's Next leaves the deck
-    /// picked for How fast? (`WelcomePage.swift`).
+    /// would come in, or, once they all repeat the user's, as when iCloud
+    /// brought them from another device, "You already have all 30 cards",
+    /// counting its file's (#641), and each pace's finish date. After its
+    /// Add Deck… in the Cards window, and once the Welcome page's Next
+    /// leaves the deck picked for How fast? (`WelcomePage.swift`).
     func howFast(adding file: FichaDeckFile, amongDecks listed: [Deck], activeHours: ActiveHours)
         throws(EngineError) -> CardsWindowState.HowFast
     {
         let cards = try cardsForHowFast(adding: file.file)
         let settings = try cardsWindowQueueSettings(activeHours: activeHours)
+        let line = CardsWindowState.HowFast.Line.forFile(holding: file.cardCount, comingIn: cards.cardCount) {
+            .fichaDeck(cardCount: $0)
+        }
         return CardsWindowState.HowFast(
-            about: [file.deck.name], fromFile: .fichaDeck(file.deck), emoji: file.emoji,
-            line: .fichaDeck(cardCount: cards.cardCount), amongDecks: listed, cards: cards.inReviews,
-            settings: settings, now: now, calendar: calendar)
+            about: [file.deck.name], fromFile: .fichaDeck(file.deck), emoji: file.emoji, line: line,
+            amongDecks: listed, cards: cards.inReviews, settings: settings, now: now, calendar: calendar)
     }
 
     /// What How fast? reads of the cards for `file`, a deck's `.ficha`, one

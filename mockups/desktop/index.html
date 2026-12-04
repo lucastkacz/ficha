@@ -65,42 +65,57 @@
   .check { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; color: var(--label); white-space: nowrap; }
   .check input { margin: 0; accent-color: var(--accent); }
 
-  /* ---------- WelcomePage (#467, #597) ---------- */
-  /* The window takes each step's size, as the app's, whose view has .fixedSize(), so the buttons follow the text. */
-  .welcome { padding: 4px 28px 20px; display: flex; flex-direction: column; gap: 14px; }
-  .welcome .actions { margin-top: 0; }
-  .welcome .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: start; }
-  .welcome .hello h2 { font-size: var(--text-headline); font-weight: 600; }
+  /* ---------- WelcomePage (#467, #597, #639) ---------- */
+  /* Every step is 732 by 590, as the app's (#639): the window's title bar, 38, over the page's 552 at least, whose
+     padding of 36 the title bar stands for at the top, so the content is 660 wide, the stage's width; the buttons sit at
+     the bottom trailing corner, and a step whose content needs more makes the window taller. */
+  .welcome {
+    box-sizing: border-box; min-height: 552px; padding: 0 36px 36px; display: flex; flex-direction: column; gap: 20px;
+  }
+  .welcome .actions { padding-top: 0; }
+  .welcome .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: start; }
+  .welcome .hello h2 { font-size: var(--text-title); font-weight: 600; }
+  .welcome .hello p, .welcome .question p { font-size: var(--text-title3); }
+  /* The page's own hints, a step up from a callout, How fast?'s too. */
+  .welcome .hello .hint, .welcome > .hint, .welcome .howfast .hint { font-size: var(--text-body); }
+  /* How fast? on the page, a step larger than in the Cards window's sheet, as the app's HowFastQuestion with isLarge
+     (#639): the deck's name a title2, its line and the paces a title3; "How fast?" is a title2 as the page's h3s are. */
+  .welcome .deck-head h2 { font-size: var(--text-title2); }
+  .welcome .deck-head .sub, .welcome .pace-row { font-size: var(--text-title3); }
   /* The Welcome page's animation, its first step (#597): on the app icon's bordeaux storm (ADR 0051), the same in light
      and dark, a strip like the menu bar with Ficha's icon at its trailing end, and the review panel, which drops from
      under the icon, has Got it pressed and goes back up, in a 6-second loop with App/WelcomeAnimation.swift's moments:
      it drops from 0.4 s to 1.2 s, Got it is pressed from 3.4 s to 3.9 s, and it goes up from 4.2 s to 5 s. With
-     prefers-reduced-motion it stays still, the card in the panel and nothing pressed, as Reduce Motion's still frame. */
+     prefers-reduced-motion it stays still, the card in the panel and nothing pressed, as Reduce Motion's still frame.
+     660 by 300, each length 1.5 times a 440 by 200 drawing's, its fonts too, as WelcomeAnimationView's scale (#639). */
   .welcome-stage {
-    position: relative; flex: none; align-self: center; width: 100%; max-width: 440px; height: 200px; overflow: hidden;
-    border-radius: 12px; background: linear-gradient(#7A2433, #40101C 60%, #1A060B);
+    position: relative; flex: none; align-self: center; width: 100%; max-width: 660px; height: 300px; overflow: hidden;
+    border-radius: 18px; background: linear-gradient(#7A2433, #40101C 60%, #1A060B);
   }
   .welcome-stage .strip {
-    display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: 24px; padding: 0 14px;
+    display: flex; justify-content: flex-end; align-items: center; gap: 21px; height: 36px; padding: 0 21px;
     background: rgba(0, 0, 0, 0.35); color: #fff;
   }
-  .welcome-stage .strip i { width: 13px; height: 13px; border-radius: 3px; background: rgba(255, 255, 255, 0.45); }
+  .welcome-stage .strip i { width: 19.5px; height: 19.5px; border-radius: 4.5px; background: rgba(255, 255, 255, 0.45); }
   /* Under the strip, which hides the panel as it goes up, as if into the icon. */
-  .welcome-stage .below { position: absolute; inset: 24px 0 0 0; overflow: hidden; }
+  .welcome-stage .below { position: absolute; inset: 36px 0 0 0; overflow: hidden; }
   .welcome-stage .card-drop {
-    position: absolute; top: 12px; inset-inline-end: 10px; display: flex; flex-direction: column; align-items: center; gap: 12px;
-    padding: 14px; border-radius: 14px; background: #fff; color: #16212A; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+    position: absolute; top: 18px; inset-inline-end: 15px; display: flex; flex-direction: column; align-items: center; gap: 18px;
+    padding: 21px; border-radius: 21px; background: #fff; color: #16212A; box-shadow: 0 7.5px 30px rgba(0, 0, 0, 0.4);
     animation: welcome-drop 6s infinite;
   }
-  .welcome-stage .card-drop b { font-size: var(--text-title2); font-weight: 600; }
-  .welcome-stage .answers { display: flex; gap: 6px; }
-  .welcome-stage .answers span { padding: 5px 10px; border-radius: 7px; background: #E7E9EC; font-size: var(--text-callout); font-weight: 500; }
+  .welcome-stage .card-drop b { font-size: calc(var(--text-title2) * 1.5); font-weight: 600; }
+  .welcome-stage .answers { display: flex; gap: 9px; }
+  .welcome-stage .answers span {
+    padding: 7.5px 15px; border-radius: 10.5px; background: #E7E9EC;
+    font-size: calc(var(--text-callout) * 1.5); font-weight: 500;
+  }
   .welcome-stage .answers .kind-of { background: var(--yellow); color: #000; }
   .welcome-stage .answers .got-it { background: var(--accent); color: #fff; animation: welcome-press 6s infinite; }
   @keyframes welcome-drop {
-    0%, 6.667% { transform: translateY(-130px); animation-timing-function: ease-in-out; }
+    0%, 6.667% { transform: translateY(-195px); animation-timing-function: ease-in-out; }
     20%, 70% { transform: none; animation-timing-function: ease-in-out; }
-    83.333%, 100% { transform: translateY(-130px); }
+    83.333%, 100% { transform: translateY(-195px); }
   }
   @keyframes welcome-press {
     0%, 56.666% { transform: none; filter: none; }
@@ -111,18 +126,18 @@
     .welcome-stage .card-drop, .welcome-stage .answers .got-it { animation: none; }
   }
   .welcome .hello svg { vertical-align: -2px; }
-  .welcome h3 { font-size: var(--text-headline); font-weight: 600; }
-  .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .welcome h3 { font-size: var(--text-title2); font-weight: 600; }
+  .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .deck-tile {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-    padding: 10px 12px; border: 0; border-radius: 12px; background: var(--fill); text-align: left; cursor: default;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+    padding: 15px 18px; border: 0; border-radius: 12px; background: var(--fill); text-align: left; cursor: default;
   }
-  .deck-tile .emoji { font-size: 24px; }
-  .deck-tile .name { font-weight: 600; }
-  .deck-tile .description { color: var(--secondary-label); font-size: var(--text-callout); }
-  .deck-tile .count { color: var(--tertiary-label); font-size: var(--text-caption); }
+  .deck-tile .emoji { font-size: 32px; }
+  .deck-tile .name { font-size: var(--text-title3); font-weight: 600; }
+  .deck-tile .description { color: var(--secondary-label); font-size: var(--text-body); }
+  .deck-tile .count { color: var(--tertiary-label); font-size: var(--text-callout); }
   .own-deck { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .own-deck input { flex: 1 1 200px; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
+  .own-deck input { flex: 1 1 200px; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .deck-tile[aria-checked='true'] { background: var(--selection); box-shadow: inset 0 0 0 1px var(--accent); }
   .doors { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .drop {
@@ -131,8 +146,8 @@
   }
   .drop b { color: var(--label); }
   .drop.on { border-color: var(--accent); background: var(--selection); }
-  .welcome .question { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: start; }
-  .welcome .question h2 { font-size: var(--text-headline); font-weight: 600; }
+  .welcome .question { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; text-align: start; }
+  .welcome .question h2 { font-size: var(--text-title2); font-weight: 600; }
 
   /* ---------- CardsWindow: the decks and their queue (#491, #458) ---------- */
   .cards { position: absolute; inset: 0; display: grid; grid-template-columns: 250px 1fr; }
@@ -173,24 +188,24 @@
   .cards .gridwrap { flex: 1; min-height: 0; overflow: auto; margin: 0 -6px; padding: 2px 6px 6px; }
   /* The grid's tiles, their text and pictures, and the card's detail grow with the Cards window's own card size,
      --card-scale, which ⌘+, ⌘− and ⌘0 change in it, fewer tiles to a row as they grow (#605, CardSize.tilesPerRow). */
-  :is(.cards, .preview-sheet) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--card-scale, 1)), 1fr)); gap: 10px; }
-  :is(.cards, .preview-sheet) .tile {
+  :is(.cards, .welcome-preview) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--card-scale, 1)), 1fr)); gap: 10px; }
+  :is(.cards, .welcome-preview) .tile {
     position: relative; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; padding: calc(10px * var(--card-scale, 1)); cursor: default; overflow: hidden;
     background: var(--window-bg); color: var(--label); box-shadow: 0 0 0 1px var(--separator), 0 1px 3px rgba(0, 0, 0, 0.08);
     display: flex; align-items: center; justify-content: center; text-align: center;
   }
-  :is(.cards, .preview-sheet) .tile.new { background: var(--fill); box-shadow: none; color: var(--secondary-label); }
+  :is(.cards, .welcome-preview) .tile.new { background: var(--fill); box-shadow: none; color: var(--secondary-label); }
   /* A card set aside on its own (#539): dimmed, with an eye crossed out where the dot goes. */
-  :is(.cards, .preview-sheet) .tile.aside { background: var(--fill); box-shadow: none; color: var(--tertiary-label); }
-  :is(.cards, .preview-sheet) .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.12); }
-  :is(.cards, .preview-sheet) .tile .f { font-weight: 600; font-size: calc(15px * var(--card-scale, 1)); line-height: 1.25; overflow-wrap: anywhere; }
-  :is(.cards, .preview-sheet) .tile.picture { padding: 0; }
-  :is(.cards, .preview-sheet) .tile .tile-picture {
+  :is(.cards, .welcome-preview) .tile.aside { background: var(--fill); box-shadow: none; color: var(--tertiary-label); }
+  :is(.cards, .welcome-preview) .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.12); }
+  :is(.cards, .welcome-preview) .tile .f { font-weight: 600; font-size: calc(15px * var(--card-scale, 1)); line-height: 1.25; overflow-wrap: anywhere; }
+  :is(.cards, .welcome-preview) .tile.picture { padding: 0; }
+  :is(.cards, .welcome-preview) .tile .tile-picture {
     width: 100%; height: 100%; display: grid; place-items: center; object-fit: cover;
     background: var(--fill); color: var(--tertiary-label); font-size: var(--text-caption); letter-spacing: 0.04em;
   }
-  :is(.cards, .preview-sheet) .tile.new .tile-picture { opacity: 0.7; }
-  :is(.cards, .preview-sheet) .tile.aside .tile-picture { opacity: 0.4; }
+  :is(.cards, .welcome-preview) .tile.new .tile-picture { opacity: 0.7; }
+  :is(.cards, .welcome-preview) .tile.aside .tile-picture { opacity: 0.4; }
   .cards .tile .dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--window-bg); }
   .cards .dot.met, .cards .legend i.met { background: var(--green); }
   .cards .dot.due, .cards .legend i.due { background: var(--orange); }
@@ -248,15 +263,22 @@
   .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
   .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
   .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
-  /* The Welcome page's Preview sheet: the same grid, the chosen card under it, and Done (#598). */
-  .preview-sheet { width: min(440px, calc(100% - 40px)); }
-  .preview-sheet h3 { font-size: var(--text-headline); font-weight: 600; }
-  .preview-sheet .preview-body { display: grid; grid-template-rows: 190px 140px; gap: 14px; min-height: 0; }
-  .preview-sheet .gridwrap { overflow: auto; padding: 3px; }
-  .preview-sheet .none { color: var(--secondary-label); text-align: center; margin-top: 40%; }
+  /* The Welcome page's preview of one of Ficha's decks, in the page in place of its decks, at the page's size (#598,
+     #640): the deck's emoji, name and count at the top; the same grid at the leading side, three tiles a row in its 390,
+     four rows in view, and the card chosen, whole, 250 wide, at the trailing side, its picture 200 tall at most, as
+     App/WelcomePage.swift's previewImageHeight; Done and Pick This Deck at the bottom trailing corner. The page keeps
+     its 552 under the title bar, and the grid scrolls. */
+  .welcome.previewing { height: 552px; }
+  .welcome-preview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 15px; }
+  .welcome-preview .preview-head { display: flex; flex-direction: column; gap: 2px; }
+  .welcome-preview .preview-head .count { color: var(--secondary-label); font-size: var(--text-title3); }
+  .welcome-preview .preview-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 250px; gap: 20px; }
+  .welcome-preview .gridwrap { min-height: 0; overflow: auto; padding: 4px; }
+  .welcome-preview .preview-card { min-height: 0; overflow: auto; }
+  .welcome-preview .one-card { max-width: none; }
   .deck-tile-wrap { position: relative; display: flex; }
-  .deck-tile-wrap .deck-tile { flex: 1; padding-bottom: 30px; }
-  .deck-tile-wrap .preview-link { position: absolute; left: 12px; bottom: 10px; font-size: var(--text-caption); }
+  .deck-tile-wrap .deck-tile { flex: 1; padding-bottom: 38px; }
+  .deck-tile-wrap .preview-link { position: absolute; left: 18px; bottom: 15px; font-size: var(--text-callout); }
   .sheet-cover { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); z-index: 5; display: flex; justify-content: center; }
   .sheet {
     width: min(440px, calc(100% - 40px)); align-self: flex-start; padding: 18px 20px; border-radius: 0 0 14px 14px;
@@ -455,6 +477,16 @@
 
   const cardsIn = (app, id) => app.deckCards(id).length;
   const nameList = (decks) => listFmt.format(decks.map((d) => d.name));
+  // How fast?'s line under the name of one of Ficha's decks, or a deck's
+  // .ficha, as the app's HowFast.Line says it: the cards that would come in,
+  // or, once they're all the user's, as iCloud brings them, "You already
+  // have all 30 cards", never "0 cards" (#641). The toy's decks are their
+  // own cards, so none come in once the deck is added.
+  const howFastLine = (app, d) => {
+    const n = cardsIn(app, d.id);
+    if (d.added) return n === 1 ? 'You already have its only card' : `You already have all ${n} cards`;
+    return `${n} cards · ${d.ficha ? "one of Ficha's decks" : `from ${d.file}`}`;
+  };
 
   // ---------------------------------------------------------------------
   // HowFast: the pace, and when a deck would be all met (ADR 0034).
@@ -488,7 +520,7 @@
 
   // ---------------------------------------------------------------------
   // One of Ficha's decks not added, seen whole (#598), in the Cards window
-  // and the Welcome page's Preview sheet: its cards as tiles, in its file's
+  // and the Welcome page's preview (#640): its cards as tiles, in its file's
   // order, with no dot, since they aren't the user's yet, and the card
   // chosen, front and back, with nothing to edit.
   // ---------------------------------------------------------------------
@@ -512,23 +544,32 @@
   // WelcomePage: first, Ficha at work (#597): a card drops from Ficha's icon
   // in a strip like the menu bar, as the review panel, on the app icon's
   // bordeaux storm, has Got it pressed and goes back up, in a loop, still
-  // with prefers-reduced-motion; under it "A card every so often, from the
-  // menu bar.", where to look for the icon, and Next. Then Ficha's decks,
-  // each with its emoji, name and description, or a deck of one's own, named
-  // here, or Skip, with no deck; How fast?; then whether it opens at login
-  // (#467), whose answer brings in the deck picked, or makes the user's own,
-  // empty, at the pace chosen. Each of Ficha's decks has Preview…,
-  // which opens a sheet with all its cards, the chosen one under them, and
-  // Done, picking nothing (#598). A deck's .ficha comes in through the Cards
-  // window's Open Deck… or a double-click, not here (ADR 0044). After one of
-  // Ficha's decks, when a review now would bring its first card, Shall we
-  // begin?: Show Me a Card ends the page and opens the review panel at once
-  // on a review now that starts with that card, and Later ends it, the card
-  // coming in an appearance (#597). Otherwise the page ends as with Later.
-  // Once it ends, but with Show Me a Card, the Cards window opens: on the
-  // user's own deck, after one, or on the queue's first deck, or, after
-  // Skip, as a new user's opens. While the page is open, no appearance
-  // comes.
+  // with prefers-reduced-motion; under it "Welcome to Ficha", what Ficha is
+  // and how it works, naming FSRS, and, smaller, where to look for the icon,
+  // and Next (#638). Then "What do you want to remember?", that these decks
+  // come with Ficha, while it offers one (#638), and Ficha's decks,
+  // each with its emoji, name and description, under them those whose cards
+  // the mock's "iCloud brings" made the user's while the page was open,
+  // which it no longer offers: "You already have Flores de Buenos Aires."
+  // (#641), or a deck of one's own, named here, or Skip, with no deck; How
+  // fast?, which one of them becoming the user's leaves as it was, until
+  // Back offers the decks again without it, naming it (#641); then whether
+  // it opens at login (#467), whose answer brings in the deck picked, or
+  // makes the user's own, empty, at the pace chosen. Each of Ficha's decks
+  // has Preview…, which shows the deck in the page, in place of its decks
+  // (#598, #640): its emoji, name and count, its cards as tiles beside the
+  // one chosen, the first as it opens, whole, and Done, on Esc, which picks
+  // nothing, and Pick This Deck, on Return, which picks it. A deck's .ficha
+  // comes in through the Cards window's Open Deck… or a double-click, not
+  // here (ADR 0044).
+  // After one of Ficha's decks, when a review now would bring its first
+  // card, Shall we begin?: Show Me a Card ends the page and opens the review
+  // panel at once on a review now that starts with that card, and Later ends
+  // it, the card coming in an appearance (#597). Otherwise the page ends as
+  // with Later. Once it ends, but with Show Me a Card, the Cards window
+  // opens: on the user's own deck, after one, or on the queue's first deck,
+  // or, after Skip, as a new user's opens. While the page is open, no
+  // appearance comes.
   // ---------------------------------------------------------------------
   function WelcomePage({ app, state, onDone, ...win }) {
     const [step, setStep] = useState('intro');
@@ -539,8 +580,34 @@
     const [pace, setPace] = useState(state.pace);
     const [previewing, setPreviewing] = useState(null);
     const [previewCardId, setPreviewCardId] = useState(null);
-    const openPreview = (id) => (setPreviewing(id), setPreviewCardId(null));
-    const fichaDecks = state.decks.filter((d) => d.ficha);
+    // Preview… opens on the deck's first card (#640); Done leaves the pick
+    // as it was, and Pick This Deck picks the deck, each back to the decks.
+    const openPreview = (id) => (setPreviewing(id), setPreviewCardId(app.deckCards(id)[0]?.id ?? null));
+    const closePreview = () => setPreviewing(null);
+    const pickPreviewed = () => (setChoice(previewing), setPreviewing(null));
+    // Ficha's decks the page offers, those not added as it opens, and those
+    // it offered until their cards became the user's while it was open, as
+    // iCloud brings them (#641), which the decks step names under the tiles.
+    // Each change to which decks are added offers them again on the
+    // animation or the decks, as the app's cardsChanged() does; on How fast?
+    // nothing changes, and Back offers them again, as the app's goBack()
+    // does, so a deck that came meanwhile leaves, picked or not.
+    const [offered, setOffered] = useState(() => state.decks.filter((d) => d.ficha && !d.added).map((d) => d.id));
+    const [alreadyYours, setAlreadyYours] = useState([]);
+    const added = state.decks.filter((d) => d.ficha && d.added).map((d) => d.id).join(' ');
+    useEffect(() => {
+      if (step !== 'intro' && step !== 'start') return;
+      const left = offered.filter((id) => app.deck(id).added);
+      if (!left.length) return;
+      setOffered(offered.filter((id) => !left.includes(id)));
+      setAlreadyYours(state.decks.filter((d) => alreadyYours.includes(d.id) || left.includes(d.id)).map((d) => d.id));
+      if (left.includes(choice)) setChoice(null);
+      if (left.includes(previewing)) setPreviewing(null);
+    }, [added, step]);
+    const fichaDecks = state.decks.filter((d) => offered.includes(d.id));
+    // How fast?'s line, as Next made it, which stays until Back and Next
+    // make it again, as the app's How fast? does.
+    const [line, setLine] = useState(null);
     const previewDeck = previewing ? app.deck(previewing) : null;
     const previewCards = previewDeck ? app.deckCards(previewDeck.id) : [];
     const own = choice === 'own';
@@ -591,7 +658,7 @@
     };
     const next = () => {
       if (step === 'intro') setStep('start');
-      else if (step === 'start' && canGoOn) setStep('pace');
+      else if (step === 'start' && canGoOn) (setLine(chosen ? howFastLine(app, chosen) : 'No cards yet'), setStep('pace'));
       else if (step === 'pace') setStep('login');
       else if (step === 'login') finish(true);
       else if (step === 'begin') showMeACard();
@@ -600,7 +667,8 @@
       const onKey = (e) => {
         if (app.state.panel || e.target.tagName === 'INPUT') return;
         if (previewing) {
-          if (e.key === 'Enter' || e.key === 'Escape') (e.preventDefault(), setPreviewing(null));
+          if (e.key === 'Enter') (e.preventDefault(), pickPreviewed());
+          if (e.key === 'Escape') (e.preventDefault(), closePreview());
           return;
         }
         if (e.key === 'Enter') (e.preventDefault(), next());
@@ -610,26 +678,39 @@
       return () => window.removeEventListener('keydown', onKey);
     });
     const close = () => (step === 'begin' ? later() : finish(false, true));
-    // The Preview sheet needs more height than the decks step: the window
-    // grows to 500 points, its title bar's 38 and the page's 438 and padding,
-    // while it's open.
     return html`<${Window} title="" resizable=${false} fitsContent onClose=${close} ...${win}>
-      <div className="welcome" style=${previewDeck ? { minHeight: 438 } : undefined}>
+      <div className=${previewDeck ? 'welcome previewing' : 'welcome'}>
         ${step === 'intro' && html`
           <div className="welcome-stage" role="img" aria-label="A card drops from Ficha's icon in the menu bar, and is answered.">
-            <div className="strip"><i /><i /><i />${Icon.ficha(15)}</div>
+            <div className="strip"><i /><i /><i />${Icon.ficha(22.5)}</div>
             <div className="below"><div className="card-drop"><b>ojalá</b>
               <div className="answers"><span>Forgot</span><span className="kind-of">Kind of</span><span className="got-it">Got it</span></div>
             </div></div>
           </div>
           <div className="hello">
-            <h2>A card every so often, from the menu bar.</h2>
-            <p>Look for ${Icon.ficha(13)} at the top of your screen. From there, Ficha shows you a card every so often.
-              If you can't see the icon, open Ficha again to reach your cards.</p>
+            <h2>Welcome to Ficha</h2>
+            <p>Ficha helps you learn anything, a little at a time. Every so often, a small card drops from the menu bar.
+              You answer in seconds and get back to work.</p>
+            <p>Behind it, FSRS, a spaced-repetition algorithm, optimizes your retention: it brings each card back just
+              before you'd forget it.</p>
+            <p className="hint">Look for ${Icon.ficha(13)} at the top of your screen. Can't see it? Open Ficha again to
+              reach your cards.</p>
           </div>
           <div className="actions"><${Button} prominent title="Next" k="↩" onClick=${next} /></div>`}
-        ${step === 'start' && html`
-          <h3>What do you want to remember?</h3>
+        ${step === 'start' && previewDeck && html`
+          <div className="welcome-preview" role="region" aria-label=${`Preview of ${previewDeck.name}`}>
+            <div className="preview-head"><h3>${previewDeck.emoji} ${previewDeck.name}</h3>
+              <p className="count">${cardsIn(app, previewDeck.id)} cards</p></div>
+            <div className="preview-body">
+              <${PreviewGrid} deck=${previewDeck} cards=${previewCards} cardId=${previewCardId} setCardId=${setPreviewCardId} />
+              <div className="preview-card"><${PreviewCard} card=${previewCards.find((c) => c.id === previewCardId)} /></div></div>
+          </div>
+          <div className="actions"><${Button} title="Done" k="esc" onClick=${closePreview} />
+            <${Button} prominent title="Pick This Deck" k="↩" onClick=${pickPreviewed} /></div>`}
+        ${step === 'start' && !previewDeck && html`
+          <div className="question"><h3>What do you want to remember?</h3>
+            ${fichaDecks.length > 0 && html`<p>These decks come with Ficha, ready to start. Pick one, or make your own.</p>`}
+          </div>
           <div className="deck-grid" role="radiogroup" aria-label="Ficha's decks">
             ${fichaDecks.map((d) => html`<div className="deck-tile-wrap" key=${d.id}>
               <button type="button" role="radio" aria-checked=${choice === d.id}
@@ -640,6 +721,7 @@
               <button type="button" className="linkish preview-link" aria-label=${`Preview ${d.name}`}
                 onClick=${() => openPreview(d.id)}>Preview…</button></div>`)}
           </div>
+          ${alreadyYours.length > 0 && html`<p className="hint">You already have ${nameList(alreadyYours.map((id) => app.deck(id)))}.</p>`}
           <div className="own-deck">
             <button type="button" className="linkish" aria-pressed=${own} onClick=${() => setChoice(own ? null : 'own')}>
               Make my own deck</button>
@@ -652,10 +734,10 @@
           ${chosen
             ? html`<div className="deck-head"><span className="deck-emoji">${chosen.emoji}</span>
               <div><h2>${chosen.name}</h2>
-                <p className="sub">${cardsIn(app, chosen.id)} cards · one of Ficha's decks</p></div></div>`
+                <p className="sub">${line}</p></div></div>`
             : html`<div className="deck-head"><span className="deck-emoji">🗂️</span>
               <div><h2>${ownName.trim()}</h2>
-                <p className="sub">No cards yet</p></div></div>`}
+                <p className="sub">${line}</p></div></div>`}
           <${HowFast} app=${app} state=${state} deckId=${chosen ? chosen.id : null} pace=${pace} setPace=${setPace} />
           <p className="hint">You can change it later in Settings, under Pace.</p>
           <div className="actions"><${Button} title="Back" onClick=${() => setStep('start')} />
@@ -675,13 +757,6 @@
           <div className="actions"><${Button} title="Later" k="esc" onClick=${later} />
             <${Button} prominent title="Show Me a Card" k="↩" onClick=${showMeACard} /></div>`}
       </div>
-      ${previewDeck && html`<div className="sheet-cover"><div className="sheet preview-sheet" role="dialog" aria-label="Preview">
-        <h3>${previewDeck.emoji} ${previewDeck.name}</h3>
-        <div className="preview-body">
-          <${PreviewGrid} deck=${previewDeck} cards=${previewCards} cardId=${previewCardId} setCardId=${setPreviewCardId} />
-          <div><${PreviewCard} card=${previewCards.find((c) => c.id === previewCardId)} /></div></div>
-        <div className="actions"><${Button} prominent title="Done" k="↩" onClick=${() => setPreviewing(null)} /></div>
-      </div></div>`}
     </${Window}>`;
   }
 
@@ -1134,7 +1209,7 @@
         ${sheetDeck && html`<div className="sheet-cover"><div className="sheet" role="dialog" aria-label="How fast?">
           <div className="deck-head"><span className="deck-emoji">${sheetDeck.emoji}</span>
             <div><h2>${sheetDeck.name}</h2>
-              <p className="sub">${sheet === NEW ? 'No cards yet' : `${cardsIn(app, sheetDeck.id)} cards · ${sheetDeck.ficha ? "one of Ficha's decks" : `from ${sheetDeck.file}`}`}</p></div></div>
+              <p className="sub">${sheet === NEW ? 'No cards yet' : howFastLine(app, sheetDeck)}</p></div></div>
           <${HowFast} app=${app} state=${state} deckId=${sheet === NEW ? null : sheetDeck.id} pace=${pace} setPace=${setPace} first=${first} setFirst=${setFirst} />
           <div className="actions"><${Button} title="Cancel" k="esc" onClick=${() => setSheet(null)} />
             <${Button} prominent title=${sheet === NEW ? 'Create' : 'Start'} k="↩" onClick=${start} /></div>
@@ -1449,8 +1524,10 @@
     const running = ['writer', FICHA_WINDOWS.some(isOpen) ? 'ficha' : null, isOpen('call') && 'call',
       isOpen('video') && 'video'].filter(Boolean);
     const centered = (width, height) => ({ x: Math.max(24, Math.round((w - width) / 2)), y: Math.max(menuBar + 16, menuBar + Math.round((free - height) / 2)) });
-    // The Welcome window takes each step's height: this one only centers it.
-    const welcomeSize = { width: 540, height: Math.min(420, free - 30) };
+    // The Welcome window is 732 by 590 on every step, as the app's, and
+    // taller only for a step that needs more (#639): this height only
+    // centers it.
+    const welcomeSize = { width: 732, height: Math.min(590, free - 30) };
     const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
     // Settings opens at most three quarters of the screen tall, and its tab
     // scrolls past that; its corner drags it taller or shorter alone (#603).
@@ -1509,12 +1586,16 @@
         deck in the queue until you've met them all, then from the next. A finish date is a range: the soonest if every
         day has appearances, the latest if five days in seven do. 85% desired retention.</li>
       <li>The Welcome page opens on Ficha at work, a card dropping from its icon in the menu bar on the app icon's
-        bordeaux, still with Reduce Motion, and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
+        bordeaux, still with Reduce Motion, says welcome, what Ficha is and how it works, naming FSRS, and that Ficha's
+        decks come with it (#638), and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
         opens the review panel on the deck's first card, and Later opens the Cards window, the card coming in an
         appearance (#597). No appearance comes while the page is open.</li>
       <li>Ficha's three decks, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
         window, Open Deck… stands for its open panel, on a made-up Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
-        .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips.</li>
+        .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips. At the
+        first launch, "iCloud brings" in this bar makes one of them the user's, as iCloud would from another Mac: the
+        Welcome page, on its decks, or once Back leaves How fast?, offers it no more and says "You already have Flores
+        de Buenos Aires.", and How fast? says "You already have all 30 cards", never "0 cards" (#641).</li>
       <li>Folders that hold decks, one level (ADR 0052): New Folder…, beside New Deck… at the sidebar's foot, asks for a
         folder's name and its first deck's; a folder sits in Your Decks where its first deck would be, and opens and
         closes; Move to Folder, on a deck, puts it in a folder or in none. Each deck keeps its own place in the queue,
@@ -1571,10 +1652,18 @@
     const [screen, setScreen] = useState('fit');
     const [screenScale, setScreenScale] = useState(1);
     const restart = (which) => (setScenario(which), setApp(makeApp(which)), setPrefs(PREFS), setGeneration(generation + 1));
+    // At the first launch, iCloud bringing the cards of one of Ficha's decks
+    // from another Mac where the user added it, as it can while the Welcome
+    // page is open (#641).
+    const bringFromICloud = (id) => (app.log(`iCloud brought ${app.deck(id).name} from another Mac`, 'deck'), app.addDeck(id));
     const variants = html`<${HudGroup} label="Start">
         <${HudChoice} label="Start" value=${scenario} onChange=${restart}
           options=${[{ value: 'welcome', label: 'First launch' }, { value: 'weeks', label: '25 days in' }, { value: 'break', label: 'Back after a break' }]} />
       </${HudGroup}>
+      ${scenario === 'welcome' && html`<${HudGroup} label="iCloud brings">
+        ${state.decks.filter((d) => d.ficha).map((d) => html`<button type="button" key=${d.id} className="hud-btn"
+          disabled=${d.added} onClick=${() => bringFromICloud(d.id)}>${d.name}</button>`)}
+      </${HudGroup}>`}
       <${HudGroup} label="Panel">
         <${HudChoice} label="Panel" value=${face} onChange=${setFace}
           options=${[{ value: 'new', label: 'Now' }, { value: 'today', label: 'Before' }]} />

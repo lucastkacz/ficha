@@ -187,16 +187,17 @@ struct WelcomePageTests {
     }
 
     // Arte argentino is picked; then the user previews Flores de Buenos
-    // Aires and chooses its fifth flower. Another Ficha adds Flores de
-    // Buenos Aires, whose cards come in in its file's order, for the card
-    // chosen to match.
+    // Aires, which opens on its first flower, and chooses its fifth.
+    // Another Ficha adds Flores de Buenos Aires, whose cards come in in its
+    // file's order, for the cards chosen to match.
     @Test(
-        "the Welcome page's Preview… opens a sheet on one of Ficha's decks with all its cards, choosing one shows it whole, and Done closes it on the decks step with the pick as it was, adding nothing",
-        .bug(id: 598))
+        "the Welcome page's Preview… opens on one of Ficha's decks with all its cards and its first card chosen, choosing another shows it whole, and Done closes it on the decks step with the pick as it was, adding nothing",
+        .bug(id: 598), .bug(id: 640))
     func previewShowsADeckAndLeavesThePick() async throws {
         let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
         try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        let firstFlower = try #require(try ficha.cards().first)
         let flower = try #require(try ficha.cards().dropFirst(4).first)
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
@@ -213,7 +214,8 @@ struct WelcomePageTests {
 
         #expect(opened.deck == .floresDeBuenosAires)
         #expect(tileIDs == Array(0..<30))
-        #expect(opened.chosenIndex == nil)
+        #expect(opened.chosenIndex == 0)
+        #expect(opened.chosenCard?.back == firstFlower.back)
         #expect(chosen.chosenIndex == 4)
         #expect(chosen.chosenCard?.front == flower.front)
         #expect(chosen.chosenCard?.back == flower.back)
@@ -228,11 +230,11 @@ struct WelcomePageTests {
 
     // Arte argentino is picked, and How fast? asks for it; back on the decks
     // step, the page's engine adds Arte argentino, then Flores de Buenos
-    // Aires while its Preview sheet is open, as another device's cards would
-    // come in, and the page reads Ficha's decks again each time.
+    // Aires while its preview is open, as another device's cards would come
+    // in, and the page reads Ficha's decks again each time.
     @Test(
-        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, an arrow key chooses its first card, and the sheet closes once the page no longer offers its deck",
-        .bug(id: 598))
+        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, with its first card chosen, from which an arrow key moves, and the preview closes once the page no longer offers its deck",
+        .bug(id: 598), .bug(id: 640))
     func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
         let arte = try #require(try decks[.arteArgentino]?.get())
@@ -251,7 +253,6 @@ struct WelcomePageTests {
         page.previewFichaDeck(.arteArgentino)
         let onADeckNotOffered = page.preview
         page.previewFichaDeck(.floresDeBuenosAires)
-        page.movePreviewChoice(.down, tilesPerRow: 3)
         let firstChosen = page.preview?.chosenIndex
         page.movePreviewChoice(.down, tilesPerRow: 3)
         let belowIt = page.preview?.chosenIndex
@@ -265,6 +266,36 @@ struct WelcomePageTests {
         #expect(page.preview == nil)
         #expect(page.step == .start)
         #expect(page.pick == nil)
+    }
+
+    // Arte argentino is picked, and Pick This Deck acts with no preview open;
+    // then the user previews Flores de Buenos Aires, and Pick This Deck
+    // picks it.
+    @Test(
+        "the Welcome page's preview's Pick This Deck picks the deck it shows in place of the one picked, and closes it on the decks step, adding nothing, and with no preview open it changes nothing",
+        .bug(id: 640))
+    func pickThisDeckPicksThePreviewedDeck() async throws {
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.arteArgentino)
+        page.pickPreviewedDeck()
+        let pickWithNoPreview = page.pick
+        let stepWithNoPreview = page.step
+        page.previewFichaDeck(.floresDeBuenosAires)
+        let opened = page.preview?.deck
+
+        page.pickPreviewedDeck()
+
+        #expect(pickWithNoPreview == .fichaDeck(.arteArgentino))
+        #expect(stepWithNoPreview == .start)
+        #expect(opened == .floresDeBuenosAires)
+        #expect(page.pick == .fichaDeck(.floresDeBuenosAires))
+        #expect(page.preview == nil)
+        #expect(page.step == .start)
+        #expect(page.canGoOn)
+        #expect(page.howFast == nil)
+        #expect(try engine.cards() == [])
     }
 
     // Flores de Buenos Aires is picked, at the pace How fast? chose for it.
@@ -572,6 +603,185 @@ struct WelcomePageTests {
         #expect(page.opening.isSetUp)
         #expect(page.failure == nil)
         #expect(try engine.cards().count == palabras.cardCount + 2)
+    }
+
+    // The first page opens on a new install, with all three of Ficha's
+    // decks to offer; then the page's engine adds all three, as another
+    // device's cards would come in, and a second page opens on it.
+    @Test(
+        "the Welcome page's decks step says the decks come with Ficha while it offers one of them, and not when it offers none",
+        .bug(id: 638))
+    func theDecksStepSaysTheDecksComeWithFichaWhileItOffersOne() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        var offering = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        offering.goOn()
+        for deck in FichaDeck.allCases {
+            try engine.addFichaDeck(try #require(try decks[deck]?.get()))
+        }
+        var offeringNone = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        offeringNone.goOn()
+
+        #expect(offering.fichaDecks.map(\.deck) == FichaDeck.allCases)
+        #expect(offering.saysDecksComeWithFicha)
+        #expect(offeringNone.fichaDecks.isEmpty)
+        #expect(!offeringNone.saysDecksComeWithFicha)
+    }
+
+    // Flores de Buenos Aires is picked and its preview open when its cards
+    // come into the page's engine, as iCloud would bring them from another
+    // Mac where the user added it.
+    @Test(
+        "once the cards of a deck the Welcome page offers become the user's while it's open, the page offers it no more, picks nothing, closes its preview, and names it as one they already have",
+        .bug(id: 641))
+    func aDeckWhoseCardsBecameTheUsersLeavesThePage() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.previewFichaDeck(.floresDeBuenosAires)
+        try engine.addFichaDeck(flores)
+
+        page.cardsChanged()
+
+        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.pick == nil)
+        #expect(page.preview == nil)
+        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.step == .start)
+        #expect(page.failure == nil)
+    }
+
+    // Flores de Buenos Aires' cards come into the page's engine while the
+    // page is on its animation, as iCloud would bring them; then Next goes
+    // on to the decks.
+    @Test(
+        "once the cards of a deck the Welcome page offers become the user's while it's on its animation, its decks step offers it no more and names it",
+        .bug(id: 641))
+    func aDeckWhoseCardsBecameTheUsersOnTheAnimationLeavesTheDecks() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        try engine.addFichaDeck(flores)
+
+        page.cardsChanged()
+        page.goOn()
+
+        #expect(page.step == .start)
+        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.failure == nil)
+    }
+
+    // On the decks step, Flores de Buenos Aires' cards come in alone; then
+    // Palabras lindas' and Arte argentino's together; then a change that
+    // brings none of Ficha's decks; then Arte argentino's cards are all
+    // deleted, as on the other device.
+    @Test(
+        "the decks the Welcome page names as already the user's are in Ficha's order, each once, whatever order their cards came in, and one whose cards are all deleted is offered again and named no more",
+        .bug(id: 641))
+    func theDecksAlreadyTheUsersAreNamedInOrderEachOnce() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+
+        try engine.addFichaDeck(try #require(try decks[.floresDeBuenosAires]?.get()))
+        page.cardsChanged()
+        let namedFirst = page.alreadyYours
+        try engine.addFichaDeck(try #require(try decks[.palabrasLindas]?.get()))
+        try engine.addFichaDeck(try #require(try decks[.arteArgentino]?.get()))
+        page.cardsChanged()
+        let namedThen = page.alreadyYours
+        let offeredThen = page.fichaDecks.map(\.deck)
+        page.cardsChanged()
+        let namedAfterNothingCame = page.alreadyYours
+        try engine.deleteDeck(FichaDeck.arteArgentino.name)
+        page.cardsChanged()
+
+        #expect(namedFirst == [.floresDeBuenosAires])
+        #expect(namedThen == FichaDeck.allCases)
+        #expect(offeredThen.isEmpty)
+        #expect(namedAfterNothingCame == FichaDeck.allCases)
+        #expect(page.fichaDecks.map(\.deck) == [.arteArgentino])
+        #expect(page.alreadyYours == [.palabrasLindas, .floresDeBuenosAires])
+        #expect(page.failure == nil)
+    }
+
+    // Palabras lindas is picked and Arte argentino's preview open, on its
+    // first card, when a change brings none of Ficha's decks, then when
+    // Flores de Buenos Aires' cards come in.
+    @Test(
+        "a change to the user's cards that leaves a deck the Welcome page offers keeps another deck's pick and preview as they were, and one that brings none of its decks changes nothing",
+        .bug(id: 641))
+    func aDeckArrivingLeavesAnotherDecksPickAndPreview() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.palabrasLindas)
+        page.previewFichaDeck(.arteArgentino)
+        let opened = try #require(page.preview)
+
+        page.cardsChanged()
+        let pickAfterNothingCame = page.pick
+        let previewAfterNothingCame = page.preview
+        let offeredAfterNothingCame = page.fichaDecks.map(\.deck)
+        let namedAfterNothingCame = page.alreadyYours
+        try engine.addFichaDeck(flores)
+        page.cardsChanged()
+
+        #expect(pickAfterNothingCame == .fichaDeck(.palabrasLindas))
+        #expect(previewAfterNothingCame == opened)
+        #expect(offeredAfterNothingCame == FichaDeck.allCases)
+        #expect(namedAfterNothingCame.isEmpty)
+        #expect(page.pick == .fichaDeck(.palabrasLindas))
+        #expect(page.preview == opened)
+        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.failure == nil)
+    }
+
+    // Flores de Buenos Aires is picked and Next went on to How fast? when
+    // its cards come into the page's engine, as iCloud would bring them from
+    // another Mac where the user added it; then Back goes back to the decks.
+    @Test(
+        "once the Welcome page is on How fast?, the cards of the deck picked becoming the user's leave How fast?, the pick and the decks it offers as they were, and Back to the decks offers it no more, picks nothing, and names it as one they already have",
+        .bug(id: 641))
+    func aDeckWhoseCardsBecameTheUsersOnHowFastLeavesThePageOnceBack() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.pickFichaDeck(.floresDeBuenosAires)
+        page.goOn()
+        let asked = try #require(page.howFast)
+        try engine.addFichaDeck(flores)
+
+        page.cardsChanged()
+        let stepThen = page.step
+        let howFastThen = page.howFast
+        let pickThen = page.pick
+        let offeredThen = page.fichaDecks.map(\.deck)
+        let alreadyYoursThen = page.alreadyYours
+        page.goBack()
+
+        #expect(stepThen == .howFast)
+        #expect(howFastThen == asked)
+        #expect(pickThen == .fichaDeck(.floresDeBuenosAires))
+        #expect(offeredThen == FichaDeck.allCases)
+        #expect(alreadyYoursThen.isEmpty)
+        #expect(page.step == .start)
+        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.pick == nil)
+        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.failure == nil)
     }
 
     /// The real Ficha's first launch, by hand, which shows the Welcome page:

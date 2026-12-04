@@ -86,6 +86,14 @@ enum Window: String, CaseIterable {
     /// cards are meeting, with each pace's finish date, where it goes in the
     /// queue, and Put it first.
     case cardsHowFastDeckFile = "cards-how-fast-deck-file"
+    /// The Cards window with How fast? over it, once Add Deck… on Flores de
+    /// Buenos Aires, one of Ficha's decks, which the sidebar's Ficha's Decks
+    /// section listed, read from the repo's `App/FichaDecks/`, asked it after
+    /// the deck's cards came into the tool's engine, as iCloud brings them
+    /// from another Mac where the user added it (#641): none of its cards
+    /// would come in, so "You already have all 30 cards", never "0 cards",
+    /// with the paces.
+    case cardsHowFastAlreadyYours = "cards-how-fast-already-yours"
     /// A deck's menu in the Cards window, Idiomas › Español's, as its row's
     /// context menu in the sidebar and the Actions menu above the grid hold
     /// it, its content drawn in a window, since the tool can't open the menu:
@@ -212,23 +220,33 @@ enum Window: String, CaseIterable {
     /// author, its license and its links (#610).
     case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
-    /// Mac, on its first step (#597): its animation at its first frame, the
-    /// storm and the strip like the menu bar with Ficha's icon, the panel
-    /// still up in it, or at the time `--frame` gives, which names the PNG,
-    /// under it "A card every so often, from the menu bar." and where to look
-    /// for Ficha's icon, which the sentence draws, and Next, which `--key
-    /// return` presses, on to Ficha's decks.
+    /// Mac, on its first step (#597), 732 by 590 points, as each of the
+    /// page's windows is, or the tool stops and says which step isn't
+    /// (#639): its animation, 660 by 300, at its first frame, the storm and
+    /// the strip like the menu bar with Ficha's icon, the panel still up in
+    /// it, or at the time `--frame` gives, which names the PNG, under it
+    /// "Welcome to Ficha", what Ficha is and how it works, naming FSRS, and,
+    /// smaller, where to look for Ficha's icon, which the sentence draws
+    /// (#638), and Next, which `--key return` presses, on to Ficha's decks.
     case welcome
     /// The same with the animation at Reduce Motion's still frame, the card
     /// in the panel, nothing pressed, which the tool draws without turning
     /// the setting on.
     case welcomeStill = "welcome-still"
     /// The Welcome page past its animation: "What do you want to
-    /// remember?", with Ficha's decks as tiles, read from the repo's
-    /// `App/FichaDecks/`, each with its emoji, name, description, how many
-    /// cards it brings and Preview…, Make my own deck, Skip, and Next, off
-    /// until a deck is picked.
+    /// remember?", "These decks come with Ficha, ready to start. Pick one, or
+    /// make your own." (#638), with Ficha's decks as tiles, read from the
+    /// repo's `App/FichaDecks/`, each with its emoji, name, description, how
+    /// many cards it brings and Preview…, Make my own deck, Skip, and Next,
+    /// off until a deck is picked.
     case welcomeDecks = "welcome-decks"
+    /// The same once Flores de Buenos Aires' cards came into the tool's
+    /// engine while the page was open, as iCloud brings them from another
+    /// Mac where the user added it, and the page offered Ficha's decks again,
+    /// as the app's change to the cards has it do (#641): Flores de Buenos
+    /// Aires' tile gone, the other two left, and under them "You already
+    /// have Flores de Buenos Aires.".
+    case welcomeDecksAlreadyYours = "welcome-decks-already-yours"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
     /// at login, once Make my own deck was picked and named Mis palabras: its
     /// Continue makes the deck and ends the page, since no question is left
@@ -247,12 +265,27 @@ enum Window: String, CaseIterable {
     /// `--key return` presses, each printing that the app keeps the answer at
     /// once, on to Shall we begin?.
     case welcomeLogin = "welcome-login"
-    /// The Welcome page's decks with the Preview sheet over them, which
-    /// Preview… on Flores de Buenos Aires' tile opens, since the tool's clicks
-    /// don't press buttons (#598): the deck's emoji and name, its cards as
-    /// tiles, its fifth chosen, shown whole beside them, and Done, which
-    /// `--key return` presses, back to the decks with nothing picked.
+    /// The Welcome page's preview of Flores de Buenos Aires, in the page in
+    /// place of its decks, which Preview… on the deck's tile opens, since the
+    /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
+    /// name, and its count of cards, at the top; its cards as tiles at the
+    /// leading side, a dozen in view, and its first card, chosen as the
+    /// preview opens, shown whole at the trailing side, from which
+    /// `--key down` chooses the card below it, since the grid takes the
+    /// keyboard as the preview opens; and Done, which `--key escape` presses,
+    /// back to the decks with nothing picked, and Pick This Deck, which
+    /// `--key return` presses, back to the decks with Flores de Buenos Aires
+    /// picked.
     case welcomePreview = "welcome-preview"
+    /// The same on Arte argentino, with the card that draws tallest at the
+    /// trailing side chosen, by its picture and its text, which the tool
+    /// works out from the sizes of the file's images and the lines of the
+    /// cards' text at the card's width, as the card lays them out
+    /// (`tallestCard(in:)`): an upright painting, at the most the preview's
+    /// 200 points tall, with the most lines under it, so the picture shows
+    /// whether the deck's tallest card fits whole at the trailing side
+    /// without scrolling (#640).
+    case welcomePreviewTallest = "welcome-preview-tallest"
     /// The Welcome page's last step, once Flores de Buenos Aires was picked
     /// and Not Now answered, which added it to the tool's engine (#597):
     /// "Shall we begin?", "Your first card from Flores de Buenos Aires is
@@ -580,9 +613,12 @@ let characterKeyCodes = [
 ]
 
 /// The other keys the tool presses, by name, with their keys' codes. Each one
-/// types the same in every keyboard layout.
+/// types the same in every keyboard layout. The down arrow moves the choice
+/// in a grid that has the keyboard, as the Welcome page's preview's has it
+/// as it opens.
 let namedKeys = [
     "return": kVK_Return, "escape": kVK_Escape, "tab": kVK_Tab, "space": kVK_Space, "delete": kVK_Delete,
+    "down": kVK_DownArrow,
 ]
 
 /// The modifier keys the tool holds down for a key or a click, by name.
@@ -627,8 +663,8 @@ let usage = """
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
       --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab, option+return
-                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift, option, which
-                 goes only with return, escape, tab, space and delete
+                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete, down; modifiers: cmd, shift, option,
+                 which goes only with return, escape, tab, space, delete and down
       --type     text typed into what holds the focus, like a text field
       --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
@@ -678,7 +714,10 @@ func keyPress(named name: String) throws(RenderError) -> KeyPress {
         throw RenderError(description: "--key takes a key after its modifiers, like cmd+f or escape.\n\(usage)")
     }
     if let code = namedKeys[key] {
-        return KeyPress(name: name, modifiers: modifiers, code: code, character: nil)
+        // The keyboard sends an arrow key with the Function key's and the
+        // numeric keypad's flags, which AppKit's events for it carry.
+        let arrowFlags: NSEvent.ModifierFlags = code == kVK_DownArrow ? [.function, .numericPad] : []
+        return KeyPress(name: name, modifiers: modifiers.union(arrowFlags), code: code, character: nil)
     }
     guard let code = characterKeyCodes[key] else {
         throw RenderError(description: "Unknown key \(key) in --key \(name).\n\(usage)")
@@ -687,7 +726,7 @@ func keyPress(named name: String) throws(RenderError) -> KeyPress {
         throw RenderError(
             description: """
                 --key \(name): Option with a letter, a digit, = or - types a symbol that depends on the keyboard: \
-                hold it with return, escape, tab, space or delete.
+                hold it with return, escape, tab, space, delete or down.
                 \(usage)
                 """)
     }
@@ -786,21 +825,28 @@ func newUsersEngine() throws -> Engine {
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`: its animation,
-/// moving as `animation` says; past it, Ficha's decks, with the Preview sheet
-/// open on `previewing`, its fifth card chosen, when it names a deck; How
-/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the user's
-/// own deck, named Mis palabras, was picked and Next went on; whether Ficha
-/// opens at login, once Next went on from How fast?, when the page asks; or
-/// Shall we begin?, once Not Now added the deck picked. A button's keyboard
-/// shortcut prints what the page did, as the app would take it.
+/// moving as `animation` says; past it, Ficha's decks, without `arriving`
+/// once its cards came into the engine, as iCloud brings them, and the page
+/// offered the decks again, when it names a deck, or the preview in their
+/// place, open on `previewing` with its first card chosen, when it names a
+/// deck, or, when `choosingTallestCard`, the card that draws tallest at its
+/// trailing side, by its picture and its text (`tallestCard(in:)`); How
+/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the
+/// user's own deck, named Mis palabras, was picked and Next went on; whether
+/// Ficha opens at login, once Next went on from How fast?, when the page
+/// asks; or Shall we begin?, once Not Now added the deck picked. A button's
+/// keyboard shortcut prints what the page did, as the app would take it. The
+/// page hears of no change to the cards but those the tool tells it of. It
+/// stops when the window isn't 732 by 590 points, as every step of the page
+/// is (#639).
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
-    previewing: FichaDeck? = nil
+    previewing: FichaDeck? = nil, choosingTallestCard: Bool = false, arriving: FichaDeck? = nil
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
-    var page = model.engine.openWelcomePage(
-        opening, fichaDecks: try fichaDecksInTheRepo(readBy: model.engine), settings: model.settings)
+    let decks = try fichaDecksInTheRepo(readBy: model.engine)
+    var page = model.engine.openWelcomePage(opening, fichaDecks: decks, settings: model.settings)
     guard page.fichaDecks.count == FichaDeck.allCases.count else {
         throw RenderError(
             description: """
@@ -824,6 +870,21 @@ func welcomeWindow(
         guard page.step == .start else {
             throw RenderError(
                 description: "The Welcome page's Next didn't go on from its animation to Ficha's decks: fix goOn().")
+        }
+    }
+    if let arriving {
+        guard case .success(let file)? = decks[arriving] else {
+            throw RenderError(description: "\(arriving.name)'s file couldn't be read: fix App/FichaDecks/.")
+        }
+        try model.engine.addFichaDeck(file)
+        page.cardsChanged()
+        guard page.alreadyYours == [arriving], !page.fichaDecks.contains(where: { $0.deck == arriving }) else {
+            throw RenderError(
+                description: """
+                    The Welcome page still offers \(arriving.name), or doesn't name it alone as a deck the user \
+                    already has, once its cards came in while the page was open: it names \
+                    \(page.alreadyYours.map(\.name)). Fix cardsChanged() and offerAgain().
+                    """)
         }
     }
     let picked = deck?.name ?? "the user's own deck"
@@ -875,16 +936,28 @@ func welcomeWindow(
     }
     if let previewing {
         page.previewFichaDeck(previewing)
-        page.choosePreviewCard(4)
-        guard page.preview?.chosenCard != nil else {
+        guard let opened = page.preview, opened.deck == previewing, opened.chosenIndex == 0 else {
             throw RenderError(
                 description: """
-                    The Welcome page's Preview sheet didn't open on \(previewing.name) with a card chosen: fix \
-                    previewFichaDeck(_:) or choosePreviewCard(_:).
+                    The Welcome page's preview didn't open on \(previewing.name) with its first card chosen: fix \
+                    previewFichaDeck(_:).
                     """)
         }
+        if choosingTallestCard {
+            let tallest = try tallestCard(in: page)
+            page.choosePreviewCard(tallest)
+            guard page.preview?.chosenIndex == tallest else {
+                throw RenderError(
+                    description: """
+                        The Welcome page's preview of \(previewing.name) didn't choose its card \(tallest), which \
+                        draws tallest at its trailing side: fix choosePreviewCard(_:).
+                        """)
+            }
+        }
     }
-    return WelcomeWindow(app: .real, page: page, animation: animation) {
+    let window = WelcomeWindow(app: .real, page: page, animation: animation) {
+        AsyncStream { $0.finish() }
+    } readFichaDecks: {
         nil
     } answered: { opening in
         print(
@@ -904,6 +977,119 @@ func welcomeWindow(
                 "The Welcome page ended, opening the Cards window on \(page.deckToOpenOn ?? "the queue's first deck").")
         }
     }
+    // The size the window took from the page as it made it, its fitting
+    // size, which SwiftUI lays out the same below the desktop picture.
+    let size = window.contentView?.frame.size ?? .zero
+    guard size == CGSize(width: 732, height: 590) else {
+        let shown = page.preview.map { "preview of \($0.deck.name)" } ?? "step \(page.step)"
+        throw RenderError(
+            description: """
+                The Welcome page's \(shown) is \(String(format: "%g by %g", size.width, size.height)) points, not \
+                732 by 590, as each of its steps is (#639): shorten what the step shows, or its spacing, until it \
+                fits in stepSize, in App/WelcomePage.swift; or, when the page's size changed on purpose, change \
+                stepSize and this check in the render tool's welcomeWindow together.
+                """)
+    }
+    return window
+}
+
+/// The place, in the deck `page`'s preview shows, of the card that draws
+/// tallest at the preview's trailing side, as `FichaDeckCardView` stacks it
+/// there at 100%, the page's card size: the first of them when several are
+/// as tall. A card's height is what it stacks and the spacing between them:
+/// each side's image, fitted to the card's width, never wider than `NSImage`
+/// reads it nor taller than the preview's tallest, keeping its proportions,
+/// as `SideImage` fits it; and each side's text, as `NSAttributedString`
+/// measures it wrapped at that width, in a system font of the size and
+/// weight the card draws it in (`cardFont(_:)`), the front's `.title3`
+/// semibold and the back's the body's, whose lines may differ from
+/// SwiftUI's by a little, alike on every card. So among the upright
+/// paintings, which all draw as tall, it's the one with the most lines under
+/// it (#640). The card's padding and the line between its sides are as tall
+/// on every card, so the sum leaves them out. The card's width and its
+/// images' tallest are `App/WelcomePage.swift`'s `previewCardWidth` and
+/// `previewImageHeight`, and its padding and spacing `FichaDeckCardView`'s:
+/// change them here too when they change.
+func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
+    // The card's 250 points less its 16 of padding a side, where it wraps
+    // its text and fits its images.
+    let width: CGFloat = 250 - 2 * 16
+    let imageHeight: CGFloat = 200
+    let spacing: CGFloat = 8
+    let frontFont = NSFont.systemFont(ofSize: CardTextStyle.title3.pointSize(at: .normal), weight: .semibold)
+    let backFont = NSFont.systemFont(ofSize: CardTextStyle.body.pointSize(at: .normal))
+    guard let preview = page.preview else {
+        throw RenderError(
+            description: """
+                The Welcome page has no preview open to choose its tallest card in: open one with \
+                previewFichaDeck(_:) first.
+                """)
+    }
+    // The height of the image `name` on `side` of the card at `place`, as
+    // `SideImage` fits it.
+    func heightOfImage(
+        _ name: ImageName, on side: String, of place: Int, in shown: FichaDeckPreview
+    ) throws(RenderError) -> CGFloat {
+        guard case .success(let data)? = shown.image(name), let picture = NSImage(data: data),
+            picture.size.width > 0, picture.size.height > 0
+        else {
+            throw RenderError(
+                description: """
+                    The picture on the \(side) of \(shown.deck.name)'s card \(place) can't be read as an image: \
+                    fix App/FichaDecks/.
+                    """)
+        }
+        let widthForHeight = picture.size.width / picture.size.height
+        return min(width, picture.size.width, imageHeight * widthForHeight) / widthForHeight
+    }
+    // The height of `text` wrapped at the card's width in `font`, none
+    // when it's empty.
+    func heightOfText(_ text: String, in font: NSFont) -> CGFloat {
+        guard !text.isEmpty else { return 0 }
+        let bounds = NSAttributedString(string: text, attributes: [.font: font]).boundingRect(
+            with: NSSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        return bounds.height.rounded(.up)
+    }
+    var tallest: (place: Int, height: CGFloat)?
+    for tile in preview.tiles {
+        var choosing = page
+        choosing.choosePreviewCard(tile.id)
+        guard let shown = choosing.preview, shown.chosenIndex == tile.id, let card = shown.chosenCard else {
+            throw RenderError(
+                description: """
+                    The Welcome page's preview of \(preview.deck.name) didn't choose its card \(tile.id) to measure \
+                    it: fix choosePreviewCard(_:).
+                    """)
+        }
+        // What the card stacks, in its order: the front's image and its
+        // text, when it has them; the line between the sides, for the
+        // spacing around it, its own height left out; and the back's image,
+        // when it has one, and its text, which the card stacks even when
+        // it's empty.
+        var heights: [CGFloat] = []
+        if let name = card.frontImage {
+            heights.append(try heightOfImage(name, on: "front", of: tile.id, in: shown))
+        }
+        if !card.front.isEmpty {
+            heights.append(heightOfText(card.front, in: frontFont))
+        }
+        heights.append(0)
+        if let name = card.backImage {
+            heights.append(try heightOfImage(name, on: "back", of: tile.id, in: shown))
+        }
+        heights.append(heightOfText(card.back, in: backFont))
+        let height = heights.reduce(0, +) + spacing * CGFloat(heights.count - 1)
+        if let tallest, tallest.height >= height {
+            continue
+        }
+        tallest = (place: tile.id, height: height)
+    }
+    guard let tallest else {
+        throw RenderError(
+            description: "\(preview.deck.name)'s file holds no cards to preview: fix App/FichaDecks/.")
+    }
+    return tallest.place
 }
 
 /// An engine at `location` with Ficha Dev's sample cards, as Lucas would have
@@ -1090,6 +1276,36 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
             description: """
                 Open Deck… didn't ask How fast? for Capitales.ficha: it says \(String(describing: state.failure)). \
                 Fix deckFileState(of:).
+                """)
+    }
+    return state
+}
+
+/// The Cards window's state once Add Deck… on Flores de Buenos Aires, one of
+/// Ficha's decks, which the sidebar's Ficha's Decks section lists, read from
+/// the repo's `App/FichaDecks/`, asked How fast? after the deck's cards came
+/// into `model`'s engine, before the window read the cards again, as iCloud
+/// brings them from another Mac where the user added it (#641): none of
+/// them would come in, so How fast? says the user already has all of them,
+/// with the count of its file's cards.
+func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
+    let deck = FichaDeck.floresDeBuenosAires
+    let read = try fichaDecksInTheRepo(readBy: model.engine)
+    guard case .success(let file)? = read[deck] else {
+        throw RenderError(description: "\(deck.name)'s file couldn't be read: fix App/FichaDecks/.")
+    }
+    var state = model.openCardsWindow()
+    state.offerFichaDecks(read)
+    state.choose(.fichaDeck(deck))
+    try model.engine.addFichaDeck(file)
+    state.askToAddFichaDeck()
+    guard state.howFast?.line == .allYours(cardCount: file.cardCount) else {
+        let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
+        let asked = state.howFast.map { "How fast? says \(String(describing: $0.line))" } ?? "no How fast? opened"
+        throw RenderError(
+            description: """
+                Add Deck… on \(deck.name), whose cards are all the user's, didn't say they already have all \
+                \(file.cardCount): \(asked), and the window \(failure). Fix howFast(adding:amongDecks:activeHours:).
                 """)
     }
     return state
@@ -1444,7 +1660,7 @@ func hours(_ count: Int) -> TimeInterval {
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
-        .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsDeckMenu, .cardsFichaDeckWords,
+        .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours, .cardsDeckMenu, .cardsFichaDeckWords,
         .cardsFichaDeckPicture, .cardsFichaDeckFlower,
         .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
@@ -1458,8 +1674,8 @@ func model(for name: Window) throws -> AppModel {
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeStill, .welcomeDecks, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview,
-        .welcomeBegin:
+    case .welcome, .welcomeStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeOneButton, .welcomeHowFast,
+        .welcomeLogin, .welcomePreview, .welcomePreviewTallest, .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -1624,6 +1840,10 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let window = CardsWindow(model: model)
         window.makeContent(opening: try deckFileState(of: model))
         return window
+    case .cardsHowFastAlreadyYours:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try alreadyYoursState(of: model))
+        return window
     case .cardsDeckMenu:
         return try deckMenuWindow(model: model)
     case .cardsDeckDescription, .cardsDescriptionField:
@@ -1738,12 +1958,17 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .welcome: return try welcomeWindow(model: model, asks: true, animation: .frozen(at: frame ?? 0))
     case .welcomeStill: return try welcomeWindow(model: model, asks: true, animation: .still)
     case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
+    case .welcomeDecksAlreadyYours:
+        return try welcomeWindow(model: model, asks: true, on: .start, arriving: .floresDeBuenosAires)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast, picking: nil)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .welcomeLogin:
         return try welcomeWindow(model: model, asks: true, on: .openAtLogin, picking: .floresDeBuenosAires)
     case .welcomePreview:
         return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeBuenosAires)
+    case .welcomePreviewTallest:
+        return try welcomeWindow(
+            model: model, asks: true, on: .start, previewing: .arteArgentino, choosingTallestCard: true)
     case .welcomeBegin:
         return try welcomeWindow(model: model, asks: true, on: .shallWeBegin, picking: .floresDeBuenosAires)
     case .diagnostics:

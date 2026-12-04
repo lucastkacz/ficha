@@ -16,7 +16,7 @@ enum CardTextStyle {
     case title
     /// A front on a tile of the Cards window's grid, and the upper side of the
     /// card chosen in one of Ficha's decks, which the Cards window and the
-    /// Welcome page's Preview sheet show before the deck comes in: a size
+    /// Welcome page's preview show before the deck comes in: a size
     /// below a card's, as the mock's `.one-card .front` is.
     case title3
     /// A card's lower side.

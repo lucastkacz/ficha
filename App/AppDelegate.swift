@@ -377,7 +377,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Shows the Welcome page as `opening` shows it, on the model's engine,
     /// with the app's settings and Ficha's decks, which it reads from the
-    /// app's resources as it opens, or brings it forward when it's open:
+    /// app's resources as it opens, and offers again as the cards change,
+    /// as when iCloud brings them, or brings it forward when it's open:
     /// `answered` takes the page's opening as soon as the page answered
     /// whether the app opens at login, and `ended` takes the page once it
     /// ended, which closes it.
@@ -392,6 +393,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let page = model.engine.openWelcomePage(opening, fichaDecks: [:], settings: model.settings)
         let window = WelcomeWindow(app: .current, page: page) {
+            model.changes()
+        } readFichaDecks: {
             await model.readFichaDecks()
         } answered: {
             answered($0)
