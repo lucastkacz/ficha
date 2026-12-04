@@ -15,11 +15,16 @@ import SwiftUI
 /// as many a row as fit, each its front's picture or else its text, the
 /// chosen one ringed in the accent color. A click chooses a tile, and the
 /// arrow keys move the choice while the grid has the keyboard, which a click
-/// gives it. The tiles read their pictures from the deck's file, which holds
-/// them in memory, as an added deck's tiles read theirs. It doesn't scroll:
-/// what holds it does.
+/// gives it, as does its appearing when it `takesFocus`. The tiles read their
+/// pictures from the deck's file, which holds them in memory, as an added
+/// deck's tiles read theirs. It doesn't scroll: what holds it does.
 struct FichaDeckGrid: View {
     let preview: FichaDeckPreview
+    /// Whether the grid takes the keyboard as it appears, so the arrow keys
+    /// move the choice at once: in the Welcome page's preview, which opens in
+    /// the page in place of the decks (#640), and not in the Cards window,
+    /// whose grid a click gives it, as an added deck's grid.
+    let takesFocus: Bool
     /// Chooses the card at a place in the file.
     let choose: (Int) -> Void
     /// Moves the choice as an arrow key says, the tiles laid out a number a
@@ -34,10 +39,11 @@ struct FichaDeckGrid: View {
     @Environment(\.cardSize) private var cardSize
 
     init(
-        preview: FichaDeckPreview, choose: @escaping (Int) -> Void,
+        preview: FichaDeckPreview, takesFocus: Bool = false, choose: @escaping (Int) -> Void,
         move: @escaping (CardsWindowState.TileMove, Int) -> Void
     ) {
         self.preview = preview
+        self.takesFocus = takesFocus
         self.choose = choose
         self.move = move
     }
@@ -85,6 +91,11 @@ struct FichaDeckGrid: View {
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
             move(tileMove(for: press.key), cardSize.tilesPerRow(width: width))
             return .handled
+        }
+        .task {
+            if takesFocus {
+                isFocused = true
+            }
         }
     }
 

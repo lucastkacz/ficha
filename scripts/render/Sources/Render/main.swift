@@ -270,10 +270,11 @@ enum Window: String, CaseIterable {
     /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
     /// name, and its count of cards, at the top; its cards as tiles at the
     /// leading side, a dozen in view, and its first card, chosen as the
-    /// preview opens, shown whole at the trailing side; and Done, which
-    /// `--key escape` presses, back to the decks with nothing picked, and
-    /// Pick This Deck, which `--key return` presses, back to the decks with
-    /// Flores de Buenos Aires picked.
+    /// preview opens, shown whole at the trailing side, from which `--key
+    /// down` chooses the card below it, since the grid takes the keyboard as
+    /// the preview opens; and Done, which `--key escape` presses, back to the
+    /// decks with nothing picked, and Pick This Deck, which `--key return`
+    /// presses, back to the decks with Flores de Buenos Aires picked.
     case welcomePreview = "welcome-preview"
     /// The same on Arte argentino, with the card whose front's painting is
     /// tallest for its width chosen, which the tool works out from the
@@ -609,9 +610,12 @@ let characterKeyCodes = [
 ]
 
 /// The other keys the tool presses, by name, with their keys' codes. Each one
-/// types the same in every keyboard layout.
+/// types the same in every keyboard layout. The down arrow moves the choice
+/// in a grid that has the keyboard, as the Welcome page's preview's has it
+/// as it opens.
 let namedKeys = [
     "return": kVK_Return, "escape": kVK_Escape, "tab": kVK_Tab, "space": kVK_Space, "delete": kVK_Delete,
+    "down": kVK_DownArrow,
 ]
 
 /// The modifier keys the tool holds down for a key or a click, by name.
@@ -656,8 +660,8 @@ let usage = """
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
       --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab, option+return
-                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete; modifiers: cmd, shift, option, which
-                 goes only with return, escape, tab, space and delete
+                 keys: a-z, 0-9, =, -, return, escape, tab, space, delete, down; modifiers: cmd, shift, option,
+                 which goes only with return, escape, tab, space, delete and down
       --type     text typed into what holds the focus, like a text field
       --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
@@ -707,7 +711,10 @@ func keyPress(named name: String) throws(RenderError) -> KeyPress {
         throw RenderError(description: "--key takes a key after its modifiers, like cmd+f or escape.\n\(usage)")
     }
     if let code = namedKeys[key] {
-        return KeyPress(name: name, modifiers: modifiers, code: code, character: nil)
+        // The keyboard sends an arrow key with the Function key's and the
+        // numeric keypad's flags, which AppKit's events for it carry.
+        let arrowFlags: NSEvent.ModifierFlags = code == kVK_DownArrow ? [.function, .numericPad] : []
+        return KeyPress(name: name, modifiers: modifiers.union(arrowFlags), code: code, character: nil)
     }
     guard let code = characterKeyCodes[key] else {
         throw RenderError(description: "Unknown key \(key) in --key \(name).\n\(usage)")
@@ -716,7 +723,7 @@ func keyPress(named name: String) throws(RenderError) -> KeyPress {
         throw RenderError(
             description: """
                 --key \(name): Option with a letter, a digit, = or - types a symbol that depends on the keyboard: \
-                hold it with return, escape, tab, space or delete.
+                hold it with return, escape, tab, space, delete or down.
                 \(usage)
                 """)
     }

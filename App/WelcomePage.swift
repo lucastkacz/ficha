@@ -494,8 +494,8 @@ private struct WelcomePage: View {
     /// the page's height, and the card chosen, whole, at the trailing side;
     /// and Done, on Esc, which closes it with the pick as it was, and Pick
     /// This Deck, on Return, which picks the deck, each back to the decks.
-    /// The arrow keys move the choice while the grid has the keyboard, which
-    /// a click or Tab gives it, as in the Cards window.
+    /// The grid takes the keyboard as the preview opens, so the arrow keys
+    /// move the choice at once, and a click or Tab gives it back.
     @ViewBuilder private func previewOfADeck(_ preview: FichaDeckPreview) -> some View {
         VStack(alignment: .leading, spacing: 15) {
             VStack(alignment: .leading, spacing: 2) {
@@ -510,7 +510,7 @@ private struct WelcomePage: View {
             .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: Self.previewSpacing) {
                 ScrollView {
-                    FichaDeckGrid(preview: preview) { index in
+                    FichaDeckGrid(preview: preview, takesFocus: true) { index in
                         page.choosePreviewCard(index)
                     } move: { move, tilesPerRow in
                         page.movePreviewChoice(move, tilesPerRow: tilesPerRow)
