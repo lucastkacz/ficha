@@ -101,8 +101,8 @@ public enum StartingOverError: Error, LocalizedError {
     /// The run's folder, or its second device's, is a link to another
     /// folder, whose content emptying it would remove.
     case linkedFolder(URL)
-    /// An item in the scratch run's folder couldn't be removed, for this
-    /// reason.
+    /// The run's folder, or its second device's, couldn't be listed, or an
+    /// item in it couldn't be removed, for this reason.
     case couldNotRemove(URL, String)
 
     public var errorDescription: String? {
@@ -118,8 +118,8 @@ public enum StartingOverError: Error, LocalizedError {
             "\(link.path) is a link to another folder, so nothing was removed: move the link itself to the Trash, "
                 + "not what it points at, and run make try again."
         case .couldNotRemove(let item, let reason):
-            "Couldn't remove \(item.path) to start the scratch run over: \(reason). Give it back its write "
-                + "permission, or unlock it in Finder's Get Info, and run make try again."
+            "Couldn't empty \(item.path) to start the scratch run over: \(reason). In Finder's Get Info for it, "
+                + "give yourself Read & Write under Sharing & Permissions and uncheck Locked, and run make try again."
         }
     }
 }

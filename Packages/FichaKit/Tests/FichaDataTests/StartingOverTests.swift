@@ -53,6 +53,11 @@ final class StartingOverTests {
         if case .linkedFolder = error { true } else { false }
     }
 
+    /// Whether `error` is the refusal of a folder that isn't the run's.
+    static func isNotTheRunsFolder(_ error: StartingOverError) -> Bool {
+        if case .notTheScratchFolder = error { true } else { false }
+    }
+
     /// Stores a setting in the preferences' domain `domain`.
     func storeSetting(in domain: String) throws {
         let defaults = try #require(UserDefaults(suiteName: domain))
@@ -164,7 +169,7 @@ final class StartingOverTests {
             try StartingOver.startOver(scratch, dataFolder: folder, appDomain: appDomain)
         }
 
-        #expect(!Self.isLinkRefusal(error))
+        #expect(Self.isNotTheRunsFolder(error))
 
         for folder in [ownFolder, scratchFolder, otherScratchFolder] {
             #expect(FileManager.default.fileExists(atPath: folder.appending(path: "Ficha.sqlite").path))
