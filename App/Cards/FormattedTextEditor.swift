@@ -339,8 +339,9 @@ private nonisolated struct ColorFollowsMarks: AttributedTextValueConstraint {
 /// The bar over the front and the back in the card form and the editor,
 /// which formats the side the user last typed in, `side`: Bold (⌘B), Italic
 /// (⌘I), the font, System, Serif, Rounded or Mono, the size, Title, Body or
-/// Small, a color from the system's color panel, or none, and a bulleted
-/// or numbered list. Each acts on the selected text, or on what the user
+/// Small, a color from the system's color panel, which opens beside the
+/// Cards window and closes as the edit ends (`TextColorWell`), or none, and
+/// a bulleted or numbered list. Each acts on the selected text, or on what the user
 /// types next at the insertion point, as the bar of Notes does; and shows
 /// the marks there. In one row, or in more where one doesn't fit: in two,
 /// the marks, the font and the size, then the color and the lists; or, as
@@ -348,10 +349,9 @@ private nonisolated struct ColorFollowsMarks: AttributedTextValueConstraint {
 /// three, the marks, then the font and the size, then the color and the
 /// lists, none wider than about 170 points at the small control size: two
 /// buttons of about 24 points each, two menus of about 70 to 90 points, and
-/// a color well of about 50.
+/// a color well of 44.
 struct FormattingBar: View {
     @Binding var side: EditedSide
-    @Environment(\.self) private var environment
 
     // `ViewThatFits` shows one of its layouts alone, the first that fits,
     // so Bold's and Italic's shortcuts, ⌘B and ⌘I, which each layout has,
@@ -442,7 +442,7 @@ struct FormattingBar: View {
     /// The color, No Color, and the two lists.
     @ViewBuilder
     private func colorAndLists(_ marks: Formatting.Marks, listStyle: Formatting.ListStyle?) -> some View {
-        colorPicker(marks)
+        colorWell(marks)
         let noColor = Text(
             "No Color", comment: "The card form's and the editor's button that takes the text's color off.")
         Button {
@@ -473,22 +473,16 @@ struct FormattingBar: View {
         .help(numberedList)
     }
 
-    /// The color of the text, from the system's color panel, opaque.
-    private func colorPicker(_ marks: Formatting.Marks) -> some View {
+    /// The color of the text, from the system's color panel, opaque, which
+    /// opens beside the Cards window (`TextColorWell`).
+    private func colorWell(_ marks: Formatting.Marks) -> some View {
         let textColor = Text(
             "Text Color", comment: "The card form's and the editor's color well that colors the text, and its tooltip.")
-        return ColorPicker(
-            selection: Binding {
-                marks.color?.swiftUIColor ?? .primary
-            } set: { color in
-                let picked = Formatting.Color(color.resolve(in: environment))
-                side.changeMarks { $0.changing(color: picked) }
-            },
-            supportsOpacity: false
-        ) {
-            textColor
+        return TextColorWell(color: marks.color) { picked in
+            side.changeMarks { $0.changing(color: picked) }
         }
-        .labelsHidden()
+        .frame(width: 44, height: 20)
+        .accessibilityLabel(textColor)
         .help(textColor)
     }
 }

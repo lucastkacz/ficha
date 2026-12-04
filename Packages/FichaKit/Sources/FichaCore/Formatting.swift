@@ -548,6 +548,19 @@ public struct Formatting: Sendable, Equatable {
             self.alpha = alpha
         }
 
+        /// The color whose sRGB channels, its alpha too, are these, from 0
+        /// to 1, as the system's color panel picks them: each to the nearest
+        /// whole number of 255, and clamped to sRGB's range, which a color
+        /// from the panel can go beyond (#643); a channel that's no number
+        /// at all is 0, so it never stops the app.
+        public init(sRGBRed red: Double, green: Double, blue: Double, alpha: Double) {
+            func channel(_ value: Double) -> UInt8 {
+                guard !value.isNaN else { return 0 }
+                return UInt8((min(max(value, 0), 1) * 255).rounded())
+            }
+            self.init(red: channel(red), green: channel(green), blue: channel(blue), alpha: channel(alpha))
+        }
+
         /// The card's background in dark mode, which a color reads on at
         /// night: macOS's dark window background, `#1e1e1e` (provisional),
         /// near those the review panel and the Cards window draw a side's
