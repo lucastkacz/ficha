@@ -268,21 +268,27 @@ struct WelcomePageTests {
         #expect(page.pick == nil)
     }
 
-    // Arte argentino is picked; then the user previews Flores de Buenos
-    // Aires, and Pick This Deck picks it.
+    // Arte argentino is picked, and Pick This Deck acts with no preview open;
+    // then the user previews Flores de Buenos Aires, and Pick This Deck
+    // picks it.
     @Test(
-        "the Welcome page's preview's Pick This Deck picks the deck it shows in place of the one picked, and closes it on the decks step, adding nothing",
+        "the Welcome page's preview's Pick This Deck picks the deck it shows in place of the one picked, and closes it on the decks step, adding nothing, and with no preview open it changes nothing",
         .bug(id: 640))
     func pickThisDeckPicksThePreviewedDeck() async throws {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
         page.pickFichaDeck(.arteArgentino)
+        page.pickPreviewedDeck()
+        let pickWithNoPreview = page.pick
+        let stepWithNoPreview = page.step
         page.previewFichaDeck(.floresDeBuenosAires)
         let opened = page.preview?.deck
 
         page.pickPreviewedDeck()
 
+        #expect(pickWithNoPreview == .fichaDeck(.arteArgentino))
+        #expect(stepWithNoPreview == .start)
         #expect(opened == .floresDeBuenosAires)
         #expect(page.pick == .fichaDeck(.floresDeBuenosAires))
         #expect(page.preview == nil)
