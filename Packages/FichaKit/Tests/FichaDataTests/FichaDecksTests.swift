@@ -26,7 +26,7 @@ private let painters: [String: Int] = [
     "Valentín Thibon de Libian": 1931,
 ]
 
-/// Tests on Ficha's decks (ADR 0040, #458), the three decks' `.ficha` files
+/// Tests on Ficha's decks (ADR 0040, ADR 0054, #458, #644), the eight decks' `.ficha` files
 /// in the repo's `App/FichaDecks/` (ADR 0044), which the app bundles: how
 /// each comes in, what their pictures credit, how an update of the app
 /// leaves one the user added, how the Cards window offers them, and what How
@@ -573,7 +573,7 @@ final class FichaDecksTests {
 /// deck but Esculturas, whose sculptures the copyright's rule limits, and
 /// the first edition's forty words and fifty paintings.
 let fichaDeckSizes: [FichaDeck: Int] = [
-    .floresDeArgentina: 30, .floresDeFloreria: 30, .floresDelMundo: 30, .pinturas: 50, .esculturas: 20,
+    .floresDeArgentina: 30, .floresDeFloreria: 30, .floresDelMundo: 30, .pinturas: 50, .esculturas: 14,
     .palabrasLindas: 40, .lunfardo: 30, .originarias: 30,
 ]
 

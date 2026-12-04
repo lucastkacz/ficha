@@ -298,10 +298,10 @@ The squash merge leaves both commits off `main`, and GitHub keeps a PR's commits
 `make preview-import` reads a deck's `.ficha` through the engine as Open Deck… does, in an engine in memory, so it never touches your cards. It shows nothing on screen and takes neither the mouse nor the keyboard, so it needs no OK from you. A change that touches importing uses it instead of a scratch tool of its own:
 
 ```bash
-make preview-import ARGS="App/FichaDecks/arte-argentino.ficha"
+make preview-import ARGS="App/FichaDecks/pinturas.ficha"
 make preview-import ARGS="App/FichaDecks/*.ficha"
-make preview-import ARGS="--dump .build/branch.jsonl App/FichaDecks/arte-argentino.ficha"
-make preview-import ARGS="--at main --dump .build/main.jsonl App/FichaDecks/arte-argentino.ficha"
+make preview-import ARGS="--dump .build/branch.jsonl App/FichaDecks/pinturas.ficha"
+make preview-import ARGS="--at main --dump .build/main.jsonl App/FichaDecks/pinturas.ficha"
 ```
 
 - **Timing a file:** it prints one line per file, with how long the reading took, how many cards the file holds, how many of its text file's lines stay out and why, and the peak memory footprint, the number `/usr/bin/time -l` gives. Each file runs in a process of its own, so its footprint is its own.
