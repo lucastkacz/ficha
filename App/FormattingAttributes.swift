@@ -68,16 +68,4 @@ extension Formatting.Color {
             .sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255,
             opacity: Double(alpha) / 255)
     }
-
-    /// The color `resolved` is, in sRGB, each channel to the nearest whole
-    /// number, and clamped to sRGB's range, which a color from the system's
-    /// color panel can go beyond.
-    init(_ resolved: SwiftUI.Color.Resolved) {
-        func channel(_ value: Float) -> UInt8 {
-            UInt8((min(max(Double(value), 0), 1) * 255).rounded())
-        }
-        self.init(
-            red: channel(resolved.red), green: channel(resolved.green), blue: channel(resolved.blue),
-            alpha: channel(resolved.opacity))
-    }
 }
