@@ -277,12 +277,14 @@ enum Window: String, CaseIterable {
     /// `--key return` presses, back to the decks with Flores de Buenos Aires
     /// picked.
     case welcomePreview = "welcome-preview"
-    /// The same on Arte argentino, with the card whose front's painting is
-    /// tallest for its width chosen, which the tool works out from the
-    /// sizes of the file's images, as the card draws them (`SideImage`): an
-    /// upright painting, at the most the preview's 200 points tall, with its
-    /// lines under it, shown whole at the trailing side without scrolling
-    /// (#640).
+    /// The same on Arte argentino, with the card that draws tallest at the
+    /// trailing side chosen, by its picture and its text, which the tool
+    /// works out from the sizes of the file's images and the lines of the
+    /// cards' text at the card's width, as the card lays them out
+    /// (`tallestCard(in:)`): an upright painting, at the most the preview's
+    /// 200 points tall, with the most lines under it, so the picture shows
+    /// whether the deck's tallest card fits whole at the trailing side
+    /// without scrolling (#640).
     case welcomePreviewTallest = "welcome-preview-tallest"
     /// The Welcome page's last step, once Flores de Buenos Aires was picked
     /// and Not Now answered, which added it to the tool's engine (#597):
@@ -827,19 +829,20 @@ func newUsersEngine() throws -> Engine {
 /// once its cards came into the engine, as iCloud brings them, and the page
 /// offered the decks again, when it names a deck, or the preview in their
 /// place, open on `previewing` with its first card chosen, when it names a
-/// deck, or, when `choosingTallestPicture`, the card whose front's picture
-/// is tallest for its width (`tallestFrontPicture(in:)`); How fast?, once
-/// `picking`, one of Ficha's decks, or, when it's nil, the user's own deck,
-/// named Mis palabras, was picked and Next went on; whether Ficha opens at
-/// login, once Next went on from How fast?, when the page asks; or Shall we
-/// begin?, once Not Now added the deck picked. A button's keyboard shortcut
-/// prints what the page did, as the app would take it. The page hears of no
-/// change to the cards but those the tool tells it of. It stops when the
-/// window isn't 732 by 590 points, as every step of the page is (#639).
+/// deck, or, when `choosingTallestCard`, the card that draws tallest at its
+/// trailing side, by its picture and its text (`tallestCard(in:)`); How
+/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the
+/// user's own deck, named Mis palabras, was picked and Next went on; whether
+/// Ficha opens at login, once Next went on from How fast?, when the page
+/// asks; or Shall we begin?, once Not Now added the deck picked. A button's
+/// keyboard shortcut prints what the page did, as the app would take it. The
+/// page hears of no change to the cards but those the tool tells it of. It
+/// stops when the window isn't 732 by 590 points, as every step of the page
+/// is (#639).
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
-    previewing: FichaDeck? = nil, choosingTallestPicture: Bool = false, arriving: FichaDeck? = nil
+    previewing: FichaDeck? = nil, choosingTallestCard: Bool = false, arriving: FichaDeck? = nil
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     let decks = try fichaDecksInTheRepo(readBy: model.engine)
@@ -940,14 +943,14 @@ func welcomeWindow(
                     previewFichaDeck(_:).
                     """)
         }
-        if choosingTallestPicture {
-            let tallest = try tallestFrontPicture(in: opened)
+        if choosingTallestCard {
+            let tallest = try tallestCard(in: page)
             page.choosePreviewCard(tallest)
             guard page.preview?.chosenIndex == tallest else {
                 throw RenderError(
                     description: """
-                        The Welcome page's preview of \(previewing.name) didn't choose its card \(tallest), whose \
-                        front's picture is tallest for its width: fix choosePreviewCard(_:).
+                        The Welcome page's preview of \(previewing.name) didn't choose its card \(tallest), which \
+                        draws tallest at its trailing side: fix choosePreviewCard(_:).
                         """)
             }
         }
@@ -990,34 +993,101 @@ func welcomeWindow(
     return window
 }
 
-/// The place, in `preview`'s deck, of the card whose front's picture is
-/// tallest for its width, as `NSImage` reads its size, as the card's side
-/// draws it (`SideImage`): the first of them when several are as tall.
-func tallestFrontPicture(in preview: FichaDeckPreview) throws -> Int {
-    let images = preview.tileImages
-    var tallest: (place: Int, heightForWidth: CGFloat)?
-    for tile in preview.tiles {
-        guard case .picture(let name) = tile.face else { continue }
-        guard case .success(let data)? = images.image(name), let picture = NSImage(data: data),
-            picture.size.width > 0
+/// The place, in the deck `page`'s preview shows, of the card that draws
+/// tallest at the preview's trailing side, as `FichaDeckCardView` stacks it
+/// there at 100%, the page's card size: the first of them when several are
+/// as tall. A card's height is what it stacks and the spacing between them:
+/// each side's image, fitted to the card's width, never wider than `NSImage`
+/// reads it nor taller than the preview's tallest, keeping its proportions,
+/// as `SideImage` fits it; and each side's text, as `NSAttributedString`
+/// measures it wrapped at that width, in a system font of the size and
+/// weight the card draws it in (`cardFont(_:)`), the front's `.title3`
+/// semibold and the back's the body's, whose lines may differ from
+/// SwiftUI's by a little, alike on every card. So among the upright
+/// paintings, which all draw as tall, it's the one with the most lines under
+/// it (#640). The card's padding and the line between its sides are as tall
+/// on every card, so the sum leaves them out. The card's width and its
+/// images' tallest are `App/WelcomePage.swift`'s `previewCardWidth` and
+/// `previewImageHeight`, and its padding and spacing `FichaDeckCardView`'s:
+/// change them here too when they change.
+func tallestCard(in page: WelcomePageState) throws(RenderError) -> Int {
+    // The card's 250 points less its 16 of padding a side, where it wraps
+    // its text and fits its images.
+    let width: CGFloat = 250 - 2 * 16
+    let imageHeight: CGFloat = 200
+    let spacing: CGFloat = 8
+    let frontFont = NSFont.systemFont(ofSize: CardTextStyle.title3.pointSize(at: .normal), weight: .semibold)
+    let backFont = NSFont.systemFont(ofSize: CardTextStyle.body.pointSize(at: .normal))
+    guard let preview = page.preview else {
+        throw RenderError(
+            description: """
+                The Welcome page has no preview open to choose its tallest card in: open one with \
+                previewFichaDeck(_:) first.
+                """)
+    }
+    // The height of the image `name` on `side` of the card at `place`, as
+    // `SideImage` fits it.
+    func heightOfImage(
+        _ name: ImageName, on side: String, of place: Int, in shown: FichaDeckPreview
+    ) throws(RenderError) -> CGFloat {
+        guard case .success(let data)? = shown.image(name), let picture = NSImage(data: data),
+            picture.size.width > 0, picture.size.height > 0
         else {
             throw RenderError(
                 description: """
-                    The picture on the front of \(preview.deck.name)'s card \(tile.id) can't be read as an image: \
+                    The picture on the \(side) of \(shown.deck.name)'s card \(place) can't be read as an image: \
                     fix App/FichaDecks/.
                     """)
         }
-        let heightForWidth = picture.size.height / picture.size.width
-        if heightForWidth > tallest?.heightForWidth ?? 0 {
-            tallest = (place: tile.id, heightForWidth: heightForWidth)
+        let widthForHeight = picture.size.width / picture.size.height
+        return min(width, picture.size.width, imageHeight * widthForHeight) / widthForHeight
+    }
+    // The height of `text` wrapped at the card's width in `font`, none
+    // when it's empty.
+    func heightOfText(_ text: String, in font: NSFont) -> CGFloat {
+        guard !text.isEmpty else { return 0 }
+        let bounds = NSAttributedString(string: text, attributes: [.font: font]).boundingRect(
+            with: NSSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        return bounds.height.rounded(.up)
+    }
+    var tallest: (place: Int, height: CGFloat)?
+    for tile in preview.tiles {
+        var choosing = page
+        choosing.choosePreviewCard(tile.id)
+        guard let shown = choosing.preview, shown.chosenIndex == tile.id, let card = shown.chosenCard else {
+            throw RenderError(
+                description: """
+                    The Welcome page's preview of \(preview.deck.name) didn't choose its card \(tile.id) to measure \
+                    it: fix choosePreviewCard(_:).
+                    """)
         }
+        // What the card stacks, in its order: the front's image and its
+        // text, when it has them; the line between the sides, for the
+        // spacing around it, its own height left out; and the back's image,
+        // when it has one, and its text, which the card stacks even when
+        // it's empty.
+        var heights: [CGFloat] = []
+        if let name = card.frontImage {
+            heights.append(try heightOfImage(name, on: "front", of: tile.id, in: shown))
+        }
+        if !card.front.isEmpty {
+            heights.append(heightOfText(card.front, in: frontFont))
+        }
+        heights.append(0)
+        if let name = card.backImage {
+            heights.append(try heightOfImage(name, on: "back", of: tile.id, in: shown))
+        }
+        heights.append(heightOfText(card.back, in: backFont))
+        let height = heights.reduce(0, +) + spacing * CGFloat(heights.count - 1)
+        if let tallest, tallest.height >= height {
+            continue
+        }
+        tallest = (place: tile.id, height: height)
     }
     guard let tallest else {
         throw RenderError(
-            description: """
-                No card of \(preview.deck.name) has a picture on its front: preview a deck whose cards do, such as \
-                Arte argentino.
-                """)
+            description: "\(preview.deck.name)'s file holds no cards to preview: fix App/FichaDecks/.")
     }
     return tallest.place
 }
@@ -1231,11 +1301,11 @@ func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
     state.askToAddFichaDeck()
     guard state.howFast?.line == .allYours(cardCount: file.cardCount) else {
         let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
+        let asked = state.howFast.map { "How fast? says \(String(describing: $0.line))" } ?? "no How fast? opened"
         throw RenderError(
             description: """
                 Add Deck… on \(deck.name), whose cards are all the user's, didn't say they already have all \
-                \(file.cardCount): How fast? says \(String(describing: state.howFast?.line)), and the window \
-                \(failure). Fix howFast(adding:amongDecks:activeHours:).
+                \(file.cardCount): \(asked), and the window \(failure). Fix howFast(adding:amongDecks:activeHours:).
                 """)
     }
     return state
@@ -1898,7 +1968,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeBuenosAires)
     case .welcomePreviewTallest:
         return try welcomeWindow(
-            model: model, asks: true, on: .start, previewing: .arteArgentino, choosingTallestPicture: true)
+            model: model, asks: true, on: .start, previewing: .arteArgentino, choosingTallestCard: true)
     case .welcomeBegin:
         return try welcomeWindow(model: model, asks: true, on: .shallWeBegin, picking: .floresDeBuenosAires)
     case .diagnostics:

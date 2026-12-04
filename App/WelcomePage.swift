@@ -134,10 +134,13 @@ private struct WelcomePage: View {
     /// take 478 (`CardSize.tileWidth`), leaving the card too narrow.
     private static let previewGridWidth = Self.stepSize.width - Self.previewCardWidth - Self.previewSpacing
     /// The tallest a side's image shows in the preview's card, at 100%: less
-    /// than the Cards window's detail's 320, so every card of Ficha's decks,
-    /// an upright painting with its lines under it too, shows whole in the
-    /// page's height, without scrolling (#640), as `make render`'s
-    /// `welcome-preview-tallest` draws it.
+    /// than the Cards window's detail's 320, so every card of Ficha's decks
+    /// shows whole in the page's height, without scrolling (#640), the one
+    /// that draws tallest too, by its picture and its text, an upright
+    /// painting with the most lines under it, as `make render`'s
+    /// `welcome-preview-tallest` draws it. The tool works that card out from
+    /// this height and `previewCardWidth` (`tallestCard(in:)` in
+    /// `scripts/render`): change them there too.
     private static let previewImageHeight: CGFloat = 200
 
     let app: AppVariant
