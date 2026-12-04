@@ -32,7 +32,9 @@ struct PhotoCreditsTests {
 
         #expect(credits.unreadable == [])
         #expect(
-            credits.decks.map(\.deck) == [.floresDeArgentina, .floresDeFloreria, .floresDelMundo, .pinturas, .esculturas])
+            credits.decks.map(\.deck) == [
+                .floresDeArgentina, .floresDeFloreria, .floresDelMundo, .pinturas, .esculturas,
+            ])
         #expect(photos == fichaDeckPictures)
         for deck in credits.decks {
             #expect(deck.credits.count == photos[deck.deck], "\(deck.deck.name)")
