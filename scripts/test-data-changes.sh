@@ -65,7 +65,6 @@ data Sources/FichaData/Schema.swift "the schema"
 data Sources/FichaData/SchemaLadderCarryOver.swift "a migration"
 data Sources/FichaData/CardsInReviews.swift "the way in to the cards in the reviews"
 data Sources/FichaCore/Scheduler/CardStanding.swift "where a card stands"
-data Sources/FichaCore/TagsInsideTags.swift "which decks a deck sits inside"
 data Sources/FichaCore/ReviewNow.swift "which cards review now brings"
 data Sources/FichaCore/AppearancePlanner.swift "when the review panel shows up"
 data Sources/FichaCore/ReviewSettings.swift "the settings' defaults"
@@ -73,6 +72,9 @@ data Sources/FichaCore/Trigger.swift "the trigger's names"
 data Rust/Cargo.lock "the version of fsrs-rs"
 data Sources/FichaFSRS/FSRS.swift "the Swift that wraps fsrs-rs"
 commit $kit/Sources/FichaData/FlaggingAndBurying.swift "how a card is flagged, outside the list"
+# Since folders (ADR 0052, #632), no deck sits inside another, and nothing
+# that says where a card stands reads TagsInsideTags.swift.
+commit $kit/Sources/FichaCore/TagsInsideTags.swift "tags inside tags, outside the list"
 for subject in "${subjects[@]}"; do
   expect_output "a change to $subject is listed" "Since v0.1.0-5, these changed*$subject*"
 done
