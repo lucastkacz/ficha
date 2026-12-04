@@ -1289,7 +1289,7 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
 /// them would come in, so How fast? says the user already has all of them,
 /// with the count of its file's cards.
 func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
-    let deck = FichaDeck.floresDeBuenosAires
+    let deck = FichaDeck.floresDeFloreria
     let read = try fichaDecksInTheRepo(readBy: model.engine)
     guard case .success(let file)? = read[deck] else {
         throw RenderError(description: "\(deck.name)'s file couldn't be read: fix App/FichaDecks/.")
@@ -1691,7 +1691,7 @@ func model(for name: Window) throws -> AppModel {
     case .panelReviewNowWaiting: return try backAfterABreakModel(reviewed: 20)
     case .cardsDeckDescription, .cardsDescriptionField:
         let engine = try sampleEngine(at: .inMemory).engine
-        guard case .success(let arte)? = try fichaDecksInTheRepo(readBy: engine)[.arteArgentino] else {
+        guard case .success(let arte)? = try fichaDecksInTheRepo(readBy: engine)[.pinturas] else {
             throw RenderError(description: "Arte argentino's file couldn't be read: fix App/FichaDecks/.")
         }
         try engine.addFichaDeck(arte)
@@ -1847,7 +1847,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .cardsDeckMenu:
         return try deckMenuWindow(model: model)
     case .cardsDeckDescription, .cardsDescriptionField:
-        let deck = FichaDeck.arteArgentino.name
+        let deck = FichaDeck.pinturas.name
         var state = model.openCardsWindow()
         state.read(with: state.scheduler)
         state.choose(.cards(.deck(deck)))
@@ -1865,8 +1865,8 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let deck: FichaDeck =
             switch name {
             case .cardsFichaDeckWords: .palabrasLindas
-            case .cardsFichaDeckPicture: .arteArgentino
-            default: .floresDeBuenosAires
+            case .cardsFichaDeckPicture: .pinturas
+            default: .floresDeFloreria
             }
         var state = model.openCardsWindow()
         state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
@@ -1959,18 +1959,18 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .welcomeStill: return try welcomeWindow(model: model, asks: true, animation: .still)
     case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
     case .welcomeDecksAlreadyYours:
-        return try welcomeWindow(model: model, asks: true, on: .start, arriving: .floresDeBuenosAires)
+        return try welcomeWindow(model: model, asks: true, on: .start, arriving: .floresDeFloreria)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast, picking: nil)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .welcomeLogin:
-        return try welcomeWindow(model: model, asks: true, on: .openAtLogin, picking: .floresDeBuenosAires)
+        return try welcomeWindow(model: model, asks: true, on: .openAtLogin, picking: .floresDeFloreria)
     case .welcomePreview:
-        return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeBuenosAires)
+        return try welcomeWindow(model: model, asks: true, on: .start, previewing: .floresDeFloreria)
     case .welcomePreviewTallest:
         return try welcomeWindow(
-            model: model, asks: true, on: .start, previewing: .arteArgentino, choosingTallestCard: true)
+            model: model, asks: true, on: .start, previewing: .pinturas, choosingTallestCard: true)
     case .welcomeBegin:
-        return try welcomeWindow(model: model, asks: true, on: .shallWeBegin, picking: .floresDeBuenosAires)
+        return try welcomeWindow(model: model, asks: true, on: .shallWeBegin, picking: .floresDeFloreria)
     case .diagnostics:
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)

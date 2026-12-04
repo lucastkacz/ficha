@@ -6,7 +6,7 @@ import Testing
 @testable import FichaData
 
 /// Tests on Photo credits… in Settings (ADR 0050, #610): every photo of
-/// Ficha's three decks, read from their files in the repo's
+/// Ficha's eight decks (ADR 0054), read from their files in the repo's
 /// `App/FichaDecks/`, with its author, its license, its page and its
 /// license's deed. Each fails while a file it reads isn't in the repo.
 struct PhotoCreditsTests {
@@ -18,7 +18,8 @@ struct PhotoCreditsTests {
     }
 
     @Test(
-        "every photo of Ficha's three decks is in the list, with its author, its license and its page", .bug(id: 610))
+        "every photo of Ficha's eight decks is in the list, with its author, its license and its page",
+        .bug(id: 610), .bug(id: 644))
     func everyPhotoIsListed() async throws {
         let read = try await readFichaDecks()
         let credits = PhotoCredits(read)
@@ -30,8 +31,9 @@ struct PhotoCreditsTests {
         }
 
         #expect(credits.unreadable == [])
-        #expect(credits.decks.map(\.deck) == [.arteArgentino, .floresDeBuenosAires])
-        #expect(photos == [.palabrasLindas: 0, .arteArgentino: 50, .floresDeBuenosAires: 30])
+        #expect(
+            credits.decks.map(\.deck) == [.floresDeArgentina, .floresDeFloreria, .floresDelMundo, .pinturas, .esculturas])
+        #expect(photos == fichaDeckPictures)
         for deck in credits.decks {
             #expect(deck.credits.count == photos[deck.deck], "\(deck.deck.name)")
             for credit in deck.credits {
@@ -40,9 +42,9 @@ struct PhotoCreditsTests {
                 #expect(credit.page?.host() == "commons.wikimedia.org", "\(credit.card)")
             }
         }
-        let rose = try #require(credits.decks.last?.credits.first)
+        let rose = try #require(credits.decks.first { $0.deck == .floresDeFloreria }?.credits.first)
         #expect(rose.card == "Rosa")
-        #expect(rose.author == "Petro Stelte")
+        #expect(rose.author == "Petro Stelte (recortada)")
         #expect(rose.license == .creativeCommons("CC BY-SA 4.0"))
         #expect(rose.page == URL(string: "https://commons.wikimedia.org/wiki/File:Red-Rose-Sitia-Crete.jpg"))
     }

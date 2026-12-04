@@ -1,30 +1,56 @@
 import FichaCore
 import Foundation
 
-// Ficha's decks (ADR 0040, #458): three small decks that come inside the app,
-// in Spanish for now, each a deck's `.ficha` in its resources, as Ficha
-// writes one (ADR 0044, `DeckFile.swift`), whose `deck.json` holds its emoji
-// and description, which comes in as any deck's file does, and never from
-// the network (ADR 0017). The app gives FichaData each file's URL, from its
-// bundle; the render tool and the tests find them in the repo's
-// `App/FichaDecks/`. Opening the app never imports, updates or touches one:
-// only Add Deck… does, so an update of the app leaves a deck the user added,
-// and its progress, as they were.
+// Ficha's decks (ADR 0040, #458; ADR 0054, #644): eight small decks that
+// come inside the app, in three folders, in Spanish for now, each a deck's
+// `.ficha` in its resources, as Ficha writes one (ADR 0044, `DeckFile.swift`),
+// whose `deck.json` holds its whole name, emoji and description, which comes
+// in as any deck's file does, and never from the network (ADR 0017). The app
+// gives FichaData each file's URL, from its bundle; the render tool and the
+// tests find them in the repo's `App/FichaDecks/`. Opening the app never
+// imports, updates or touches one: only Add Deck… does, so an update of the
+// app leaves a deck the user added, and its progress, as they were, a deck of
+// the first edition too (ADR 0054).
 
-/// One of Ficha's decks, in the order the Cards window offers them.
+/// One of Ficha's decks, in the order the Cards window, the Welcome page and
+/// the review panel offer them: by folder, Flores, Arte argentino and
+/// Palabras, each folder's decks in its order (ADR 0054).
 public enum FichaDeck: String, Sendable, CaseIterable {
+    case floresDeArgentina = "flores-de-argentina"
+    case floresDeFloreria = "flores-de-floreria"
+    case floresDelMundo = "flores-del-mundo"
+    case pinturas = "pinturas"
+    case esculturas = "esculturas"
     case palabrasLindas = "palabras-lindas"
-    case arteArgentino = "arte-argentino"
-    case floresDeBuenosAires = "flores-de-buenos-aires"
+    case lunfardo = "lunfardo"
+    case originarias = "originarias"
 
-    /// The deck's whole name, which each of its cards names in its file's
-    /// Deck column, and which it comes into.
-    public var name: String {
+    /// The folder it comes into, its whole name's first level (ADR 0052),
+    /// which an import makes when the user has none by that name.
+    public var folder: String {
+        ""
+    }
+
+    /// Its name past the folder, as its tile, its head and the Welcome page
+    /// show it: "Flores de Argentina".
+    public var shownName: String {
         switch self {
+        case .floresDeArgentina: "Flores de Argentina"
+        case .floresDeFloreria: "Flores de florería"
+        case .floresDelMundo: "Flores del mundo"
+        case .pinturas: "Pinturas"
+        case .esculturas: "Esculturas"
         case .palabrasLindas: "Palabras lindas"
-        case .arteArgentino: "Arte argentino"
-        case .floresDeBuenosAires: "Flores de Buenos Aires"
+        case .lunfardo: "Lunfardo"
+        case .originarias: "Originarias"
         }
+    }
+
+    /// The deck's whole name, its folder's and its own, as
+    /// "Flores::Flores de Argentina", which each of its cards names in its
+    /// file's Deck column, and which it comes into.
+    public var name: String {
+        shownName
     }
 
     /// Its file's name in the app's resources, `App/FichaDecks/` in the repo,
