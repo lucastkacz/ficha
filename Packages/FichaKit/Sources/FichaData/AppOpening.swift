@@ -12,7 +12,10 @@
 /// (`WelcomePageState.opensCardsWindow`, #597).
 /// Once start at login is set up, the Cards window opens only for a launch by
 /// hand. Ficha Dev shows nothing as it launches, since it never starts at
-/// login and `make run` stays quiet: its debug menu shows the page.
+/// login and `make run` stays quiet: its debug menu shows the page. Only a
+/// scratch run `make try` started over shows it as it opens, as the real
+/// Ficha's first launch does, with its question, whose answer turns nothing
+/// on (`StartingOver`, #646).
 ///
 /// The app keeps whether it's set up in its preferences, shows what this says,
 /// and turns start at login on when the answer says so; Settings changes it
@@ -61,9 +64,16 @@ public struct AppOpening: Sendable {
     /// and as the app launches otherwise.
     public let opensCardsWindow: Bool
 
+    /// Whether this opening goes as the real Ficha's: the real Ficha's own,
+    /// and a scratch run of Ficha Dev started over.
+    private var opensAsTheRealFicha: Bool {
+        appMayStartAtLogin || startedOver
+    }
+
     /// The opening as the app launches: `appMayStartAtLogin` for the real
     /// Ficha, `isSetUp` as the app's preferences keep it, `startsAtLogin` when
-    /// macOS starts the app at login now, and `launch`, how this launch came.
+    /// macOS starts the app at login now, `launch`, how this launch came,
+    /// and `startedOver` when it started Ficha Dev's scratch run over.
     public init(
         appMayStartAtLogin: Bool, isSetUp: Bool, startsAtLogin: Bool, launch: Launch, startedOver: Bool = false
     ) {
@@ -71,13 +81,14 @@ public struct AppOpening: Sendable {
         self.startsAtLogin = startsAtLogin
         self.startedOver = startedOver
         self.isSetUp = isSetUp
-        opensCardsWindow = appMayStartAtLogin && (!isSetUp || launch == .byHand)
+        opensCardsWindow = (appMayStartAtLogin || startedOver) && (!isSetUp || launch == .byHand)
     }
 
     /// Whether the Welcome page shows now: in the real Ficha, until start at
-    /// login is set up.
+    /// login is set up, and in a scratch run started over, until it's
+    /// answered.
     public var showsWelcomePage: Bool {
-        appMayStartAtLogin && !isSetUp
+        opensAsTheRealFicha && !isSetUp
     }
 
     /// Whether the page asks whether the app opens at login, with its two

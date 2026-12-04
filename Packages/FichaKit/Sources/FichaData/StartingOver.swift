@@ -14,7 +14,7 @@ public enum StartingOver {
 
     /// Whether `arguments`, the process's, with its path first, ask for it.
     public static func isAsked(by arguments: [String]) -> Bool {
-        false
+        arguments.dropFirst().contains(argument)
     }
 
     /// The preferences' domain of the scratch run `scratch` of the app whose
@@ -32,6 +32,29 @@ public enum StartingOver {
     public static func startOver(
         _ scratch: ScratchName, dataFolder: URL, appDomain: String
     ) throws(StartingOverError) {
+        let folder = dataFolder.standardizedFileURL
+        guard folder.lastPathComponent == scratch.rawValue,
+            folder.deletingLastPathComponent().lastPathComponent == "Scratch"
+        else {
+            throw .notTheScratchFolder(dataFolder, scratch)
+        }
+        let items: [URL]
+        do {
+            items = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        } catch CocoaError.fileReadNoSuchFile {
+            // A run that never ran has no folder yet, which its engine makes.
+            items = []
+        } catch {
+            throw .couldNotRemove(folder, error.localizedDescription)
+        }
+        for item in items {
+            do {
+                try FileManager.default.removeItem(at: item)
+            } catch {
+                throw .couldNotRemove(item, error.localizedDescription)
+            }
+        }
+        UserDefaults.standard.removePersistentDomain(forName: preferencesDomain(of: scratch, in: appDomain))
     }
 }
 
