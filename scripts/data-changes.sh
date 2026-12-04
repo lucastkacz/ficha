@@ -24,12 +24,15 @@ data_paths=(
   'Packages/FichaKit/Sources/FichaData/CardsInReviews.swift'
   # The scheduler, which spaces each review with FSRS, says where a card
   # stands: in Lucas's reviews, flagged, waiting in its deck to be fixed, set
-  # aside on its own, or set aside by its deck or a deck it sits inside, and
-  # keeps the cards in his reviews for the planners to pick from.
+  # aside on its own, or set aside by its decks, every one of them, since a
+  # folder sets nothing aside (ADR 0052), and keeps the cards in his reviews
+  # for the planners to pick from.
   'Packages/FichaKit/Sources/FichaCore/Scheduler/'
-  # Which decks a deck sits inside, named as tags inside tags are (ADR 0021,
-  # ADR 0024), which the scheduler reads to say a card is set aside by a deck
-  # its deck sits inside.
+  # Which decks a deck sat inside, as tags inside tags are named (ADR 0021,
+  # ADR 0024), which the scheduler no longer reads since folders (ADR 0052),
+  # but the migration that brought folders does, to carry what a deck took
+  # from the decks it sat inside, such as being set aside or chosen to sync,
+  # to each deck.
   'Packages/FichaKit/Sources/FichaCore/TagsInsideTags.swift'
   # Which cards review now brings, when the review panel shows up on its own
   # and with which cards, the settings' defaults, and the trigger's names,

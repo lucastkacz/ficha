@@ -252,6 +252,25 @@ run: team build ## Build and open Ficha Dev, in its sandbox, restarting it, with
 	@scripts/unregister-other-copies.sh "Ficha Dev.app" "$(CURDIR)/$(DERIVED)/Build/Products/Debug/Ficha Dev.app"
 	open $(if $(FICHA_DEV_SCRATCH),--env "FICHA_DEV_SCRATCH=$(FICHA_DEV_SCRATCH)") "$(DERIVED)/Build/Products/Debug/Ficha Dev.app"
 
+# make try opens this checkout's Ficha Dev as someone new finds the real Ficha,
+# to try a build before its upload (ADR 0053): on the scratch run "try",
+# started over each time. It quits Ficha Dev, waiting until it's gone, so the
+# new one isn't handed to the old; deletes the run's zones in iCloud, as
+# --delete-scratch-zones does; and opens it with --start-over, which empties
+# the run's folder and preferences and opens on the Welcome page. Ficha Dev's
+# own cards and the real Ficha's stay. The wait and the run's name are our own.
+TRY_SCRATCH := try
+
+.PHONY: try
+try: team build ## Open Ficha Dev from scratch, as someone new, to try a build before make upload: no cards, a new install's settings, nothing in iCloud, and the Welcome page; Ficha Dev's own cards stay.
+	@pkill -x "Ficha Dev" || true
+	@for _ in $$(seq 50); do pgrep -x "Ficha Dev" >/dev/null || exit 0; sleep 0.2; done; \
+		echo "Ficha Dev is still running 10 seconds after it was asked to quit: quit it, and run make try again." >&2; \
+		exit 1
+	@scripts/unregister-other-copies.sh "Ficha Dev.app" "$(CURDIR)/$(DERIVED)/Build/Products/Debug/Ficha Dev.app"
+	FICHA_DEV_SCRATCH=$(TRY_SCRATCH) scripts/ficha-dev.sh --delete-scratch-zones
+	open --env "FICHA_DEV_SCRATCH=$(TRY_SCRATCH)" "$(DERIVED)/Build/Products/Debug/Ficha Dev.app" --args --start-over
+
 .PHONY: last-crash
 last-crash: ## Say where Ficha Dev's last crash stopped: make last-crash ARGS="<report>" reads another report.
 	@scripts/last-crash.sh $(if $(ARGS),"$(ARGS)")

@@ -12,8 +12,7 @@ final class DebugTools {
     let engine: Engine
     private let time: DebugTimeSource
     /// Where the second device keeps its cards: a folder of its own beside
-    /// Ficha Dev's data folder, named after it, so a scratch folder's second
-    /// device is a scratch folder too, which `FICHA_DEV_SCRATCH` reaches.
+    /// Ficha Dev's data folder, as `SecondDeviceFolder` names it.
     private let secondDeviceFolder: URL
     /// How far ahead of the system's time Ficha Dev's time is.
     private(set) var timeShift: Duration
@@ -26,8 +25,7 @@ final class DebugTools {
         let svgDrawer = AppVariant.dev.svgDrawerIdentifier
         engine = try Engine(
             location: .folder(dataFolder), time: time, drawingSVGsWith: { ServiceSVGDrawer(serviceName: svgDrawer) })
-        secondDeviceFolder = dataFolder.deletingLastPathComponent()
-            .appending(path: "\(dataFolder.lastPathComponent)-second-device", directoryHint: .isDirectory)
+        secondDeviceFolder = SecondDeviceFolder.beside(dataFolder)
         timeShift = time.shift
     }
 

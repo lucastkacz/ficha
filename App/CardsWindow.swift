@@ -21,7 +21,7 @@ final class CardsWindow: NSWindow {
 
     /// The window, closed, for Lucas's cards in `model`, which opens where he
     /// left it, as the app's preferences keep it under `frameName`: Ficha
-    /// Dev's second device keeps its own.
+    /// Dev's second device keeps its own, and a scratch run none.
     init(model: AppModel, frameName: String = "Cards") {
         self.model = model
         super.init(
@@ -34,6 +34,13 @@ final class CardsWindow: NSWindow {
         // The toolbar, where the split view puts its sidebar button.
         toolbar = NSToolbar()
         toolbarStyle = .unified
+        // A scratch run of Ficha Dev keeps no place of its own, as a new
+        // install has none, and AppKit keeps one in the app's own
+        // preferences, where it would move Ficha Dev's window (#646).
+        guard (try? AppVariant.current.scratchName) == nil else {
+            center()
+            return
+        }
         if !setFrameUsingName(frameName) {
             center()
         }
