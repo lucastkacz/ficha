@@ -119,7 +119,8 @@ private struct WelcomePage: View {
     /// The least each step takes inside the padding: as wide as the
     /// animation, which the text wraps at and the three tiles share, and as
     /// tall as leaves the window 590 points tall, so it's 732 by 590 on every
-    /// step (#639, provisional).
+    /// step (#639, provisional), which `make render`'s Welcome windows check
+    /// (`welcomeWindow` in `scripts/render`).
     private static let stepSize = CGSize(width: WelcomeAnimationView.size.width, height: 590 - 2 * Self.padding)
     /// The width of the card chosen in the preview of one of Ficha's decks,
     /// at the page's trailing side (#640, provisional).

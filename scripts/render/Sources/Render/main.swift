@@ -221,13 +221,13 @@ enum Window: String, CaseIterable {
     case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step (#597), 732 by 590 points, as each of the
-    /// page's windows is (#639): its animation, 660 by 300, at its first
-    /// frame, the storm and the strip like the menu bar with Ficha's icon,
-    /// the panel still up in it, or at the time `--frame` gives, which names
-    /// the PNG, under it "Welcome to Ficha", what Ficha is and how it works,
-    /// naming FSRS, and, smaller, where to look for Ficha's icon, which the
-    /// sentence draws (#638), and Next, which `--key return` presses, on to
-    /// Ficha's decks.
+    /// page's windows is, or the tool stops and says which step isn't
+    /// (#639): its animation, 660 by 300, at its first frame, the storm and
+    /// the strip like the menu bar with Ficha's icon, the panel still up in
+    /// it, or at the time `--frame` gives, which names the PNG, under it
+    /// "Welcome to Ficha", what Ficha is and how it works, naming FSRS, and,
+    /// smaller, where to look for Ficha's icon, which the sentence draws
+    /// (#638), and Next, which `--key return` presses, on to Ficha's decks.
     case welcome
     /// The same with the animation at Reduce Motion's still frame, the card
     /// in the panel, nothing pressed, which the tool draws without turning
@@ -818,7 +818,8 @@ func newUsersEngine() throws -> Engine {
 /// when the page asks; or Shall we begin?, once Not Now added the deck
 /// picked. A button's keyboard shortcut prints what the page did, as the app
 /// would take it. The page hears of no change to the cards but those the
-/// tool tells it of.
+/// tool tells it of. It stops when the window isn't 732 by 590 points, as
+/// every step of the page is (#639).
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
@@ -924,7 +925,7 @@ func welcomeWindow(
                     """)
         }
     }
-    return WelcomeWindow(app: .real, page: page, animation: animation) {
+    let window = WelcomeWindow(app: .real, page: page, animation: animation) {
         AsyncStream { $0.finish() }
     } readFichaDecks: {
         nil
@@ -946,6 +947,20 @@ func welcomeWindow(
                 "The Welcome page ended, opening the Cards window on \(page.deckToOpenOn ?? "the queue's first deck").")
         }
     }
+    // The size the window took from the page as it made it, its fitting
+    // size, which SwiftUI lays out the same below the desktop picture.
+    let size = window.contentView?.frame.size ?? .zero
+    guard size == CGSize(width: 732, height: 590) else {
+        let shown = page.preview.map { "preview of \($0.deck.name)" } ?? "step \(page.step)"
+        throw RenderError(
+            description: """
+                The Welcome page's \(shown) is \(String(format: "%g by %g", size.width, size.height)) points, not \
+                732 by 590, as each of its steps is (#639): shorten what the step shows, or its spacing, until it \
+                fits in stepSize, in App/WelcomePage.swift; or, when the page's size changed on purpose, change \
+                stepSize and this check in the render tool's welcomeWindow together.
+                """)
+    }
+    return window
 }
 
 /// An engine at `location` with Ficha Dev's sample cards, as Lucas would have
