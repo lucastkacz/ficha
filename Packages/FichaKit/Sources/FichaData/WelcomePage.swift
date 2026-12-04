@@ -140,6 +140,15 @@ public struct WelcomePageState: Sendable {
         return true
     }
 
+    /// Whether the decks step says, under "What do you want to remember?",
+    /// that the decks come with Ficha, ready to start (#638): while the page
+    /// offers one of Ficha's decks.
+    public var saysDecksComeWithFicha: Bool {
+        // Tests first (#638): a stub that never says it, which the code
+        // round replaces.
+        false
+    }
+
     /// Whether the page asks for the name of the user's own deck: once Make
     /// my own deck is picked.
     public var asksForOwnDeckName: Bool {

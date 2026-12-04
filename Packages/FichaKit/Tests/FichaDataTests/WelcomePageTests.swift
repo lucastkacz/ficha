@@ -574,6 +574,30 @@ struct WelcomePageTests {
         #expect(try engine.cards().count == palabras.cardCount + 2)
     }
 
+    // The first page opens on a new install, with all three of Ficha's
+    // decks to offer; then the page's engine adds all three, as another
+    // device's cards would come in, and a second page opens on it.
+    @Test(
+        "the Welcome page's decks step says the decks come with Ficha while it offers one of them, and not when it offers none",
+        .bug(id: 638))
+    func theDecksStepSaysTheDecksComeWithFichaWhileItOffersOne() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        var offering = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        offering.goOn()
+        for deck in FichaDeck.allCases {
+            try engine.addFichaDeck(try #require(try decks[deck]?.get()))
+        }
+        var offeringNone = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        offeringNone.goOn()
+
+        #expect(offering.fichaDecks.map(\.deck) == FichaDeck.allCases)
+        #expect(offering.saysDecksComeWithFicha)
+        #expect(offeringNone.fichaDecks.isEmpty)
+        #expect(!offeringNone.saysDecksComeWithFicha)
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.
