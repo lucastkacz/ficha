@@ -232,6 +232,10 @@ extension CardsWindowState.HowFast.Line {
     /// cards", with the file's count, so that How fast? never says "0 cards"
     /// (#641).
     static func forFile(holding fileCardCount: Int, comingIn: Int, counting: (Int) -> Self) -> Self {
+        // A guard, not a path: a deck's file with no cards is refused before
+        // How fast? asks, as damaged (`Engine.readDeckFile(at:)`,
+        // `DeckFileProblem.damagedDeckFile`), and Ficha's decks all hold
+        // cards, so a file here holds some.
         guard comingIn == 0, fileCardCount > 0 else { return counting(comingIn) }
         return .allYours(cardCount: fileCardCount)
     }
