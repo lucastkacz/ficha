@@ -25,7 +25,9 @@ Done when every issue the PR closed, and its decision, tell what was built, and 
 
 Do what the pliego says follows a merge, such as removing the merged branch's folders.
 
-Done when each of those steps ran, or the user has the one that needs them.
+When the PR changed what the user sees and the pliego names a try of each build before it's published, offer the try in one line: with the user's OK, on the machine the pliego's Where it runs names, the session brings the default branch up to date where the pliego says and runs the try there, and the publishing waits until the user says the try was good.
+
+Done when each of those steps ran, or the user has the one that needs them, and, where the pliego names a try, a PR that changed what the user sees has it offered.
 
 ## 3. A retro, only if something went sideways
 

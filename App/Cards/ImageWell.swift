@@ -32,7 +32,7 @@ struct ImageWell: View {
         ZStack {
             if let image {
                 ZStack(alignment: .topTrailing) {
-                    SideImage(image: images[image], maximumHeight: 120)
+                    SideImage(image: images[image], maximumHeight: 120, isCentered: false)
                         .overlay {
                             if isTargeted || isFocused {
                                 RoundedRectangle(cornerRadius: 6)

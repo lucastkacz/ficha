@@ -18,8 +18,36 @@ private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "settin
 /// app to say so: a setting reads as its default meanwhile. The settings
 /// that decide a card's progress sync, so the engine keeps them in the
 /// database instead (#315): the preferences keep them as they were before,
-/// for the engine to move them in.
+/// for the engine to move them in. A scratch run of Ficha Dev keeps its
+/// own, in a domain of its own (`StartingOver.preferencesDomain(of:in:)`),
+/// so it starts at a new install's settings, and `make try` removes them as
+/// it starts the run over, leaving Ficha Dev's alone (#646).
 enum Preferences {
+    /// Where the settings are stored: the app's own preferences, or a scratch
+    /// run's, as `StartingOver.preferencesDomain(for:in:)` says. A scratch
+    /// name that can't name one gets a domain of its own too, never the
+    /// app's, though the app's data folder fails on it and the app doesn't
+    /// open.
+    private static let store: UserDefaults = {
+        let appDomain = AppVariant.current.bundleIdentifier
+        let domain: String?
+        do {
+            domain = StartingOver.preferencesDomain(for: try AppVariant.current.scratchName, in: appDomain)
+        } catch {
+            domain = "\(appDomain).scratch-unusable"
+        }
+        guard let domain else {
+            return .standard
+        }
+        // Only the app's own domain and the global one make no suite, and
+        // these are neither.
+        guard let store = UserDefaults(suiteName: domain) else {
+            logger.error("Couldn't open the preferences \(domain, privacy: .public): using the app's own")
+            return .standard
+        }
+        return store
+    }()
+
     /// The names of the stored settings that couldn't be read so far.
     private(set) static var unreadable: Set<String> = []
 
@@ -149,7 +177,7 @@ enum Preferences {
             if let newValue {
                 write(newValue, for: .settingsHeight, unless: 0)
             } else {
-                UserDefaults.standard.removeObject(forKey: Key.settingsHeight.rawValue)
+                store.removeObject(forKey: Key.settingsHeight.rawValue)
             }
         }
     }
@@ -222,7 +250,7 @@ enum Preferences {
     /// value, or nil when none is stored, or when the stored value can't be
     /// made into one: then it goes into `unreadable`, and the log says so.
     private static func read<Stored, Value>(_ key: Key, as stored: Stored.Type, _ make: (Stored) -> Value?) -> Value? {
-        guard let object = UserDefaults.standard.object(forKey: key.rawValue) else {
+        guard let object = store.object(forKey: key.rawValue) else {
             return nil
         }
         guard let stored = object as? Stored, let value = make(stored) else {
@@ -245,9 +273,9 @@ enum Preferences {
     /// then it removes what's stored, so the setting follows its default.
     private static func write<Value: Equatable>(_ value: Value, for key: Key, unless defaultValue: Value) {
         if value == defaultValue {
-            UserDefaults.standard.removeObject(forKey: key.rawValue)
+            store.removeObject(forKey: key.rawValue)
         } else {
-            UserDefaults.standard.set(value, forKey: key.rawValue)
+            store.set(value, forKey: key.rawValue)
         }
     }
 }

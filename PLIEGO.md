@@ -91,7 +91,8 @@ Each kind of work, as a cloud session does it by `CLAUDE.md`'s Shipping:
 - ✓ Fetching the images of Ficha's decks from Wikimedia Commons: the cloud, in Lucas's environment `ficha`, which reaches `commons.wikimedia.org` and `upload.wikimedia.org`; the built-in one refuses both (ADR 0040). Its client names the repository's public address as its contact, and no email address, as Wikimedia's User-Agent policy asks (ADR 0054).
 - ○ The pictures of Ficha: GitHub's Macs, if the probe shows they draw Ficha's windows (#480); until then, Lucas's Mac, through Remote Control.
 - ✓ The hand checks an agent can run (#473): Lucas's Mac, through Remote Control.
-- ✓ The try of a build in Ficha Dev, from scratch, before its upload (ADR 0053): Lucas's Mac, through Remote Control, with the command #646 builds, provisionally `make try`; until then, a `FICHA_DEV_SCRATCH` run under a new name ("Agents' runs of Ficha Dev's `ficha`") and Debug's Welcome page.
+- ✓ The try of a build in Ficha Dev, from scratch, before its upload (ADR 0053): Lucas's Mac, through Remote Control, from `main` in the main folder, brought up to date first ("Try a build in Ficha Dev").
+  - ◐ With `make try`, on the scratch run `try` (ADR 0053's provisional names).
 - ○ An agent's runs of Ficha, with `ficha`, `make render`'s clicks or the simulator: Lucas's Mac, through Remote Control, as the hand checks; GitHub's Macs, if the probe shows they can (#480).
 - ✓ An acceptance criterion's proof: `test` runs where the tests do, `review` where the reviews do, `picture` where its picture is made, above, and `hand` on Lucas's Mac, from the Hand checks issue.
 - ◐ In the cloud, a node's branch is the one the session is given.
@@ -122,7 +123,8 @@ What stays on Lucas's Mac: `make upload` and `make install-iphone`, which sign w
 
 ## When publishing
 
-- ✓ Before `make upload`, Lucas tries the build in Ficha Dev, from scratch, as someone new would, and the upload follows once he says the try was good (ADR 0053).
+- ✓ Before `make upload`, Lucas tries the build in Ficha Dev, from scratch, as someone new would, and the upload follows once he says the try was good (ADR 0053, "Try a build in Ficha Dev").
+  - ◐ `/entregar` offers the try after a merge that changes what he sees; from a node's branch, before its merge, it runs only when he asks (ADR 0053).
 - ✓ `make upload`, from `main` in the main folder: the real Ficha to TestFlight, for its internal and external testers (ADR 0048), and to the App Store only once Lucas submits a version there, tagged `v<version>-<build>`, listing the commits since the last tag that changed a path in `scripts/data-changes.sh`, the cards' database and the scheduler ("Upload to TestFlight").
 - ✓ A new iCloud record type or field deploys to Production first ("A new record type or field in iCloud").
 - ✓ `site/` publishes itself on GitHub Pages when it changes on `main` (`.github/workflows/pages.yml`).
@@ -166,7 +168,7 @@ The libraries, in `Packages/FichaKit/`, a Swift package for macOS and iOS:
 
 - ✓ **FichaCore**: the rules, as pure functions: scheduling, the planners, where a card stands, reading a deck's text file of cards, and reading and writing a side's formatting as HTML, with a reader and a writer of its own on Foundation alone, and its dark-mode colors (ADR 0052); the apps turn it into SwiftUI's attributes as they draw it.
 - ✓ **FichaFSRS**: fsrs-rs's arithmetic for FichaCore, from our crate in `Rust/`, which `make fsrs` builds into an XCFramework (ADR 0026).
-- ✓ **FichaData**: the engine: SQLite through GRDB, a deck's `.ficha` alone, in and out (ADR 0041, ADR 0044, provisional: it writes a deck as one, reads one, and brings one in), sync's logic behind `ICloudSyncEngine`, backups, the windows' states, Ficha Dev's sample cards.
+- ✓ **FichaData**: the engine: SQLite through GRDB, a deck's `.ficha` alone, in and out (ADR 0041, ADR 0044, provisional: it writes a deck as one, reads one, and brings one in), sync's logic behind `ICloudSyncEngine`, backups, the windows' states, Ficha Dev's sample cards, and a scratch run of Ficha Dev started over, for the try of a build before its upload.
 - ✓ **FichaSVG**: draws an import's SVGs with WebKit: in the app, through the SVGDrawer service; in `swift test`, in the process.
 - ✓ **FichaICloud**: the thin adapter that puts CloudKit's `CKSyncEngine` behind FichaData's `ICloudSyncEngine`; the only part that loads CloudKit, and the Mac app alone links it.
 - ✓ **FichaCLI**: the `ficha` command's commands, with swift-argument-parser (ADR 0008).

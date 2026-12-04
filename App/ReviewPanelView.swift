@@ -103,8 +103,8 @@ struct ReviewPanelView: View {
     /// Whatever shows the note clears it first, in the same action, since a
     /// selection in the last note may lie past the end of the new one.
     @State private var noteSelection: TextSelection?
-    /// Whether the panel reads right to left, which says whether a card's
-    /// upper side can sit beside the ⋯ menu.
+    /// Whether the panel reads right to left, which says, with whether it
+    /// has a picture, whether a card's upper side can sit beside the ⋯ menu.
     @Environment(\.layoutDirection) private var layoutDirection
     /// Whether the panel looks as it does with the keyboard, which macOS
     /// draws a prominent button's color in: without it, Kind of is gray, as
@@ -624,7 +624,9 @@ struct ReviewPanelView: View {
     /// for it. An upper side that reads against the panel, a Spanish card in
     /// Arabic, always goes under the line at its top, since beside the menu it
     /// would start from where the menu ends, rather than from the panel's edge
-    /// as its lower side does.
+    /// as its lower side does. So does an upper side with a picture, so that
+    /// the picture centers in the panel's width, as its lower side's does,
+    /// rather than in what the menu leaves of it (#642).
     private func sides<TopLine: View>(
         of card: Card, _ way: Way, showingLowerSide: Bool, buttons: TopButtons, in panel: ReviewPanelModel,
         @ViewBuilder topLine: () -> TopLine
@@ -641,7 +643,9 @@ struct ReviewPanelView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         return ViewThatFits(in: .vertical) {
-            if layoutDirection.readsFromLeadingSide(card.text(on: way.upperSide)) {
+            if card.image(on: way.upperSide) == nil,
+                layoutDirection.readsFromLeadingSide(card.text(on: way.upperSide))
+            {
                 VStack(alignment: .leading, spacing: 16) {
                     header {
                         VStack(alignment: .leading, spacing: 8) {
@@ -933,9 +937,9 @@ struct ReviewPanelView: View {
     }
 
     /// The side on top, which `way` says, and Lucas sees first: its image,
-    /// fitted to the panel's width, above its text, large, with its
-    /// formatting (`SideText`), and its sound's ▶ under them, each when it
-    /// has one.
+    /// fitted to the panel's width and centered in it, above its text, large,
+    /// with its formatting (`SideText`), and its sound's ▶ under them, each
+    /// when it has one.
     private func upperSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
         let side = way.upperSide
         return VStack(alignment: .leading, spacing: 8) {
@@ -952,9 +956,9 @@ struct ReviewPanelView: View {
     }
 
     /// The other side, under a line, once Lucas flips the card: its image,
-    /// fitted to the panel's width, above its text, with its formatting, and
-    /// its sound's ▶ under them, each when it has one. Not the card's source,
-    /// which shows nowhere (#607).
+    /// fitted to the panel's width and centered in it, above its text, with
+    /// its formatting, and its sound's ▶ under them, each when it has one.
+    /// Not the card's source, which shows nowhere (#607).
     private func lowerSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
         let side = way.lowerSide
         return VStack(alignment: .leading, spacing: 8) {

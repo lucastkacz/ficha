@@ -402,6 +402,23 @@ enum Window: String, CaseIterable {
     /// front and back hold that card's text and formatting, as the bar makes
     /// them, the focus in its front, under the formatting bar.
     case cardsNewCardFormatted = "cards-new-card-formatted"
+    /// The review panel on a new card with a picture on each side, which the
+    /// tool adds to the sample cards, as `panel-card` draws it: on its front,
+    /// Argentina's flag hung upright, a narrow picture, centered in the
+    /// panel's width, above its question, at the leading edge, which
+    /// `--key space` flips to its back, the Sun of May, centered, above its
+    /// answer (#642).
+    case panelPicture = "panel-picture"
+    /// The review panel on a new card whose front is a picture alone, that
+    /// upright flag, centered, as many of Ficha's decks' cards are, which the
+    /// tool adds to the sample cards (#642). `--key space` flips it.
+    case panelPictureAlone = "panel-picture-alone"
+    /// The Cards window on Default with that card with a picture on each
+    /// side selected, the last of its tiles, its detail showing each
+    /// picture centered above its side's text (#642), which `--key cmd+l`
+    /// edits in the editor, whose wells hold each picture at their leading
+    /// edge, beside its Remove button.
+    case cardsPicture = "cards-picture"
     /// The Cards window on the deck of the sample's card set aside on its
     /// own, with that card selected: its tile dimmed, with an eye crossed out
     /// in its dot's place, the legend above the grid naming it, and its
@@ -531,9 +548,9 @@ final class Awaited<Value> {
     var result: Result<Value, any Error>?
 }
 
-/// A picture the tool draws, for the sample's card with images and for
-/// `--copy-image`, since it can't drag a file nor reach a clipboard with an
-/// image on it.
+/// A picture the tool draws, for the sample's card with images, the cards
+/// `addSamplePictureCards(in:)` adds and `--copy-image`, since it can't drag
+/// a file nor reach a clipboard with an image on it.
 enum SamplePicture: String, CaseIterable {
     /// Argentina's flag, 1,800 × 1,125 pixels, which Ficha shrinks as it
     /// comes in.
@@ -541,10 +558,19 @@ enum SamplePicture: String, CaseIterable {
     /// The flag's Sun of May alone, 600 × 600 pixels, on a transparent
     /// background, which Ficha keeps as a PNG.
     case sun
+    /// Argentina's flag hung upright, 1,125 × 1,800 pixels, its stripes
+    /// running down: a narrow picture, which a side shows narrower than its
+    /// width, so where it sits in that width shows (#642).
+    case upright
 
     /// The picture, as a PNG.
     func png() throws(RenderError) -> Data {
-        let size = self == .flag ? CGSize(width: 1800, height: 1125) : CGSize(width: 600, height: 600)
+        let size =
+            switch self {
+            case .flag: CGSize(width: 1800, height: 1125)
+            case .sun: CGSize(width: 600, height: 600)
+            case .upright: CGSize(width: 1125, height: 1800)
+            }
         guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
             let context = CGContext(
                 data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
@@ -562,6 +588,13 @@ enum SamplePicture: String, CaseIterable {
             drawSunOfMay(in: context, center: CGPoint(x: size.width / 2, y: size.height / 2), radius: stripe * 0.45)
         case .sun:
             drawSunOfMay(in: context, center: CGPoint(x: size.width / 2, y: size.height / 2), radius: 290)
+        case .upright:
+            let stripe = size.width / 3
+            context.setFillColor(CGColor(srgbRed: 0.455, green: 0.675, blue: 0.875, alpha: 1))
+            context.fill(CGRect(origin: .zero, size: size))
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(CGRect(x: stripe, y: 0, width: stripe, height: size.height))
+            drawSunOfMay(in: context, center: CGPoint(x: size.width / 2, y: size.height / 2), radius: stripe * 0.45)
         }
         guard let image = context.makeImage(),
             let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
@@ -685,7 +718,7 @@ let usage = """
                  keys: a-z, 0-9, =, -, return, escape, tab, space, delete, down; modifiers: cmd, shift, option,
                  which goes only with return, escape, tab, space, delete and down
       --type     text typed into what holds the focus, like a text field
-      --copy-image  a picture, flag or sun, copied to the tool's own pasteboard, for --key cmd+v to paste
+      --copy-image  a picture, flag, sun or upright, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
       --out      the PNG, by default .build/render/<window>-<light|dark>.png, or, with --frame,
                  .build/render/<window>-<seconds>-<light|dark>.png, so each frame keeps its own
@@ -796,7 +829,7 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
             request.actions.append(.type(text))
         case "--copy-image":
             guard let name = arguments.popFirst(), let picture = SamplePicture(rawValue: name) else {
-                throw RenderError(description: "--copy-image takes a picture: flag or sun.\n\(usage)")
+                throw RenderError(description: "--copy-image takes a picture: flag, sun or upright.\n\(usage)")
             }
             request.actions.append(.copyImage(picture))
         case "--copy-sound":
@@ -1732,6 +1765,10 @@ func model(for name: Window) throws -> AppModel {
         let engine = try sampleEngine(at: .inMemory).engine
         try addSampleArabicCard(in: engine)
         return try AppModel(engine: engine)
+    case .panelPicture, .panelPictureAlone, .cardsPicture:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try addSamplePictureCards(in: engine)
+        return try AppModel(engine: engine)
     case .panelFormatted, .cardsFormatted:
         let engine = try sampleEngine(at: .inMemory).engine
         try engine.create(try sampleFormattedCard())
@@ -2046,6 +2083,17 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
             of: model, selectingFirst: { $0.card.front == front },
             orElse: "The Cards window doesn't list the card with formatting: fix sampleFormattedCard().")
     case .cardsNewCardFormatted: return try formattedCardFormWindow(model: model)
+    case .panelPicture: return try panelWindow(model: model, on: samplePictureFront)
+    case .panelPictureAlone:
+        let alone = try model.engine.cards().first { $0.front.isEmpty && $0.image(on: .front) != nil }
+        guard let alone else {
+            throw RenderError(description: "No card's front is a picture alone: fix addSamplePictureCards(in:).")
+        }
+        return panelWindow(showing: model.startAppearance(with: [.new(alone)]))
+    case .cardsPicture:
+        return try cardsWindow(
+            of: model, selectingFirst: { $0.card.front == samplePictureFront },
+            orElse: "The Cards window lists no card with a picture on each side: fix addSamplePictureCards(in:).")
     case .cardsSetAside:
         return try markedCardWindow(
             of: model, .setAside, choosing: { $0.buriedAt != nil }, named: "card set aside on its own")
@@ -2155,6 +2203,31 @@ func cardsState(
     }
     state.select([wanted.id])
     return state
+}
+
+/// The front of the card with a picture on each side that
+/// `addSamplePictureCards(in:)` adds.
+let samplePictureFront = "¿Qué bandera es?"
+
+/// Adds two cards to the sample cards, made by hand, so that they live in
+/// Default with them, the last to come in, each with Argentina's flag hung
+/// upright on its front, a narrow picture, so that where it sits in the
+/// width shows (#642): one whose front is the picture alone, as many of
+/// Ficha's decks' cards are, and then one whose front has a question under
+/// it and whose back has the Sun of May above its answer.
+func addSamplePictureCards(in engine: Engine) throws {
+    let upright = try engine.addImage(SamplePicture.upright.png())
+    guard
+        let alone = CardContent(
+            type: nil, front: "", back: "La bandera de la Argentina.", tags: [], source: nil, frontImage: upright),
+        let withText = CardContent(
+            type: nil, front: samplePictureFront, back: "La de la Argentina, con el Sol de Mayo en el centro.",
+            tags: [], source: nil, frontImage: upright, backImage: try engine.addImage(SamplePicture.sun.png()))
+    else {
+        throw RenderError(description: "A card with the upright flag has a blank side: fix addSamplePictureCards(in:).")
+    }
+    try engine.create(alone)
+    try engine.create(withText)
 }
 
 /// The front of the card in Arabic `addSampleArabicCard(in:)` adds: the
@@ -2286,7 +2359,8 @@ func panelWindow(
     model: AppModel, on front: String, as panelCard: (Card) -> PanelCard = { .new($0) }
 ) throws -> NSWindow {
     guard let card = try model.engine.cards().first(where: { $0.front == front }) else {
-        throw RenderError(description: "No sample card's front is “\(front)”: fix SampleCards.swift.")
+        throw RenderError(
+            description: "No card's front is “\(front)”: fix SampleCards.swift, or the tool's function that adds it.")
     }
     return panelWindow(showing: model.startAppearance(with: [panelCard(card)]))
 }

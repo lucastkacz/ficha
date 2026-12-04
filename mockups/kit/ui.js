@@ -741,6 +741,10 @@
           </div>`,
         )}</div>`;
     }
+    // The card's upper side: beside the icons, or, with a picture, under
+    // them, so the picture centers in the panel's width, as the app has it (#642).
+    const upper = html`${card.picture && html`<${CardPicture} card=${card} />`}
+      ${card.front && html`<div className="upper">${card.front}</div>`}`;
     return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}
       onPointerDown=${() => app.touch()}>
       <div className="sides">
@@ -751,11 +755,11 @@
             ${card.tags.map((t) => html`<${Capsule} key=${t}>${t}</${Capsule}>`)}
             ${isNew && html`<${Capsule} tint>New</${Capsule}>`}
           </div>`}
-          ${card.picture && html`<${CardPicture} card=${card} />`}
-          ${card.front && html`<div className="upper">${card.front}</div>`}
+          ${!card.picture && upper}
         </div>
         <div className="icons">${icons}</div>
       </div>
+      ${card.picture && html`<div className="upper-side">${upper}</div>`}
       ${panel.flipped &&
       html`<div className="lower"><${Divider} /><div className="text">${card.back}</div></div>`}
       </div>
