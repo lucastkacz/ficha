@@ -66,6 +66,8 @@ public enum SettingsSection: Sendable, CaseIterable {
     case general
     /// Card size, with the keys that change it under it.
     case cardSize
+    /// The app's size.
+    case size
     /// About, at General's foot: which version of the app this is, its
     /// privacy policy, and the credits of the photos in Ficha's decks.
     case about
@@ -108,6 +110,7 @@ public enum SettingsSection: Sendable, CaseIterable {
         switch self {
         case .general: [.startAtLogin, .dueCountInMenuBar]
         case .cardSize: [.cardSize]
+        case .size: []
         case .about: [.version, .privacyPolicy, .photoCredits]
         case .howFast: [.pace]
         case .upNext: [.queue]
@@ -140,6 +143,8 @@ public enum SettingsRow: Sendable, CaseIterable {
     case dueCountInMenuBar
     /// How large a card's text and images show.
     case cardSize
+    /// The app's size.
+    case size
     /// Which version of the app this is.
     case version
     /// The link to Ficha's privacy policy.
@@ -218,16 +223,4 @@ public enum SettingsRow: Sendable, CaseIterable {
     case copies
     /// The button that opens the Diagnostics window.
     case diagnostics
-}
-
-extension SettingsRow {
-    /// The window whose card size the row reads and sets, or nil for a row
-    /// that sets none: the Card size row sets the review panel's, since the
-    /// Cards window's is set with ⌘+, ⌘− and ⌘0 in it (#605).
-    public var cardSizeWindow: CardSizeWindow? {
-        switch self {
-        case .cardSize: .reviewPanel
-        default: nil
-        }
-    }
 }

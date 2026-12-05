@@ -13,7 +13,7 @@ struct SettingsTabsTests {
     static let rowsBefore: [(tab: String, title: String, row: SettingsRow)] = [
         ("General", "Start at login", .startAtLogin),
         ("General", "Show how many cards are due in the menu bar", .dueCountInMenuBar),
-        ("General", "Card size", .cardSize),
+        ("General", "Card size", .size),
         ("Appearances", "Start at", .activeHoursStart),
         ("Appearances", "End at", .activeHoursEnd),
         ("Appearances", "At least this long apart", .separation),
@@ -59,6 +59,14 @@ struct SettingsTabsTests {
             #expect(rows.count { $0 == row } == 1, "\(row)")
         }
         #expect(SettingsTab.allCases.flatMap(\.sections).count == SettingsSection.allCases.count)
+    }
+
+    @Test(
+        "General's Size row, in a section of its own, sets the app's one size, where the Card size row set the review panel's",
+        .bug(id: 661))
+    func theSizeRowIsTheApps() {
+        #expect(SettingsTab.general.sections == [.general, .size, .about])
+        #expect(SettingsSection.size.rows == [.size])
     }
 
     @Test(
