@@ -46,15 +46,15 @@ The subject a card lives in, like "historia" or "Great Works of Art". Each card 
 _Avoid_: collection, category, nested deck, subdeck, parent
 
 **Folder**:
-What sorts the user's decks in the Cards window, as "Flores" holds Flores de Argentina and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052). Ficha's decks come in three folders, and each comes into its own, made when the user has none by that name (ADR 0054). The Welcome page's line calls them categories, and nothing else does (ADR 0055, provisional).
-_Avoid_: collection, group, parent deck
+What sorts the user's decks in the Cards window, as "Flores" holds Flores de Argentina and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052). Ficha's decks come in three folders, and each comes into its own, made when the user has none by that name (ADR 0054). The Welcome page's line over them, "Pick a category, or make your own deck.", calls them categories, Lucas's word, and nothing else does (ADR 0055, provisional).
+_Avoid_: collection, group, parent deck, category, but in that line
 
 **Default**:
 The home deck of a card the user didn't put in a deck, or of one that came in with none. It can't be renamed or deleted.
 _Avoid_: no deck, unsorted, inbox
 
 **Ficha's decks**:
-The eight small decks Ficha comes with, in Spanish for now, in three folders: Flores, with Flores de Argentina, Flores de florería and Flores del mundo; Arte argentino, with Pinturas and Esculturas; and Palabras, with Palabras lindas, Lunfardo and Originarias (ADR 0054). A card with a picture asks under it what it shows, as "¿Qué flor es?", and its back has formatting. The user picks one deck at the Welcome page, which offers the folders first and then a folder's decks, or later, one deck or a whole folder, with Add All…, in the Cards window, which lists them by folder too (ADR 0055, provisional); they see all of a deck's cards before adding it, there or with Preview… at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
+The eight small decks Ficha comes with, in Spanish for now, in three folders: Flores, with Flores de Argentina, Flores de florería and Flores del mundo; Arte argentino, with Pinturas and Esculturas; and Palabras, with Palabras lindas, Lunfardo and Originarias (ADR 0054). A card with a picture asks under it what it shows, as "¿Qué flor es?", and its back has formatting. The user picks one deck at the Welcome page (provisional), which offers the folders first and then a folder's decks, or later, one deck or a whole folder, with Add All…, in the Cards window, which lists them by folder too (ADR 0055); they see all of a deck's cards before adding it, there or with Preview… at the Welcome page. Once added, a deck is the user's like any other, and an update of the app doesn't touch it. The user has added one while any of its cards, front and back, is among theirs, in whatever deck; deleting all of them offers it again.
 _Avoid_: sample cards, starter deck, preset
 
 **Description**:
@@ -70,7 +70,7 @@ A label a card carries, which can cross decks, like "Renaissance" or "inflación
 _Avoid_: topic, category, deck
 
 **Set aside**:
-Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, also those that move in later, except one still in a deck that isn't set aside, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. A deck says above its cards whether it's in the user's reviews or set aside, with Set Aside, or Put Back, beside it, and its menu holds Set Aside too (ADR 0055). Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or each deck it's in, still is.
+Taking a card out of the user's reviews for now, flagged or not, as when they no longer want to see it; or every card of a deck, also those that move in later, except one still in a deck that isn't set aside, as when they're done with a subject. Nothing is deleted: a card keeps its progress and its review log, and its deck still lists it, a card set aside on its own dimmed. Putting it back, in the Cards window or through the `ficha` CLI, puts each card where it would stand without it, so a card stays set aside while it, or each deck it's in, still is. In the Cards window, a deck says above its cards whether it's in the user's reviews or set aside, with Set Aside, or Put Back, beside it, and the deck's menu holds Set Aside too (ADR 0055).
 _Avoid_: bury, pause, suspend, archive, hide, inactive
 
 **Source**:
@@ -207,7 +207,7 @@ A card the user hasn't reviewed yet, and that no import brought with its progres
 _Avoid_: unseen, fresh
 
 **Pace**:
-How many new cards a day the user meets, one pace for all decks, as How fast? and Settings say under their titles: Chill, Steady or Faster, which Ficha asks as a deck with cards comes in, and at the Welcome page, never for a deck the user makes, empty, in the Cards window (ADR 0055).
+How many new cards a day the user meets, one pace for all decks, as How fast? says under its title, and Settings' Pace tab too: Chill, Steady or Faster. Ficha asks it as a deck with cards comes in, and once at the Welcome page, for whatever deck is picked there (provisional); a deck the user makes in the Cards window, with no card, asks none (ADR 0055).
 _Avoid_: speed, rhythm, daily limit
 
 **Reviews a day**:
