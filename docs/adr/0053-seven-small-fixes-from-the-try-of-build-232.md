@@ -1,6 +1,6 @@
 # Seven small fixes from the try of build 232
 
-> Changed in part by [ADR 0055](0055-five-small-fixes-from-the-try-of-build-239.md), under which the Welcome page's decks step offers the folders first, with other words under its question (2026-12-05).
+> Changed in part by [ADR 0055](0055-five-small-fixes-from-the-try-of-build-239.md), under which the Welcome page's decks step says other words under its question, "Pick a category, or make your own deck." (2026-12-05).
 
 On 2026-12-04 Lucas tried build 232 on his Mac as someone new would, the round after ADR 0050's and ADR 0052's, and listed eleven findings. `/idea` filed them as nine issues, #638 to #646. Two need a debate of their own, on Ficha's decks (#644 and #645). Seven were small enough to decide without one, and he approved them the same night, in the artifact "Arreglos del 232: decisión", with no notes on its pieces: #638 to #643 and #646, below. It changes ADR 0052 in part: the Welcome page's words and size, and its Preview…, a sheet there (provisional). It follows ADR 0025, ADR 0030, ADR 0031, ADR 0033, ADR 0034, ADR 0035, ADR 0036, ADR 0037, ADR 0040, ADR 0041, ADR 0044 and ADR 0048.
 
