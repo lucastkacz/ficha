@@ -613,9 +613,10 @@ struct CardsView: View {
             return Failure(
                 title: LocalizedStringResource(
                     "Couldn't make the deck",
-                    comment:
-                        "An alert's title in the Cards window's New Deck sheet, after New Deck… in the sidebar and OK."
-                ),
+                    comment: """
+                        An alert's title in the Cards window's New Deck sheet, after New Deck… in the sidebar and \
+                        Create, which may put the deck first in the queue.
+                        """),
                 error: error)
         case .startHowFast:
             return Failure(
