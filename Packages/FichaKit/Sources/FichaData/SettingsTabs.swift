@@ -1,17 +1,21 @@
 import FichaCore
 import Foundation
 
-// Settings' five tabs (ADR 0033, ADR 0034, ADR 0041, #492), each row where the
-// desktop mock placed it, which Lucas approved on 2026-11-25: General, with
+// Settings' six tabs (ADR 0033, ADR 0034, ADR 0041, ADR 0056, #492, #663),
+// each row where the desktop mock placed it, which Lucas approved on
+// 2026-11-25, with Panel since 2026-12-05: General, with the app's Size and
 // About at its foot, Photo credits… among it (ADR 0050); Pace, How fast? and
 // the queue new cards come from; Interruptions, when the review panel shows
 // up, with the bar of Ficha's day under the active hours and the reviews a
-// day under the cards per appearance (ADR 0046), what holds it back and how
-// it behaves once it's up; Sync; and Advanced, Anki's settings, Next day
-// starts at among them, there but out of sight, the offer to flag a card
-// forgotten often, the backups and Diagnostics. Which tab lists which
-// section, and which section which rows, is decided here, and the app draws
-// each tab from it, in its order, so no row is lost on the way.
+// day under the cards per appearance (ADR 0046), and what holds it back;
+// Panel, how the review panel behaves once it's up on its own; Sync; and
+// Advanced, Anki's settings, Next day starts at among them, there but out
+// of sight, the offer to flag a card forgotten often, the backups and
+// Diagnostics. Which tab lists which section, and which section which rows,
+// is decided here, and so is how each row says what it does, by a line
+// under its name, which the app words, or by its section's footer (ADR
+// 0056): the app draws each tab from it, in its order, so no row is lost on
+// the way, and none comes without saying what it does.
 
 /// A tab of the Settings window. Its raw value is how the app's preferences
 /// keep the tab Settings was left on, and its tab's identifier, so it never
@@ -27,10 +31,12 @@ public enum SettingsTab: String, Sendable, CaseIterable {
     /// The tab that holds the rows of the tab `stored` named, as the app's
     /// preferences kept the tab Settings was left on, one of these or of
     /// the seven tabs before #492, so Settings opens where those rows are:
-    /// nil for a name no tab had.
+    /// nil for a name no tab had. The Review panel tab's rows went to
+    /// Interruptions with #492, and on to Panel with #663.
     public init?(stored: String) {
         switch stored {
-        case "appearances", "reviewPanel": self = .interruptions
+        case "appearances": self = .interruptions
+        case "reviewPanel": self = .panel
         // Scheduling's was the Ladder tab's, which it replaced (#404).
         case "ladder", "backups": self = .advanced
         case "about": self = .general
@@ -49,8 +55,8 @@ public enum SettingsTab: String, Sendable, CaseIterable {
         switch self {
         case .general: [.general, .size, .about]
         case .pace: [.howFast, .upNext]
-        case .interruptions: [.whenFichaShowsUp, .holdAppearancesBack, .reviewPanel]
-        case .panel: []
+        case .interruptions: [.whenFichaShowsUp, .holdAppearancesBack]
+        case .panel: [.reviewPanel]
         case .sync: [.sync, .decksToSync]
         case .advanced:
             [
@@ -80,7 +86,8 @@ public enum SettingsSection: Sendable, CaseIterable {
     case whenFichaShowsUp
     /// What holds an appearance back.
     case holdAppearancesBack
-    /// How the review panel behaves when it shows up on its own.
+    /// How the review panel behaves when it shows up on its own: Panel's
+    /// one section (#663).
     case reviewPanel
     /// Sync through iCloud, and which cards sync.
     case sync
@@ -226,29 +233,53 @@ public enum SettingsRow: Sendable, CaseIterable {
 
 /// How a row of Settings says what it does (ADR 0056, #663).
 public enum SettingsRowExplanation: Sendable, Hashable {
-    /// A line under its name, `SettingsLine`, which the app words.
+    /// A line under its name, at most about fourteen words, which
+    /// `SettingsRow.line(with:)` picks and the app words.
     case line
-    /// Its own line under its name, from before #663.
+    /// Its own line under its name, from before #663, whose words it keeps:
+    /// Meetings', Videos' and Diagnostics'.
     case itsOwnLine
-    /// Its section's footer.
+    /// Its section's footer, which says it: Size, How fast?, Up next, the
+    /// learning and relearning steps, the offer to flag a card forgotten
+    /// often with its count, and Decks to sync's ticks.
     case itsSectionsFooter
-    /// It holds no setting.
+    /// It holds no setting: what it says or does is all it is, such as the
+    /// version, the bar of Ficha's day or the copies.
     case holdsNoSetting
 }
 
 /// The line under a row's name that says what its setting does, which the
-/// app words (ADR 0056, #663).
+/// app words, from its String Catalog (ADR 0056, #663).
 public enum SettingsLine: Sendable, Hashable {
-    /// The row's one line.
+    /// The row's one line, whatever its setting holds.
     case of(SettingsRow)
     /// Take the keyboard's line, which says what the option chosen does.
     case takeTheKeyboard(FocusMode)
 }
 
 extension SettingsRow {
-    /// How the row says what it does. A stub until #663 is built.
-    public var explanation: SettingsRowExplanation { .holdsNoSetting }
+    /// How the row says what it does.
+    public var explanation: SettingsRowExplanation {
+        switch self {
+        case .meetings, .videos, .diagnostics: .itsOwnLine
+        case .size, .pace, .queue, .learningSteps, .relearningSteps, .offerToFlag, .forgottenOftenAfter, .decksToSync:
+            .itsSectionsFooter
+        case .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies:
+            .holdsNoSetting
+        case .startAtLogin, .dueCountInMenuBar, .activeHoursStart, .activeHoursEnd, .separation,
+            .cardsPerAppearance, .reviewsADay, .lookAhead, .waitAfterWaking, .fullScreenApps,
+            .waitAfterSuppression, .takeTheKeyboard, .idleBeforeTakingTheKeyboard, .closeWhenUntouched,
+            .syncWithICloud, .cardsToSync, .desiredRetention, .longestInterval, .nextDayStartsAt,
+            .backupFrequency, .backupsKept:
+            .line
+        }
+    }
 
-    /// The line under the row's name. A stub until #663 is built.
-    public func line(with settings: ReviewSettings) -> SettingsLine? { nil }
+    /// The line under the row's name, with `settings` as they are, or nil
+    /// for a row that says what it does otherwise, or holds no setting:
+    /// Take the keyboard's says what its option chosen does.
+    public func line(with settings: ReviewSettings) -> SettingsLine? {
+        guard explanation == .line else { return nil }
+        return self == .takeTheKeyboard ? .takeTheKeyboard(settings.focusMode) : .of(self)
+    }
 }

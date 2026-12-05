@@ -72,7 +72,7 @@ struct SettingsTabsTests {
     }
 
     @Test(
-        "Settings has five tabs, General, Pace, Interruptions, Sync and Advanced: General ends with About, Pace shows How fast? and the queue of decks, and Advanced the learning and relearning steps, the desired retention, the longest interval and Diagnostics",
+        "General ends with About, Pace shows How fast? and the queue of decks, and Advanced the learning and relearning steps, the desired retention, the longest interval and Diagnostics",
         .bug(id: 492))
     func eachTabShowsWhatTheIssueAsks() {
         let advanced = SettingsTab.advanced.sections.flatMap(\.rows)

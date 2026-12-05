@@ -388,7 +388,7 @@
   .card-form .added { margin-right: auto; align-self: center; color: var(--secondary-label); font-size: var(--text-callout); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card-form .added::before { content: '✓ '; color: var(--green); font-weight: 700; }
 
-  /* ---------- Settings in five tabs (#492) ---------- */
+  /* ---------- Settings in six tabs (#492, #663) ---------- */
   .settings { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--form-bg); }
   .settings .toolbar { display: flex; justify-content: center; gap: 4px; padding: 0 10px 8px; background: var(--window-bg); border-bottom: 1px solid var(--separator); }
   .settings .tab {
@@ -474,7 +474,8 @@
    * and the finish date, in How fast? and the Cards window (#491); Ficha's
    * decks (#458) and the Welcome page that offers them (#467), which opens
    * on Ficha at work and ends on Shall we begin? (#597); Settings in
-   * five tabs, with where each of today's rows went (#492); the card form,
+   * six tabs, with where each of today's rows went (#492) and Panel
+   * (#663), each setting saying what it does under its name; the card form,
    * with no tags and no type (#538); Open Deck…, which brings in a deck's
    * .ficha someone sent, with How fast? for it (#554), the one file that
    * comes in, with no Import or Export (#542); a deck's description,
@@ -1521,8 +1522,11 @@
   }
 
   // ---------------------------------------------------------------------
-  // SettingsWindow: five tabs (#492). Each of today's rows sits where
-  // Lucas approved it on 2026-11-25.
+  // SettingsWindow: six tabs (#492, #663). Each of today's rows sits where
+  // Lucas approved it on 2026-11-25, and the review panel's three in Panel
+  // since 2026-12-05 (ADR 0056). Each row that holds a setting says what it
+  // does in a line under its name, as FichaData's `SettingsRow.explanation`
+  // decides, or its section's footer says it.
   // ---------------------------------------------------------------------
   const Origins = createContext(true);
   /** The mock's note on where a row was: today's tab, or "New". */
@@ -1533,8 +1537,9 @@
   }
   const Group = ({ title, sub, footer, children }) => html`<section className="fgroup">${title && html`<h4>${title}</h4>`}
     ${sub && html`<p className="fsub">${sub}</p>`}<div className="fbox">${children}</div>${footer && html`<p className="ffoot">${footer}</p>`}</section>`;
-  const Row = ({ label, sub, from, children }) => html`<div className="frow">
-    <div className="flabel"><span>${label}</span>${sub && html`<small>${sub}</small>`}<${Origin} from=${from} /></div>
+  /** A row: its name, the line that says what it does (`line`, ADR 0056), then what it says of itself (`sub`). */
+  const Row = ({ label, line, sub, from, children }) => html`<div className="frow" title=${line}>
+    <div className="flabel"><span>${label}</span>${line && html`<small>${line}</small>`}${sub && html`<small>${sub}</small>`}<${Origin} from=${from} /></div>
     <div className="fcontrol">${children}</div></div>`;
   const Toggle = ({ on, onChange, label, disabled }) => html`<button type="button" role="switch" aria-checked=${on}
     aria-label=${label} className="switch" disabled=${disabled} onClick=${() => onChange(!on)}><i /></button>`;
@@ -1596,6 +1601,8 @@
     { id: 'general', name: 'General', icon: sIcon(html`<circle cx="10" cy="10" r="2.6" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" />`) },
     { id: 'pace', name: 'Pace', icon: sIcon(html`<path d="M3.5 13.5a6.5 6.5 0 1 1 13 0" /><path d="m10 13.5 3.2-4.2" /><circle cx="10" cy="13.5" r="1" fill="currentColor" />`) },
     { id: 'interruptions', name: 'Interruptions', icon: sIcon(html`<circle cx="10" cy="10" r="7" /><path d="M10 5.8V10l2.8 1.8" />`) },
+    // A small window, as the app's SF Symbol macwindow (#663).
+    { id: 'panel', name: 'Panel', icon: sIcon(html`<rect x="3" y="4.5" width="14" height="11" rx="2" /><path d="M3 7.5h14" /><circle cx="5.2" cy="6" r="0.5" fill="currentColor" /><circle cx="6.9" cy="6" r="0.5" fill="currentColor" />`) },
     { id: 'sync', name: 'Sync', icon: sIcon(html`<path d="M6 15.5h8.2a3.3 3.3 0 0 0 .3-6.6A4.7 4.7 0 0 0 5.5 8.2 3.7 3.7 0 0 0 6 15.5z" />`) },
     { id: 'advanced', name: 'Advanced', icon: sIcon(html`<path d="M4 5.5h12M4 10h12M4 14.5h12" /><circle cx="7.5" cy="5.5" r="1.6" fill="var(--window-bg)" /><circle cx="12.5" cy="10" r="1.6" fill="var(--window-bg)" /><circle cx="8.5" cy="14.5" r="1.6" fill="var(--window-bg)" />`) },
   ];
@@ -1603,8 +1610,8 @@
   function GeneralTab({ app, state, prefs, setPrefs }) {
     return html`
       <${Group}>
-        <${Row} label="Start at login" from="General"><${Toggle} label="Start at login" on=${prefs.login} onChange=${(login) => setPrefs({ ...prefs, login })} /></${Row}>
-        <${Row} label="Show how many cards are due in the menu bar" from="General">
+        <${Row} label="Start at login" line="Ficha opens on its own when you turn on the Mac" from="General"><${Toggle} label="Start at login" on=${prefs.login} onChange=${(login) => setPrefs({ ...prefs, login })} /></${Row}>
+        <${Row} label="Show how many cards are due in the menu bar" line="A number beside Ficha's icon. Off, the icon alone" from="General">
           <${Toggle} label="Show how many cards are due" on=${prefs.showsDueCount} onChange=${(showsDueCount) => setPrefs({ ...prefs, showsDueCount })} /></${Row}>
       </${Group}>
       <${Group} footer="Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back.">
@@ -1658,38 +1665,51 @@
     const [from, to] = s.activeHours;
     return html`
       <${Group} title="When Ficha shows up">
-        <${Row} label="Start at" from="Appearances"><${Popup} label="Start at" value=${from} onChange=${(v) => app.setSetting('activeHours', [v, to])}
+        <${Row} label="Start at" line="The earliest Ficha shows up on its own" from="Appearances"><${Popup} label="Start at" value=${from} onChange=${(v) => app.setSetting('activeHours', [v, to])}
           options=${Array.from({ length: 24 }, (_, i) => i).filter((h) => activeHoursOK(h, to)).map((h) => ({ value: h, label: hourLabel(h) }))} /></${Row}>
-        <${Row} label="End at" from="Appearances"><${Popup} label="End at" value=${to} onChange=${(v) => app.setSetting('activeHours', [from, v])}
+        <${Row} label="End at" line="The latest. After it, cards wait for the next day" from="Appearances"><${Popup} label="End at" value=${to} onChange=${(v) => app.setSetting('activeHours', [from, v])}
           options=${Array.from({ length: 24 }, (_, i) => i + 1).filter((h) => activeHoursOK(from, h))
             .map((h) => ({ value: h, label: h < from ? `${hourLabel(h)} next day` : hourLabel(h) }))} /></${Row}>
         <${DayBar} app=${app} />
-        <${Row} label="At least this long apart" from="Appearances"><${Popup} label="Apart" value=${s.separation} onChange=${set('separation')}
+        <${Row} label="At least this long apart" line="The shortest wait between two appearances" from="Appearances"><${Popup} label="Apart" value=${s.separation} onChange=${set('separation')}
           options=${minutes([10, 15, 20, 30, 45, 60, 90, 120, 180, 240])} /></${Row}>
-        <${Row} label="Cards per appearance" from="Appearances">
+        <${Row} label="Cards per appearance" line="At most this many each time Ficha shows up" from="Appearances">
           <${Popup} label="Cards per appearance" value=${s.cardsPerAppearance} onChange=${set('cardsPerAppearance')}
             options=${Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></${Row}>
-        <${Row} label="Reviews a day, at most" from="new"><${Popup} label="Reviews a day, at most" value=${s.reviewsADay}
+        <${Row} label="Reviews a day, at most" line="Cards you've learned, coming back. Past this, they wait for the next day" from="new"><${Popup} label="Reviews a day, at most" value=${s.reviewsADay}
           onChange=${set('reviewsADay')} options=${reviewsADayOptions(s.reviewsADay)} /></${Row}>
-        <${Row} label="Bring along cards due within" from="Appearances"><${Popup} label="Look-ahead" value=${s.lookAhead} onChange=${set('lookAhead')}
+        <${Row} label="Bring along cards due within" line="A card due this soon comes now, so Ficha interrupts you once, not twice" from="Appearances"><${Popup} label="Look-ahead" value=${s.lookAhead} onChange=${set('lookAhead')}
           options=${minutes([0, 5, 10, 15, 20, 30, 45, 60])} /></${Row}>
-        <${Row} label="After the Mac wakes, wait" from="Appearances"><${Popup} label="After waking" value=${s.waitAfterWaking} onChange=${set('waitAfterWaking')}
+        <${Row} label="After the Mac wakes, wait" line="So no card greets you the second you open the Mac" from="Appearances"><${Popup} label="After waking" value=${s.waitAfterWaking} onChange=${set('waitAfterWaking')}
           options=${minutes([0, 1, 2, 3, 5, 10, 15])} /></${Row}>
       </${Group}>
       <${Group} title="Hold appearances back during">
         <${Row} label="Meetings" sub="The camera or the microphone in use" from="Appearances"><${Toggle} label="Meetings" on=${hold('meeting')} onChange=${setHold('meeting')} /></${Row}>
         <${Row} label="Videos" sub="An app keeping the display awake" from="Appearances"><${Toggle} label="Videos" on=${hold('video')} onChange=${setHold('video')} /></${Row}>
-        <${Row} label="Full-screen apps" from="Appearances"><${Toggle} label="Full-screen apps" on=${hold('fullScreen')} onChange=${setHold('fullScreen')} /></${Row}>
-        <${Row} label="Then wait" from="Appearances"><${Popup} label="Then wait" value=${s.waitAfterSuppression} onChange=${set('waitAfterSuppression')}
+        <${Row} label="Full-screen apps" line="An app that fills the whole screen" from="Appearances"><${Toggle} label="Full-screen apps" on=${hold('fullScreen')} onChange=${setHold('fullScreen')} /></${Row}>
+        <${Row} label="Then wait" line="How long Ficha waits once one of these, or a Focus, ends" from="Appearances"><${Popup} label="Then wait" value=${s.waitAfterSuppression} onChange=${set('waitAfterSuppression')}
           options=${minutes([0, 1, 2, 3, 5, 10, 15])} /></${Row}>
-      </${Group}>
+      </${Group}>`;
+  }
+
+  /** What Take the keyboard's option does, as the app's line under it says (#663). */
+  const TAKE_THE_KEYBOARD_LINES = {
+    never: 'The keys stay with what you were doing until you click the panel',
+    idle: 'The panel waits until you stop typing. Then the keys answer the card, with no click',
+    always: 'The keys answer the card the moment it shows up, even mid-sentence',
+  };
+
+  function PanelTab({ app, prefs, setPrefs }) {
+    const s = app.settings;
+    const set = (key) => (v) => app.setSetting(key, v);
+    return html`
       <${Group} title="The review panel" footer="When it shows up on its own. Opened with Review now, it takes the keyboard at once.">
-        <${Row} label="Take the keyboard" from="Review panel"><${Popup} label="Take the keyboard" value=${prefs.focus}
+        <${Row} label="Take the keyboard" line=${TAKE_THE_KEYBOARD_LINES[prefs.focus]} from="Review panel"><${Popup} label="Take the keyboard" value=${prefs.focus}
           onChange=${(focus) => setPrefs({ ...prefs, focus })}
           options=${[{ value: 'never', label: 'Never' }, { value: 'idle', label: "Once you're idle" }, { value: 'always', label: 'Always' }]} /></${Row}>
-        <${Row} label="Idle for" from="Review panel"><${Popup} label="Idle for" value=${prefs.idle} disabled=${prefs.focus !== 'idle'}
+        <${Row} label="Idle for" line="No keys and no mouse for this long" from="Review panel"><${Popup} label="Idle for" value=${prefs.idle} disabled=${prefs.focus !== 'idle'}
           onChange=${(idle) => setPrefs({ ...prefs, idle })} options=${[1, 2, 3, 5, 10, 15, 30].map((v) => ({ value: v, label: `${v} s` }))} /></${Row}>
-        <${Row} label="Close it when untouched for" from="Review panel"><${Popup} label="Auto-close" value=${s.autoClose} onChange=${set('autoClose')}
+        <${Row} label="Close it when untouched for" line="A panel you don't touch closes. Its cards come back later" from="Review panel"><${Popup} label="Auto-close" value=${s.autoClose} onChange=${set('autoClose')}
           options=${minutes([1, 2, 3, 5, 10, 15, 20, 30, 60])} /></${Row}>
       </${Group}>`;
   }
@@ -1698,8 +1718,8 @@
     const added = state.decks.filter((d) => d.added);
     return html`
       <${Group} footer="Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups.">
-        <${Row} label="Sync with iCloud" from="Sync"><${Toggle} label="Sync with iCloud" on=${prefs.sync} onChange=${(sync) => setPrefs({ ...prefs, sync })} /></${Row}>
-        <${Row} label="Cards to sync" from="Sync"><${Popup} label="Cards to sync" value=${prefs.syncWhat} disabled=${!prefs.sync}
+        <${Row} label="Sync with iCloud" line="The same cards on each of your devices, in your private iCloud" from="Sync"><${Toggle} label="Sync with iCloud" on=${prefs.sync} onChange=${(sync) => setPrefs({ ...prefs, sync })} /></${Row}>
+        <${Row} label="Cards to sync" line="Every card, or only the decks you pick" from="Sync"><${Popup} label="Cards to sync" value=${prefs.syncWhat} disabled=${!prefs.sync}
           onChange=${(syncWhat) => setPrefs({ ...prefs, syncWhat })}
           options=${[{ value: 'all', label: 'Every card' }, { value: 'decks', label: 'Decks to sync' }]} /></${Row}>
       </${Group}>
@@ -1720,12 +1740,13 @@
         <${Row} label="Steps" from="Scheduling"><span className="chips"><${Capsule}>1h</${Capsule}></span></${Row}>
       </${Group}>
       <${Group} footer="A higher retention means shorter intervals and more reviews a day. A change applies from each card's next review.">
-        <${Row} label="Desired retention" sub="From 70% to 99%" from="Scheduling">
+        <${Row} label="Desired retention" line="How sure you want to be of a card when it comes back. Higher means more reviews"
+          sub="From 70% to 99%" from="Scheduling">
           <span className="num">${Math.round(r * 100)}%</span><${Stepper} label="Desired retention" onStep=${step} /></${Row}>
-        <${Row} label="Longest interval" sub="In days, or no limit" from="Scheduling"><span className="num">No limit</span></${Row}>
+        <${Row} label="Longest interval" line="The longest a card waits between two reviews" sub="In days, or no limit" from="Scheduling"><span className="num">No limit</span></${Row}>
       </${Group}>
       <${Group} footer="Ficha's day runs from this hour to the same hour the next day, and your new cards a day count by it.">
-        <${Row} label="Next day starts at" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}
+        <${Row} label="Next day starts at" line="Ficha's day turns over at this hour, not at midnight" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}
           onChange=${(v) => app.setSetting('dayStartsAtHour', v)}
           options=${Array.from({ length: 24 }, (_, h) => ({ value: h, label: hourLabel(h) }))} /></${Row}>
       </${Group}>
@@ -1737,9 +1758,9 @@
           <${Stepper} label="Times" onStep=${(d) => setPrefs({ ...prefs, flagAfter: Math.min(20, Math.max(4, prefs.flagAfter + d)) })} /></${Row}>`}
       </${Group}>
       <${Group} title="Backups">
-        <${Row} label="Back up" from="Backups"><${Popup} label="Back up" value=${prefs.backup} onChange=${(backup) => setPrefs({ ...prefs, backup })}
+        <${Row} label="Back up" line="A copy of your cards, saved on this Mac" from="Backups"><${Popup} label="Back up" value=${prefs.backup} onChange=${(backup) => setPrefs({ ...prefs, backup })}
           options=${[{ value: 'hour', label: 'Every hour' }, { value: 'day', label: 'Every day' }, { value: 'week', label: 'Every week' }]} /></${Row}>
-        <${Row} label="Backups to keep" from="Backups"><${Popup} label="Backups to keep" value=${prefs.keep} onChange=${(keep) => setPrefs({ ...prefs, keep })}
+        <${Row} label="Backups to keep" line="The oldest go as new ones come" from="Backups"><${Popup} label="Backups to keep" value=${prefs.keep} onChange=${(keep) => setPrefs({ ...prefs, keep })}
           options=${Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></${Row}>
         <${Row} label="Last backup" sub="Today, 8:00" from="Backups"><${Button} title="Back Up Now" /></${Row}>
         <${Row} label="Folder" sub="Ficha › Backups" from="Backups"><${Button} title="Show in Finder" /></${Row}>
@@ -1771,6 +1792,7 @@
           ${tab === 'general' && html`<${GeneralTab} ...${props} />`}
           ${tab === 'pace' && html`<${PaceTab} ...${props} />`}
           ${tab === 'interruptions' && html`<${InterruptionsTab} ...${props} />`}
+          ${tab === 'panel' && html`<${PanelTab} ...${props} />`}
           ${tab === 'sync' && html`<${SyncTab} ...${props} />`}
           ${tab === 'advanced' && html`<${AdvancedTab} ...${props} />`}
         </div>
@@ -1941,8 +1963,8 @@
         first card.", and Open Deck… is a row at the sidebar's foot, with ⌘O (#660). No Capture and no inbox: a card flagged in the panel leaves the
         reviews and waits in its deck, its flag in its dot's place and its note in the detail, until it's fixed; 25
         days in opens with one in Palabras lindas.</li>
-      <li>Settings in five tabs, as Lucas approved them. "Settings: Show where from" marks each row with the tab it
-        was in today.</li>
+      <li>Settings in six tabs, as Lucas approved them, Panel among them (#663), with a line under each setting's
+        name that says what it does. "Settings: Show where from" marks each row with the tab it was in before #492.</li>
       <li>One size for the whole app (ADR 0056, #661): ⌘+, ⌘− and ⌘0, from any of Ficha's windows, or Settings'
         Size, from 80% to 200%, grow and shrink the text, rows, controls and cards of the review panel, the Cards
         window, Settings and the Welcome page, each window growing within the screen, Settings' height staying three

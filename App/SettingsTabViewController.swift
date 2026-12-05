@@ -25,8 +25,14 @@ extension SettingsTab {
             String(
                 localized: "Interruptions",
                 comment: """
-                    A tab of the Settings window: when the review panel shows up on its own, what holds it back, and \
-                    how it behaves once it's up.
+                    A tab of the Settings window: when the review panel shows up on its own, and what holds it back.
+                    """)
+        case .panel:
+            String(
+                localized: "Panel",
+                comment: """
+                    A tab of the Settings window: how the review panel behaves once it shows up on its own, whether \
+                    it takes the keyboard and when it closes.
                     """)
         case .sync: String(localized: "Sync", comment: "A tab of the Settings window: sync through iCloud.")
         case .advanced:
@@ -45,6 +51,9 @@ extension SettingsTab {
         case .general: "gearshape"
         case .pace: "speedometer"
         case .interruptions: "clock"
+        // One of SF Symbols' small windows, as the review panel is one
+        // (ADR 0056).
+        case .panel: "macwindow"
         case .sync: "icloud"
         case .advanced: "slider.horizontal.3"
         }
@@ -80,8 +89,8 @@ final class SettingsTabsWidth {
     var points: CGFloat = 500
 }
 
-/// The Settings window's content, as a Mac's usual settings window: its five
-/// tabs in the toolbar (#492), each as tall as its settings up to a cap,
+/// The Settings window's content, as a Mac's usual settings window: its six
+/// tabs in the toolbar (#492, #663), each as tall as its settings up to a cap,
 /// past which it scrolls, three quarters of the screen until Lucas drags
 /// the window's corner, and then the height he dragged it to, for every tab,
 /// as `SettingsHeight` decides (#603); and the window as tall as the

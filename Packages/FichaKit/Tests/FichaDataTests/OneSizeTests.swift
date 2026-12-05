@@ -55,7 +55,7 @@ struct OneSizeTests {
         #expect(largest.panelWidth(within: 600) == 600)
     }
 
-    // Settings' toolbar, its five tabs' names at macOS's size, needs less
+    // Settings' toolbar, its six tabs' names at macOS's size, needs less
     // than Settings' least 500 points; 700 stands for a wider one, as a
     // language with longer names could need, whose 1400 points at 200% still
     // fit.

@@ -146,6 +146,8 @@ private func backupsFailure(_ model: AppModel) -> Binding<Failure?> {
 /// How often Ficha backs up on its own.
 struct BackupFrequencyRow: View {
     @Bindable var model: AppModel
+    /// What a backup is, under its name (#663).
+    let line: Text?
 
     var body: some View {
         Picker(selection: $model.backupSettings.frequency) {
@@ -157,6 +159,7 @@ struct BackupFrequencyRow: View {
                 .tag(BackupSettings.Frequency.weekly)
         } label: {
             Text("Back up", comment: "Settings, under Backups: how often Ficha backs up on its own.")
+            line
         }
     }
 }
@@ -165,6 +168,8 @@ struct BackupFrequencyRow: View {
 /// up is, so the two rows look alike.
 struct BackupsKeptRow: View {
     @Bindable var model: AppModel
+    /// Which backups go, under its name (#663).
+    let line: Text?
 
     var body: some View {
         Picker(selection: keptCount) {
@@ -176,6 +181,7 @@ struct BackupsKeptRow: View {
             Text(
                 "Backups to keep",
                 comment: "Settings, under Backups: how many backups Ficha keeps, the newest ones.")
+            line
         }
     }
 

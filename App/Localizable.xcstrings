@@ -27,6 +27,9 @@
     "%@ next day" : {
       "comment" : "Settings, under Interruptions: an hour active hours may end at, the next day, since it comes before the hour they start at, as in “3:00 next day”."
     },
+    "%@ opens on its own when you turn on the Mac" : {
+      "comment" : "Settings, in General, with the app's name: under Start at login, what it does."
+    },
     "%@ or %@" : {
       "comment" : "A finish date of two days in a row, in the Cards window and Settings' Pace tab: “today or tomorrow”.",
       "localizations" : {
@@ -171,6 +174,9 @@
     },
     "%@'s day runs from this hour to the same hour the next day, and your new cards a day count by it." : {
       "comment" : "Settings, under Advanced: below Next day starts at, Anki's setting, with the app's name. The new cards a day are the pace's."
+    },
+    "%@'s day turns over at this hour, not at midnight" : {
+      "comment" : "Settings, in Advanced, with the app's name: under Next day starts at, what it does."
     },
     "%@'s day, from %@ to the same hour the next day" : {
       "comment" : "The bar of the app's day in Settings, for VoiceOver, with the app's name and the hour the day starts at; the menus above it say the active hours.",
@@ -638,6 +644,9 @@
     "A card drops from %@'s icon in the menu bar, and is answered." : {
       "comment" : "What VoiceOver reads for the Welcome page's animation, where a card drops from the app's icon in the menu bar as the review panel, and Got it answers it. The name is the app's."
     },
+    "A card due this soon comes now, so %@ interrupts you once, not twice" : {
+      "comment" : "Settings, in Interruptions, with the app's name: under Bring along cards due within, the look-ahead, what it does."
+    },
     "A card needs a back." : {
       "comment" : "In the Cards window, under a card's back, when Lucas saves it blank."
     },
@@ -646,6 +655,9 @@
     },
     "A card you forget waits each step in turn before it graduates again. With none, it gets FSRS's interval at once." : {
       "comment" : "Settings, under Advanced: below the relearning steps; a card forgotten is a lapse."
+    },
+    "A copy of your cards, saved on this Mac" : {
+      "comment" : "Settings, in Advanced, under Backups: under Back up, how often, what a backup is."
     },
     "A deck needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
@@ -678,6 +690,12 @@
     "A newer version of Ficha saved the copy “%@”, and this version won't restore it, so as not to damage your cards. Restore it with that version, or a newer one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "A number beside %@'s icon. Off, the icon alone" : {
+      "comment" : "Settings, in General, with the app's name: under Show how many cards are due in the menu bar, what it does, and what the menu bar shows while it's off."
+    },
+    "A panel you don't touch closes. Its cards come back later" : {
+      "comment" : "Settings, in the Panel tab: under Close it when untouched for, what it does."
     },
     "A review ahead brings the cards closest to being due. It counts, and lengthens a card's interval less the earlier it comes." : {
       "comment" : "Under the review panel's offer to review ahead, when no card is due: what a review ahead does, as FSRS counts it."
@@ -775,6 +793,9 @@
     },
     "An app keeping the display awake" : {
 
+    },
+    "An app that fills the whole screen" : {
+      "comment" : "Settings, in Interruptions, under Hold appearances back during: under Full-screen apps, what holds the appearances back, as Meetings' and Videos' lines say theirs."
     },
     "And again → in %lld days" : {
       "comment" : "The Welcome page's step on the answers: a third Got it brings the card back in days.",
@@ -905,6 +926,9 @@
     },
     "At least this long apart" : {
       "comment" : "Settings, under Interruptions: the least time between two appearances."
+    },
+    "At most this many each time %@ shows up" : {
+      "comment" : "Settings, in Interruptions, with the app's name: under Cards per appearance, what it does."
     },
     "At this pace, you'll have met every deck in your queue %@." : {
       "comment" : "Settings, under How fast?, in the Pace tab: when the last deck in the queue is all met, starting with today, as in “today or tomorrow”."
@@ -1084,6 +1108,9 @@
     "Cards to sync" : {
       "comment" : "Settings, under Sync: the choice of which cards sync."
     },
+    "Cards you've learned, coming back. Past this, they wait for the next day" : {
+      "comment" : "Settings, in Interruptions: under Reviews a day, at most, what it counts, reviews of the cards the user has learned, and what happens past it."
+    },
     "Cards…" : {
       "comment" : "A menu item that opens the Cards window, where Lucas sees all his cards."
     },
@@ -1109,7 +1136,7 @@
 
     },
     "Close it when untouched for" : {
-      "comment" : "Settings, under Interruptions: how long the review panel stays open untouched before it closes on its own."
+      "comment" : "Settings, in the Panel tab: how long the review panel stays open untouched before it closes on its own."
     },
     "Closed on its own" : {
       "comment" : "How an appearance closed, in Diagnostics."
@@ -1596,6 +1623,9 @@
     },
     "Every card" : {
       "comment" : "Settings, under Sync: the choice that syncs every card."
+    },
+    "Every card, or only the decks you pick" : {
+      "comment" : "Settings, in Sync: under Cards to sync, above its two choices, what it chooses."
     },
     "Every day" : {
       "comment" : "Settings, under Backups: Ficha backs up once a day."
@@ -2250,8 +2280,14 @@
     "How fast?" : {
       "comment" : "A heading of Settings' Pace tab, over the paces: how fast new cards come.\nThe title of How fast?, the Cards window's sheet as a deck comes in, and of the Welcome page's step after the deck is picked."
     },
+    "How long %@ waits once one of these, or a Focus, ends" : {
+      "comment" : "Settings, in Interruptions, with the app's name: under Then wait, at the end of Hold appearances back during, what it does; these are the meetings, videos and full-screen apps above it."
+    },
+    "How sure you want to be of a card when it comes back. Higher means more reviews" : {
+      "comment" : "Settings, in Advanced: under Desired retention, above its range, what it does, as Anki's manual says it."
+    },
     "Idle for" : {
-      "comment" : "Settings, under Interruptions: how long Lucas must be idle before the review panel takes the keyboard, in the \"Once you're idle\" focus mode."
+      "comment" : "Settings, in the Panel tab: how long Lucas must be idle before the review panel takes the keyboard, in the \"Once you're idle\" focus mode."
     },
     "Image" : {
       "comment" : "The Cards window, in place of a card's front that has an image and no text.\nThe accessibility label of an image on a card's side."
@@ -2278,7 +2314,7 @@
       "comment" : "Under a deck's name above its cards in the Cards window, after a green dot: the deck's cards show up in the user's reviews."
     },
     "Interruptions" : {
-      "comment" : "A tab of the Settings window: when the review panel shows up on its own, what holds it back, and how it behaves once it's up."
+      "comment" : "A tab of the Settings window: when the review panel shows up on its own, and what holds it back."
     },
     "Interval" : {
       "comment" : "For VoiceOver, the Cards window's chart: how long the card waited after each entry.\nIn the Cards window's detail: how long the card waits after its last review."
@@ -2675,6 +2711,9 @@
     "No iCloud account" : {
       "comment" : "Settings, under Sync: this Mac isn't signed into iCloud."
     },
+    "No keys and no mouse for this long" : {
+      "comment" : "Settings, in the Panel tab: under Idle for, what being idle means, before the review panel takes the keys while Take the keyboard is Once you're idle."
+    },
     "No limit" : {
       "comment" : "Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes."
     },
@@ -2850,6 +2889,9 @@
     },
     "Pace" : {
       "comment" : "A tab of the Settings window: how fast new cards come, and the queue of decks they come from.\nThe name of How fast?'s group of paces, which VoiceOver reads."
+    },
+    "Panel" : {
+      "comment" : "A tab of the Settings window: how the review panel behaves once it shows up on its own, whether it takes the keyboard and when it closes."
     },
     "Paste" : {
       "comment" : "A hidden button of the Cards window: ⌘V in a side's text, which takes a copied image too."
@@ -3124,6 +3166,9 @@
     "So it gets fixed. Ficha never flags a card on its own." : {
       "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often."
     },
+    "So no card greets you the second you open the Mac" : {
+      "comment" : "Settings, in Interruptions: under After the Mac wakes, wait, why it waits."
+    },
     "Some settings couldn't be read" : {
 
     },
@@ -3170,7 +3215,7 @@
       "comment" : "In the card form's and the editor's font menu: the system's font."
     },
     "Take the keyboard" : {
-      "comment" : "Settings, under Interruptions: when the review panel takes the keyboard as it shows up on its own."
+      "comment" : "Settings, in the Panel tab: when the review panel takes the keyboard as it shows up on its own."
     },
     "Text Color" : {
       "comment" : "The card form's and the editor's color well that colors the text, and its tooltip."
@@ -3256,8 +3301,35 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "The earliest %@ shows up on its own" : {
+      "comment" : "Settings, in Interruptions, with the app's name: under Start at, the hour active hours start at, what it does."
+    },
+    "The keys answer the card the moment it shows up, even mid-sentence" : {
+      "comment" : "Settings, in the Panel tab: under Take the keyboard, while it's Always, what that does: the review panel takes the keys as it shows up, even while the user is typing elsewhere."
+    },
+    "The keys stay with what you were doing until you click the panel" : {
+      "comment" : "Settings, in the Panel tab: under Take the keyboard, while it's Never, what that does: the review panel shows up without taking the keys."
+    },
+    "The latest. After it, cards wait for the next day" : {
+      "comment" : "Settings, in Interruptions: under End at, the hour active hours end at, what it does: the latest the app shows up on its own."
+    },
+    "The longest a card waits between two reviews" : {
+      "comment" : "Settings, in Advanced: under Longest interval, above its unit, what it does."
+    },
+    "The oldest go as new ones come" : {
+      "comment" : "Settings, in Advanced, under Backups: under Backups to keep, which backups go."
+    },
+    "The panel waits until you stop typing. Then the keys answer the card, with no click" : {
+      "comment" : "Settings, in the Panel tab: under Take the keyboard, while it's Once you're idle, what that does: the review panel takes the keys once the user has been idle, and its keys then answer the card."
+    },
     "The review panel" : {
-      "comment" : "A heading of Settings' Interruptions tab: over how the review panel behaves when it shows up on its own."
+      "comment" : "A heading of Settings' Panel tab: over how the review panel behaves when it shows up on its own."
+    },
+    "The same cards on each of your devices, in your private iCloud" : {
+      "comment" : "Settings, in Sync: under Sync with iCloud, above how sync stands, what it does."
+    },
+    "The shortest wait between two appearances" : {
+      "comment" : "Settings, in Interruptions: under At least this long apart, what it does."
     },
     "Their review logs go too, and you can't bring them back." : {
       "comment" : "Under the title of the Cards window's question before it deletes several cards."
