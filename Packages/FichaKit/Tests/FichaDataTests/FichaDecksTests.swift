@@ -366,12 +366,12 @@ final class FichaDecksTests {
     }
 
     // The review panel asks for Pinturas twice while the window asks
-    // for a new deck's name: once Lucas cancels it, and once its OK makes
-    // Historia, which How fast? asks about first, with the sidebar on
-    // Lenguaje, where it was.
+    // for a new deck's name: once Lucas cancels it, and once its Create
+    // makes Historia, which asks no How fast? of its own (#662), with the
+    // sidebar on Lenguaje, where it was, until then.
     @Test(
-        "the review panel's ask for one of Ficha's decks waits while the Cards window asks something else, and How fast? asks for it as soon as that closes, after a new deck's own How fast?, with the sidebar where it was meanwhile",
-        .bug(id: 458))
+        "the review panel's ask for one of Ficha's decks waits while the Cards window asks something else, and How fast? asks for it as soon as that closes, Cancel or a new deck's Create",
+        .bug(id: 458), .bug(id: 662))
     func anAskForOneOfFichasDecksWaits() async throws {
         let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
@@ -388,17 +388,16 @@ final class FichaDecksTests {
         window.choose(.cards(.deck("Lenguaje")))
         window.askToMakeDeck()
         window.askToAddFichaDeck(.pinturas)
+        let whileNamingAgain = window.sidebarItem
         window.chooseNewDeck("Historia")
-        let forTheNewDeck = (window.howFast?.subject, window.sidebarItem)
-        window.startHowFast()
-        let afterStart = window.howFast?.subject
+        let afterCreate = window.howFast?.subject
 
         #expect(whileNaming == .makeDeck)
         #expect(afterCancel == .fichaDeck(.pinturas))
-        #expect(forTheNewDeck.0 == .deck("Historia"))
-        #expect(forTheNewDeck.1 == .cards(.deck("Lenguaje")))
-        #expect(afterStart == .fichaDeck(.pinturas))
+        #expect(whileNamingAgain == .cards(.deck("Lenguaje")))
+        #expect(afterCreate == .fichaDeck(.pinturas))
         #expect(window.sidebarItem == .fichaDeck(.pinturas))
+        #expect(try engine.decks().contains { $0.name == "Historia" })
     }
 
     // Lenguaje has serendipia, which the card form's front repeats, while

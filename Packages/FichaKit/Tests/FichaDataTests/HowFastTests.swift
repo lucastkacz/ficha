@@ -87,7 +87,7 @@ final class HowFastTests {
         #expect(asked.decksAhead == ["Arte"])
         #expect(asked.offersPutItFirst)
         #expect(!asked.putsFirst)
-        #expect(asked.hasOtherDecks)
+        #expect(asked.saysOnePaceForAllDecks)
         #expect(ticked?.putsFirst == true)
         #expect(ticked?.paces.map(\.finish) == first)
         #expect(window.question == nil)
@@ -124,36 +124,93 @@ final class HowFastTests {
         #expect(try engine.cards().allSatisfy { $0.deck != "Historia" })
     }
 
-    // Three new cards a day are no pace, as a version of Ficha before the
-    // pace could leave them.
+    // The user is meeting Arte. A deck made empty has nothing to meet, so
+    // neither the New Deck sheet's Create nor the New Folder sheet's OK asks
+    // How fast? (ADR 0055).
     @Test(
-        "after New Deck…'s OK, How fast? offers the paces alone, with no finish date and no Put it first, at Steady while the user's new cards a day are no pace, and Start sets the pace",
-        .bug(id: 491))
-    func howFastAfterNewDeck() throws {
-        try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
-        let old = try engine.progressSettings()
-        var noPace = old
-        noPace.newCardsPerDay = 3
-        try engine.saveProgressSettings(noPace, changedFrom: old)
+        "the New Deck sheet's Create, in the Cards window, makes the deck with no card and opens no How fast?, nor does the New Folder sheet's OK, and the pace stays as it was",
+        .bug(id: 662))
+    func createInTheNewDeckSheetAsksNoHowFast() throws {
+        try meetArte(in: engine)
+        let progress = try engine.progressSettings()
         var window = openWindow()
 
         window.askToMakeDeck()
         window.chooseNewDeck("Historia")
-        let asked = window.howFast
-        window.chooseHowFastPace(.chill)
-        window.startHowFast()
+        let afterCreate = window.question
+        window.askToMakeFolder()
+        window.chooseNewFolder(folder: "Idiomas", deck: "Inglés")
 
-        let howFast = try #require(asked)
-        #expect(howFast.subject == .deck("Historia"))
-        #expect(howFast.line == .noCards)
-        #expect(howFast.pace == .steady)
-        #expect(howFast.paces.map(\.pace) == [.chill, .steady, .faster])
-        #expect(howFast.paces.map(\.finish) == [nil, nil, nil])
-        #expect(!howFast.offersPutItFirst)
-        #expect(howFast.hasOtherDecks)
+        #expect(afterCreate == nil)
         #expect(window.question == nil)
-        #expect(try engine.progressSettings().newCardsPerDay == Pace.chill.newCardsPerDay)
-        #expect(try engine.decks().map(\.name) == ["Arte", "Historia"])
+        #expect(window.howFast == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.decks().map(\.name) == ["Arte", "Historia", "Idiomas::Inglés"])
+        #expect(try engine.progressSettings() == progress)
+    }
+
+    // First the user has no deck, so none is ahead; then Arte, which they're
+    // meeting, has new cards. Another Ficha makes Historia and puts it first
+    // as `ficha deck queue Historia --first` does; then Coliseo comes into
+    // Historia in both, a minute later.
+    @Test(
+        "the New Deck sheet offers Put it first only while a deck with new cards is ahead in the queue, naming it, and with it ticked Create puts the new deck first, as ficha deck queue --first does",
+        .bug(id: 662))
+    func theNewDeckSheetPutsTheDeckFirst() throws {
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        var window = openWindow()
+        window.askToMakeDeck()
+        let nothingAhead = window.newDeckSheet
+        window.putNewDeckFirst(true)
+        let tickedWithNothingAhead = window.newDeckSheet
+        window.cancelQuestion()
+        try meetArte(in: engine)
+        try meetArte(in: ficha)
+        window.read(with: scheduler)
+
+        window.askToMakeDeck()
+        let arteAhead = window.newDeckSheet
+        window.putNewDeckFirst(true)
+        let ticked = window.newDeckSheet
+        window.chooseNewDeck("Historia")
+        try ficha.makeDeck(named: "Historia")
+        try ficha.moveInQueue(deck: "Historia", to: .first)
+        time.advance(by: minutes(1))
+        for each in [engine, ficha] {
+            try newCardInDeck("Coliseo", deck: "Historia", in: each)
+        }
+
+        #expect(nothingAhead?.decksAhead == [])
+        #expect(nothingAhead?.offersPutItFirst == false)
+        #expect(tickedWithNothingAhead?.putsFirst == false)
+        #expect(arteAhead?.decksAhead == ["Arte"])
+        #expect(arteAhead?.offersPutItFirst == true)
+        #expect(arteAhead?.putsFirst == false)
+        #expect(ticked?.putsFirst == true)
+        #expect(window.question == nil)
+        #expect(window.howFast == nil)
+        #expect(try engine.queue(settings) == ficha.queue(settings))
+        #expect(try engine.queue(settings).map(\.deck) == ["Historia", "Arte"])
+    }
+
+    // Historia's .ficha opens first while the user has no deck, and again
+    // once Arte is theirs: the foot's sentence said it only then.
+    @Test(
+        "How fast? says the pace is one for all decks whether or not the user has other decks", .bug(id: 662))
+    func howFastSaysThePaceIsOneForAllDecks() async throws {
+        let historiaFile = try writeDeck("Historia.ficha", historia)
+        var window = openWindow()
+        await window.openDeckAndWait(historiaFile)
+        let withNoOtherDeck = window.howFast?.saysOnePaceForAllDecks
+        window.cancelQuestion()
+        try meetArte(in: engine)
+        window.read(with: scheduler)
+
+        await window.openDeckAndWait(historiaFile)
+        let withArte = window.howFast?.saysOnePaceForAllDecks
+
+        #expect(withNoOtherDeck == true)
+        #expect(withArte == true)
     }
 
     // At 2:00 on Thursday the 15th, Ficha's day is still Wednesday's, whose

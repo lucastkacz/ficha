@@ -141,6 +141,37 @@ struct WelcomePageTests {
         #expect(page.deckToOpenOn == "Mis palabras")
     }
 
+    // The Cards window's New Deck… no longer asks How fast? (#662); the
+    // Welcome page's deck of one's own still does, since the pace is first
+    // chosen there. Three new cards a day are no pace, as a version of Ficha
+    // before the pace could leave them.
+    @Test(
+        "the Welcome page still asks How fast? for a deck of the user's own, with the paces alone, at Steady while the user's new cards a day are no pace, before it makes the deck",
+        .bug(id: 662))
+    func theWelcomePageStillAsksHowFastForADeckOfOnesOwn() async throws {
+        let old = try engine.progressSettings()
+        var noPace = old
+        noPace.newCardsPerDay = 3
+        try engine.saveProgressSettings(noPace, changedFrom: old)
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+
+        page.goOn()
+        page.chooseOwnDeck(true)
+        page.nameOwnDeck("Mis palabras")
+        page.goOn()
+        let step = page.step
+        let howFast = try #require(page.howFast)
+
+        #expect(step == .howFast)
+        #expect(howFast.subject == .deck("Mis palabras"))
+        #expect(howFast.line == .noCards)
+        #expect(howFast.pace == .steady)
+        #expect(howFast.paces.map(\.pace) == [.chill, .steady, .faster])
+        #expect(!howFast.offersPutItFirst)
+        #expect(try engine.decks().isEmpty)
+    }
+
     // On a second Mac, the cards come from iCloud: Skip passes the page with
     // no deck and no pace, after one was picked and a pace chosen for it in
     // How fast?, and asks only whether Ficha opens at

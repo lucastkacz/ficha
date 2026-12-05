@@ -644,6 +644,36 @@ extension CardsWindowState {
         question = .makeDeck
     }
 
+    /// The New Deck sheet after New Deck… in the sidebar (#662): where the
+    /// new deck goes in the queue new cards come from, and Put it first.
+    public struct NewDeckSheet: Sendable, Equatable {
+        /// The decks with new cards ahead of the new deck in the queue, in
+        /// its order, the first the one the user is meeting now: "Goes after
+        /// Arte." A new deck, with no card, goes last.
+        public let decksAhead: [String]
+        /// Whether Put it first is ticked: unticked as the sheet opens.
+        public internal(set) var putsFirst: Bool
+
+        /// Whether the sheet says where the deck goes, and offers Put it
+        /// first: while some deck with new cards is ahead of it.
+        public var offersPutItFirst: Bool {
+            !decksAhead.isEmpty
+        }
+    }
+
+    /// The New Deck sheet, while the window asks for a new deck's name after
+    /// New Deck… in the sidebar.
+    // Stub for #662's tests first; the code replaces it.
+    public var newDeckSheet: NewDeckSheet? {
+        nil
+    }
+
+    /// Ticks the New Deck sheet's Put it first, or unticks it when `isFirst`
+    /// is false, while it's offered: Create then puts the deck first in the
+    /// queue, as `ficha deck queue --first` does.
+    // Stub for #662's tests first; the code replaces it.
+    public mutating func putNewDeckFirst(_ isFirst: Bool) {}
+
     /// Chooses OK after New Deck…, whose name field holds `text`: the
     /// sheet's list holds the deck, and chooses it, for Move to make it as it moves the cards there; in the
     /// New Deck sheet, the Deck field it was asked from holds the deck

@@ -128,6 +128,14 @@ extension CardsWindowState {
             !decksAhead.isEmpty
         }
 
+        /// Whether the sheet says, under its title, that the pace is one for
+        /// all the user's decks, and that changing it here changes it for
+        /// all of them (#662).
+        // Stub for #662's tests first; the code replaces it.
+        public var saysOnePaceForAllDecks: Bool {
+            false
+        }
+
         /// Chill, Steady and Faster, in that order, each with when the deck's
         /// new cards are all met at it, where the deck goes as Put it first
         /// says.
