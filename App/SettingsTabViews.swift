@@ -430,7 +430,7 @@ private struct SettingsRowView: View {
                     and cards in every window.
                     """
             ),
-            selection: $model.size
+            selection: Binding(get: { model.appSize.size }, set: { model.appSize.choose($0) })
         ) {
             ForEach(CardSize.steps, id: \.percent) { size in
                 Text(size.percent.formatted(.percent)).tag(size)

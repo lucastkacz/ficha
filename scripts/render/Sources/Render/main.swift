@@ -3136,13 +3136,15 @@ func click(_ mouseClick: MouseClick, in window: NSWindow) throws {
 }
 
 /// Makes `press` as AppKit sends it to the key window, the window or the sheet
-/// it has open: first as a key equivalent, which a SwiftUI button's keyboard
+/// it has open: first to the app's monitor of the keys that change its size,
+/// `model`'s (`SizeKeys`), as the app's `sendEvent` does before any window
+/// sees a press; then as a key equivalent, which a SwiftUI button's keyboard
 /// shortcut takes; then to the main menu, whose Edit menu takes ⌘A, ⌘C or ⌘Z;
 /// and then, when nothing took it, to what holds the focus. The press is made
 /// as the keyboard makes it, from its key's code, and never posted: the Mac's
 /// keyboard layout says what it types, and AppKit matches it to the shortcuts
 /// as it does the keyboard's, which ⇧⌘Z needs to reach Redo.
-func press(_ press: KeyPress, in window: NSWindow) throws(RenderError) {
+func press(_ press: KeyPress, in window: NSWindow, model: AppModel) throws(RenderError) {
     let target = keyWindow(of: window)
     guard let code = CGKeyCode(exactly: press.code),
         let keyboardEvent = CGEvent(
@@ -3166,13 +3168,9 @@ func press(_ press: KeyPress, in window: NSWindow) throws(RenderError) {
                 digits, like ABC, Spanish or Latin American, in System Settings › Keyboard › Text Input.
                 """)
     }
-    if target.performKeyEquivalent(with: shortcut)
-        || NSApplication.shared.mainMenu?.performKeyEquivalent(with: shortcut) == true
-    {
-        return
-    }
-    // What holds the focus gets the press as an event of the key window's,
-    // which a text field needs to move the focus with Tab.
+    // The press as an event of the key window's, which the size keys need to
+    // find the window they're pressed in, and a text field to move the focus
+    // with Tab.
     guard
         let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: press.modifiers,
@@ -3181,6 +3179,12 @@ func press(_ press: KeyPress, in window: NSWindow) throws(RenderError) {
     else {
         throw RenderError(description: "Couldn't make the key event for --key \(press.name). \(whenMacOSRefuses)")
     }
+    if SizeKeys.handle(event, model: model) || target.performKeyEquivalent(with: shortcut)
+        || NSApplication.shared.mainMenu?.performKeyEquivalent(with: shortcut) == true
+    {
+        return
+    }
+    // What holds the focus gets the press.
     (target.firstResponder ?? target).keyDown(with: event)
 }
 
@@ -3588,7 +3592,7 @@ do {
     // The app's size, which every window draws at, as Settings' Size row
     // and ⌘+ and ⌘− set it, and the review panel, drawn alone, takes from
     // the model too (`panelWindow(showing:at:readingFichaDecks:)`).
-    model.size = request.size
+    model.appSize.choose(request.size)
     let window = try window(name, model: model, frame: request.frame)
     window.level = belowDesktop
     window.ignoresMouseEvents = true
@@ -3612,7 +3616,7 @@ do {
     for action in request.actions {
         switch action {
         case .click(let mouseClick): try click(mouseClick, in: window)
-        case .key(let keyPress): try press(keyPress, in: window)
+        case .key(let keyPress): try press(keyPress, in: window, model: model)
         case .type(let text): try typeText(text, in: window)
         case .copyImage(let picture):
             pasteboard.clearContents()

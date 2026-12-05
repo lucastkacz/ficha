@@ -241,9 +241,9 @@ final class ReviewPanelWindow: NSPanel {
 
     /// Notes in the panel's state that Lucas pressed a key that changes the
     /// app's size in it (`SizeKeys`), which keeps it open.
-    func cardSizeKeyPressed() {
+    func sizeKeyPressed() {
         if case .success(let panel) = model {
-            panel.state.cardSizeKeyPressed()
+            panel.state.sizeKeyPressed()
         }
     }
 

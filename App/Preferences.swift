@@ -143,28 +143,36 @@ enum Preferences {
     }
 
     /// The app's one size, its text, rows and cards in every window (ADR
-    /// 0056): 100% by default, stored as its percent. On the first run of a
-    /// build with one size, it starts at the review panel's card size an
-    /// older build kept, and the Cards window's goes, as FichaKit decides
-    /// (`CardSize.moved(from:)`): reading it keeps what that says, so the two
-    /// older keys are read once.
-    static var size: CardSize {
-        get {
-            let moved = CardSize.moved(
-                from: KeptSizes(
-                    app: read(.size, as: Int.self) { $0 },
-                    reviewPanel: read(.reviewPanelCardSize, as: Int.self) { $0 },
-                    cardsWindow: read(.cardsWindowCardSize, as: Int.self) { $0 }))
-            if let app = moved.kept.app {
+    /// 0056), as this Mac kept it: 100% by default, stored as its percent.
+    /// On the first run of a build with one size, it starts at the review
+    /// panel's card size an older build kept, and the Cards window's goes, as
+    /// FichaKit decides (`AppSize.opening(from:)`): opening keeps what that
+    /// says, so the two older keys are read once. Each key reads as the card
+    /// size did before #661, so a stored percent that isn't a step is
+    /// unreadable, for the app to say so, and stays as it was until a size is
+    /// chosen; meanwhile the app shows at 100%.
+    static func appSize() -> AppSize {
+        let opened = AppSize.opening(
+            from: KeptSizes(
+                app: read(.size, as: Int.self, CardSize.init(percent:))?.percent,
+                reviewPanel: read(.reviewPanelCardSize, as: Int.self, CardSize.init(percent:))?.percent,
+                cardsWindow: read(.cardsWindowCardSize, as: Int.self, CardSize.init(percent:))?.percent))
+        if !unreadable.contains(Key.size.rawValue) {
+            if let app = opened.kept.app {
                 store.set(app, forKey: Key.size.rawValue)
             } else {
                 store.removeObject(forKey: Key.size.rawValue)
             }
-            store.removeObject(forKey: Key.reviewPanelCardSize.rawValue)
-            store.removeObject(forKey: Key.cardsWindowCardSize.rawValue)
-            return moved.size
         }
-        set { write(newValue.percent, for: .size, unless: CardSize.normal.percent) }
+        store.removeObject(forKey: Key.reviewPanelCardSize.rawValue)
+        store.removeObject(forKey: Key.cardsWindowCardSize.rawValue)
+        return opened.appSize
+    }
+
+    /// Keeps the app's size, `size`, as Lucas changed it with the keys or in
+    /// Settings.
+    static func save(_ size: CardSize) {
+        write(size.percent, for: .size, unless: CardSize.normal.percent)
     }
 
     /// The tab Settings opens on: the one Lucas left it on last, or, for one

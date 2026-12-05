@@ -227,28 +227,39 @@ private struct RootFont: ViewModifier {
 /// documented way to see them before any window does, so they need no
 /// window's shortcuts, whose matching moves a shortcut to another key on some
 /// layouts. A press that stands for one of the keys (`cardSizeKey`) changes
-/// the size `model` keeps, which every open window shows at once, and goes no
-/// further, at a limit too, where the size stays; in the review panel it
-/// counts as Lucas touching it (`ReviewPanelWindow.cardSizeKeyPressed()`).
-/// Any other press passes on.
+/// the size `model` keeps (`AppSize.press(_:)`), which every open window
+/// shows at once, and goes no further, at a limit too, where the size stays;
+/// in the review panel it counts as Lucas touching it
+/// (`ReviewPanelWindow.sizeKeyPressed()`). Any other press passes on.
 enum SizeKeys {
     /// Starts watching the app's key presses for the keys, for as long as
     /// the app runs: what it returns is the monitor, which the app keeps.
     static func start(model: AppModel) -> Any? {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard let key = event.cardSizeKey else { return event }
-            let windowNumber = event.windowNumber
-            // The app's own events come on the main thread.
-            let handled = MainActor.assumeIsolated { () -> Bool in
-                guard let window = NSApplication.shared.window(withWindowNumber: windowNumber) else {
-                    return false
-                }
-                model.size = key.applied(to: model.size)
-                (window as? ReviewPanelWindow)?.cardSizeKeyPressed()
-                return true
-            }
+            // A local monitor sees the events the app is about to send from
+            // `NSApplication.sendEvent(_:)` (Apple's "Monitoring Events", in
+            // the Cocoa Event Handling Guide), which the app's event loop
+            // calls on the main thread; the SDK doesn't mark the handler
+            // `@MainActor`, so this says it.
+            let handled = MainActor.assumeIsolated { handle(event, model: model) }
             return handled ? nil : event
         }
+    }
+
+    /// What the app does with `event`, a key press in one of its windows: a
+    /// press of one of the keys changes the size `model` keeps, and says it
+    /// took the press; any other, or one in no window of the app's, it leaves
+    /// alone. The monitor calls it, and so does `make render` as it presses a
+    /// key.
+    static func handle(_ event: NSEvent, model: AppModel) -> Bool {
+        guard let key = event.cardSizeKey,
+            let window = event.window ?? NSApplication.shared.window(withWindowNumber: event.windowNumber)
+        else {
+            return false
+        }
+        model.appSize.press(key)
+        (window as? ReviewPanelWindow)?.sizeKeyPressed()
+        return true
     }
 }
 
