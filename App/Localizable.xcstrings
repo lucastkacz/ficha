@@ -487,6 +487,9 @@
     "Add Step" : {
       "comment" : "Settings, under Advanced: adds a learning or relearning step at the end."
     },
+    "Add its first card." : {
+      "comment" : "In the Cards window, under the words that say a deck or a folder has no cards, above its New Card button."
+    },
     "Add to Deck" : {
       "comment" : "The title of the Cards window's sheet that puts cards in another deck too."
     },
@@ -1846,7 +1849,7 @@
       "comment" : "In the Cards window: a card that hasn't had its first review yet, or its back-first way, when it goes both ways."
     },
     "New Card" : {
-      "comment" : "A button in the Cards window while the user has no cards.\nA hidden button of the Cards window: ⌘N, which opens the card form.\nThe Cards window's toolbar button that opens the card form.\nThe title of the Cards window's card form."
+      "comment" : "A button in the Cards window while the user has no cards.\nA button where the Cards window lists a deck's or a folder's cards, while it has none: it opens the card form on that deck, or on the folder's first.\nA hidden button of the Cards window: ⌘N, which opens the card form.\nThe Cards window's toolbar button that opens the card form.\nThe title of the Cards window's card form."
     },
     "New Card (⌘N)" : {
       "comment" : "The tooltip of the Cards window's toolbar button that opens the card form."
@@ -2143,7 +2146,7 @@
       "comment" : "The question on the Welcome page. The name is the app's."
     },
     "Open Deck…" : {
-      "comment" : "An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, and a button of the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks how fast new cards come before the deck comes in."
+      "comment" : "An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, a row at the sidebar's foot, and a button of the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks how fast new cards come before the deck comes in."
     },
     "Open Diagnostics" : {
       "comment" : "Settings, under Advanced: opens the Diagnostics window."
@@ -2956,6 +2959,9 @@
     "“%@” isn't pinned, maybe since another of your devices unpinned it, so nothing moved. Pin it first." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "⌘O" : {
+      "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
     }
   },
   "version" : "1.0"

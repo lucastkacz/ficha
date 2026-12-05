@@ -3,7 +3,7 @@ import SwiftUI
 
 /// New Deck…, in the menu of the sidebar's Your Decks title: it asks for a
 /// new deck's name, in the New Deck sheet, and Create makes the deck, as the
-/// sidebar's New Deck… button (`NewDeckButton`) and ⇧⌘N do.
+/// sidebar's New Deck… button (`SidebarFoot`) and ⇧⌘N do.
 struct NewDeckItem: View {
     @Binding var state: CardsWindowState
 
@@ -42,14 +42,16 @@ struct NewFolderItem: View {
     }
 }
 
-/// The New Deck… and New Folder… buttons at the foot of the Cards window's
-/// sidebar, side by side, always in sight below its sections, whatever they
-/// list, no deck too: a plus and its name, as at the foot of Finder's and
+/// The foot of the Cards window's sidebar, always in sight below its
+/// sections, whatever they list, no deck too: the New Deck… and New Folder…
+/// buttons side by side, a plus and its name, as at the foot of Finder's and
 /// Mail's sidebars (#606), and a folder with a plus, as Finder draws New
-/// Folder, its name in its help (ADR 0052). They do what New Deck… and New
-/// Folder… in the Your Decks title's menu do, and ⇧⌘N presses New Deck…, as
-/// it does Finder's New Folder: a deck is what Lucas makes most.
-struct NewDeckButton: View {
+/// Folder, its name in its help (ADR 0052); and under them a row Open Deck…,
+/// with ⌘O shown as a menu item shows its shortcut (#660). They do what New
+/// Deck…, New Folder… and Open Deck… in the Your Decks title's menu do, ⇧⌘N
+/// presses New Deck…, as it does Finder's New Folder, since a deck is what
+/// Lucas makes most, and ⌘O is the window's own (`OpenDeck.swift`).
+struct SidebarFoot: View {
     @Binding var state: CardsWindowState
 
     var body: some View {
@@ -57,14 +59,44 @@ struct NewDeckButton: View {
         // the list scrolls under it don't show through.
         VStack(spacing: 0) {
             Divider()
-            HStack(spacing: 8) {
-                button
-                folderButton
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    button
+                    folderButton
+                }
+                openDeckButton
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
         .background(.bar)
+    }
+
+    /// Open Deck…, a row under New Deck…, with ⌘O at its trailing side, as a
+    /// menu item shows its shortcut: the window's hidden button presses it.
+    private var openDeckButton: some View {
+        Button {
+            state.askToOpenDeck()
+        } label: {
+            HStack(spacing: 8) {
+                Label {
+                    OpenDeckItem.title
+                } icon: {
+                    Image(systemName: "square.and.arrow.down")
+                }
+                Spacer(minLength: 8)
+                Text(
+                    "⌘O",
+                    comment: """
+                        Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the \
+                        foot of the Cards window's sidebar.
+                        """
+                )
+                .foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
     }
 
     private var folderButton: some View {
@@ -110,9 +142,10 @@ struct NewDeckButton: View {
 }
 
 /// Open Deck…, beside New Deck… in the menu of the sidebar's Your Decks
-/// title, on ⌘O, and beside New Card while the user has no cards: it opens an
-/// open panel for a deck's `.ficha`, and the deck it holds comes in after How
-/// fast? (ADR 0044, `CardsWindowOpenDeck.swift`).
+/// title, on ⌘O, beside New Card while the user has no cards, and a row at
+/// the sidebar's foot (`SidebarFoot`, #660): it opens an open panel for a
+/// deck's `.ficha`, and the deck it holds comes in after How fast? (ADR 0044,
+/// `CardsWindowOpenDeck.swift`).
 struct OpenDeckItem: View {
     @Binding var state: CardsWindowState
 
@@ -129,9 +162,9 @@ struct OpenDeckItem: View {
         Text(
             "Open Deck…",
             comment: """
-                An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, and a button of \
-                the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks \
-                how fast new cards come before the deck comes in.
+                An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, a row at the \
+                sidebar's foot, and a button of the window while the user has no cards: it opens an open panel for \
+                a deck's .ficha file, and asks how fast new cards come before the deck comes in.
                 """)
     }
 }

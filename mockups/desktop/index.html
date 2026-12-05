@@ -161,6 +161,13 @@
   .cards .side-foot:hover, .cards .side-foot[aria-pressed='true'] { color: var(--label); }
   .cards .side-feet { display: flex; align-items: center; justify-content: space-between; }
   .cards .side-feet .side-foot:last-child { padding-right: 8px; }
+  /* Open Deck…, a row under New Deck…, with ⌘O at its trailing side, as a menu item shows its shortcut (#660). */
+  .cards .side-foot.open-deck { padding-top: 2px; }
+  .cards .side-foot.open-deck kbd { margin-left: auto; font: inherit; color: var(--secondary-label); }
+  /* A deck with no card: the grid's place says so, with New Card, as the app's ContentUnavailableView (#660). */
+  .cards .empty-place { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding-bottom: 40px; }
+  .cards .empty-place h3 { font-size: var(--text-title3); font-weight: 600; color: var(--label); }
+  .cards .empty-place .row-actions { margin-top: 6px; }
   /* A folder's row (ADR 0052): a triangle that opens and closes it, its symbol and name, one level, its decks under it. */
   .cards .folder-row { display: grid; grid-template-columns: 12px 22px 1fr; column-gap: 4px; align-items: center; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; text-align: left; cursor: default; color: var(--label); }
   .cards .folder-row:hover { background: var(--fill); }
@@ -416,17 +423,16 @@
    * A deck's bar says, under its name, whether the deck is in the user's
    * reviews, after a green dot, or set aside, with Set Aside, or Put Back,
    * prominent, and a line above its cards while it's set aside (#665).
+   * A deck with no card says so in the grid's place, with "Add its first
+   * card." and New Card, which opens the card form on it; and Open Deck…
+   * is a row at the sidebar's foot, under New Deck…, with ⌘O (#660).
    * Ahead of the app, in CardsWindow: a deck's bar, with Put it first,
    * where the app has it in How fast?, the New Deck sheet and Settings'
-   * Pace tab; and the
-   * sidebar's "Your Own"
-   * section, with Open Deck…, which the app keeps elsewhere: in the Your
-   * Decks title's menu, on ⌘O, and beside New Card while the user has no
-   * cards; no deck's menu holds it (#606). The sidebar's New Deck… button,
-   * at its foot, and ⇧⌘N, are the app's. The mock's Open Deck…
-   * shows the deck its made-up .ficha holds, as the app's open panel would
-   * choose it, with Add Deck… for How fast?. mockups/README.md lists where
-   * the mock and the app differ.
+   * Pace tab. The sidebar's New Deck… button, at its foot, and ⇧⌘N, are
+   * the app's; no deck's menu holds New Deck… or Open Deck… (#606). The
+   * mock's Open Deck… shows the deck its made-up .ficha holds, as the app's
+   * open panel would choose it, with Add Deck… for How fast?.
+   * mockups/README.md lists where the mock and the app differ.
    */
   const { useState, useEffect, useRef, createContext, useContext } = React;
   const {
@@ -1155,15 +1161,15 @@
           <div className="side-list">
             ${yours.length ? html`<div className="side-title">Your Decks</div>${yourRows}` : null}
             ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${toAdd.map(row)}` : null}
-            ${sent && html`<div className="side-title">Your Own</div>
-              <button type="button" className="side-row" aria-selected=${selected === sent.id} onClick=${() => setSelected(sent.id)}>
-                <span>📂</span><span className="name">Open Deck…</span><small>Mock: ${sent.file}, a deck someone sent you</small></button>`}
           </div>
           <div className="side-feet">
             <button type="button" className="side-foot" aria-pressed=${Boolean(makingDeck)} title="New Deck… (⇧⌘N)" onClick=${askNewDeck}>
               ${Icon.plus(12)}<span>New Deck…</span></button>
             <button type="button" className="side-foot" aria-pressed=${Boolean(makingFolder)} title="New Folder…" aria-label="New Folder…"
               onClick=${() => setMakingFolder({ folder: '', deck: '' })}>${Icon.folderPlus(15)}</button></div>
+          <button type="button" className="side-foot open-deck" aria-pressed=${Boolean(sent) && selected === sent.id}
+            title=${sent ? `Open Deck… (⌘O). Mock: ${sent.file}, a deck someone sent you` : 'Open Deck… (⌘O)'}
+            onClick=${() => sent && setSelected(sent.id)}>${Icon.openDeck(13)}<span>Open Deck…</span><kbd>⌘O</kbd></button>
         </nav>
         <div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
@@ -1199,7 +1205,8 @@
                   </div>`}</span>`}
               </div>
               ${deck.setAside && html`<p className="deck-aside-note">${Icon.setAside(13)}Set aside. Ficha doesn't show these cards. Their progress is kept.</p>`}
-              ${status.empty ? html`<p className="sub">Add cards with New Card. Each new card waits its turn in the queue.</p>` : html`
+              ${status.empty ? html`<div className="empty-place"><h3>No cards in ${deck.name}</h3><p className="sub">Add its first card.</p>
+                <div className="row-actions"><${Button} prominent title="New Card" onClick=${() => setForm(true)} /></div></div>` : html`
               <div className="legend"><span><i className="met" />Met</span><span><i className="due" />Due</span>
                 <span><i className="new" />New: waits its turn</span>
                 ${marks.includes('flagged') && html`<span><span className="flag-mark">${Icon.flag(12)}</span>Flagged</span>`}
@@ -1669,7 +1676,8 @@
         to a row as they grow, apart from the review panel's size. Click one for its front and back, in the detail beside the grid,
         with Set Aside, which takes it out of your reviews: it stays in its deck, dimmed, with Put Back.
         New Card opens the card form: the deck, a front and a back, each with its picture and its sound, and Both
-        ways, with no tags, no type and no source. No Capture and no inbox: a card flagged in the panel leaves the
+        ways, with no tags, no type and no source. A deck with no card offers it in the grid's place, under "Add its
+        first card.", and Open Deck… is a row at the sidebar's foot, with ⌘O (#660). No Capture and no inbox: a card flagged in the panel leaves the
         reviews and waits in its deck, its flag in its dot's place and its note in the detail, until it's fixed; 25
         days in opens with one in Palabras lindas.</li>
       <li>Settings in five tabs, as Lucas approved them. "Settings: Show where from" marks each row with the tab it

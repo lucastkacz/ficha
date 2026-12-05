@@ -42,6 +42,11 @@ enum Window: String, CaseIterable {
     /// sidebar's Ficha's Decks section lists the eight, read from the repo's
     /// `App/FichaDecks/`.
     case cardsEmpty = "cards-empty"
+    /// The Cards window on Recetas, a deck with no card the tool makes beside
+    /// the sample's: "No cards in Recetas", "Add its first card." and New
+    /// Card, prominent, in the grid's place, and at the sidebar's foot, under
+    /// New Deck… and New Folder…, the row Open Deck… with ⌘O (#660).
+    case cardsEmptyDeck = "cards-empty-deck"
     /// The Cards window on the folder Idiomas, which holds three of the
     /// decks the sample's cards sit in, with its sidebar's Your Decks
     /// section: Default first, then every deck with cards in the reviews in
@@ -1792,6 +1797,10 @@ func runSQLite(_ sql: String, in file: URL, writing what: String) throws {
     }
 }
 
+/// The deck with no card `cards-empty-deck` makes beside the sample's and
+/// opens the Cards window on.
+let emptyDeckName = "Recetas"
+
 /// A span of whole hours, in seconds.
 func hours(_ count: Int) -> TimeInterval {
     TimeInterval(count * 60 * 60)
@@ -1848,6 +1857,10 @@ func model(for name: Window) throws -> AppModel {
         try engine.addFichaDeck(pinturas)
         return try AppModel(engine: engine)
     case .cardsBothWays: return try bothWaysModel()
+    case .cardsEmptyDeck:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try engine.makeDeck(named: emptyDeckName)
+        return try AppModel(engine: engine)
     case .cardsSetAside, .cardsFlagged, .cardsAddToDeck, .cardsDeckSetAside:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .cardsTwoDecks:
@@ -1978,6 +1991,18 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .cardsEmpty:
         var state = model.openCardsWindow()
         state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
+    case .cardsEmptyDeck:
+        let state = cardsWindow(on: .deck(emptyDeckName), of: model)
+        guard state.offersNewCardInPlace else {
+            throw RenderError(
+                description: """
+                    The Cards window on \(emptyDeckName), a deck with no card, doesn't offer New Card in the grid's \
+                    place: fix offersNewCardInPlace or model(for:).
+                    """)
+        }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window

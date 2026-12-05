@@ -41,7 +41,10 @@ import SwiftUI
 /// the sidebar's foot, ⇧⌘N, and New Deck… in the Your Decks title's menu open
 /// too, to make the deck; New Folder…, beside it and in that menu, asks for a
 /// folder's name and its first deck's in the New Folder sheet, to make the deck
-/// in the folder; a deck's menu holds only what acts on that deck (#606). As a
+/// in the folder; Open Deck…, a row under them, on ⌘O and in that menu too,
+/// opens a deck's `.ficha` (#660); a deck's menu holds only what acts on that
+/// deck (#606). A deck or a folder with no card offers New Card in the grid's
+/// place, on that deck or the folder's first (#660). As a
 /// deck comes in, made there or from a file, How fast? asks for the pace and
 /// where the deck goes in the queue new cards come from (`HowFastSheet.swift`).
 /// The sidebar's Ficha's Decks section, after Your Decks, lists the decks that
@@ -677,9 +680,10 @@ struct CardsView: View {
     /// What Lucas chooses from, in the sections the state lists, in its
     /// order. One is chosen at a time: the deck the state opens on as the
     /// window opens, and none while Your Decks lists none. The New Deck…
-    /// and New Folder… buttons sit at its foot, in sight however far the
-    /// list scrolls and whatever it lists, no deck too, and their sheets
-    /// hang here, with the sidebar's other sheets.
+    /// and New Folder… buttons sit at its foot, with Open Deck… under them
+    /// (`SidebarFoot`), in sight however far the list scrolls and whatever
+    /// it lists, no deck too, and their sheets hang here, with the sidebar's
+    /// other sheets.
     private var sidebar: some View {
         List(selection: chosenItem) {
             ForEach(state.sidebarSections) { section in
@@ -687,7 +691,7 @@ struct CardsView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            NewDeckButton(state: $state)
+            SidebarFoot(state: $state)
         }
         .sheet(isPresented: Binding(get: { deckForEmoji != nil }, set: { if !$0 { state.cancelQuestion() } })) {
             if let deck = deckForEmoji {
@@ -776,11 +780,37 @@ struct CardsView: View {
     }
 
     /// What the middle pane says when `group`, or the search in it, brings
-    /// no cards.
+    /// no cards: a search's own words, or that the deck or folder has none,
+    /// with "Add its first card." and New Card while the state offers it,
+    /// which opens the card form on that deck, or on the folder's first
+    /// (#660).
     @ViewBuilder
     private func noCards(in group: CardGroup) -> some View {
         if state.hasSearch {
             ContentUnavailableView.search(text: state.search)
+        } else if state.offersNewCardInPlace {
+            ContentUnavailableView {
+                Label(group.emptyTitle, systemImage: group.symbol)
+            } description: {
+                Text(
+                    "Add its first card.",
+                    comment: """
+                        In the Cards window, under the words that say a deck or a folder has no cards, above its New \
+                        Card button.
+                        """)
+            } actions: {
+                Button {
+                    state.openNewCardFormInPlace()
+                } label: {
+                    Text(
+                        "New Card",
+                        comment: """
+                            A button where the Cards window lists a deck's or a folder's cards, while it has none: it \
+                            opens the card form on that deck, or on the folder's first.
+                            """)
+                }
+                .buttonStyle(.borderedProminent)
+            }
         } else {
             ContentUnavailableView(group.emptyTitle, systemImage: group.symbol)
         }
