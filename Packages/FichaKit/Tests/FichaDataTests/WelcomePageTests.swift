@@ -838,10 +838,11 @@ struct WelcomePageTests {
         none.goOn()
 
         #expect(offeredAll.map(\.name) == ["Flores", "Arte argentino", "Palabras"])
-        #expect(offeredAll.map { $0.decks.map(\.deck) } == [
-            [.floresDeArgentina, .floresDeFloreria, .floresDelMundo], [.pinturas, .esculturas],
-            [.palabrasLindas, .lunfardo, .originarias],
-        ])
+        #expect(
+            offeredAll.map { $0.decks.map(\.deck) } == [
+                [.floresDeArgentina, .floresDeFloreria, .floresDelMundo], [.pinturas, .esculturas],
+                [.palabrasLindas, .lunfardo, .originarias],
+            ])
         let flores = try #require(offeredAll.first)
         #expect(flores.emojis == flores.decks.compactMap(\.emoji))
         #expect(flores.emojis.count == 3)
