@@ -414,18 +414,18 @@
 .panel .header .lead { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .panel .topline { display: flex; gap: 6px; flex-wrap: wrap; }
 .panel .icons { display: flex; gap: 2px; margin: -2px -4px 0 0; }
-.panel .upper { font-size: calc(var(--text-title2) * var(--card-scale, 1)); font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+.panel .upper { font-size: var(--text-title2); font-weight: 600; line-height: 1.25; text-wrap: pretty; }
 .panel .lower { display: flex; flex-direction: column; gap: 8px; }
 .panel .upper-side { display: flex; flex-direction: column; gap: 8px; }
-.panel .lower .text { font-size: calc(var(--text-body) * var(--card-scale, 1)); line-height: 1.4; text-wrap: pretty; white-space: pre-line; }
+.panel .lower .text { font-size: var(--text-body); line-height: 1.4; text-wrap: pretty; white-space: pre-line; }
 /* A side's picture sits centered in its card's width, its text at the leading edge (ADR 0053, #642). */
 .card-picture {
-  width: min(100%, calc(240px * var(--card-scale, 1))); aspect-ratio: 4 / 3; max-width: 100%; border-radius: 8px;
+  width: min(100%, 240px); aspect-ratio: 4 / 3; max-width: 100%; border-radius: 8px;
   margin-inline: auto;
   display: grid; place-items: center; background: var(--fill); color: var(--tertiary-label);
-  font-size: calc(var(--text-caption) * var(--card-scale, 1)); letter-spacing: 0.04em;
+  font-size: var(--text-caption); letter-spacing: 0.04em;
 }
-.card-picture.real { display: block; object-fit: contain; aspect-ratio: auto; max-height: calc(200px * var(--card-scale, 1)); width: auto; background: none; }
+.card-picture.real { display: block; object-fit: contain; aspect-ratio: auto; max-height: 200px; width: auto; background: none; }
 .panel .flip-row { display: flex; justify-content: flex-end; }
 .panel .end-buttons { gap: 8px; }
 .panel .ratings { display: grid; grid-template-columns: repeat(var(--count, 4), 1fr); gap: 8px; }
