@@ -196,7 +196,7 @@ struct HowFastQuestion: View {
     private var emoji: String? {
         switch howFast.subject {
         case .deck: howFast.decks.first?.shownEmoji
-        case .fichaDeck, .deckFile: howFast.emoji
+        case .fichaDeck, .deckFile, .fichaFolder: howFast.emoji
         }
     }
 
@@ -206,6 +206,8 @@ struct HowFastQuestion: View {
         case .deck(let deck): Deck.shownName(deck)
         case .fichaDeck(let deck): deck.shownName
         case .deckFile(let file): Deck.shownName(file.deck)
+        // Stub for #645's tests first; the code replaces it.
+        case .fichaFolder(let name, _): name
         }
     }
 
@@ -385,6 +387,9 @@ extension CardsWindowState.HowFast.Line {
                     In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its \
                     cards repeat the user's, so none would come in: how many cards the file holds.
                     """)
+        // Stub for #645's tests first; the code replaces it, through the String Catalog.
+        case .fichaFolder(let name, let deckCount, let cardCount):
+            "\(name) · \(deckCount) decks · \(cardCount) cards"
         }
     }
 }

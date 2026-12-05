@@ -44,6 +44,11 @@ extension CardsWindowState {
             /// of Ficha's decks, into the deck its `deck.json` names, and
             /// Start adds it.
             case deckFile(DeckFile)
+            /// One of Ficha's folders, by its name, after its Add All…,
+            /// with its decks the user hasn't added, in `FichaDeck`'s order,
+            /// before they come in (#645): Start adds them all, in that
+            /// order.
+            case fichaFolder(name: String, decks: [FichaDeck])
         }
 
         /// What the line under the deck's name says.
@@ -68,6 +73,10 @@ extension CardsWindowState {
             /// from another device, with the count of the file's cards, in
             /// place of "0 cards".
             case allYours(cardCount: Int)
+            /// "Flores · 3 decks · 90 cards" (#645): one of Ficha's folders,
+            /// with how many of its decks the user hasn't added, and how
+            /// many cards would come in from them, never 0.
+            case fichaFolder(name: String, deckCount: Int, cardCount: Int)
         }
 
         /// A pace, as How fast? offers it, in its radio group.
@@ -185,6 +194,9 @@ extension CardsWindowState {
             guard addFichaDeck(deck) else { return }
         case .deckFile(let file):
             guard addDeckFile(file) else { return }
+        case .fichaFolder:
+            // Stub for #645's tests first; the code replaces it.
+            return
         }
         let done = perform(.startHowFast) { engine throws(EngineError) in try engine.startHowFast(howFast) }
         if done {
@@ -217,7 +229,7 @@ extension CardsWindowState.HowFast.Subject {
     var comesFromAFile: Bool {
         switch self {
         case .deck: false
-        case .fichaDeck, .deckFile: true
+        case .fichaDeck, .deckFile, .fichaFolder: true
         }
     }
 
@@ -228,6 +240,8 @@ extension CardsWindowState.HowFast.Subject {
         case .deck(let deck): deck
         case .fichaDeck(let deck): deck.name
         case .deckFile(let file): file.deck
+        // Stub for #645's tests first; the code replaces it.
+        case .fichaFolder(let name, let decks): decks.first?.name ?? name
         }
     }
 }

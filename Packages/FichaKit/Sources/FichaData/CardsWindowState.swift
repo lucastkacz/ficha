@@ -46,6 +46,10 @@ public struct CardsWindowState: Sendable {
         /// in the grid's and the detail's place, with Add Deck…:
         /// `CardsWindowFichaDecks.swift`.
         case fichaDeck(FichaDeck)
+        /// One of Ficha's folders, by its name, whose decks the user hasn't
+        /// all added, which the window shows in the grid's place, with its
+        /// decks and Add All… (#645): `CardsWindowFichaDecks.swift`.
+        case fichaFolder(String)
     }
 
     /// A section of the sidebar, as `sidebarSections` lists them, with what

@@ -43,6 +43,62 @@ extension CardsWindowState {
         return fichaDecksNotAdded.first { $0.deck == deck }
     }
 
+    /// One of Ficha's folders, with the decks of it the user hasn't added
+    /// (#645): a row of the sidebar's Ficha's Decks section, with its decks
+    /// under it, and, chosen, what the grid's place shows.
+    public struct FichaFolder: Sendable, Equatable, Identifiable {
+        /// Its name, its decks' first level (`FichaDeck.folder`).
+        public let name: String
+        /// Its decks the user hasn't added, in `FichaDeck`'s order.
+        public let decks: [FichaDeckFile]
+
+        /// The emoji its row shows before its name, since a folder has none
+        /// of its own: its first deck's, or nil for none.
+        public var emoji: String? {
+            decks.first?.emoji
+        }
+
+        /// How many cards its decks' files hold: "3 decks · 90 cards".
+        public var cardCount: Int {
+            decks.reduce(0) { $0 + $1.cardCount }
+        }
+
+        /// Whether it offers Add All…: with two or more of its decks left.
+        public var offersAddAll: Bool {
+            decks.count >= 2
+        }
+
+        public var id: String {
+            name
+        }
+
+        /// What choosing it in the sidebar shows.
+        public var item: SidebarItem {
+            .fichaFolder(name)
+        }
+    }
+
+    /// Ficha's folders the sidebar's Ficha's Decks section lists, each with
+    /// its decks the user hasn't added, folders and decks in `FichaDeck`'s
+    /// order, leaving out a folder with none left.
+    // Stub for #645's tests first; the code replaces it.
+    public var fichaFolders: [FichaFolder] {
+        []
+    }
+
+    /// The one of Ficha's folders the sidebar chose, which the window shows
+    /// in the grid's place: nil while the sidebar chose something else.
+    // Stub for #645's tests first; the code replaces it.
+    public var shownFichaFolder: FichaFolder? {
+        nil
+    }
+
+    /// Add All… on the one of Ficha's folders the sidebar chose, while it
+    /// offers it: asks How fast? for the folder's decks not added, before
+    /// they come in.
+    // Stub for #645's tests first; the code replaces it.
+    public mutating func askToAddFichaFolder() {}
+
     /// The one of Ficha's decks the sidebar chose, seen whole (#598): its
     /// cards as tiles, in its file's order, and the card chosen among them,
     /// with its images among those the window shows (`images`); nil while
