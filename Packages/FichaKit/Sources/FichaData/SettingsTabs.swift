@@ -46,7 +46,7 @@ public enum SettingsTab: String, Sendable, CaseIterable {
     /// The tab's sections, in the order it shows them.
     public var sections: [SettingsSection] {
         switch self {
-        case .general: [.general, .cardSize, .about]
+        case .general: [.general, .size, .about]
         case .pace: [.howFast, .upNext]
         case .interruptions: [.whenFichaShowsUp, .holdAppearancesBack, .reviewPanel]
         case .sync: [.sync, .decksToSync]
@@ -64,9 +64,8 @@ public enum SettingsTab: String, Sendable, CaseIterable {
 public enum SettingsSection: Sendable, CaseIterable {
     /// General's first: what the app does around the cards.
     case general
-    /// Card size, with the keys that change it under it.
-    case cardSize
-    /// The app's size.
+    /// Size, the app's, with the keys that change it from any window under
+    /// it (ADR 0056).
     case size
     /// About, at General's foot: which version of the app this is, its
     /// privacy policy, and the credits of the photos in Ficha's decks.
@@ -109,8 +108,7 @@ public enum SettingsSection: Sendable, CaseIterable {
     public var rows: [SettingsRow] {
         switch self {
         case .general: [.startAtLogin, .dueCountInMenuBar]
-        case .cardSize: [.cardSize]
-        case .size: []
+        case .size: [.size]
         case .about: [.version, .privacyPolicy, .photoCredits]
         case .howFast: [.pace]
         case .upNext: [.queue]
@@ -141,9 +139,8 @@ public enum SettingsRow: Sendable, CaseIterable {
     case startAtLogin
     /// Whether the menu bar shows how many cards are due.
     case dueCountInMenuBar
-    /// How large a card's text and images show.
-    case cardSize
-    /// The app's size.
+    /// The app's one size: how large its text, rows and cards show, in
+    /// every window (ADR 0056).
     case size
     /// Which version of the app this is.
     case version
