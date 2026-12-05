@@ -178,11 +178,15 @@ struct FormattedTextEditor: View {
     /// The app's size, which the text shows at.
     @Environment(\.appSize) private var appSize
 
+    /// The marks' formatting, in the app's appearance and at its size.
+    private var formatting: FichaTextFormatting {
+        FichaTextFormatting(
+            isDark: colorScheme == .dark, bodySize: appSize.scaled(FichaTextFormatting.normalBodySize))
+    }
+
     var body: some View {
         TextEditor(text: $side.text, selection: $side.selection)
-            .attributedTextFormattingDefinition(
-                FichaTextFormatting(
-                    isDark: colorScheme == .dark, bodySize: appSize.scaled(FichaTextFormatting.normalBodySize)))
+            .attributedTextFormattingDefinition(formatting)
             .textInputFormattingControlVisibility(.hidden, for: .all)
             .scaledFont(size: FichaTextFormatting.normalBodySize)
             .scrollContentBackground(.hidden)
