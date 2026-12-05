@@ -48,9 +48,11 @@ import SwiftUI
 /// deck comes in, made there or from a file, How fast? asks for the pace and
 /// where the deck goes in the queue new cards come from (`HowFastSheet.swift`).
 /// The sidebar's Ficha's Decks section, after Your Decks, lists the decks that
-/// come with Ficha that Lucas hasn't added, each with how many cards it brings,
-/// which the window reads from the app as it opens: one chosen shows in the
-/// grid's place, with Add Deck…, which asks How fast? before Start adds it, and
+/// come with Ficha that Lucas hasn't added, under their folders, as Your Decks
+/// draws his, each with how many cards it brings, which the window reads from
+/// the app as it opens: a folder chosen shows its decks as tiles in the grid's
+/// place, with Add All…, which asks How fast? for them all (#645); one deck
+/// chosen shows in the grid's place, with Add Deck…, which asks How fast? before Start adds it, and
 /// all its cards as tiles under it, whose chosen one shows whole, front and
 /// back, in the detail's (#458, #598, `FichaDeckPreviewViews.swift`). Open
 /// Deck…, in the Your Decks title's menu, on ⌘O, and beside New Card while

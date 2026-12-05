@@ -172,6 +172,14 @@
   .cards .folder-row { display: grid; grid-template-columns: 12px 22px 1fr; column-gap: 4px; align-items: center; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; text-align: left; cursor: default; color: var(--label); }
   .cards .folder-row:hover { background: var(--fill); }
   .cards .folder-row .tri { color: var(--secondary-label); font-size: 9px; }
+  .cards .folder-row[aria-selected='true'] { background: var(--selection); }
+  /* One of Ficha's folders chosen (#645): its decks as tiles, emoji, name and cards, each a button. */
+  .cards .folder-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .cards .folder-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: 0; border-radius: 10px; background: var(--fill); color: var(--label); text-align: left; cursor: default; }
+  .cards .folder-tile:hover { background: var(--selection); }
+  .cards .folder-tile .emoji { font-size: 26px; }
+  .cards .folder-tile b { font-weight: 600; }
+  .cards .folder-tile small { color: var(--secondary-label); font-size: var(--text-subheadline); }
   .cards .in-folder { padding-left: 24px; }
   .cards .move-to-folder { font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .cards .folder-sheet label, .cards .new-deck-sheet label:not(.check) { display: block; margin-top: 8px; color: var(--secondary-label); font-size: var(--text-callout); }
@@ -523,15 +531,18 @@
         Put it first</label></p>`;
   }
 
-  function HowFast({ app, state, deckId, pace, setPace, first, setFirst }) {
+  function HowFast({ app, state, deckId, deckIds, pace, setPace, first, setFirst }) {
     // With no deck yet, the Welcome page's deck of one's own, there's nothing to meet: the paces alone.
-    const ahead = deckId ? app.queueDecks().filter((d) => d.id !== deckId && app.newLeft(d.id) > 0) : [];
+    // One of Ficha's folders comes as its decks, in its order, with the last one's date (#645).
+    const ids = deckIds || (deckId ? [deckId] : []);
+    const last = ids[ids.length - 1];
+    const ahead = ids.length ? app.queueDecks().filter((d) => !ids.includes(d.id) && app.newLeft(d.id) > 0) : [];
     return html`<section className="howfast" aria-label="How fast?">
       <h3>How fast?</h3>
       <p className="hint">One pace for all your decks. Changing it here changes it for all of them.</p>
       <div className="paces" role="radiogroup" aria-label="Pace">
         ${E.PACES.map((p) => {
-          const f = deckId && app.finishDates({ pace: p.id, add: deckId, first })[deckId];
+          const f = last && app.finishDates({ pace: p.id, add: ids, first })[last];
           return html`<button type="button" key=${p.id} role="radio" aria-checked=${pace === p.id} className="pace-row"
             onClick=${() => setPace(p.id)}>
             <span className="radio" /><b>${p.name}</b><span className="what">${p.perDay} new a day</span>
@@ -1033,6 +1044,12 @@
     const [form, setForm] = useState(false);
     const [cardId, setCardId] = useState(null);
     useEffect(() => setCardId(null), [selected]);
+    // One of Ficha's folders chosen in the sidebar, by name, which the
+    // detail shows in place of a deck (#645); its folders closed there, apart
+    // from Your Decks' closed folders; and How fast? for a folder's Add All….
+    const [fichaFolder, setFichaFolder] = useState(null);
+    const [closedFichaFolders, setClosedFichaFolders] = useState([]);
+    const [folderSheet, setFolderSheet] = useState(null);
     // ⌘+, ⌘= and ⌘− grow and shrink the Cards window's own card size, and ⌘0
     // brings it back to 100%, while the window is in front, leaving the review
     // panel's as it was (#605); the panel's keys take them while it's open.
@@ -1082,9 +1099,38 @@
       app.setPace(pace);
       const id = sheet;
       app.addDeck(id, { first });
+      // One of Ficha's decks comes into its folder, as the app's (#644).
+      if (app.deck(id).folder) setFolders({ ...folders, [id]: app.deck(id).folder });
       setSelected(id);
       setSheet(null);
     };
+    // Ficha's folders with decks not added, in the decks' order, each with
+    // those decks (#645).
+    const fichaFolders = [...new Set(toAdd.map((d) => d.folder))].map((name) => ({ name, decks: toAdd.filter((d) => d.folder === name) }));
+    const shownFolder = fichaFolders.find((f) => f.name === fichaFolder);
+    const sheetFolder = fichaFolders.find((f) => f.name === folderSheet);
+    const openFolderSheet = (name) => (setFolderSheet(name), setPace(app.state.pace), setFirst(false));
+    // Add All…'s Start: every deck not added, each into the folder, in its
+    // order in the queue, first in that order with Put it first.
+    const startFolder = () => {
+      const ids = sheetFolder.decks.map((d) => d.id);
+      app.setPace(pace);
+      (first ? [...ids].reverse() : ids).forEach((id) => app.addDeck(id, { first }));
+      setFolders({ ...folders, ...Object.fromEntries(ids.map((id) => [id, sheetFolder.name])) });
+      setFolderSheet(null);
+      setFichaFolder(null);
+      setSelected(ids[0]);
+    };
+    useEffect(() => {
+      if (!folderSheet) return undefined;
+      const onKey = (e) => {
+        if (app.state.panel) return;
+        if (e.key === 'Escape') setFolderSheet(null);
+        if (e.key === 'Enter') (e.preventDefault(), startFolder());
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    });
     useEffect(() => {
       if (!sheet) return undefined;
       const onKey = (e) => {
@@ -1119,7 +1165,7 @@
     const row = (d, inFolder = false) => {
       const st = deckStatus(app, state, d);
       return html`<button type="button" key=${d.id} className=${['side-row', d.setAside && 'aside', inFolder && 'in-folder'].filter(Boolean).join(' ')}
-        aria-selected=${d.id === selected} onClick=${() => setSelected(d.id)}>
+        aria-selected=${d.id === selected && !shownFolder} onClick=${() => (setFichaFolder(null), setSelected(d.id))}>
         <span>${d.emoji}</span><span className="name">${d.name}</span><small>${st.line}</small></button>`;
     };
     // Your Decks as the app's sidebar lists them (ADR 0052): a folder where
@@ -1139,6 +1185,19 @@
         if (open) yours.filter((x) => folders[x.id] === f).forEach((x) => yourRows.push(row(x, true)));
       }
     }
+    // Ficha's Decks as the app's sidebar lists them (#645): each folder as
+    // Your Decks draws one, its first deck's emoji before its name, open at
+    // first, which a click chooses, and its decks not added under it.
+    const fichaRows = [];
+    for (const f of fichaFolders) {
+      const open = !closedFichaFolders.includes(f.name);
+      const toggle = (e) => (e.stopPropagation(), setClosedFichaFolders(open ? [...closedFichaFolders, f.name] : closedFichaFolders.filter((x) => x !== f.name)));
+      fichaRows.push(html`<button type="button" key=${`ficha-folder-${f.name}`} className="folder-row" aria-expanded=${open}
+        aria-selected=${fichaFolder === f.name} onClick=${() => setFichaFolder(f.name)}>
+        <span className="tri" onClick=${toggle}>${open ? '▾' : '▸'}</span><span>${Icon.folder(14)}</span>
+        <span className="name">${f.decks[0].emoji} ${f.name}</span></button>`);
+      if (open) f.decks.forEach((d) => fichaRows.push(row(d, true)));
+    }
     const makeFolder = () => {
       const id = app.newDeck(makingFolder.deck.trim());
       setFolders({ ...folders, [id]: makingFolder.folder.trim() });
@@ -1148,8 +1207,20 @@
     };
     // One of Ficha's decks not added shows all its cards, and the one chosen
     // whole, read-only, in the card pane (#598).
-    const previewing = !deck.added && Boolean(deck.ficha);
-    const browsing = (deck.added && !status.empty) || previewing;
+    const previewing = !shownFolder && !deck.added && Boolean(deck.ficha);
+    const browsing = !shownFolder && ((deck.added && !status.empty) || previewing);
+    // One of Ficha's folders chosen, in the detail's place (#645): its name,
+    // its decks not added and their cards, Add All… with two or more, and
+    // its decks as tiles, each choosing its deck in the sidebar.
+    const folderPage = shownFolder && html`<div className="detail">
+      <div className="deck-head"><span className="deck-emoji">${Icon.folder(30)}</span>
+        <div><h2>${shownFolder.name}</h2>
+          <p className="sub">${shownFolder.decks.length} ${shownFolder.decks.length === 1 ? 'deck' : 'decks'} · ${shownFolder.decks.reduce((n, d) => n + cardsIn(app, d.id), 0)} cards</p></div></div>
+      ${shownFolder.decks.length >= 2 && html`<div className="row-actions"><${Button} prominent title="Add All…" k="↩" onClick=${() => openFolderSheet(shownFolder.name)} /></div>`}
+      <div className="folder-tiles" role="list" aria-label=${`Decks in ${shownFolder.name}`}>${shownFolder.decks.map((d) => html`<button type="button" role="listitem" key=${d.id}
+        className="folder-tile" onClick=${() => (setFichaFolder(null), setSelected(d.id))}>
+        <span className="emoji">${d.emoji}</span><b>${d.name}</b><small>${cardsIn(app, d.id)} cards</small></button>`)}</div>
+    </div>`;
     // New Card and the search field sit in the window's toolbar, alone, as
     // the app's, which offers no Import… or Export… (#542). New Card opens
     // the card form (#538).
@@ -1160,7 +1231,7 @@
         <nav className="sidebar" aria-label="Decks">
           <div className="side-list">
             ${yours.length ? html`<div className="side-title">Your Decks</div>${yourRows}` : null}
-            ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${toAdd.map(row)}` : null}
+            ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${fichaRows}` : null}
           </div>
           <div className="side-feet">
             <button type="button" className="side-foot" aria-pressed=${Boolean(makingDeck)} title="New Deck… (⇧⌘N)" onClick=${askNewDeck}>
@@ -1171,7 +1242,7 @@
             title=${sent ? `Open Deck… (⌘O). Mock: ${sent.file}, a deck someone sent you` : 'Open Deck… (⌘O)'}
             onClick=${() => sent && setSelected(sent.id)}>${Icon.openDeck(13)}<span>Open Deck…</span><kbd>⌘O</kbd></button>
         </nav>
-        <div className=${browsing ? 'detail browsing' : 'detail'}>
+        ${shownFolder ? folderPage : html`<div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
             <div><h2>${deck.name}</h2>
               ${deck.added && html`<p className="standing">${deck.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews`}</p>`}
@@ -1231,7 +1302,7 @@
                 ${cards.length > 5 && html`<${Capsule}>+${cards.length - 5} more</${Capsule}>`}</div>
               <div className="row-actions"><${Button} prominent title="Add Deck…"
                 onClick=${() => openSheet(deck.id)} /></div>`}
-        </div>
+        </div>`}
         ${browsing && html`<aside className="card-pane" aria-label="The card's detail">
           ${previewing ? html`<${PreviewCard} card=${chosenCard} />` : chosenCard ? html`${chosenFlag && html`<div className="flag-note">${Icon.flag(13)}<span>${chosenFlag.note}</span></div>`}
             ${chosenSetAsideAt != null
@@ -1280,6 +1351,14 @@
           <${HowFast} app=${app} state=${state} deckId=${sheetDeck.id} pace=${pace} setPace=${setPace} first=${first} setFirst=${setFirst} />
           <div className="actions"><${Button} title="Cancel" k="esc" onClick=${() => setSheet(null)} />
             <${Button} prominent title="Start" k="↩" onClick=${start} /></div>
+        </div></div>`}
+        ${sheetFolder && html`<div className="sheet-cover"><div className="sheet" role="dialog" aria-label="How fast?">
+          <div className="deck-head"><span className="deck-emoji">${sheetFolder.decks[0].emoji}</span>
+            <div><h2>${sheetFolder.name}</h2>
+              <p className="sub">${sheetFolder.name} · ${sheetFolder.decks.length} decks · ${sheetFolder.decks.reduce((n, d) => n + cardsIn(app, d.id), 0)} cards</p></div></div>
+          <${HowFast} app=${app} state=${state} deckIds=${sheetFolder.decks.map((d) => d.id)} pace=${pace} setPace=${setPace} first=${first} setFirst=${setFirst} />
+          <div className="actions"><${Button} title="Cancel" k="esc" onClick=${() => setFolderSheet(null)} />
+            <${Button} prominent title="Start" k="↩" onClick=${startFolder} /></div>
         </div></div>`}
         ${form && html`<${CardForm} app=${app} decks=${yours} deckId=${deck.added ? deck.id : (yours[0] || deck).id}
           onClose=${() => setForm(false)} />`}

@@ -39,8 +39,8 @@ enum Window: String, CaseIterable {
     case cardsCardDetails = "cards-card-details"
     /// The Cards window with no cards at all, as a new user's opens: it
     /// offers New Card and Open Deck… in plain sight, and its
-    /// sidebar's Ficha's Decks section lists the eight, read from the repo's
-    /// `App/FichaDecks/`.
+    /// sidebar's Ficha's Decks section lists the eight by folder, read from
+    /// the repo's `App/FichaDecks/`.
     case cardsEmpty = "cards-empty"
     /// The Cards window on Recetas, a deck with no card the tool makes beside
     /// the sample's: "No cards in Recetas", "Add its first card." and New
@@ -149,8 +149,9 @@ enum Window: String, CaseIterable {
     /// says Ficha doesn't show its cards and keeps their progress (#665).
     case cardsDeckSetAside = "cards-deck-set-aside"
     /// The Cards window on Palabras lindas, one of Ficha's decks, which its
-    /// sidebar's Ficha's Decks section lists after Your Decks with the other
-    /// seven, all eight read from the repo's `App/FichaDecks/`, its sidebar
+    /// sidebar's Ficha's Decks section lists after Your Decks under its
+    /// folder, Palabras, with the other seven under theirs, all eight read
+    /// from the repo's `App/FichaDecks/`, its sidebar
     /// scrolled to the deck's row: its emoji, its name and how many cards it
     /// brings in the grid's place, with Add Deck…, which `--key return` asks
     /// How fast? for, and under them all its cards as tiles, in its file's
@@ -171,6 +172,22 @@ enum Window: String, CaseIterable {
     /// flower's name in bold, its scientific name in green italics, a line
     /// about it and the photo's credit, small and gray.
     case cardsFichaDeckFlower = "cards-ficha-deck-flower"
+    /// The Cards window on Arte argentino, one of Ficha's folders, which its
+    /// sidebar's Ficha's Decks section lists by folder, each folder with a
+    /// disclosure, open, Finder's folder symbol and its first deck's emoji
+    /// before its name, and its decks under it, all eight read from the
+    /// repo's `App/FichaDecks/`, its sidebar scrolled to the folder's row
+    /// (#645): its name in the grid's place, with "2 decks · " and the cards
+    /// of Pinturas and Esculturas, which the sample cards haven't added, Add
+    /// All…, which `--key return` asks How fast? for, and its two decks as
+    /// tiles, each with its emoji, name and cards.
+    case cardsFichaFolder = "cards-ficha-folder"
+    /// The same with How fast? over it, once Add All… on Arte argentino:
+    /// "Arte argentino · 2 decks · " and its cards, one pace for all decks, each
+    /// pace's finish date, the folder's last deck's, behind the decks the
+    /// sample cards are meeting, where its decks go in the queue, and Put it
+    /// first.
+    case cardsHowFastFichaFolder = "cards-how-fast-ficha-folder"
     /// Settings, on its Advanced tab, scrolled to its foot, where Backups
     /// shows, as "Last backup failed" in the menu opens it.
     case backups
@@ -1465,6 +1482,41 @@ func fichaDeckHowFastState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
+/// The Cards window's state on Arte argentino, one of Ficha's folders, which
+/// the sidebar's Ficha's Decks section lists, read from the repo's
+/// `App/FichaDecks/`, with its two decks, which the sample cards haven't
+/// added, and Add All… (#645); and, when `askingHowFast`, once Add All…
+/// asked How fast? for them, behind the decks the sample cards are meeting,
+/// with Put it first.
+func fichaFolderState(of model: AppModel, askingHowFast: Bool) throws -> CardsWindowState {
+    let folder = FichaDeck.pinturas.folder
+    let decks = FichaDeck.allCases.filter { $0.folder == folder }
+    var state = model.openCardsWindow()
+    state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
+    state.choose(.fichaFolder(folder))
+    guard let shown = state.shownFichaFolder, shown.decks.map(\.deck) == decks, shown.offersAddAll else {
+        throw RenderError(
+            description: """
+                The Cards window doesn't show \(folder), one of Ficha's folders, with its \(decks.count) decks and \
+                Add All…: it shows \(String(describing: state.shownFichaFolder?.decks.map(\.deck))). Fix fichaFolders \
+                or shownFichaFolder, or sampleEngine(at:), so that the sample cards add none of its decks.
+                """)
+    }
+    guard askingHowFast else { return state }
+    state.askToAddFichaFolder()
+    guard case .fichaFolder? = state.howFast?.line, state.howFast?.offersPutItFirst == true else {
+        let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
+        throw RenderError(
+            description: """
+                Add All… on \(folder) didn't ask How fast? with its decks' cards and Put it first: it says \
+                \(String(describing: state.howFast)), and the window \(failure). Fix askToAddFichaFolder(), or \
+                fichaFolderState(of:askingHowFast:), so that the folder comes in behind decks the sample cards are \
+                meeting.
+                """)
+    }
+    return state
+}
+
 /// The menu of the sample's Idiomas › Español in the Cards window, its
 /// content in a window, as SwiftUI lays it out there, as `menuWindow(model:)`
 /// draws the menu under Ficha's icon: its items as buttons and checkboxes,
@@ -1821,8 +1873,8 @@ func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
         .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
-        .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower,
-        .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
+        .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
+        .cardsHowFastFichaFolder, .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -2087,6 +2139,10 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
+        return window
+    case .cardsFichaFolder, .cardsHowFastFichaFolder:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try fichaFolderState(of: model, askingHowFast: name == .cardsHowFastFichaFolder))
         return window
     case .cardsDecks:
         var state = cardsWindow(on: .folder("Idiomas"), of: model)
@@ -3403,9 +3459,9 @@ do {
     try makeKeyWindowOfApp(window)
     window.orderFrontRegardless()
     try wait(1.5)
-    // The chosen one of Ficha's decks, in its sidebar's Ficha's Decks
-    // section, below Your Decks.
-    if [.cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower].contains(name) {
+    // The chosen one of Ficha's decks or folders, in its sidebar's Ficha's
+    // Decks section, below Your Decks.
+    if [.cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder].contains(name) {
         try scrollSidebarToSelection(of: window)
         try wait(0.5)
     }
