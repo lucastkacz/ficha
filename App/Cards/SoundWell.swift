@@ -40,11 +40,11 @@ struct SoundWell: View {
                     Text("Converting the sound…", comment: "In the place for the sound on a side of a card.")
                 } icon: {
                     ProgressView()
-                        .controlSize(.small)
+                        .smallControlsAtTheAppSize()
                 }
                 .scaledFont(.callout)
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .scaledFrame(maxWidth: .infinity, minHeight: 36)
                 .background(dashedBorder)
             } else if let sound {
                 HStack(spacing: 8) {
@@ -64,7 +64,7 @@ struct SoundWell: View {
                             comment: "The tooltip of the button that removes the sound on a side of a card."))
                 }
                 .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .scaledFrame(maxWidth: .infinity, minHeight: 36)
                 .background(.fill.quinary, in: .rect(cornerRadius: 6))
                 .overlay {
                     if isTargeted || isFocused {
@@ -80,7 +80,7 @@ struct SoundWell: View {
                 }
                 .scaledFont(.callout)
                 .foregroundStyle(isTargeted || isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .scaledFrame(maxWidth: .infinity, minHeight: 36)
                 .background(dashedBorder)
                 .contentShape(.rect)
             }
@@ -162,7 +162,7 @@ struct SoundControls: View {
                 Button(action: playOrStop) {
                     // As wide either way, so the length stays where it was.
                     Image(systemName: isPlaying ? "stop.fill" : "play.fill")
-                        .frame(width: 14)
+                        .scaledFrame(width: 14)
                 }
                 .accessibilityLabel(
                     isPlaying

@@ -472,7 +472,7 @@ struct DeckBar: View {
             HStack(spacing: 4) {
                 Circle()
                     .fill(.green)
-                    .frame(width: 6, height: 6)
+                    .scaledFrame(width: 6, height: 6)
                     .accessibilityHidden(true)
                 Text(
                     "In your reviews",

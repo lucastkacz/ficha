@@ -94,7 +94,7 @@ struct ReviewLogView: View {
                 }
             }
         }
-        .frame(height: 170)
+        .scaledFrame(height: 170)
     }
 
     /// Whether the card has an entry that went back first, so that the chart
@@ -264,7 +264,7 @@ private struct ChartKey: View {
                 HStack(spacing: 4) {
                     Circle()
                         .fill(item.color)
-                        .frame(width: 7, height: 7)
+                        .scaledFrame(width: 7, height: 7)
                     Text(item.name)
                 }
             }
@@ -276,7 +276,7 @@ private struct ChartKey: View {
                         path.addLine(to: CGPoint(x: 16, y: 1))
                     }
                     .stroke(.gray, style: way.lineStyle)
-                    .frame(width: 16, height: 2)
+                    .scaledFrame(width: 16, height: 2)
                     Text(way.name)
                 }
             }
@@ -349,7 +349,7 @@ private struct AnswerDot: View {
     var body: some View {
         Circle()
             .fill(kind.color)
-            .frame(width: 7, height: 7)
+            .scaledFrame(width: 7, height: 7)
             .accessibilityHidden(true)
     }
 }

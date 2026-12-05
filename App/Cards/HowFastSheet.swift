@@ -68,7 +68,7 @@ struct HowFastSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .frame(minWidth: 440, idealWidth: 440, alignment: .leading)
+        .scaledFrame(minWidth: 440, idealWidth: 440, alignment: .leading)
     }
 }
 
@@ -215,10 +215,10 @@ struct HowFastQuestion: View {
         } label: {
             HStack(spacing: 8) {
                 PaceRadio(isChosen: isChosen)
-                    .frame(width: 18)
+                    .scaledFrame(width: 18)
                 Text(verbatim: option.pace.name)
                     .bold()
-                    .frame(minWidth: 58, alignment: .leading)
+                    .scaledFrame(minWidth: 58, alignment: .leading)
                 Text(verbatim: option.pace.newCardsADay)
                     .foregroundStyle(.secondary)
                     .fixedSize()
@@ -233,7 +233,7 @@ struct HowFastQuestion: View {
             }
             .scaledFont(textStyle)
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+            .scaledFrame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
             .background {
                 if isChosen {
                     RoundedRectangle(cornerRadius: 10)
@@ -342,11 +342,11 @@ struct PaceRadio: View {
         if isChosen {
             Circle()
                 .strokeBorder(.tint, lineWidth: 4.5)
-                .frame(width: 14, height: 14)
+                .scaledFrame(width: 14, height: 14)
         } else {
             Circle()
                 .strokeBorder(.tertiary, lineWidth: 1.5)
-                .frame(width: 14, height: 14)
+                .scaledFrame(width: 14, height: 14)
         }
     }
 }

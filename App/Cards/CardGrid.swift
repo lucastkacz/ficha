@@ -198,7 +198,7 @@ private struct GridLegend: View {
                     } else {
                         Circle()
                             .fill(mark.legendColor)
-                            .frame(width: 7, height: 7)
+                            .scaledFrame(width: 7, height: 7)
                     }
                     mark.name
                 }
@@ -480,7 +480,7 @@ struct CardTile: View {
         } else if let color = mark?.dotColor {
             Circle()
                 .fill(color)
-                .frame(width: 8, height: 8)
+                .scaledFrame(width: 8, height: 8)
                 .padding(2)
                 .background(.background, in: .circle)
                 .padding(.top, 6)

@@ -147,6 +147,83 @@ extension View {
     }
 }
 
+extension View {
+    /// Frames the view at `width` and `height`, given at 100% and scaled with
+    /// the app's size, as a length beside text is (ADR 0056): a sheet's
+    /// width, a symbol's frame, an editor's height.
+    func scaledFrame(width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center) -> some View {
+        modifier(FixedScaledFrame(width: width, height: height, alignment: alignment))
+    }
+
+    /// Frames the view within lengths given at 100% and scaled with the
+    /// app's size, as a row's least height or a text's widest is (ADR 0056):
+    /// `.infinity` stays as it is.
+    func scaledFrame(
+        minWidth: CGFloat? = nil, idealWidth: CGFloat? = nil, maxWidth: CGFloat? = nil, minHeight: CGFloat? = nil,
+        maxHeight: CGFloat? = nil, alignment: Alignment = .center
+    ) -> some View {
+        modifier(
+            FlexibleScaledFrame(
+                minWidth: minWidth, idealWidth: idealWidth, maxWidth: maxWidth, minHeight: minHeight,
+                maxHeight: maxHeight, alignment: alignment))
+    }
+}
+
+extension View {
+    /// Shows the view's controls small, as a bar of small buttons does,
+    /// below 130%, and at the regular size from there, a step up with the
+    /// rest of the app's controls (`CardSize.controlsStepUp`).
+    func smallControlsAtTheAppSize() -> some View {
+        modifier(SmallControls())
+    }
+}
+
+/// Controls small below 130%, and regular from there.
+private struct SmallControls: ViewModifier {
+    @Environment(\.appSize) private var appSize
+
+    func body(content: Content) -> some View {
+        content.controlSize(appSize.controlsStepUp ? .regular : .small)
+    }
+}
+
+/// A frame of a fixed width and height, given at 100%, at the app's size.
+private struct FixedScaledFrame: ViewModifier {
+    let width: CGFloat?
+    let height: CGFloat?
+    let alignment: Alignment
+    @Environment(\.appSize) private var appSize
+
+    func body(content: Content) -> some View {
+        content.frame(width: appSize.scaledLength(width), height: appSize.scaledLength(height), alignment: alignment)
+    }
+}
+
+/// A flexible frame, its lengths given at 100%, at the app's size.
+private struct FlexibleScaledFrame: ViewModifier {
+    let minWidth: CGFloat?
+    let idealWidth: CGFloat?
+    let maxWidth: CGFloat?
+    let minHeight: CGFloat?
+    let maxHeight: CGFloat?
+    let alignment: Alignment
+    @Environment(\.appSize) private var appSize
+
+    func body(content: Content) -> some View {
+        content.frame(
+            minWidth: appSize.scaledLength(minWidth), idealWidth: appSize.scaledLength(idealWidth),
+            maxWidth: appSize.scaledLength(maxWidth), minHeight: appSize.scaledLength(minHeight),
+            maxHeight: appSize.scaledLength(maxHeight), alignment: alignment)
+    }
+}
+
+extension CardSize {
+    /// `length`, in points, at this size, or nil for none.
+    fileprivate func scaledLength(_ length: CGFloat?) -> CGFloat? {
+        length.map { CGFloat(scaled(Double($0))) }
+    }
+}
+
 extension SizedWindow {
     /// The window's size at `size`, grown with it but never past the visible
     /// frame of `screen` (`SizedWindow.size(at:within:)`), or grown alone

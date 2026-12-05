@@ -25,6 +25,8 @@ struct ImageWell: View {
     /// Whether it has the focus, which it draws itself: macOS's focus ring
     /// keeps the size it had before an image came in.
     @FocusState private var isFocused: Bool
+    /// The app's size, which the image grows with.
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         // A stack, not a group, so the focus stays on one view when an image
@@ -32,7 +34,7 @@ struct ImageWell: View {
         ZStack {
             if let image {
                 ZStack(alignment: .topTrailing) {
-                    SideImage(image: images[image], maximumHeight: 120, isCentered: false)
+                    SideImage(image: images[image], maximumHeight: appSize.scaled(120), isCentered: false)
                         .overlay {
                             if isTargeted || isFocused {
                                 RoundedRectangle(cornerRadius: 6)
@@ -64,7 +66,7 @@ struct ImageWell: View {
                 }
                 .scaledFont(.callout)
                 .foregroundStyle(isTargeted || isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .scaledFrame(maxWidth: .infinity, minHeight: 36)
                 .background {
                     RoundedRectangle(cornerRadius: 6)
                         .strokeBorder(style: StrokeStyle(lineWidth: isFocused ? 2 : 1, dash: [4, 3]))

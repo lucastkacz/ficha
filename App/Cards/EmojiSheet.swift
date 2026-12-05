@@ -62,7 +62,7 @@ struct EmojiSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 340)
+        .scaledFrame(width: 340)
         .onAppear {
             fieldIsFocused = true
         }

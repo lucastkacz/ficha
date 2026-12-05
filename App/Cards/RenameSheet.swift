@@ -90,7 +90,7 @@ struct RenameSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 360)
+        .scaledFrame(width: 360)
         .onAppear {
             fieldIsFocused = true
         }

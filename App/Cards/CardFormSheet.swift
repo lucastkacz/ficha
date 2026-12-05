@@ -134,7 +134,7 @@ private struct CardFormSheet: View {
                     footer(form)
                         .padding([.horizontal, .bottom], padding)
                 }
-                .frame(width: 460)
+                .scaledFrame(width: 460)
             }
             .fixedSize(horizontal: false, vertical: true)
             .onAppear {

@@ -991,7 +991,7 @@ private struct DayBar: View {
                 }
             }
         }
-        .frame(height: 14)
+        .scaledFrame(height: 14)
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .accessibilityElement()
         .accessibilityLabel(

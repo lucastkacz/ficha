@@ -55,7 +55,7 @@ struct FlagSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 380)
+        .scaledFrame(width: 380)
         .onAppear {
             noteIsFocused = true
         }

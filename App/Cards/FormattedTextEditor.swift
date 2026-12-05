@@ -169,7 +169,8 @@ struct FormattedTextEditor: View {
     @Binding var side: EditedSide
     /// What VoiceOver names it: its row's label.
     let label: Text
-    /// Its height, which scrolls what's taller.
+    /// Its height at 100%, grown with the app's size, which scrolls what's
+    /// taller.
     let height: CGFloat
     let submit: () -> Void
     let cancel: () -> Void
@@ -187,7 +188,7 @@ struct FormattedTextEditor: View {
             .scrollContentBackground(.hidden)
             .padding(.vertical, 4)
             .padding(.horizontal, 2)
-            .frame(height: height)
+            .frame(height: CGFloat(appSize.scaled(height)))
             .background(.background, in: RoundedRectangle(cornerRadius: 6))
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
@@ -397,7 +398,7 @@ struct FormattingBar: View {
         }
         .toggleStyle(.button)
         .buttonStyle(.borderless)
-        .controlSize(.small)
+        .smallControlsAtTheAppSize()
     }
 
     /// Bold and Italic.
@@ -463,7 +464,7 @@ struct FormattingBar: View {
         .accessibilityLabel(noColor)
         .help(noColor)
         Divider()
-            .frame(height: 16)
+            .scaledFrame(height: 16)
         let bulletedList = Text(
             "Bulleted List",
             comment: "The card form's and the editor's button that makes lines a bulleted list, or text again.")
@@ -490,7 +491,7 @@ struct FormattingBar: View {
         return TextColorWell(color: marks.color) { picked in
             side.changeMarks { $0.changing(color: picked) }
         }
-        .frame(width: 44, height: 20)
+        .scaledFrame(width: 44, height: 20)
         .accessibilityLabel(textColor)
         .help(textColor)
     }

@@ -37,7 +37,7 @@ extension View {
                 state.wrappedValue.cancelQuestion()
             }
             .padding(20)
-            .frame(width: 360)
+            .scaledFrame(width: 360)
             .failureAlert(failure)
         }
     }
@@ -60,7 +60,7 @@ extension View {
                 putFirst: { isFirst in state.wrappedValue.putNewDeckFirst(isFirst) }
             )
             .padding(20)
-            .frame(width: 360)
+            .scaledFrame(width: 360)
             .failureAlert(failure)
         }
     }

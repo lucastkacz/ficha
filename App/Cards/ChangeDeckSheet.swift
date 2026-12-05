@@ -43,7 +43,7 @@ struct ChangeDeckSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 360)
+        .scaledFrame(width: 360)
         .failureAlert(failure)
     }
 
@@ -93,7 +93,7 @@ struct ChangeDeckSheet: View {
                 .tag(row.id)
             }
         }
-        .frame(height: 220)
+        .scaledFrame(height: 220)
         .focused($isListFocused)
         .task {
             isListFocused = true

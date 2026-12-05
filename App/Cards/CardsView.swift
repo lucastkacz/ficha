@@ -933,7 +933,9 @@ struct CardsView: View {
                                 folders.
                                 """))
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], alignment: .leading, spacing: 12) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: scaled(160)), spacing: 12)], alignment: .leading, spacing: 12
+                ) {
                     ForEach(folder.decks, id: \.deck) { file in
                         FichaDeckTile(file: file) {
                             state.choose(.fichaDeck(file.deck))
@@ -993,7 +995,7 @@ struct CardsView: View {
                     // taller than its frame, cut at its top.
                     .lineLimit(4)
                     .textSelection(.enabled)
-                    .frame(maxWidth: 470, alignment: .leading)
+                    .frame(maxWidth: scaled(470), alignment: .leading)
             }
             Button {
                 state.askToAddFichaDeck()
