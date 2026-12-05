@@ -56,6 +56,10 @@ public struct WelcomePageState: Sendable {
         /// Ficha is and how it works (#638), where to look for the icon, and
         /// Next.
         case intro
+        /// The second step (ADR 0056, #664): what each answer does, a card
+        /// hopping along a line of time as each button lights, with Back to
+        /// the animation and Next.
+        case answers
         /// The decks step, in two levels (#651): first "What do you want to
         /// remember?", that Ficha's decks come with it, while it offers one
         /// (#638), the folders of Ficha's decks, those decks that became the
@@ -117,6 +121,10 @@ public struct WelcomePageState: Sendable {
     /// Whether Ficha opens at login, as the page asks it, which the login
     /// step's buttons answer.
     public internal(set) var opening: AppOpening
+    /// The step on what each answer does, with the spans the scheduler
+    /// gives a new card at a new install's settings (ADR 0056, #664), or
+    /// nil when they couldn't be worked out, and the page passes the step.
+    public internal(set) var answers: WelcomeAnswers?
     /// The step the page is on, from its animation.
     public internal(set) var step: Step = .intro
     /// Ficha's decks the page offers, as the app read them from its bundle,
@@ -400,7 +408,7 @@ public struct WelcomePageState: Sendable {
             if !opening.asks {
                 answer(.continued)
             }
-        case .openAtLogin, .shallWeBegin:
+        case .answers, .openAtLogin, .shallWeBegin:
             return
         }
     }

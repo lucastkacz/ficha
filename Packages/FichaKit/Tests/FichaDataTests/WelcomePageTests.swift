@@ -1042,6 +1042,50 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
     }
 
+    @Test(
+        "the Welcome page's second step shows what each answer does, with the spans the scheduler gives a new card at a new install's settings, each rounded to its word",
+        .bug(id: 664))
+    func theAnswersStepShowsTheSchedulersSpans() async throws {
+        let page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        let spans = try Scheduler.newInstall.spans(ofANewCardAnswered: [.good, .good, .good, .again])
+
+        let answers = try #require(page.answers)
+
+        #expect(answers.hops.map(\.button) == [.gotIt, .gotIt, .gotIt, .forgot])
+        #expect(answers.hops.map(\.line) == [.gotIt, .gotItAgain, .andAgain, .forgot])
+        #expect(answers.hops.map(\.span) == spans)
+        #expect(answers.hops.map(\.words) == spans.map(RoundedSpan.init))
+        // The stops, after now, are the spans' words, shortest first: an
+        // hour, 4 hours, then the graduated days.
+        #expect(answers.stops == [spans[3], spans[0], spans[1], spans[2]].map(RoundedSpan.init))
+        #expect(answers.hops.map(\.stop) == [2, 3, 4, 1])
+        #expect(answers.hops.allSatisfy { answers.stops[$0.stop - 1] == $0.words })
+    }
+
+    @Test(
+        "the Welcome page's steps go from its animation to what each answer does, then to the decks, with Back from the new step to the animation",
+        .bug(id: 664))
+    func theAnswersStepComesSecondWithNextAndBack() async throws {
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+
+        var steps = [page.step]
+        page.goBack()
+        let stepAfterBackOnTheAnimation = page.step
+        page.goOn()
+        steps.append(page.step)
+        page.goBack()
+        let stepAfterBack = page.step
+        page.goOn()
+        page.goOn()
+        steps.append(page.step)
+
+        #expect(steps == [.intro, .answers, .start])
+        #expect(stepAfterBackOnTheAnimation == .intro)
+        #expect(stepAfterBack == .intro)
+    }
+
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
     /// asking whether it opens at login unless macOS already starts it then,
     /// as `startsAtLogin` says.
