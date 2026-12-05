@@ -56,7 +56,6 @@ extension View {
                 entry: { name in state.wrappedValue.newDeckEntry(name) },
                 choose: { name in state.wrappedValue.chooseNewDeck(name) },
                 cancel: { state.wrappedValue.cancelQuestion() },
-                createsDeck: question == .makeDeck,
                 place: state.wrappedValue.newDeckSheet,
                 putFirst: { isFirst in state.wrappedValue.putNewDeckFirst(isFirst) }
             )
@@ -88,11 +87,10 @@ struct NewDeckName: View {
     let choose: (_ name: String) -> Void
     /// Cancel.
     let cancel: () -> Void
-    /// Whether OK makes the deck, so it says Create: in the New Deck sheet
-    /// the sidebar opens.
-    var createsDeck = false
     /// Where the deck goes in the queue, and whether Put it first is ticked,
-    /// in the New Deck sheet the sidebar opens; nil elsewhere.
+    /// in the New Deck sheet the sidebar opens, whose OK makes the deck, so
+    /// it says Create, as the state's `newDeckSheet` is there; nil
+    /// elsewhere.
     var place: CardsWindowState.NewDeckSheet?
     /// Ticks Put it first, or unticks it.
     var putFirst: (Bool) -> Void = { _ in }
@@ -141,7 +139,7 @@ struct NewDeckName: View {
                 Button("Cancel", action: cancel)
                     .keyboardShortcut(.cancelAction)
                 Button(action: submit) {
-                    if createsDeck {
+                    if place != nil {
                         Text(
                             "Create",
                             comment: """

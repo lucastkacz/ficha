@@ -668,7 +668,9 @@ extension CardsWindowState {
     }
 
     /// The New Deck sheet after New Deck… in the sidebar (#662): where the
-    /// new deck goes in the queue new cards come from, and Put it first.
+    /// new deck goes in the queue new cards come from, and Put it first. Its
+    /// button says Create, since it makes the deck, while the New Deck
+    /// sheet a card's Deck field opens, which has none of this, says OK.
     public struct NewDeckSheet: Sendable, Equatable {
         /// The decks with new cards ahead of the new deck in the queue, in
         /// its order, the first the one the user is meeting now: "Goes after
