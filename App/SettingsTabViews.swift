@@ -15,7 +15,7 @@ struct SettingsTabContent: View {
     @Bindable var model: AppModel
     /// How wide the tab is, as wide as Settings at the app's size, which
     /// Advanced's table of copies fits.
-    let width: SettingsWidth
+    let width: SettingsTabsWidth
     /// Closes the review panel, if it's open, before a restore.
     let closeReviewPanel: () -> Void
     /// Opens the Diagnostics window.

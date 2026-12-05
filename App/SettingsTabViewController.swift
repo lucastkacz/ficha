@@ -71,10 +71,11 @@ final class SettingsScroll {
     }
 }
 
-/// How wide Settings' tabs are, and so the window, at the app's size, which
-/// each tab's content follows as the size changes while Settings is open.
+/// How wide Settings' tabs are, and so the window, at the app's size
+/// (`SettingsWidth`), which each tab's content follows as the size changes
+/// while Settings is open.
 @Observable
-final class SettingsWidth {
+final class SettingsTabsWidth {
     /// The width, in points.
     var points: CGFloat = 500
 }
@@ -95,11 +96,8 @@ final class SettingsTabViewController: NSTabViewController {
     /// How wide the toolbar needs to be to show every tab's name, which keeps
     /// macOS's size (ADR 0056), so it's the least the tabs are at any size.
     private var toolbarWidth: CGFloat = 500
-    /// How wide every tab is at 100%, as wide as the toolbar needs, 500
-    /// points at least.
-    private var normalWidth: CGFloat = 500
     /// How wide every tab is at the app's size, and so the window.
-    private let width = SettingsWidth()
+    private let width = SettingsTabsWidth()
     /// Whether the window has shown, and so been centered once.
     private var hasShown = false
     /// Where a tab scrolls to, as Settings is asked to show a section.
@@ -123,7 +121,6 @@ final class SettingsTabViewController: NSTabViewController {
         self.model = model
         let tabs = SettingsTab.shown(syncing: model.sync != nil)
         toolbarWidth = Self.toolbarWidth(showing: tabs)
-        normalWidth = max(500, toolbarWidth)
         followTheSize()
         for shown in tabs {
             add(
@@ -151,15 +148,11 @@ final class SettingsTabViewController: NSTabViewController {
         return toolbar.rounded(.up)
     }
 
-    /// How wide the tabs are at `size`: as wide as at 100%, grown with the
-    /// size, but never wider than `visible`, the width the window's screen
-    /// shows, when there's one (`CardSize.windowSize(_:within:)`), nor
-    /// narrower than the toolbar's tabs need, which keep macOS's size.
+    /// How wide the tabs are at `size`, within `visible`, the width the
+    /// window's screen shows, when there's one, as FichaKit decides
+    /// (`SettingsWidth`).
     private func scaledWidth(at size: CardSize, within visible: CGFloat?) -> CGFloat {
-        let area = size.windowSize(
-            WindowArea(width: Double(normalWidth), height: 0),
-            within: WindowArea(width: visible.map { Double($0) } ?? .infinity, height: 0))
-        return max(toolbarWidth, CGFloat(area.width))
+        CGFloat(SettingsWidth.width(toolbar: Double(toolbarWidth), at: size, within: visible.map { Double($0) }))
     }
 
     /// Follows the app's size, as the keys or General's Size row change it

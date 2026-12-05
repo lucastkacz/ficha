@@ -49,10 +49,17 @@ public struct CardSize: Sendable, Hashable {
         length * Double(percent) / 100
     }
 
-    /// The review panel's width: 400 pt up to 100%, since its buttons keep
-    /// their size and have to fit, and 400 pt times the size above it.
+    /// The review panel's width: 400 pt up to 100%, since below it its
+    /// controls stay at macOS's regular size and have to fit, and 400 pt
+    /// times the size above it.
     public var panelWidth: Double {
         max(400, scaled(400))
+    }
+
+    /// The review panel's width on a screen whose visible width is
+    /// `visible`: `panelWidth`, never past it.
+    public func panelWidth(within visible: Double) -> Double {
+        min(panelWidth, visible)
     }
 
     /// The tallest a side's image shows in the review panel, whose tallest is
@@ -176,8 +183,6 @@ public struct WindowArea: Sendable, Hashable {
 /// A window of the app whose size, at 100%, is fixed, and grows with the app's
 /// size.
 public enum SizedWindow: Sendable, CaseIterable {
-    /// The review panel, as wide as `CardSize.panelWidth` says.
-    case reviewPanel
     /// The Cards window, at its first opening.
     case cardsWindow
     /// The Cards window at its least.
@@ -192,7 +197,6 @@ public enum SizedWindow: Sendable, CaseIterable {
     /// Its size at 100%.
     public var normal: WindowArea {
         switch self {
-        case .reviewPanel: WindowArea(width: 400, height: 0)
         case .cardsWindow: WindowArea(width: 1120, height: 640)
         case .cardsWindowLeast: WindowArea(width: 880, height: 440)
         case .welcomePage: WindowArea(width: 732, height: 590)
@@ -209,5 +213,20 @@ extension CardSize {
     public func windowSize(_ normal: WindowArea, within visible: WindowArea) -> WindowArea {
         WindowArea(
             width: min(scaled(normal.width), visible.width), height: min(scaled(normal.height), visible.height))
+    }
+
+    /// The largest size up to this one at which a window whose size at 100% is
+    /// `normal` fits `visible`, the visible frame of its screen, whole: this
+    /// size, or the largest step below it at which it fits, and 80% on a
+    /// screen too small for any, as the Welcome page grows up to the largest
+    /// that fits its screen (ADR 0056).
+    public func largestFitting(_ normal: WindowArea, within visible: WindowArea) -> CardSize {
+        var size = self
+        while size != size.smaller,
+            size.scaled(normal.width) > visible.width || size.scaled(normal.height) > visible.height
+        {
+            size = size.smaller
+        }
+        return size
     }
 }

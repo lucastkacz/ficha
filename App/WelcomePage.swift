@@ -29,7 +29,7 @@ final class WelcomeWindow: NSWindow {
     /// The window for `app`'s page, closed, drawing `page`, which the engine
     /// opened, at the app's one size, which `model` keeps and the open page
     /// follows: 732 by 590 points on every step at 100%, grown with the size
-    /// up to the visible frame of its screen, where the page scrolls
+    /// up to the largest that fits the visible frame of its screen
     /// (`SizedWindow.welcomePage`, ADR 0056), larger only when a step's text
     /// or buttons need more in the app's language (#639), with its animation
     /// moving as `animation` says, which only `make render`
@@ -1089,12 +1089,13 @@ private struct WelcomePage: View {
 }
 
 /// The Welcome page at the app's one size (ADR 0056), which `model` keeps
-/// and the open page follows at once: the page grown with it, in a window
-/// as large as the page, up to the visible frame of its screen, past which
-/// the page scrolls, so the window is `SizedWindow.welcomePage`'s size at
-/// that size on that screen on a step that needs no more (provisional). The
-/// page is made once, as the window is, so a change of size doesn't open
-/// its state again.
+/// and the open page follows at once, up to the largest that fits its
+/// screen (`SizedWindow.largestSize(upTo:on:)`): the page grown with it, in a
+/// window as large as the page, so the window is `SizedWindow.welcomePage`'s
+/// size at that size on a step that needs no more. Only on a screen too
+/// small for the page at 80% does it scroll, past the screen's visible
+/// frame. The page is made once, as the window is, so a change of size
+/// doesn't open its state again.
 private struct SizedWelcomePage: View {
     let page: WelcomePage
     let model: AppModel
@@ -1102,7 +1103,8 @@ private struct SizedWelcomePage: View {
     let screen: () -> NSScreen?
 
     var body: some View {
-        let visible = screen()?.visibleFrame.size
+        let screen = screen()
+        let visible = screen?.visibleFrame.size
         // The scroll view's ideal size is the page's, which the frame caps at
         // the screen's, and the hosting view gives the window.
         ScrollView([.horizontal, .vertical]) {
@@ -1110,7 +1112,7 @@ private struct SizedWelcomePage: View {
         }
         .frame(maxWidth: visible?.width ?? .infinity, maxHeight: visible?.height ?? .infinity)
         .fixedSize()
-        .sizedAsTheApp(model.size)
+        .sizedAsTheApp(SizedWindow.welcomePage.largestSize(upTo: model.size, on: screen))
     }
 }
 

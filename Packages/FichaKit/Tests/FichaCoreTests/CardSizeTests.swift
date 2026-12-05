@@ -140,7 +140,7 @@ struct CardSizeKeyTests {
 }
 
 /// Tests on the app's one size (ADR 0056): an older build's card sizes move
-/// into it, and its windows grow with it, never past their screen.
+/// into it, and its windows grow with it, as far as their screen lets them.
 struct AppSizeTests {
     // The visible frame of a 1440 by 900 point screen, less its 25-point menu
     // bar: a 13-inch MacBook Air's default.
@@ -168,18 +168,6 @@ struct AppSizeTests {
         #expect(unreadable.kept == KeptSizes())
     }
 
-    @Test("at 200%, no window passes the visible frame of a 1440 by 900 point screen", .bug(id: 661))
-    func noWindowPassesASmallScreen() throws {
-        let largest = try #require(CardSize.steps.last)
-        for window in SizedWindow.allCases {
-            let size = largest.windowSize(window.normal, within: Self.smallScreen)
-            #expect(size.width <= Self.smallScreen.width, "\(window)")
-            #expect(size.height <= Self.smallScreen.height, "\(window)")
-        }
-        // The review panel grows with the card, as `panelWidth` says.
-        #expect(largest.windowSize(SizedWindow.reviewPanel.normal, within: Self.smallScreen).width == 800)
-    }
-
     @Test("a window grows with the size where its screen leaves room", .bug(id: 661))
     func aWindowGrowsWithTheSize() throws {
         let large = WindowArea(width: 2560, height: 1415)
@@ -193,9 +181,16 @@ struct AppSizeTests {
                 == WindowArea(width: 585.6, height: 472))
     }
 
-    @Test("the controls show a step larger from 130% up", .bug(id: 661))
-    func theControlsStepUpOnce() {
-        let stepUp = CardSize.steps.filter(\.controlsStepUp).map(\.percent)
-        #expect(stepUp == Array(stride(from: 130, through: 200, by: 10)))
+    @Test(
+        "the Welcome page shows at the largest size up to the app's that fits its screen, and at 80% on one too small",
+        .bug(id: 661))
+    func theWelcomePageFitsItsScreen() throws {
+        let welcome = SizedWindow.welcomePage.normal
+        let largest = try #require(CardSize.steps.last)
+        // 732 by 590 at 140% is 1024.8 by 826, within 875 points; at 150% it's
+        // 885 points tall.
+        #expect(largest.largestFitting(welcome, within: Self.smallScreen).percent == 140)
+        #expect(CardSize.normal.largestFitting(welcome, within: Self.smallScreen) == .normal)
+        #expect(largest.largestFitting(welcome, within: WindowArea(width: 500, height: 400)).percent == 80)
     }
 }

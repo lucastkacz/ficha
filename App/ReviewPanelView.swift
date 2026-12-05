@@ -93,7 +93,7 @@ struct ReviewPanelView: View {
     /// The tallest a side's image shows.
     private var imageHeight: CGFloat { appSize.imageHeightLimit(panelTallest: maximumHeight) }
     /// The panel's width: as the app's size says, up to its screen's.
-    private var panelWidth: CGFloat { min(CGFloat(appSize.panelWidth), maximumWidth) }
+    private var panelWidth: CGFloat { CGFloat(appSize.panelWidth(within: Double(maximumWidth))) }
     /// The widest the answer buttons and the writing fields show: the inside
     /// of the panel at 100%, grown with the app's size, as they grow with it,
     /// and never past the inside of the panel.

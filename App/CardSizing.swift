@@ -156,6 +156,15 @@ extension SizedWindow {
         let area = size.windowSize(normal, within: visible ?? WindowArea(width: .infinity, height: .infinity))
         return CGSize(width: area.width, height: area.height)
     }
+
+    /// The largest size up to `size` at which the window fits the visible
+    /// frame of `screen` whole (`CardSize.largestFitting(_:within:)`), or
+    /// `size` with no screen to fit.
+    func largestSize(upTo size: CardSize, on screen: NSScreen?) -> CardSize {
+        guard let screen else { return size }
+        return size.largestFitting(
+            normal, within: WindowArea(width: screen.visibleFrame.width, height: screen.visibleFrame.height))
+    }
 }
 
 extension View {

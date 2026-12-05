@@ -991,8 +991,8 @@ func newUsersEngine() throws -> Engine {
 /// asks; or Shall we begin?, once Not Now added the deck picked. A button's
 /// keyboard shortcut prints what the page did, as the app would take it. The
 /// page hears of no change to the cards but those the tool tells it of. It
-/// stops when the window isn't 732 by 590 points grown with `model`'s size
-/// within the tool's screen, as every step of the page is
+/// stops when the window isn't 732 by 590 points grown with `model`'s size,
+/// up to the largest that fits the tool's screen, as every step of the page is
 /// (`SizedWindow.welcomePage`, #639, ADR 0056).
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
@@ -1176,18 +1176,20 @@ func welcomeWindow(
     }
     // The size the window took from the page as it made it, its fitting
     // size, which SwiftUI lays out the same below the desktop picture: the
-    // page's at the app's size, within the screen the window opens on, to
-    // the point, since a size such as 80% gives a fraction of one.
+    // page's at the app's size, or the largest below it that fits the screen
+    // the window opens on, to the point, since a size such as 80% gives a
+    // fraction of one.
+    let fitted = SizedWindow.welcomePage.largestSize(upTo: model.size, on: NSScreen.main)
     let size = window.contentView?.frame.size ?? .zero
-    let expected = SizedWindow.welcomePage.size(at: model.size, on: NSScreen.main)
+    let expected = SizedWindow.welcomePage.size(at: fitted, on: NSScreen.main)
     guard abs(size.width - expected.width) < 1, abs(size.height - expected.height) < 1 else {
         let shown = page.preview.map { "preview of \($0.deck.shownName)" } ?? "step \(page.step)"
         let points = { (area: CGSize) in String(format: "%g by %g", area.width, area.height) }
         throw RenderError(
             description: """
-                The Welcome page's \(shown) is \(points(size)) points at \(model.size.percent)%, not \
-                \(points(expected)), 732 by 590 grown with the size within the tool's screen, as each of its steps \
-                is (#639, ADR 0056): shorten what the step shows, or its spacing, until it fits in stepSize, in \
+                The Welcome page's \(shown) is \(points(size)) points at \(fitted.percent)%, not \
+                \(points(expected)), 732 by 590 grown with the size, up to the largest that fits the tool's \
+                screen, as each of its steps is (#639, ADR 0056): shorten what the step shows, or its spacing, until it fits in stepSize, in \
                 App/WelcomePage.swift; or, when the page's size changed on purpose, change SizedWindow.welcomePage \
                 in FichaCore, which stepSize and this check both follow.
                 """)
