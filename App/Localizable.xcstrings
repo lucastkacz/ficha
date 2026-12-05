@@ -340,6 +340,29 @@
         }
       }
     },
+    "%lld days" : {
+      "comment" : "A stop on the Welcome page's line of time, in days.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld decks · %lld cards" : {
       "comment" : "On the Welcome page, on the tile of a folder of the decks that come with the app: how many of its decks it offers, and how many cards they bring.",
       "localizations" : {
@@ -386,6 +409,75 @@
                       "value" : "%arg decks"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld hours" : {
+      "comment" : "A stop on the Welcome page's line of time, in hours.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld minutes" : {
+      "comment" : "A stop on the Welcome page's line of time, in minutes.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld months" : {
+      "comment" : "A stop on the Welcome page's line of time, in months.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months"
                 }
               }
             }
@@ -457,6 +549,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld reviews"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld years" : {
+      "comment" : "A stop on the Welcome page's line of time, in years.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld years"
                 }
               }
             }
@@ -598,6 +713,9 @@
     },
     "An app keeping the display awake" : {
 
+    },
+    "And again → %@" : {
+      "comment" : "On the Welcome page's step on what each answer does: the card answered Got it a third time comes back after the span, written as “in a month”."
     },
     "Another card has this front: “%@”." : {
       "comment" : "In the Cards window's card form, under a front that repeats another card's, with its front."
@@ -1424,6 +1542,9 @@
     "Forgot" : {
       "comment" : "The review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
     },
+    "Forgot → back %@" : {
+      "comment" : "On the Welcome page's step on what each answer does: the card answered Forgot comes back after the span, written as “in an hour”."
+    },
     "Forgotten %lld times" : {
       "comment" : "The note the review panel offers to flag a card with, once the user answered “Forgot”, Anki's Again, to it this many times front first while it was graduated, out of its learning and relearning steps, since its front or back last changed: Anki's lapses. They can add to it.",
       "localizations" : {
@@ -1567,6 +1688,15 @@
     },
     "Got it" : {
       "comment" : "The review panel's button, once a card is turned over, for a card the user remembered: it records Anki's Good. Its keys are Space and 3."
+    },
+    "Got it again → %@" : {
+      "comment" : "On the Welcome page's step on what each answer does: the card answered Got it a second time comes back after the span, written as “in 5 days”."
+    },
+    "Got it sends a card further each time. Forgot brings it back soon. Kind of, a bit sooner than Got it." : {
+      "comment" : "On the Welcome page's step on what each answer does, under its drawing: what the review panel's three buttons do."
+    },
+    "Got it → back %@" : {
+      "comment" : "On the Welcome page's step on what each answer does: a new card answered Got it comes back after the span, written as “in 4 hours”."
     },
     "Gray" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
@@ -2811,6 +2941,9 @@
     "Your Decks" : {
       "comment" : "A section of the Cards window's sidebar: the user's decks, in folders or in none."
     },
+    "Your answer sets when a card comes back" : {
+      "comment" : "The title of the Welcome page's step on what each of the review panel's answers does."
+    },
     "Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups." : {
       "comment" : "Settings, under Sync, below the switch: what sync does."
     },
@@ -2889,6 +3022,121 @@
     "iCloud is full: your changes wait until you free up space" : {
       "comment" : "Settings, under Sync: iCloud refused what this Mac sent, for lack of room."
     },
+    "in %lld days" : {
+      "comment" : "On the Welcome page's step on what each answer does: when a card comes back, in days.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in a day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "in %lld hours" : {
+      "comment" : "On the Welcome page's step on what each answer does: when a card comes back, in hours.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in an hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "in %lld minutes" : {
+      "comment" : "On the Welcome page's step on what each answer does: when a card comes back, in minutes.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in a minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "in %lld months" : {
+      "comment" : "On the Welcome page's step on what each answer does: when a card comes back, in months.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in a month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "in %lld years" : {
+      "comment" : "On the Welcome page's step on what each answer does: when a card comes back, in years.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in a year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in %lld years"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "late" : {
       "comment" : "A finish date's start, a month's last third, before “to”."
     },
@@ -2950,6 +3198,30 @@
     },
     "tomorrow" : {
       "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “all met by tomorrow”."
+    },
+    "welcome.answers.back" : {
+      "comment" : "A button of the Welcome page's step on what each answer does: to the first step.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "welcome.answers.now" : {
+      "comment" : "On the Welcome page's step on what each answer does: the line of time's first stop.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "now"
+          }
+        }
+      }
     },
     "welcome.back" : {
       "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.",

@@ -43,6 +43,7 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         page.goOn()
+        page.goOn()
         let offered = page.fichaDecks.map(\.deck)
         let couldGoOnFirst = page.canGoOn
         page.chooseFolder(FichaDeck.pinturas.folder)
@@ -89,6 +90,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
+        page.goOn()
         page.goOn()
         page.chooseOwnDeck(true)
         let asksForTheName = page.asksForOwnDeckName
@@ -157,6 +159,7 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         asking.goOn()
+        asking.goOn()
         asking.chooseFolder(FichaDeck.pinturas.folder)
         asking.pickFichaDeck(.pinturas)
         asking.goOn()
@@ -167,6 +170,7 @@ struct WelcomePageTests {
         let stepAfterSkip = asking.step
         let overAfterSkip = asking.isOver
         asking.answer(.notNow)
+        notAsking.goOn()
         notAsking.goOn()
         notAsking.chooseOwnDeck(true)
         notAsking.nameOwnDeck("Mis palabras")
@@ -205,6 +209,7 @@ struct WelcomePageTests {
         let flower = try #require(try ficha.cards().dropFirst(4).first)
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.goOn()
         page.goOn()
         page.chooseFolder(FichaDeck.floresDeArgentina.folder)
         page.pickFichaDeck(.floresDeArgentina)
@@ -248,6 +253,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.pinturas.folder)
         page.pickFichaDeck(.pinturas)
         page.goOn()
@@ -290,6 +296,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.floresDeArgentina.folder)
         page.pickFichaDeck(.floresDeArgentina)
         page.pickPreviewedDeck()
@@ -313,8 +320,8 @@ struct WelcomePageTests {
 
     // Flores de florería is picked, at the pace How fast? chose for it.
     @Test(
-        "with one of Ficha's decks, the Welcome page's steps come in order: the animation, the decks, How fast?, Open at Login, and Shall we begin?, whose Later ends it",
-        .bug(id: 597))
+        "with one of Ficha's decks, the Welcome page's steps come in order: the animation, what each answer does, the decks, How fast?, Open at Login, and Shall we begin?, whose Later ends it",
+        .bug(id: 597), .bug(id: 664))
     func withOneOfFichasDecksTheStepsEndInShallWeBegin() async throws {
         let decks = try await fichaDecksInTheRepo()
         let flores = try #require(try decks[.floresDeFloreria]?.get())
@@ -322,6 +329,8 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
 
         var steps = [page.step]
+        page.goOn()
+        steps.append(page.step)
         page.goOn()
         steps.append(page.step)
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
@@ -337,7 +346,7 @@ struct WelcomePageTests {
         let addedBeforeLater = try engine.cards().count
         page.later()
 
-        #expect(steps == [.intro, .start, .howFast, .openAtLogin, .shallWeBegin])
+        #expect(steps == [.intro, .answers, .start, .howFast, .openAtLogin, .shallWeBegin])
         #expect(!overBeforeLater)
         #expect(answeredBeforeLater)
         #expect(addedBeforeLater == flores.cardCount)
@@ -360,6 +369,8 @@ struct WelcomePageTests {
         var steps = [page.step]
         page.goOn()
         steps.append(page.step)
+        page.goOn()
+        steps.append(page.step)
         page.chooseFolder(FichaDeck.palabrasLindas.folder)
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
@@ -368,7 +379,7 @@ struct WelcomePageTests {
         page.goOn()
         steps.append(page.step)
 
-        #expect(steps == [.intro, .start, .howFast, .shallWeBegin])
+        #expect(steps == [.intro, .answers, .start, .howFast, .shallWeBegin])
         #expect(!howFastEndedThePage)
         #expect(!page.isOver)
         #expect(page.opening.isSetUp)
@@ -392,6 +403,8 @@ struct WelcomePageTests {
         var ownSteps = [own.step]
         own.goOn()
         ownSteps.append(own.step)
+        own.goOn()
+        ownSteps.append(own.step)
         own.chooseOwnDeck(true)
         own.nameOwnDeck("Mis palabras")
         let decksStepEndedThePage = own.howFastEndsThePage
@@ -404,11 +417,13 @@ struct WelcomePageTests {
         var skipSteps = [skipping.step]
         skipping.goOn()
         skipSteps.append(skipping.step)
+        skipping.goOn()
+        skipSteps.append(skipping.step)
         skipping.skip()
         skipSteps.append(skipping.step)
         skipping.answer(.notNow)
 
-        #expect(ownSteps == [.intro, .start, .howFast, .openAtLogin])
+        #expect(ownSteps == [.intro, .answers, .start, .howFast, .openAtLogin])
         #expect(!decksStepEndedThePage)
         #expect(howFastEndedThePage == startsAtLogin)
         #expect(own.isOver)
@@ -416,7 +431,7 @@ struct WelcomePageTests {
         #expect(own.addedFichaDeck == nil)
         #expect(!own.startsReviewNow)
         #expect(own.deckToOpenOn == "Mis palabras")
-        #expect(skipSteps == [.intro, .start, .openAtLogin])
+        #expect(skipSteps == [.intro, .answers, .start, .openAtLogin])
         #expect(skipping.isOver)
         #expect(skipping.step != .shallWeBegin)
         #expect(skipping.addedFichaDeck == nil)
@@ -439,10 +454,12 @@ struct WelcomePageTests {
         var endedByLater = another.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         page.goOn()
+        endedByLater.goOn()
         endedByLater.goOn()
         endedByLater.chooseFolder(FichaDeck.floresDeFloreria.folder)
         endedByLater.pickFichaDeck(.floresDeFloreria)
@@ -493,6 +510,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
@@ -539,6 +557,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
@@ -577,6 +596,7 @@ struct WelcomePageTests {
         time.advance(by: minutes(1))
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
@@ -611,6 +631,7 @@ struct WelcomePageTests {
         }
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: true), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.palabrasLindas.folder)
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
@@ -638,11 +659,13 @@ struct WelcomePageTests {
         var offering = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         offering.goOn()
+        offering.goOn()
         for deck in FichaDeck.allCases {
             try engine.addFichaDeck(try #require(try decks[deck]?.get()))
         }
         var offeringNone = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        offeringNone.goOn()
         offeringNone.goOn()
 
         #expect(offering.fichaDecks.map(\.deck) == FichaDeck.allCases)
@@ -662,6 +685,7 @@ struct WelcomePageTests {
         let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
         page.goOn()
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
@@ -693,6 +717,7 @@ struct WelcomePageTests {
 
         page.cardsChanged()
         page.goOn()
+        page.goOn()
 
         #expect(page.step == .start)
         #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
@@ -711,6 +736,7 @@ struct WelcomePageTests {
         let decks = try await fichaDecksInTheRepo()
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
         page.goOn()
 
         try engine.addFichaDeck(try #require(try decks[.floresDeFloreria]?.get()))
@@ -748,6 +774,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder(FichaDeck.floresDeArgentina.folder)
         page.pickFichaDeck(.floresDeArgentina)
         page.previewFichaDeck(.floresDelMundo)
@@ -783,6 +810,7 @@ struct WelcomePageTests {
         let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
         page.goOn()
         page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
@@ -825,16 +853,19 @@ struct WelcomePageTests {
         let delMundo = try file(.floresDelMundo)
         var all = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         all.goOn()
+        all.goOn()
         let offeredAll = all.folders
         for deck in [FichaDeck.pinturas, .esculturas, .floresDeFloreria] {
             try engine.addFichaDeck(try file(deck))
         }
         var some = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         some.goOn()
+        some.goOn()
         for deck in FichaDeck.allCases where ![.pinturas, .esculturas, .floresDeFloreria].contains(deck) {
             try engine.addFichaDeck(try file(deck))
         }
         var none = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        none.goOn()
         none.goOn()
 
         #expect(offeredAll.map(\.name) == ["Flores", "Arte argentino", "Palabras"])
@@ -867,6 +898,7 @@ struct WelcomePageTests {
         let decks = try await fichaDecksInTheRepo()
         try engine.addFichaDeck(try #require(try decks[.floresDeFloreria]?.get()))
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
         page.goOn()
         page.chooseOwnDeck(true)
         page.nameOwnDeck("Mis palabras")
@@ -931,6 +963,7 @@ struct WelcomePageTests {
         page.chooseFolder("Palabras")
         let openOnTheAnimation = page.openFolder
         page.goOn()
+        page.goOn()
         page.chooseFolder("Palabras")
         page.pickFichaDeck(.lunfardo)
 
@@ -977,6 +1010,7 @@ struct WelcomePageTests {
         let decks = try await fichaDecksInTheRepo()
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.goOn()
         page.chooseFolder("Arte argentino")
         page.pickFichaDeck(.pinturas)
 
@@ -1020,6 +1054,7 @@ struct WelcomePageTests {
         let decks = try await fichaDecksInTheRepo()
         let flores = try #require(try decks[.floresDeArgentina]?.get())
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
         page.goOn()
         page.chooseFolder("Flores")
         let shown = page.folder?.decks.map(\.deck)

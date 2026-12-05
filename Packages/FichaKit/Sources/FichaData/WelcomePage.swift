@@ -2,9 +2,11 @@ import FichaCore
 import Foundation
 
 // The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, ADR 0053,
-// #467, #597, #638, #640, #641, ADR 0055, #651): the page opens on an animation of Ficha at
+// #467, #597, #638, #640, #641, ADR 0055, #651, ADR 0056, #664): the page opens on an animation of Ficha at
 // work, which the app draws, under which it says welcome, what Ficha is and
-// how it works; its Next goes on to Ficha's decks, which it says come with
+// how it works; its Next goes on to what each answer does, a card hopping
+// along the spans the scheduler gives a new card at a new install's settings
+// (`WelcomeAnswers`), with Back to the animation; its Next goes on to Ficha's decks, which it says come with
 // Ficha while it offers one, first by folder, each folder with its decks'
 // emoji and how many decks and cards it brings, then, once one is chosen,
 // the folder's decks, each with its emoji, name and description, to pick one
@@ -45,11 +47,11 @@ import Foundation
 /// whether the app opens the review panel on a review now, or the Cards
 /// window, and on which deck.
 public struct WelcomePageState: Sendable {
-    /// The page's steps, in their order: the animation, the decks, How fast?
-    /// for the deck picked, whether Ficha opens at login, and Shall we
-    /// begin? after one of Ficha's decks. Skip goes from the decks to
-    /// whether Ficha opens at login; there's no Back but How fast?'s and a
-    /// folder's decks'.
+    /// The page's steps, in their order: the animation, what each answer
+    /// does, the decks, How fast? for the deck picked, whether Ficha opens
+    /// at login, and Shall we begin? after one of Ficha's decks. Skip goes
+    /// from the decks to whether Ficha opens at login; there's no Back but
+    /// what each answer does', How fast?'s and a folder's decks'.
     public enum Step: Sendable, Equatable {
         /// The first step (#597): an animation of Ficha at work, a card
         /// dropping from its menu-bar icon and answered, with welcome, what
@@ -288,14 +290,14 @@ public struct WelcomePageState: Sendable {
     }
 
     /// Offers Ficha's decks again once the user's cards changed while the
-    /// page is on its animation or its decks, as when iCloud brings them
+    /// page is on its animation, what each answer does or its decks, as when iCloud brings them
     /// from another device (#641), as `offerAgain()` does. On How fast? and
     /// after, it does nothing, so How fast? and the pick stay as they were
     /// while it's open, since adding a deck twice adds nothing: the import
     /// skips the cards that repeat the user's. Back offers the decks again
     /// (`goBack()`).
     public mutating func cardsChanged() {
-        guard step == .intro || step == .start else { return }
+        guard step == .intro || step == .answers || step == .start else { return }
         offerAgain()
     }
 
@@ -383,7 +385,9 @@ public struct WelcomePageState: Sendable {
         ownDeckName = text
     }
 
-    /// Next: goes on to the next step: the decks after the animation; How
+    /// Next: goes on to the next step: what each answer does after the
+    /// animation, or the decks when the page passes that step, as when its
+    /// spans couldn't be worked out; the decks after what each answer does; How
     /// fast? after the decks, while it's on, once it read How fast? for the
     /// deck picked, or records why it couldn't and stays; and whether Ficha
     /// opens at login after How fast?, or, when the page doesn't ask, does
@@ -394,6 +398,8 @@ public struct WelcomePageState: Sendable {
     public mutating func goOn() {
         switch step {
         case .intro:
+            step = answers == nil ? .start : .answers
+        case .answers:
             step = .start
         case .start:
             guard canGoOn, let asked = howFastForThePick() else { return }
@@ -408,7 +414,7 @@ public struct WelcomePageState: Sendable {
             if !opening.asks {
                 answer(.continued)
             }
-        case .answers, .openAtLogin, .shallWeBegin:
+        case .openAtLogin, .shallWeBegin:
             return
         }
     }
@@ -435,9 +441,12 @@ public struct WelcomePageState: Sendable {
     /// fast? was open leaves the tiles, is no longer picked, and the decks
     /// step names it (#641), and a folder left with none goes back to the
     /// folders. On a folder's decks, with no preview open, Back goes back to
-    /// the folders, with nothing picked (#651). The other steps have no Back.
+    /// the folders, with nothing picked (#651). On what each answer does,
+    /// Back goes back to the animation (#664). The other steps have no Back.
     public mutating func goBack() {
         switch step {
+        case .answers:
+            step = .intro
         case .howFast:
             step = .start
             offerAgain()
@@ -641,6 +650,15 @@ extension Engine {
         _ opening: AppOpening, fichaDecks: [FichaDeck: Result<FichaDeckFile, EngineError>], settings: ReviewSettings
     ) -> WelcomePageState {
         var page = WelcomePageState(engine: self, settings: settings, opening: opening)
+        do throws(SchedulingError) {
+            page.answers = try WelcomeAnswers(scheduler: .newInstall)
+        } catch {
+            logger.error(
+                """
+                Couldn't work out the spans of the Welcome page's step on what each answer does, so the page passes \
+                it: \(String(describing: error), privacy: .public)
+                """)
+        }
         page.offerFichaDecks(fichaDecks)
         return page
     }

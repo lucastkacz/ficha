@@ -106,8 +106,8 @@ struct WelcomeAnimationView: View {
     /// The app icon's bordeaux storm (ADR 0051), from #7A2433 at the top,
     /// through #40101C at 60%, to #1A060B at the foot, the same in light and
     /// dark mode, as the icon's: a drawing's own colors, as ADR 0051's icons
-    /// keep theirs.
-    private static let storm = LinearGradient(
+    /// keep theirs. The step on what each answer does draws on it too.
+    static let storm = LinearGradient(
         stops: [
             Gradient.Stop(color: Color(red: 122.0 / 255, green: 36.0 / 255, blue: 51.0 / 255), location: 0),
             Gradient.Stop(color: Color(red: 64.0 / 255, green: 16.0 / 255, blue: 28.0 / 255), location: 0.6),
@@ -116,8 +116,8 @@ struct WelcomeAnimationView: View {
         startPoint: .top, endPoint: .bottom)
     /// The panel's text, #16212A, and its gray button, #E7E9EC, on its white
     /// card, the same in light and dark mode, as the drawing's other colors.
-    private static let ink = Color(red: 22.0 / 255, green: 33.0 / 255, blue: 42.0 / 255)
-    private static let gray = Color(red: 231.0 / 255, green: 233.0 / 255, blue: 236.0 / 255)
+    static let ink = Color(red: 22.0 / 255, green: 33.0 / 255, blue: 42.0 / 255)
+    static let gray = Color(red: 231.0 / 255, green: 233.0 / 255, blue: 236.0 / 255)
 
     let app: AppVariant
     let motion: WelcomeAnimation.Motion
