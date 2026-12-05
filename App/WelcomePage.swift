@@ -682,13 +682,14 @@ private struct WelcomePage: View {
     }
     // MARK: The preview
 
-    /// One of Ficha's decks seen whole, in the page in place of the decks
-    /// step, at the page's size (#640): its emoji and name at the top, with
+    /// One of Ficha's decks seen whole, in the page in place of its folder's
+    /// decks, at the page's size (#640, #651): its emoji and name at the top, with
     /// how many cards it brings under them; then its cards as tiles at the
     /// leading side, which scroll, three a row at 100%, so a dozen show in
     /// the page's height, and the card chosen, whole, at the trailing side;
     /// and Done, on Esc, which closes it with the pick as it was, and Pick
-    /// This Deck, on Return, which picks the deck, each back to the decks.
+    /// This Deck, on Return, which picks the deck, each back to the folder's
+    /// decks.
     /// The grid takes the keyboard as the preview opens, so the arrow keys
     /// move the choice at once, and a click or Tab gives it back.
     @ViewBuilder private func previewOfADeck(_ preview: FichaDeckPreview) -> some View {
