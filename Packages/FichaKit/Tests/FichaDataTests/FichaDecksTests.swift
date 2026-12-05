@@ -764,6 +764,52 @@ final class FichaDecksTests {
         #expect(window.sidebarItem == .cards(.folder("Palabras")))
     }
 
+    // As above. Originarias' file goes missing once Add All… asked, as from a
+    // damaged copy of the app, so Start stops there, with Palabras lindas and
+    // Lunfardo in, which came in at one time, and so by name. Once the file
+    // is back and Lucas closed what failed, Start again brings Originarias.
+    // Another Ficha with serendipia adds the three decks once each.
+    @Test(
+        "How fast?'s Start for one of Ficha's folders that stops at a deck that can't come in keeps those that came in and goes on asking, saying why, and Start again adds the rest, nothing twice, and puts every deck of the folder in its order",
+        .bug(id: 645))
+    func startAgainAfterAFolderStoppedKeepsItsOrder() async throws {
+        let palabras: [FichaDeck] = [.palabrasLindas, .lunfardo, .originarias]
+        let names = palabras.map(\.name)
+        let files = try await fichaDeckFilesInTheRepo()
+        let offered = files.mapValues { Result<FichaDeckFile, EngineError>.success($0) }
+        var damaged = offered
+        damaged[.originarias] = nil
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        for each in [engine, ficha] {
+            try newCardInDeck("serendipia", deck: "Lenguaje", in: each)
+        }
+        time.advance(by: minutes(1))
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Palabras"))
+        window.askToAddFichaFolder()
+        window.offerFichaDecks(damaged)
+
+        window.startHowFast()
+        let stopped = window.howFast?.subject
+        let failed = window.failure?.action
+        let cameIn = try Set(engine.decks().map(\.name)).intersection(names)
+        window.dismissFailure()
+        window.offerFichaDecks(offered)
+        window.startHowFast()
+        for deck in palabras {
+            try ficha.addFichaDeck(try await ficha.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck)))
+        }
+
+        #expect(stopped == .fichaFolder(name: "Palabras", decks: palabras))
+        #expect(failed == .addFichaDeck(.originarias))
+        #expect(cameIn == [FichaDeck.palabrasLindas.name, FichaDeck.lunfardo.name])
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().count == ficha.cards().count)
+        #expect(try engine.queue(.defaults).map(\.deck) == ["Lenguaje"] + names)
+        #expect(window.sidebarItem == .cards(.folder("Palabras")))
+    }
+
     // As for one of Ficha's decks (#641): the window shows Flores, not
     // added, when its three decks' cards come into the engine, before the
     // window reads them again, as iCloud would bring them from another Mac.

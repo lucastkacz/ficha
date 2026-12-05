@@ -300,7 +300,8 @@ extension Engine {
     /// would come in, one deck after another, or, once they all repeat the
     /// user's, "You already have all 90 cards", counting its decks' files'
     /// (ADR 0053), and each pace's finish date, the folder's last deck's in
-    /// the queue (#645).
+    /// the queue (#645); with the decks `listed` doesn't hold, which Start
+    /// keeps in the folder's order (`decksComingInNew`).
     func howFast(adding folder: CardsWindowState.FichaFolder, amongDecks listed: [Deck], activeHours: ActiveHours)
         throws(EngineError) -> CardsWindowState.HowFast
     {
@@ -309,10 +310,13 @@ extension Engine {
         let line = CardsWindowState.HowFast.Line.forFile(holding: folder.cardCount, comingIn: cards.cardCount) {
             .fichaFolder(name: folder.name, deckCount: folder.decks.count, cardCount: $0)
         }
-        return CardsWindowState.HowFast(
-            about: folder.decks.map(\.deck.name),
-            fromFile: .fichaFolder(name: folder.name, decks: folder.decks.map(\.deck)), emoji: folder.emoji,
-            line: line, amongDecks: listed, cards: cards.inReviews, settings: settings, now: now, calendar: calendar)
+        let names = folder.decks.map(\.deck.name)
+        var howFast = CardsWindowState.HowFast(
+            about: names, fromFile: .fichaFolder(name: folder.name, decks: folder.decks.map(\.deck)),
+            emoji: folder.emoji, line: line, amongDecks: listed, cards: cards.inReviews, settings: settings, now: now,
+            calendar: calendar)
+        howFast.decksComingInNew = names.filter { name in !listed.contains { $0.name == name } }
+        return howFast
     }
 
     /// What How fast? reads of the cards for `files`, decks' `.ficha` files,

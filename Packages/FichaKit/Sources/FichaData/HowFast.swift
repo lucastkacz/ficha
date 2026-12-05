@@ -129,6 +129,13 @@ extension CardsWindowState {
         /// The same, once the deck is first in the queue, as Put it first
         /// would put it.
         let pacesFirst: [PaceOption]
+        /// The decks of one of Ficha's folders the sidebar didn't list as
+        /// How fast? opened, by their whole names, in the folder's order,
+        /// which Start keeps in that order at the end of the queue while Put
+        /// it first is unticked, since decks that come in at one time would
+        /// go by name (#645), Start again after one of them couldn't come in
+        /// too: none for anything else.
+        var decksComingInNew: [String] = []
 
         /// Whether the sheet says where the deck goes in the queue, and
         /// offers Put it first beside it: while some deck with new cards is
@@ -191,7 +198,6 @@ extension CardsWindowState {
     /// so Start again adds nothing more.
     public mutating func startHowFast() {
         guard case .howFast(let howFast) = question else { return }
-        var cameInNew: [String] = []
         switch howFast.subject {
         case .deck:
             break
@@ -200,7 +206,6 @@ extension CardsWindowState {
         case .deckFile(let file):
             guard addDeckFile(file) else { return }
         case .fichaFolder(let name, let decks):
-            cameInNew = decks.map(\.name).filter { listedDeck($0) == nil }
             guard addFichaDecks(decks, into: name) else {
                 // Those that came in stay in, which the window lists.
                 readAgain()
@@ -208,7 +213,7 @@ extension CardsWindowState {
             }
         }
         let done = perform(.startHowFast) { engine throws(EngineError) in
-            try engine.startHowFast(howFast, keepingInOrder: cameInNew)
+            try engine.startHowFast(howFast)
         }
         if done {
             question = nil
@@ -351,11 +356,11 @@ extension Engine {
     /// `ficha deck queue --first` does (`moveInQueue(deck:to:)`), or the
     /// folder's decks first in its order, as that would for each, the last
     /// first (`moveInQueue(decks:to:)`), when Put it first is ticked; else
-    /// it puts `keepingInOrder`, the folder's decks that came in new, last
-    /// in its order, since decks that came in at once would go by name
+    /// it puts the folder's decks that came in new (`decksComingInNew`)
+    /// last in its order, since decks that came in at once would go by name
     /// (#645). The Cards window's Start does it, and so does the Welcome
     /// page's answer to whether Ficha opens at login (`WelcomePage.swift`).
-    func startHowFast(_ howFast: CardsWindowState.HowFast, keepingInOrder: [String] = []) throws(EngineError) {
+    func startHowFast(_ howFast: CardsWindowState.HowFast) throws(EngineError) {
         let old = try progressSettings()
         var paced = old
         paced.newCardsPerDay = howFast.pace.newCardsPerDay
@@ -365,8 +370,8 @@ extension Engine {
             try moveInQueue(deck: decks[0], to: .first)
         } else if howFast.putsFirst {
             try moveInQueue(decks: decks, to: .first)
-        } else if !keepingInOrder.isEmpty {
-            try moveInQueue(decks: keepingInOrder, to: .last)
+        } else if !howFast.decksComingInNew.isEmpty {
+            try moveInQueue(decks: howFast.decksComingInNew, to: .last)
         }
     }
 }
