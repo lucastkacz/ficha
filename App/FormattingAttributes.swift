@@ -29,7 +29,7 @@ extension Formatting.Marks {
 
     /// The font these marks draw with on a text whose Body is `bodySize`
     /// points, at `weight` when it isn't bold: Title larger and Small
-    /// smaller, so the three grow with the card size as Body does, in the
+    /// smaller, so the three grow with the app's size as Body does, in the
     /// system's design the marks name. Off the main actor too, for the
     /// editor's formatting definition.
     nonisolated func swiftUIFont(bodySize: CGFloat, weight: Font.Weight) -> Font {
