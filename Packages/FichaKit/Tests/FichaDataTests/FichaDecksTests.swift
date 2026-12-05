@@ -737,6 +737,33 @@ final class FichaDecksTests {
         #expect(window.fichaFolders.allSatisfy { $0.name != "Palabras" })
     }
 
+    // As above, serendipia is new in Lenguaje, a minute before. The folder's
+    // three decks come in at one time, which alone would queue them by name:
+    // Lunfardo, Originarias, Palabras lindas.
+    @Test(
+        "How fast?'s Start for one of Ficha's folders with Put it first unticked puts its decks after the user's other decks, in the folder's order, not by name",
+        .bug(id: 645))
+    func startWithoutPutItFirstKeepsTheFoldersOrder() async throws {
+        let palabras: [FichaDeck] = [.palabrasLindas, .lunfardo, .originarias]
+        let names = palabras.map(\.name)
+        let files = try await fichaDeckFilesInTheRepo()
+        try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
+        time.advance(by: minutes(1))
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Palabras"))
+        window.askToAddFichaFolder()
+
+        window.startHowFast()
+        let folders = try engine.decks().filter { names.contains($0.name) }.map(\.folder)
+
+        #expect(names.sorted() != names)
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(folders == ["Palabras", "Palabras", "Palabras"])
+        #expect(try engine.queue(.defaults).map(\.deck) == ["Lenguaje"] + names)
+        #expect(window.sidebarItem == .cards(.folder("Palabras")))
+    }
+
     // As for one of Ficha's decks (#641): the window shows Flores, not
     // added, when its three decks' cards come into the engine, before the
     // window reads them again, as iCloud would bring them from another Mac.
