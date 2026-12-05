@@ -168,3 +168,80 @@ public enum CardSizeKey: Character, CaseIterable, Sendable {
         }
     }
 }
+
+/// The app's size as this Mac's preferences kept it, each as its percent, or
+/// nil where nothing is kept: the app's own, and the two card sizes a build
+/// before ADR 0056 kept, the review panel's and the Cards window's (#605).
+public struct KeptSizes: Sendable, Hashable {
+    /// The app's size.
+    public var app: Int?
+    /// The review panel's card size, an older build's.
+    public var reviewPanel: Int?
+    /// The Cards window's card size, an older build's.
+    public var cardsWindow: Int?
+
+    public init(app: Int? = nil, reviewPanel: Int? = nil, cardsWindow: Int? = nil) {
+        self.app = app
+        self.reviewPanel = reviewPanel
+        self.cardsWindow = cardsWindow
+    }
+}
+
+extension CardSize {
+    /// The app's size from what this Mac kept, and what it keeps from now on.
+    public static func moved(from kept: KeptSizes) -> (size: CardSize, kept: KeptSizes) {
+        (.normal, kept)
+    }
+
+    /// Whether the app's controls show a step larger at this size.
+    public var controlsStepUp: Bool {
+        false
+    }
+}
+
+/// A width and a height, in points.
+public struct WindowArea: Sendable, Hashable {
+    public var width: Double
+    public var height: Double
+
+    public init(width: Double, height: Double) {
+        self.width = width
+        self.height = height
+    }
+}
+
+/// A window of the app whose size, at 100%, is fixed, and grows with the app's
+/// size.
+public enum SizedWindow: Sendable, CaseIterable {
+    /// The review panel, as wide as `CardSize.panelWidth` says.
+    case reviewPanel
+    /// The Cards window, at its first opening.
+    case cardsWindow
+    /// The Cards window at its least.
+    case cardsWindowLeast
+    /// The Welcome page, on each of its steps.
+    case welcomePage
+    /// Diagnostics.
+    case diagnostics
+    /// Photo credits.
+    case photoCredits
+
+    /// Its size at 100%.
+    public var normal: WindowArea {
+        switch self {
+        case .reviewPanel: WindowArea(width: 400, height: 0)
+        case .cardsWindow: WindowArea(width: 1120, height: 640)
+        case .cardsWindowLeast: WindowArea(width: 880, height: 440)
+        case .welcomePage: WindowArea(width: 732, height: 590)
+        case .diagnostics: WindowArea(width: 460, height: 520)
+        case .photoCredits: WindowArea(width: 460, height: 320)
+        }
+    }
+}
+
+extension CardSize {
+    /// A window's size at this size, from `normal`, its size at 100%.
+    public func windowSize(_ normal: WindowArea, within visible: WindowArea) -> WindowArea {
+        WindowArea(width: scaled(normal.width), height: scaled(normal.height))
+    }
+}

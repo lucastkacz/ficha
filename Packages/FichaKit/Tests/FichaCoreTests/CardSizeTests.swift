@@ -179,3 +179,64 @@ struct CardSizeKeyTests {
         #expect(CardSizeKey(typed: typed, typedWithCommand: typedWithCommand, isShiftHeld: true) == nil)
     }
 }
+
+/// Tests on the app's one size (ADR 0056): an older build's card sizes move
+/// into it, and its windows grow with it, never past their screen.
+struct AppSizeTests {
+    // The visible frame of a 1440 by 900 point screen, less its 25-point menu
+    // bar: a 13-inch MacBook Air's default.
+    private static let smallScreen = WindowArea(width: 1440, height: 875)
+
+    @Test(
+        "an older build's review-panel card size becomes the app's size, once, and the Cards window's is dropped",
+        .bug(id: 661))
+    func anOlderBuildsCardSizeMovesOnce() {
+        let first = CardSize.moved(from: KeptSizes(reviewPanel: 150, cardsWindow: 90))
+        #expect(first.size.percent == 150)
+        #expect(first.kept == KeptSizes(app: 150))
+
+        // The next run reads the app's own, whatever an older build left.
+        let next = CardSize.moved(from: KeptSizes(app: 120, reviewPanel: 150, cardsWindow: 90))
+        #expect(next.size.percent == 120)
+        #expect(next.kept == KeptSizes(app: 120))
+
+        // Nothing kept, or nothing a size can be, is 100%, which keeps nothing.
+        let none = CardSize.moved(from: KeptSizes())
+        #expect(none.size == .normal)
+        #expect(none.kept == KeptSizes())
+        let unreadable = CardSize.moved(from: KeptSizes(reviewPanel: 85, cardsWindow: 150))
+        #expect(unreadable.size == .normal)
+        #expect(unreadable.kept == KeptSizes())
+    }
+
+    @Test("at 200%, no window passes the visible frame of a 1440 by 900 point screen", .bug(id: 661))
+    func noWindowPassesASmallScreen() throws {
+        let largest = try #require(CardSize.steps.last)
+        for window in SizedWindow.allCases {
+            let size = largest.windowSize(window.normal, within: Self.smallScreen)
+            #expect(size.width <= Self.smallScreen.width, "\(window)")
+            #expect(size.height <= Self.smallScreen.height, "\(window)")
+        }
+        // The review panel grows with the card, as `panelWidth` says.
+        #expect(largest.windowSize(SizedWindow.reviewPanel.normal, within: Self.smallScreen).width == 800)
+    }
+
+    @Test("a window grows with the size where its screen leaves room", .bug(id: 661))
+    func aWindowGrowsWithTheSize() throws {
+        let large = WindowArea(width: 2560, height: 1415)
+        let welcome = SizedWindow.welcomePage.normal
+        #expect(CardSize.normal.windowSize(welcome, within: large) == welcome)
+        #expect(
+            try #require(CardSize(percent: 150)).windowSize(welcome, within: large)
+                == WindowArea(width: 1098, height: 885))
+        #expect(
+            try #require(CardSize(percent: 80)).windowSize(welcome, within: large)
+                == WindowArea(width: 585.6, height: 472))
+    }
+
+    @Test("the controls show a step larger from 130% up", .bug(id: 661))
+    func theControlsStepUpOnce() {
+        let stepUp = CardSize.steps.filter(\.controlsStepUp).map(\.percent)
+        #expect(stepUp == Array(stride(from: 130, through: 200, by: 10)))
+    }
+}
