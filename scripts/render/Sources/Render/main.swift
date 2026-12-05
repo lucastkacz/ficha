@@ -197,7 +197,9 @@ enum Window: String, CaseIterable {
     /// line that says one pace is for all decks under How fast? (#662), its
     /// paces and the queue of decks new cards come from.
     case pace
-    /// Settings, on its Interruptions tab.
+    /// Settings, on its Interruptions tab, with When Ficha shows up and
+    /// Hold appearances back during, a line under each setting's name but
+    /// Meetings' and Videos', which say theirs (#663).
     case interruptions
     /// The same with active hours from 20:00 to 3:00, which End at says are
     /// the next day's, whole in the bar of Ficha's day, from 4:00 to 4:00.
@@ -206,6 +208,10 @@ enum Window: String, CaseIterable {
     /// bar shows them split at its ends, with the warning and the button that
     /// starts the day at 6:00.
     case interruptionsPastTheDay = "interruptions-past-the-day"
+    /// Settings, on its Panel tab, with The review panel's three rows, each
+    /// with its line, Take the keyboard's saying what Once you're idle does,
+    /// and the section's footer (#663).
+    case settingsPanel = "settings-panel"
     /// Settings, on its Advanced tab, at its top, with the settings that
     /// decide progress in the database not Ficha's: the learning and
     /// relearning steps, the desired retention, the longest interval, Next
@@ -1998,7 +2004,8 @@ func model(for name: Window) throws -> AppModel {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
         .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
         .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
-        .cardsHowFastFichaFolder, .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
+        .cardsHowFastFichaFolder, .general, .photoCredits, .pace, .interruptions, .settingsPanel, .panelCard,
+        .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -2341,6 +2348,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .pace: return settingsTabWindow(model: model, openingOn: .pace)
     case .interruptions, .interruptionsNight, .interruptionsPastTheDay:
         return settingsTabWindow(model: model, openingOn: .interruptions)
+    case .settingsPanel: return settingsTabWindow(model: model, openingOn: .panel)
     case .advanced: return settingsTabWindow(model: model, openingOn: .advanced)
     case .advancedFoot: return settingsTabWindow(model: model, openingOn: .advanced, at: .diagnostics)
     // For the real Ficha, the only one that shows it on its own.
@@ -3055,7 +3063,7 @@ func nextCardMenuWindow(model: AppModel, saying line: String, as isWanted: (Next
 }
 
 /// Settings, at the size it opens at, on `tab`, scrolled to its foot when
-/// `section` is one of the tab's (`SettingsScroll`), with its five tabs, as
+/// `section` is one of the tab's (`SettingsScroll`), with its six tabs, as
 /// in a build signed for iCloud, such as Lucas's: a model with no Sync tab
 /// gets one, on sync as the sample's engine has it, off.
 func settingsTabWindow(model: AppModel, openingOn tab: SettingsTab, at section: SettingsSection? = nil) -> NSWindow {

@@ -50,11 +50,14 @@ extension View {
 /// "Sync with iCloud", with the status line under it.
 struct SyncSwitchRow: View {
     let model: AppModel
+    /// What it does, under its name, above how sync stands (#663).
+    let line: Text?
 
     var body: some View {
         if let sync = model.sync {
             Toggle(isOn: Binding(get: { sync.switchIsOn }, set: { model.sync?.turnSync(on: $0) })) {
                 Text("Sync with iCloud", comment: "Settings, under Sync: the switch that turns sync on and off.")
+                line
                 statusLine(sync.status)
             }
             .disabled(!sync.canTurnSwitch)
@@ -184,6 +187,8 @@ private func syncFailure(_ model: AppModel) -> Binding<Failure?> {
 /// Which cards sync: every one, or only those in the decks Lucas chooses.
 struct CardsToSyncRow: View {
     let model: AppModel
+    /// What it chooses, under its name (#663).
+    let line: Text?
 
     var body: some View {
         if let sync = model.sync {
@@ -197,6 +202,7 @@ struct CardsToSyncRow: View {
                 .tag(true)
             } label: {
                 Text("Cards to sync", comment: "Settings, under Sync: the choice of which cards sync.")
+                line
             }
             .pickerStyle(.radioGroup)
             .disabled(!sync.canChoose)

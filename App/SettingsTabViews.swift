@@ -80,7 +80,7 @@ extension View {
         _ tab: SettingsTab, model: AppModel, closeReviewPanel: @escaping () -> Void
     ) -> some View {
         switch tab {
-        case .general, .interruptions:
+        case .general, .interruptions, .panel:
             self
         case .pace:
             failureAlert(progressSettingsFailure(of: model))
@@ -228,8 +228,8 @@ private struct SettingsSectionView: View {
                 Text(
                     "The review panel",
                     comment: """
-                        A heading of Settings' Interruptions tab: over how the review panel behaves when it shows \
-                        up on its own.
+                        A heading of Settings' Panel tab: over how the review panel behaves when it shows up on its \
+                        own.
                         """)
             } footer: {
                 Text("When it shows up on its own. Opened with Review now, it takes the keyboard at once.")
@@ -344,7 +344,9 @@ private struct SettingsSectionView: View {
 /// A row of Settings, as `SettingsRow` names it: a setting Lucas changes, or
 /// what a row says or does. A row with nothing to show, as the number of
 /// times a card is forgotten before the offer to flag it, while the offer is
-/// off, shows nothing.
+/// off, shows nothing. A row with a line that says what its setting does,
+/// as FichaData picks it, shows it under its name, and VoiceOver reads it as
+/// the row's help (ADR 0056, #663).
 private struct SettingsRowView: View {
     let row: SettingsRow
     @Bindable var model: AppModel
@@ -352,11 +354,26 @@ private struct SettingsRowView: View {
     let openDiagnostics: () -> Void
 
     var body: some View {
+        let line = row.line(with: model.settings)?.text
+        content(line: line)
+            // Start at login gives its line as help itself, only where it
+            // draws it: Ficha Dev's says it never starts at login instead.
+            .settingsLineHelp(row == .startAtLogin ? nil : line)
+    }
+
+    /// The row, with `line` under its name.
+    @ViewBuilder
+    private func content(line: Text?) -> some View {
         switch row {
         case .startAtLogin:
-            StartAtLoginRow()
+            StartAtLoginRow(line: line)
         case .dueCountInMenuBar:
-            Toggle("Show how many cards are due in the menu bar", isOn: $model.showsDueCount)
+            Toggle(isOn: $model.showsDueCount) {
+                Text(
+                    "Show how many cards are due in the menu bar",
+                    comment: "Settings, in General: whether the menu bar shows how many cards are due beside the icon.")
+                line
+            }
         case .size:
             size
         case .version:
@@ -369,25 +386,26 @@ private struct SettingsRowView: View {
             PaceRows(model: model)
         case .queue:
             QueueRows(model: model)
-        case .activeHoursStart: InterruptionRow(setting: .activeHoursStart, model: model)
-        case .activeHoursEnd: InterruptionRow(setting: .activeHoursEnd, model: model)
+        case .activeHoursStart: InterruptionRow(setting: .activeHoursStart, model: model, line: line)
+        case .activeHoursEnd: InterruptionRow(setting: .activeHoursEnd, model: model, line: line)
         case .fichasDay: FichasDayBarRow(settings: $model.settings)
-        case .separation: InterruptionRow(setting: .separation, model: model)
-        case .cardsPerAppearance: InterruptionRow(setting: .cardsPerAppearance, model: model)
-        case .reviewsADay: InterruptionRow(setting: .reviewsADay, model: model)
-        case .lookAhead: InterruptionRow(setting: .lookAhead, model: model)
-        case .waitAfterWaking: InterruptionRow(setting: .waitAfterWaking, model: model)
-        case .meetings: InterruptionRow(setting: .meetings, model: model)
-        case .videos: InterruptionRow(setting: .videos, model: model)
-        case .fullScreenApps: InterruptionRow(setting: .fullScreenApps, model: model)
-        case .waitAfterSuppression: InterruptionRow(setting: .waitAfterSuppression, model: model)
-        case .takeTheKeyboard: ReviewPanelRow(setting: .takeTheKeyboard, model: model)
-        case .idleBeforeTakingTheKeyboard: ReviewPanelRow(setting: .idleBeforeTakingTheKeyboard, model: model)
-        case .closeWhenUntouched: ReviewPanelRow(setting: .closeWhenUntouched, model: model)
+        case .separation: InterruptionRow(setting: .separation, model: model, line: line)
+        case .cardsPerAppearance: InterruptionRow(setting: .cardsPerAppearance, model: model, line: line)
+        case .reviewsADay: InterruptionRow(setting: .reviewsADay, model: model, line: line)
+        case .lookAhead: InterruptionRow(setting: .lookAhead, model: model, line: line)
+        case .waitAfterWaking: InterruptionRow(setting: .waitAfterWaking, model: model, line: line)
+        case .meetings: InterruptionRow(setting: .meetings, model: model, line: line)
+        case .videos: InterruptionRow(setting: .videos, model: model, line: line)
+        case .fullScreenApps: InterruptionRow(setting: .fullScreenApps, model: model, line: line)
+        case .waitAfterSuppression: InterruptionRow(setting: .waitAfterSuppression, model: model, line: line)
+        case .takeTheKeyboard: ReviewPanelRow(setting: .takeTheKeyboard, model: model, line: line)
+        case .idleBeforeTakingTheKeyboard:
+            ReviewPanelRow(setting: .idleBeforeTakingTheKeyboard, model: model, line: line)
+        case .closeWhenUntouched: ReviewPanelRow(setting: .closeWhenUntouched, model: model, line: line)
         case .syncWithICloud:
-            SyncSwitchRow(model: model)
+            SyncSwitchRow(model: model, line: line)
         case .cardsToSync:
-            CardsToSyncRow(model: model)
+            CardsToSyncRow(model: model, line: line)
         case .decksToSync:
             DecksToSyncRows(model: model)
         case .learningSteps:
@@ -395,19 +413,19 @@ private struct SettingsRowView: View {
         case .relearningSteps:
             StepsSettings(list: .relearning, scheduler: $model.settings.scheduler)
         case .desiredRetention:
-            DesiredRetentionRow(scheduler: $model.settings.scheduler)
+            DesiredRetentionRow(scheduler: $model.settings.scheduler, line: line)
         case .longestInterval:
-            LongestIntervalRow(scheduler: $model.settings.scheduler)
+            LongestIntervalRow(scheduler: $model.settings.scheduler, line: line)
         case .nextDayStartsAt:
-            NextDayStartsAtRow(dayStartsAtHour: $model.settings.dayStartsAtHour)
+            NextDayStartsAtRow(dayStartsAtHour: $model.settings.dayStartsAtHour, line: line)
         case .offerToFlag: ForgottenOftenRow(setting: .offerToFlag, model: model)
         case .forgottenOftenAfter: ForgottenOftenRow(setting: .forgottenOftenAfter, model: model)
         case .backupsFolder:
             BackupsFolderRow(model: model)
         case .backupFrequency:
-            BackupFrequencyRow(model: model)
+            BackupFrequencyRow(model: model, line: line)
         case .backupsKept:
-            BackupsKeptRow(model: model)
+            BackupsKeptRow(model: model, line: line)
         case .lastBackup:
             LastBackupRow(model: model)
         case .copies:
@@ -457,6 +475,8 @@ private struct SettingsRowView: View {
 /// Whether the app starts at login, which only the real Ficha does, with
 /// what the system says when it waits for Lucas's OK in System Settings.
 private struct StartAtLoginRow: View {
+    /// What it does, under its name.
+    let line: Text?
     /// Whether the system starts the app at login, as it said last.
     @State private var startAtLogin = StartAtLogin.status
 
@@ -465,10 +485,12 @@ private struct StartAtLoginRow: View {
             if StartAtLogin.isAvailable {
                 Toggle(isOn: Binding(get: { startAtLogin.startsAtLogin }, set: { turnStartAtLogin(on: $0) })) {
                     Text("Start at login")
+                    line
                     if startAtLogin == .requiresApproval {
                         Text("Allow it in System Settings, in Login Items.")
                     }
                 }
+                .settingsLineHelp(line)
                 if startAtLogin == .requiresApproval {
                     Button("Open Login Items", action: StartAtLogin.openLoginItems)
                 }
@@ -754,6 +776,9 @@ private struct InterruptionRow: View {
 
     let setting: Setting
     @Bindable var model: AppModel
+    /// What its setting does, under its name, as `SettingsLine` picks it:
+    /// none for Meetings and Videos, which say theirs.
+    let line: Text?
 
     var body: some View {
         switch setting {
@@ -764,6 +789,7 @@ private struct InterruptionRow: View {
                 }
             } label: {
                 Text("Start at", comment: "Settings, under Interruptions: the hour active hours start at.")
+                line
             }
         case .activeHoursEnd:
             Picker(selection: activeHoursEnd) {
@@ -783,6 +809,7 @@ private struct InterruptionRow: View {
                 }
             } label: {
                 Text("End at", comment: "Settings, under Interruptions: the hour active hours end at.")
+                line
             }
         case .separation:
             Picker(selection: $model.settings.separation) {
@@ -791,10 +818,16 @@ private struct InterruptionRow: View {
                 Text(
                     "At least this long apart",
                     comment: "Settings, under Interruptions: the least time between two appearances.")
+                line
             }
         case .cardsPerAppearance:
-            Picker("Cards per appearance", selection: $model.settings.cardsPerAppearance) {
+            Picker(selection: $model.settings.cardsPerAppearance) {
                 counts(1...10, including: model.settings.cardsPerAppearance)
+            } label: {
+                Text(
+                    "Cards per appearance",
+                    comment: "Settings, under Interruptions: how many cards the review panel brings each time.")
+                line
             }
         case .reviewsADay:
             Picker(selection: $model.settings.reviewsADay) {
@@ -812,6 +845,7 @@ private struct InterruptionRow: View {
                         Settings, under Interruptions: the reviews a day, how many reviews of graduated cards a day \
                         brings at most; the due cards past them come in the next days.
                         """)
+                line
             }
         case .lookAhead:
             Picker(selection: $model.settings.lookAhead) {
@@ -821,6 +855,7 @@ private struct InterruptionRow: View {
                     "Bring along cards due within",
                     comment:
                         "Settings, under Interruptions: the look-ahead, how soon a card due later may come along.")
+                line
             }
         case .waitAfterWaking:
             Picker(selection: $model.settings.waitAfterWaking) {
@@ -829,6 +864,7 @@ private struct InterruptionRow: View {
                 Text(
                     "After the Mac wakes, wait",
                     comment: "Settings, under Interruptions: how long an appearance waits once the Mac wakes.")
+                line
             }
         case .meetings:
             Toggle(isOn: applies(.meeting)) {
@@ -841,7 +877,12 @@ private struct InterruptionRow: View {
                 Text("An app keeping the display awake")
             }
         case .fullScreenApps:
-            Toggle("Full-screen apps", isOn: applies(.fullScreen))
+            Toggle(isOn: applies(.fullScreen)) {
+                Text(
+                    "Full-screen apps",
+                    comment: "Settings, under Hold appearances back during: whether a full-screen app holds them back.")
+                line
+            }
         case .waitAfterSuppression:
             Picker(selection: $model.settings.waitAfterSuppression) {
                 spans(waitsAfterSuppression, including: model.settings.waitAfterSuppression)
@@ -851,6 +892,7 @@ private struct InterruptionRow: View {
                     comment:
                         "Settings, under Hold appearances back during: how long an appearance waits once a meeting, a video, a full-screen app or a Focus ends."
                 )
+                line
             }
         }
     }
@@ -1009,6 +1051,8 @@ private struct DayBar: View {
 /// progress do.
 private struct NextDayStartsAtRow: View {
     @Binding var dayStartsAtHour: Int
+    /// What it does, under its name.
+    let line: Text?
 
     var body: some View {
         Picker(selection: $dayStartsAtHour) {
@@ -1021,12 +1065,13 @@ private struct NextDayStartsAtRow: View {
                 comment: """
                     Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock.
                     """)
+            line
         }
     }
 }
 
-/// A row of Interruptions' The review panel: how the panel behaves when it
-/// shows up on its own.
+/// A row of Panel's The review panel: how the panel behaves when it shows up
+/// on its own.
 private struct ReviewPanelRow: View {
     /// The rows it draws, each named by its `SettingsRow`, as
     /// `InterruptionRow`'s are.
@@ -1036,6 +1081,9 @@ private struct ReviewPanelRow: View {
 
     let setting: Setting
     @Bindable var model: AppModel
+    /// What its setting does, under its name: Take the keyboard's, what its
+    /// option chosen does.
+    let line: Text?
 
     var body: some View {
         switch setting {
@@ -1053,9 +1101,10 @@ private struct ReviewPanelRow: View {
                 Text(
                     "Take the keyboard",
                     comment: """
-                        Settings, under Interruptions: when the review panel takes the keyboard as it shows up on \
-                        its own.
+                        Settings, in the Panel tab: when the review panel takes the keyboard as it shows up on its \
+                        own.
                         """)
+                line
             }
         case .idleBeforeTakingTheKeyboard:
             Picker(selection: $model.settings.idleBeforeTakingKeyboard) {
@@ -1064,9 +1113,10 @@ private struct ReviewPanelRow: View {
                 Text(
                     "Idle for",
                     comment: """
-                        Settings, under Interruptions: how long Lucas must be idle before the review panel takes \
-                        the keyboard, in the "Once you're idle" focus mode.
+                        Settings, in the Panel tab: how long Lucas must be idle before the review panel takes the \
+                        keyboard, in the "Once you're idle" focus mode.
                         """)
+                line
             }
             .disabled(model.settings.focusMode != .onceIdle)
         case .closeWhenUntouched:
@@ -1076,9 +1126,10 @@ private struct ReviewPanelRow: View {
                 Text(
                     "Close it when untouched for",
                     comment: """
-                        Settings, under Interruptions: how long the review panel stays open untouched before it \
-                        closes on its own.
+                        Settings, in the Panel tab: how long the review panel stays open untouched before it closes \
+                        on its own.
                         """)
+                line
             }
         }
     }
@@ -1146,6 +1197,8 @@ extension FocusedValues {
 /// within what the scheduler takes, as `Scheduler`'s changes decide.
 private struct DesiredRetentionRow: View {
     @Binding var scheduler: Scheduler
+    /// What it does, under its name, above its range.
+    let line: Text?
 
     var body: some View {
         LabeledContent {
@@ -1160,6 +1213,7 @@ private struct DesiredRetentionRow: View {
             }
         } label: {
             name
+            line
             Text(
                 "From \(Scheduler.desiredRetentions.lowerBound, format: .percent) to \(Scheduler.desiredRetentions.upperBound, format: .percent)",
                 comment: "Settings, under Advanced: below the desired retention, the least and the most it can be.")
@@ -1197,6 +1251,8 @@ private let noLimit = String(
 /// writes and reads it (#604).
 private struct LongestIntervalRow: View {
     @Binding var scheduler: Scheduler
+    /// What it does, under its name, above its unit.
+    let line: Text?
     @Environment(\.appSize) private var appSize
 
     var body: some View {
@@ -1217,6 +1273,7 @@ private struct LongestIntervalRow: View {
             }
         } label: {
             name
+            line
             Text(
                 "In days, or no limit",
                 comment: """

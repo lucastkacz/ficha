@@ -1,9 +1,11 @@
+import FichaCore
 import FichaData
 import Testing
 
-/// Tests on Settings' five tabs (#492): which tab lists which section, and
-/// which section which rows, as the app draws them, against the seven tabs
-/// Settings had before, each row as the app titled it there.
+/// Tests on Settings' tabs, five (#492), then six, with Panel (#663): which
+/// tab lists which section, and which section which rows, as the app draws
+/// them, against the seven tabs Settings had before, each row as the app
+/// titled it there, and how each row says what it does (ADR 0056).
 struct SettingsTabsTests {
     /// Each row of the seven tabs Settings had before #492, by its tab and
     /// its title there, with the row of the five it became: New cards per
@@ -47,7 +49,7 @@ struct SettingsTabsTests {
     ]
 
     @Test(
-        "every row of Settings' seven tabs before is in one of the five, once, and so is every row of the five",
+        "every row of Settings' seven tabs before is in one of today's, once, and so is every row of today's",
         .bug(id: 492))
     func everyRowIsInOneTab() {
         let rows = SettingsTab.allCases.flatMap { $0.sections.flatMap(\.rows) }
@@ -70,12 +72,11 @@ struct SettingsTabsTests {
     }
 
     @Test(
-        "Settings has five tabs, General, Pace, Interruptions, Sync and Advanced: General ends with About, Pace shows How fast? and the queue of decks, and Advanced the learning and relearning steps, the desired retention, the longest interval and Diagnostics",
+        "General ends with About, Pace shows How fast? and the queue of decks, and Advanced the learning and relearning steps, the desired retention, the longest interval and Diagnostics",
         .bug(id: 492))
     func eachTabShowsWhatTheIssueAsks() {
         let advanced = SettingsTab.advanced.sections.flatMap(\.rows)
 
-        #expect(SettingsTab.allCases == [.general, .pace, .interruptions, .sync, .advanced])
         #expect(SettingsTab.general.sections.last == .about)
         #expect(SettingsTab.pace.sections.flatMap(\.rows) == [.pace, .queue])
         for row in [SettingsRow.learningSteps, .relearningSteps, .desiredRetention, .longestInterval, .diagnostics] {
@@ -102,25 +103,89 @@ struct SettingsTabsTests {
         #expect(Array(SettingsTab.advanced.sections.suffix(3)) == [.backups, .copies, .diagnostics])
     }
 
-    @Test("Settings shows its Sync tab only in an app that syncs", .bug(id: 492))
+    @Test("Settings shows its Sync tab only in an app that syncs", .bug(id: 492), .bug(id: 663))
     func itShowsSyncOnlyWhileSyncing() {
-        #expect(SettingsTab.shown(syncing: true) == [.general, .pace, .interruptions, .sync, .advanced])
-        #expect(SettingsTab.shown(syncing: false) == [.general, .pace, .interruptions, .advanced])
+        #expect(SettingsTab.shown(syncing: true) == [.general, .pace, .interruptions, .panel, .sync, .advanced])
+        #expect(SettingsTab.shown(syncing: false) == [.general, .pace, .interruptions, .panel, .advanced])
     }
 
-    // The raw values the app's preferences kept for the seven tabs before:
-    // Scheduling's was the Ladder tab's it replaced (#404).
-    @Test("Settings opens on the tab that took the rows of the tab it was left on", .bug(id: 492))
+    // The raw values the app's preferences kept for the seven tabs before
+    // #492, and for the five after it: Scheduling's was the Ladder tab's it
+    // replaced (#404). The Review panel tab's rows went to Interruptions
+    // with #492, and to Panel with #663.
+    @Test("Settings opens on the tab that took the rows of the tab it was left on", .bug(id: 492), .bug(id: 663))
     func itOpensWhereTheRowsWent() {
         let stored: [String: SettingsTab] = [
-            "general": .general, "appearances": .interruptions, "reviewPanel": .interruptions,
+            "general": .general, "appearances": .interruptions, "reviewPanel": .panel,
             "ladder": .advanced, "backups": .advanced, "sync": .sync, "about": .general, "pace": .pace,
-            "interruptions": .interruptions, "advanced": .advanced,
+            "interruptions": .interruptions, "panel": .panel, "advanced": .advanced,
         ]
 
         for (name, tab) in stored {
             #expect(SettingsTab(stored: name) == tab, "\(name)")
         }
         #expect(SettingsTab(stored: "language") == nil)
+    }
+
+    @Test(
+        "Settings has six tabs, General, Pace, Interruptions, Panel, Sync and Advanced: Panel holds The review panel's three rows, and Interruptions keeps When Ficha shows up and Hold appearances back during",
+        .bug(id: 663))
+    func panelHoldsTheReviewPanel() {
+        #expect(SettingsTab.allCases == [.general, .pace, .interruptions, .panel, .sync, .advanced])
+        #expect(SettingsTab.interruptions.sections == [.whenFichaShowsUp, .holdAppearancesBack])
+        #expect(SettingsTab.panel.sections == [.reviewPanel])
+        #expect(
+            SettingsSection.reviewPanel.rows == [.takeTheKeyboard, .idleBeforeTakingTheKeyboard, .closeWhenUntouched])
+        #expect(SettingsTab.interruptions.sections.flatMap(\.rows).count == 12)
+    }
+
+    /// The rows that already said what they do before #663, and get no new
+    /// line (ADR 0056): Meetings', Videos' and Diagnostics' own lines, and
+    /// the rows whose section's footer says it. Decks to sync is a list of
+    /// ticks under its footer, which says what a tick does.
+    static let saidAlready: [SettingsRow: SettingsRowExplanation] = [
+        .meetings: .itsOwnLine, .videos: .itsOwnLine, .diagnostics: .itsOwnLine,
+        .size: .itsSectionsFooter, .pace: .itsSectionsFooter, .queue: .itsSectionsFooter,
+        .learningSteps: .itsSectionsFooter, .relearningSteps: .itsSectionsFooter,
+        .offerToFlag: .itsSectionsFooter, .forgottenOftenAfter: .itsSectionsFooter,
+        .decksToSync: .itsSectionsFooter,
+    ]
+
+    /// The rows that hold no setting: what they say or do is all they are.
+    static let noSetting: Set<SettingsRow> = [
+        .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies,
+    ]
+
+    // A new row gets a line, unless the list of those that already say what
+    // they do, or of those that hold no setting, names it here.
+    @Test(
+        "every row of Settings that holds a setting has a line under its name, or already says what it does",
+        .bug(id: 663))
+    func everySettingSaysWhatItDoes() {
+        let settings = ReviewSettings.defaults
+
+        for row in SettingsRow.allCases {
+            if let said = Self.saidAlready[row] {
+                #expect(row.explanation == said, "\(row)")
+                #expect(row.line(with: settings) == nil, "\(row)")
+            } else if Self.noSetting.contains(row) {
+                #expect(row.explanation == .holdsNoSetting, "\(row)")
+                #expect(row.line(with: settings) == nil, "\(row)")
+            } else {
+                #expect(row.explanation == .line, "\(row)")
+                #expect(row.line(with: settings) != nil, "\(row)")
+            }
+        }
+    }
+
+    @Test("Take the keyboard's line says what the option chosen does, for each of its three", .bug(id: 663))
+    func takeTheKeyboardsLineFollowsItsOption() {
+        for mode in [FocusMode.never, .onceIdle, .always] {
+            var settings = ReviewSettings.defaults
+            settings.focusMode = mode
+
+            #expect(SettingsRow.takeTheKeyboard.line(with: settings) == .takeTheKeyboard(mode), "\(mode)")
+        }
+        #expect(SettingsRow.closeWhenUntouched.line(with: .defaults) == .of(.closeWhenUntouched))
     }
 }
