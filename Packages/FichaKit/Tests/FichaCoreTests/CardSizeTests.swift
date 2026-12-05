@@ -139,8 +139,10 @@ struct CardSizeKeyTests {
     }
 }
 
-/// Tests on the app's one size (ADR 0056): an older build's card sizes move
-/// into it, and its windows grow with it, as far as their screen lets them.
+/// Tests on the app's one size (ADR 0056): the review panel's card size an
+/// older build kept moves into it, and its windows grow with it, as far as
+/// their screen lets them. The Cards window's an older build kept goes:
+/// `KeptSizes` has no place for it, so no size can come from it.
 struct AppSizeTests {
     // The visible frame of a 1440 by 900 point screen, less its 25-point menu
     // bar: a 13-inch MacBook Air's default.

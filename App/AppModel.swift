@@ -49,7 +49,8 @@ final class AppModel {
     /// every window reads its size from, through `\.appSize`, so no two
     /// disagree. A change applies at once, in every open window too. Each
     /// size chosen or stepped to is kept, the one it already was too, so a
-    /// kept size that couldn't be read goes once any is chosen, 100% too.
+    /// kept size that couldn't be read goes once a size is chosen, or ⌘0
+    /// pressed.
     var appSize = Preferences.appSize() {
         didSet {
             Preferences.save(appSize.size)

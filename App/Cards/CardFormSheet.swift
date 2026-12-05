@@ -98,8 +98,8 @@ private struct CardFormSheet: View {
     private let buttonsHeight: CGFloat = 28
     /// The app's size, which Close and Add grow with.
     @Environment(\.appSize) private var appSize
-    /// The space Close and Add keep under what scrolls: the padding above
-    /// them and their height, grown with the app's size above 100%.
+    /// The space Close and Add keep under what scrolls: their height, grown
+    /// with the app's size above 100%, and the padding below them.
     private var buttonsSpace: CGFloat {
         padding + max(buttonsHeight, CGFloat(appSize.scaled(buttonsHeight)))
     }

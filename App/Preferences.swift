@@ -152,7 +152,7 @@ enum Preferences {
     /// size, even when it can't be read. A key reads as the card size did
     /// before #661, so a stored percent that isn't a step is unreadable, for
     /// the app to say so: the app's own stays as it was until a size is
-    /// chosen, 100% too, and meanwhile the app shows at 100%.
+    /// chosen, or ⌘0 pressed, and meanwhile the app shows at 100%.
     static func appSize() -> AppSize {
         // The review panel's older key is read only while FichaKit would
         // use it, so the launch's alert never names one it doesn't.

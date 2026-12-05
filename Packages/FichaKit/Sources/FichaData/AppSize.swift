@@ -6,7 +6,8 @@ import Foundation
 /// show at different sizes. ⌘+, ⌘=, ⌘− and ⌘0 change it from any window
 /// (`press(_:)`), and Settings' Size row sets it (`choose(_:)`); a key steps
 /// from whatever size the row chose. It opens at what this Mac kept, moved
-/// from an older build's card sizes once (`opening(from:)`).
+/// once from the review panel's card size an older build kept
+/// (`opening(from:)`).
 public struct AppSize: Sendable, Hashable {
     /// The size every window shows at, from 80% to 200%.
     public private(set) var size: CardSize
