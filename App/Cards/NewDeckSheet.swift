@@ -88,13 +88,17 @@ struct NewDeckName: View {
     /// Cancel.
     let cancel: () -> Void
     /// Where the deck goes in the queue, and whether Put it first is ticked,
-    /// in the New Deck sheet the sidebar opens, whose OK makes the deck, so
-    /// it says Create, as the state's `newDeckSheet` is there; nil
+    /// in the New Deck sheet the sidebar opens, whose button makes the deck,
+    /// so it says Create, as the state's `newDeckSheet` is there; nil
     /// elsewhere.
     var place: CardsWindowState.NewDeckSheet?
     /// Ticks Put it first, or unticks it.
     var putFirst: (Bool) -> Void = { _ in }
     @State private var name = ""
+    /// The last `place` the sheet showed, which it keeps while it closes,
+    /// once Create or Cancel has cleared the state's, so its button doesn't
+    /// turn to OK, nor Put it first leave, on the way out.
+    @State private var lastPlace: CardsWindowState.NewDeckSheet?
     @FocusState private var isNameFocused: Bool
 
     var body: some View {
@@ -131,7 +135,7 @@ struct NewDeckName: View {
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let place, place.offersPutItFirst {
+            if let place = shownPlace, place.offersPutItFirst {
                 WhereItGoes(decksAhead: place.decksAhead, putsFirst: place.putsFirst, putFirst: putFirst)
             }
             HStack {
@@ -139,7 +143,7 @@ struct NewDeckName: View {
                 Button("Cancel", action: cancel)
                     .keyboardShortcut(.cancelAction)
                 Button(action: submit) {
-                    if place != nil {
+                    if shownPlace != nil {
                         Text(
                             "Create",
                             comment: """
@@ -154,6 +158,17 @@ struct NewDeckName: View {
                 .disabled(!canChoose)
             }
         }
+        .onChange(of: place, initial: true) {
+            if let place {
+                lastPlace = place
+            }
+        }
+    }
+
+    /// Where the deck goes, as the state says while the sheet asks, or as it
+    /// last said while the sheet closes.
+    private var shownPlace: CardsWindowState.NewDeckSheet? {
+        place ?? lastPlace
     }
 
     /// Whether OK takes what the name field holds.
