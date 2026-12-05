@@ -1,9 +1,11 @@
+import FichaCore
 import FichaData
 import SwiftUI
 
 /// Photo credits…, at General's foot, after Privacy Policy (#610): a button
 /// that opens the list of the photos of Ficha's decks in a sheet over
-/// Settings, read from the decks' files in the app's bundle.
+/// Settings, read from the decks' files in the app's bundle, at the app's
+/// size (ADR 0056).
 struct PhotoCreditsRow: View {
     let model: AppModel
     /// Whether the sheet with the list shows.
@@ -39,6 +41,7 @@ private struct PhotoCreditsSheet: View {
                     credits = PhotoCredits(read)
                 }
             }
+            .sizedAsTheApp(model.size)
     }
 }
 
@@ -55,7 +58,7 @@ struct PhotoCreditsView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("Photo credits", comment: "The title of the sheet that lists the photos of Ficha's decks.")
-                .font(.headline)
+                .scaledFont(.headline)
                 .padding()
             Divider()
             if let credits {
@@ -88,8 +91,10 @@ struct PhotoCreditsView: View {
             }
             .padding()
         }
-        // As tall as Settings at its shortest, so it never runs past it.
-        .frame(width: 460, height: SettingsHeight.floor)
+        // As tall as Settings at its shortest at any size, so it never runs
+        // past it, and as wide as the app's size grows it, within its screen
+        // (`SizedWindow.size(at:within:)`): the list scrolls.
+        .frame(of: .photoCredits)
     }
 }
 
@@ -101,7 +106,7 @@ private struct PhotoCreditRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             TextAsItReads(credit.card)
-                .font(.body.weight(.medium))
+                .scaledFont(.body, weight: .medium)
             TextAsItReads(credit.author)
                 .foregroundStyle(.secondary)
             HStack(spacing: 12) {
@@ -117,7 +122,7 @@ private struct PhotoCreditRow: View {
                     }
                 }
             }
-            .font(.callout)
+            .scaledFont(.callout)
         }
         .padding(.vertical, 2)
     }

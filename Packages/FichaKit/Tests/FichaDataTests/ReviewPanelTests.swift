@@ -55,13 +55,13 @@ struct ReviewPanelTests {
         #expect(panel.outcome == .autoClosed)
     }
 
-    @Test("pressing a card size key counts as touching the panel, so it stays open another 10 minutes")
-    func aCardSizeKeyKeepsThePanelOpen() throws {
+    @Test("a key that changes the app's size counts as touching the panel, so it stays open another 10 minutes")
+    func aSizeKeyKeepsThePanelOpen() throws {
         let serendipia = try newCard("serendipia", in: engine)
         var panel = try engine.openPanel(.appearance, with: [.new(serendipia)], settings: settings)
 
         time.advance(by: minutes(5))
-        panel.cardSizeKeyPressed()
+        panel.sizeKeyPressed()
         time.advance(by: minutes(10) - 1)
         panel.closeIfUntouched()
         #expect(panel.outcome == nil)

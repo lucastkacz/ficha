@@ -85,23 +85,28 @@ enum WelcomeAnimation {
 
 /// The Welcome page's animation (`WelcomeAnimation`), as wide as the page's
 /// content, one element for VoiceOver, which reads what it shows. With Reduce
-/// Motion on, it draws its still frame, with no timeline ticking.
+/// Motion on, it draws its still frame, with no timeline ticking. It draws at
+/// the app's one size, as the page does (ADR 0056).
 struct WelcomeAnimationView: View {
-    /// How much larger than written the drawing is: each of its lengths, an
-    /// offset, a size, a corner's radius or a font's size, is written as a
-    /// drawing of 440 by 200 points has it, and multiplied by this, so the
-    /// drawing grows as a whole, its text and icon drawn at their size,
-    /// sharp, as a picture of them enlarged wouldn't be (#639).
+    /// How much larger than written the drawing is at 100%: each of its
+    /// lengths, an offset, a size, a corner's radius or a font's size, is
+    /// written as a drawing of 440 by 200 points has it, and multiplied by
+    /// this and by the app's size (`length(_:)`, `scaledFont`), so the drawing
+    /// grows as a whole, its text and icon drawn at their size, sharp, as a
+    /// picture of them enlarged wouldn't be (#639, ADR 0056).
     private static let scale: CGFloat = 1.5
-    /// Its size, 660 by 300 points: as wide as the Welcome page's content,
-    /// which it sits over.
+    /// Its size at 100%, 660 by 300 points: as wide as the Welcome page's
+    /// content, which it sits over, and grown with the app's size, as the
+    /// page is.
     static let size = CGSize(width: 440 * scale, height: 200 * scale)
+    /// The app's size, which the drawing grows with.
+    @Environment(\.appSize) private var appSize
     /// The height of the strip like the menu bar.
-    private static let menuBarHeight: CGFloat = 24 * scale
+    private var menuBarHeight: CGFloat { length(24) }
     /// How far the panel goes up from where it rests, under the strip, which
     /// hides it as it goes, as if into the icon: past its top margin, its
     /// height and its shadow.
-    private static let panelTravel: CGFloat = 130 * scale
+    private var panelTravel: CGFloat { length(130) }
 
     /// The app icon's bordeaux storm (ADR 0051), from #7A2433 at the top,
     /// through #40101C at 60%, to #1A060B at the foot, the same in light and
@@ -126,10 +131,16 @@ struct WelcomeAnimationView: View {
     /// first frame.
     @State private var startedAt = SystemTimeSource().now
 
+    /// `written`, a length as the drawing of 440 by 200 points has it, at
+    /// the drawing's scale and the app's size.
+    private func length(_ written: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(written * Self.scale))
+    }
+
     var body: some View {
         frames
-            .frame(width: Self.size.width, height: Self.size.height)
-            .clipShape(.rect(cornerRadius: 12 * Self.scale))
+            .frame(width: CGFloat(appSize.scaled(Self.size.width)), height: CGFloat(appSize.scaled(Self.size.height)))
+            .clipShape(.rect(cornerRadius: length(12)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 Text(
@@ -167,9 +178,9 @@ struct WelcomeAnimationView: View {
         VStack(spacing: 0) {
             menuBar
             panel(pressesGotIt: moment.pressesGotIt)
-                .padding(.top, 12 * Self.scale)
-                .padding(.trailing, 10 * Self.scale)
-                .offset(y: CGFloat(moment.lowered - 1) * Self.panelTravel)
+                .padding(.top, length(12))
+                .padding(.trailing, length(10))
+                .offset(y: CGFloat(moment.lowered - 1) * panelTravel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .clipped()
         }
@@ -180,19 +191,19 @@ struct WelcomeAnimationView: View {
     /// items, where other apps' would be, and Ficha's icon, in white, at its
     /// trailing end, as the menu bar's status items are.
     private var menuBar: some View {
-        HStack(spacing: 14 * Self.scale) {
+        HStack(spacing: length(14)) {
             Spacer()
             ForEach(0..<3, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 3 * Self.scale)
+                RoundedRectangle(cornerRadius: length(3))
                     .fill(Color.white.opacity(0.45))
-                    .frame(width: 13 * Self.scale, height: 13 * Self.scale)
+                    .frame(width: length(13), height: length(13))
             }
             Image(menuBarSymbol: app.menuBarSymbol)
-                .font(.system(size: 15 * Self.scale))
+                .scaledFont(size: 15 * Self.scale)
                 .foregroundStyle(Color.white)
         }
-        .padding(.horizontal, 14 * Self.scale)
-        .frame(height: Self.menuBarHeight)
+        .padding(.horizontal, length(14))
+        .frame(height: menuBarHeight)
         .background(Color.black.opacity(0.35), in: .rect)
     }
 
@@ -201,15 +212,15 @@ struct WelcomeAnimationView: View {
     /// the keyboard: Forgot gray, Kind of yellow with a dark title, and Got
     /// it in the accent, darker while it's pressed.
     private func panel(pressesGotIt: Bool) -> some View {
-        VStack(spacing: 12 * Self.scale) {
+        VStack(spacing: length(12)) {
             // A card's content, not the app's: a word of Palabras lindas, one
             // of Ficha's decks, in Spanish as Ficha's decks are for now (ADR
             // 0040), so no String Catalog holds it. In title 2's 17 points,
             // scaled with the drawing.
             Text(verbatim: "ojalá")
-                .font(.system(size: 17 * Self.scale, weight: .semibold))
+                .scaledFont(size: 17 * Self.scale, weight: .semibold)
                 .foregroundStyle(Self.ink)
-            HStack(spacing: 6 * Self.scale) {
+            HStack(spacing: length(6)) {
                 answer(.forgot, on: Self.gray, in: Self.ink)
                 answer(.kindOf, on: Color.yellow, in: Color.black)
                 answer(.gotIt, on: Color.accentColor, in: Color.white)
@@ -217,9 +228,9 @@ struct WelcomeAnimationView: View {
                     .scaleEffect(pressesGotIt ? 0.92 : 1)
             }
         }
-        .padding(14 * Self.scale)
-        .background(Color.white, in: .rect(cornerRadius: 14 * Self.scale))
-        .shadow(color: Color.black.opacity(0.4), radius: 10 * Self.scale, y: 5 * Self.scale)
+        .padding(length(14))
+        .background(Color.white, in: .rect(cornerRadius: length(14)))
+        .shadow(color: Color.black.opacity(0.4), radius: length(10), y: length(5))
         .fixedSize()
     }
 
@@ -227,10 +238,10 @@ struct WelcomeAnimationView: View {
     /// callout's 12 points, scaled with the drawing.
     private func answer(_ button: AnswerButton, on fill: Color, in title: Color) -> some View {
         ReviewPanelView.answerName(of: button, isNew: false)
-            .font(.system(size: 12 * Self.scale, weight: .medium))
+            .scaledFont(size: 12 * Self.scale, weight: .medium)
             .foregroundStyle(title)
-            .padding(.horizontal, 10 * Self.scale)
-            .padding(.vertical, 5 * Self.scale)
-            .background(fill, in: .rect(cornerRadius: 7 * Self.scale))
+            .padding(.horizontal, length(10))
+            .padding(.vertical, length(5))
+            .background(fill, in: .rect(cornerRadius: length(7)))
     }
 }

@@ -32,12 +32,12 @@ import SwiftUI
 /// panel, and the end also closes on its own a few seconds after it shows,
 /// unless the pointer is over it (ADR 0050, `ReviewPanelState.endClosesAfter`). A
 /// card taller than the panel's maximum height scrolls between the line at
-/// its top and what's under it, which stay in view. A card's text
-/// and images show at the card size, which ⌘+, ⌘− and ⌘0 change
-/// (`ReviewPanelWindow`), and above 100% the panel widens with them; its
-/// buttons, a sound's ▶, the note's field and its messages stay their size, as
-/// Anki's bottom bar does. `ReviewPanelState` decides what the panel shows and
-/// what happens when Lucas acts, and the view draws it.
+/// its top and what's under it, which stay in view. The panel shows at the
+/// app's one size, which ⌘+, ⌘− and ⌘0 change from any window (`SizeKeys`,
+/// ADR 0056), and above 100% it widens with it, up to its screen's width; its
+/// buttons step up once, from 130%, as every window's controls do.
+/// `ReviewPanelState` decides what the panel shows and what happens when
+/// Lucas acts, and the view draws it.
 struct ReviewPanelView: View {
     /// The corner radius of the panel's glass, with continuous corners. The
     /// panel's window clips its content to it, which matches the glass while
@@ -79,6 +79,9 @@ struct ReviewPanelView: View {
     /// The tallest the panel grows, which its window sets by the screen it
     /// shows on: a card taller than that scrolls.
     var maximumHeight = CGFloat.infinity
+    /// The widest the panel grows, which its window sets by the screen it
+    /// shows on: past it, a card wraps and scrolls.
+    var maximumWidth = CGFloat.infinity
     /// Reads Ficha's decks from the app, once "You've met them all" asks for
     /// them, to offer one while nothing waits in the queue, each deck's file
     /// or why it couldn't be read: nil until the window gives the panel a
@@ -88,12 +91,17 @@ struct ReviewPanelView: View {
     /// Add Deck… does, as the panel closes.
     var addFichaDeck: (FichaDeck) -> Void = { _ in }
     /// The tallest a side's image shows.
-    private var imageHeight: CGFloat { cardSize.imageHeightLimit(panelTallest: maximumHeight) }
-    /// The widest the answer buttons and the writing fields show, the inside of
-    /// the panel at 100%, so they stay their size as it widens with the card.
-    private static let controlsWidth = CardSize.normal.panelWidth - 2 * 20
-    /// How large a card's text and images show.
-    @Environment(\.cardSize) private var cardSize
+    private var imageHeight: CGFloat { appSize.imageHeightLimit(panelTallest: maximumHeight) }
+    /// The panel's width: as the app's size says, up to its screen's.
+    private var panelWidth: CGFloat { CGFloat(appSize.panelWidth(within: Double(maximumWidth))) }
+    /// The widest the answer buttons and the writing fields show: the inside
+    /// of the panel at 100%, grown with the app's size, as they grow with it,
+    /// and never past the inside of the panel.
+    private var controlsWidth: CGFloat {
+        min(CGFloat(appSize.scaled(CardSize.normal.panelWidth - 2 * 20)), panelWidth - 2 * 20)
+    }
+    /// The app's size, which the panel and its card show at.
+    @Environment(\.appSize) private var appSize
     /// Whether the note's field has the keyboard. Whatever shows the note
     /// sets it, in the same action, as M and the ⋯ menu's Flag… do.
     @FocusState private var noteIsFocused: Bool
@@ -127,7 +135,7 @@ struct ReviewPanelView: View {
                     header {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Couldn't load the cards")
-                                .font(.headline)
+                                .scaledFont(.headline)
                             Text(failure.localizedDescription)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +157,7 @@ struct ReviewPanelView: View {
                 }
             }
             .padding(20)
-            .frame(width: cardSize.panelWidth, alignment: .leading)
+            .frame(width: panelWidth, alignment: .leading)
         }
         .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius, style: .continuous))
         // Over the whole panel, so its end waits while the pointer is on it
@@ -231,7 +239,7 @@ struct ReviewPanelView: View {
                                 today's reviews a day, with how many those are.
                                 """
                         )
-                        .font(.headline)
+                        .scaledFont(.headline)
                         Text(
                             "\(waiting.waiting) more are waiting.",
                             comment: """
@@ -252,7 +260,7 @@ struct ReviewPanelView: View {
                 header {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("No cards are due right now.")
-                            .font(.headline)
+                            .scaledFont(.headline)
                         aheadExplanation
                     }
                 } buttons: {
@@ -268,7 +276,7 @@ struct ReviewPanelView: View {
             } else {
                 header {
                     Text("No cards to review right now.")
-                        .font(.headline)
+                        .scaledFont(.headline)
                 } buttons: {
                     closeButton(closeByLucas)
                 }
@@ -299,7 +307,7 @@ struct ReviewPanelView: View {
             header {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("See more?")
-                        .font(.headline)
+                        .scaledFont(.headline)
                     seeMoreExplanation(saying: panel.state.waitingForAnotherDay)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -385,7 +393,7 @@ struct ReviewPanelView: View {
         if let nextCard {
             VStack(alignment: .leading, spacing: 6) {
                 nextCardSentence(nextCard)
-                    .font(.headline)
+                    .scaledFont(.headline)
                 if case .tomorrow(let start) = nextCard {
                     moreTomorrow(from: start)
                         .foregroundStyle(.secondary)
@@ -394,7 +402,7 @@ struct ReviewPanelView: View {
             .fixedSize(horizontal: false, vertical: true)
         } else {
             Text("You went through every card.")
-                .font(.headline)
+                .scaledFont(.headline)
         }
     }
 
@@ -915,7 +923,7 @@ struct ReviewPanelView: View {
             }
         }
         // In the trailing corner of a wider panel, as its main button is.
-        .frame(maxWidth: Self.controlsWidth)
+        .frame(maxWidth: controlsWidth)
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
@@ -999,7 +1007,7 @@ struct ReviewPanelView: View {
                 answerButton(button, isNew: isNew, in: panel)
             }
         }
-        .frame(maxWidth: Self.controlsWidth)
+        .frame(maxWidth: controlsWidth)
         .frame(maxWidth: .infinity)
         .background {
             ForEach(AnswerButton.allCases, id: \.self) { button in
@@ -1126,7 +1134,7 @@ struct AheadBadge: View {
             comment:
                 "A badge on a card the review panel brings before it's due, in a review ahead, and beside such a review in the Cards window's review log."
         )
-        .font(.caption.weight(.semibold))
+        .scaledFont(.caption, weight: .semibold)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
@@ -1152,7 +1160,7 @@ struct BackFirstBadge: View {
                 flipped, and beside a review that went that way in the Cards window's review log.
                 """
         )
-        .font(.caption.weight(.semibold))
+        .scaledFont(.caption, weight: .semibold)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
@@ -1199,7 +1207,7 @@ struct KeyLabel: View {
         HStack(spacing: 6) {
             title
             Text(key)
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }
     }

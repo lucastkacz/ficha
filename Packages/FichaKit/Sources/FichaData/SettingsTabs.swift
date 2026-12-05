@@ -46,7 +46,7 @@ public enum SettingsTab: String, Sendable, CaseIterable {
     /// The tab's sections, in the order it shows them.
     public var sections: [SettingsSection] {
         switch self {
-        case .general: [.general, .cardSize, .about]
+        case .general: [.general, .size, .about]
         case .pace: [.howFast, .upNext]
         case .interruptions: [.whenFichaShowsUp, .holdAppearancesBack, .reviewPanel]
         case .sync: [.sync, .decksToSync]
@@ -64,8 +64,9 @@ public enum SettingsTab: String, Sendable, CaseIterable {
 public enum SettingsSection: Sendable, CaseIterable {
     /// General's first: what the app does around the cards.
     case general
-    /// Card size, with the keys that change it under it.
-    case cardSize
+    /// Size, the app's, with the keys that change it from any window under
+    /// it (ADR 0056).
+    case size
     /// About, at General's foot: which version of the app this is, its
     /// privacy policy, and the credits of the photos in Ficha's decks.
     case about
@@ -107,7 +108,7 @@ public enum SettingsSection: Sendable, CaseIterable {
     public var rows: [SettingsRow] {
         switch self {
         case .general: [.startAtLogin, .dueCountInMenuBar]
-        case .cardSize: [.cardSize]
+        case .size: [.size]
         case .about: [.version, .privacyPolicy, .photoCredits]
         case .howFast: [.pace]
         case .upNext: [.queue]
@@ -138,8 +139,9 @@ public enum SettingsRow: Sendable, CaseIterable {
     case startAtLogin
     /// Whether the menu bar shows how many cards are due.
     case dueCountInMenuBar
-    /// How large a card's text and images show.
-    case cardSize
+    /// The app's one size: how large its text, rows and cards show, in
+    /// every window (ADR 0056).
+    case size
     /// Which version of the app this is.
     case version
     /// The link to Ficha's privacy policy.
@@ -218,16 +220,4 @@ public enum SettingsRow: Sendable, CaseIterable {
     case copies
     /// The button that opens the Diagnostics window.
     case diagnostics
-}
-
-extension SettingsRow {
-    /// The window whose card size the row reads and sets, or nil for a row
-    /// that sets none: the Card size row sets the review panel's, since the
-    /// Cards window's is set with ⌘+, ⌘− and ⌘0 in it (#605).
-    public var cardSizeWindow: CardSizeWindow? {
-        switch self {
-        case .cardSize: .reviewPanel
-        default: nil
-        }
-    }
 }

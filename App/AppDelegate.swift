@@ -76,6 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var secondDevice: SecondDevice?
     /// What reloads the widget, once the app launched with its cards.
     private var widgetReloads: WidgetReloads?
+    /// The monitor of the keys that change the app's size from any of its
+    /// windows (`SizeKeys`), once the app launched with its cards.
+    private var sizeKeys: Any?
     /// The widget's link that waits: one that launched the app, which macOS
     /// hands over before the app finished launching, until the review panel
     /// can open it, or one that came while the Welcome page was open, until a
@@ -292,6 +295,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.widgetReloads = widgetReloads
             // Before the Welcome page, which an App Intent can run during.
             Self.launched = self
+            sizeKeys = SizeKeys.start(model: model)
             appearances.start()
             model.startBackups()
             startSyncing(model)
@@ -393,7 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let page = model.engine.openWelcomePage(opening, fichaDecks: [:], settings: model.settings)
-        let window = WelcomeWindow(app: .current, page: page) {
+        let window = WelcomeWindow(app: .current, model: model, page: page) {
             model.changes()
         } readFichaDecks: {
             await model.readFichaDecks()

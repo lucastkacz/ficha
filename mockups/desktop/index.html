@@ -259,11 +259,11 @@
   .cards .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--secondary-label); font-size: var(--text-footnote); }
   .cards .legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
   .cards .gridwrap { flex: 1; min-height: 0; overflow: auto; margin: 0 -6px; padding: 2px 6px 6px; }
-  /* The grid's tiles, their text and pictures, and the card's detail grow with the Cards window's own card size,
-     --card-scale, which ⌘+, ⌘− and ⌘0 change in it, fewer tiles to a row as they grow (#605, CardSize.tilesPerRow). */
-  :is(.cards, .welcome-preview) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--card-scale, 1)), 1fr)); gap: 10px; }
+  /* The grid's tiles, their text and pictures, and the card's detail grow with the app's size, as the whole window
+     does (Window's zoom, ADR 0056), fewer tiles to a row as they grow (CardSize.tilesPerRow). */
+  :is(.cards, .welcome-preview) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
   :is(.cards, .welcome-preview) .tile {
-    position: relative; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; padding: calc(10px * var(--card-scale, 1)); cursor: default; overflow: hidden;
+    position: relative; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; padding: 10px; cursor: default; overflow: hidden;
     background: var(--window-bg); color: var(--label); box-shadow: 0 0 0 1px var(--separator), 0 1px 3px rgba(0, 0, 0, 0.08);
     display: flex; align-items: center; justify-content: center; text-align: center;
   }
@@ -271,7 +271,7 @@
   /* A card set aside on its own (#539): dimmed, with an eye crossed out where the dot goes. */
   :is(.cards, .welcome-preview) .tile.aside { background: var(--fill); box-shadow: none; color: var(--tertiary-label); }
   :is(.cards, .welcome-preview) .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.12); }
-  :is(.cards, .welcome-preview) .tile .f { font-weight: 600; font-size: calc(15px * var(--card-scale, 1)); line-height: 1.25; overflow-wrap: anywhere; }
+  :is(.cards, .welcome-preview) .tile .f { font-weight: 600; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
   :is(.cards, .welcome-preview) .tile.picture { padding: 0; }
   :is(.cards, .welcome-preview) .tile .tile-picture {
     width: 100%; height: 100%; display: grid; place-items: center; object-fit: cover;
@@ -311,10 +311,10 @@
   .cards .review-log .ivl { color: var(--secondary-label); font-variant-numeric: tabular-nums; text-align: right; }
   .cards .card-pane .disclosure-content > .sub { margin-top: 8px; font-size: var(--text-callout); }
   .cards .sides { display: flex; flex-direction: column; gap: 8px; }
-  .cards .side { min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--fill); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
+  .cards .side { min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--fill); white-space: pre-line; font-size: var(--text-body); }
   .cards .side small { display: block; color: var(--secondary-label); font-size: var(--text-footnote); }
-  .cards .side .card-picture { margin-top: 4px; width: min(100%, calc(128px * var(--card-scale, 1))); }
-  .cards .side .card-picture.real { width: auto; max-width: 100%; max-height: calc(88px * var(--card-scale, 1)); }
+  .cards .side .card-picture { margin-top: 4px; width: min(100%, 128px); }
+  .cards .side .card-picture.real { width: auto; max-width: 100%; max-height: 88px; }
   /* A deck's description (#557): above its cards, and in Ficha's Decks; Description… edits it in place. */
   .cards .description { color: var(--label); font-size: var(--text-callout); max-width: 470px; text-wrap: pretty; }
   .cards .description-edit { display: flex; flex-direction: column; gap: 6px; max-width: 470px; }
@@ -337,8 +337,8 @@
   .share-menu button.save { border-top: 1px solid var(--separator); border-radius: 0 0 6px 6px; margin-top: 2px; padding-top: 6px; }
   /* One of Ficha's decks not added, seen whole (#598): its card chosen, in a box of its own, read-only. */
   .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
-  .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
-  .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
+  .one-card .front { font-size: var(--text-title3); font-weight: 600; }
+  .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: var(--text-body); }
   /* A formatted back draws as the review panel draws it: its own colors
      where its HTML names one, and the text's color elsewhere. */
   .one-card .back.formatted { color: var(--label); }
@@ -1217,19 +1217,6 @@
     const [fichaFolder, setFichaFolder] = useState(null);
     const [closedFichaFolders, setClosedFichaFolders] = useState([]);
     const [folderSheet, setFolderSheet] = useState(null);
-    // ⌘+, ⌘= and ⌘− grow and shrink the Cards window's own card size, and ⌘0
-    // brings it back to 100%, while the window is in front, leaving the review
-    // panel's as it was (#605); the panel's keys take them while it's open.
-    useEffect(() => {
-      if (!win.active) return undefined;
-      const onKey = (e) => {
-        if (app.state.panel || !(e.metaKey || e.ctrlKey) || !['+', '=', '-', '0'].includes(e.key)) return;
-        e.preventDefault();
-        app.setCardSize(e.key === '=' ? '+' : e.key, 'cards');
-      };
-      window.addEventListener('keydown', onKey);
-      return () => window.removeEventListener('keydown', onKey);
-    }, [win.active]);
     // Whether the card's Details are open: closed as the window opens, and
     // kept from card to card, as the app's window keeps it (#537).
     const [detailsOpen, setDetailsOpen] = useState(false);
@@ -1394,7 +1381,7 @@
     const toolbar = html`<${Button} title="New Card" onClick=${() => setForm(true)} />
       <span className="toolbar-search" role="search">${Icon.search(12)}Search</span>`;
     return html`<${Window} title="Cards" toolbar=${toolbar} onClose=${win.onClose} ...${win}>
-      <div className=${browsing ? 'cards with-detail' : 'cards'} style=${{ '--card-scale': state.cardsWindowCardSize / 100 }}>
+      <div className=${browsing ? 'cards with-detail' : 'cards'}>
         <nav className="sidebar" aria-label="Decks">
           <div className="side-list">
             ${yours.length ? html`<div className="side-title">Your Decks</div>${yourRows}` : null}
@@ -1620,10 +1607,10 @@
         <${Row} label="Show how many cards are due in the menu bar" from="General">
           <${Toggle} label="Show how many cards are due" on=${prefs.showsDueCount} onChange=${(showsDueCount) => setPrefs({ ...prefs, showsDueCount })} /></${Row}>
       </${Group}>
-      <${Group} footer="In the review panel, ⌘+ and ⌘− make a card larger or smaller, and ⌘0 returns it to its normal size. In the Cards window, the same keys change the size of its cards alone.">
-        <${Row} label="Card size" from="General"><${Popup} label="Card size" value=${state.cardSize}
+      <${Group} footer="Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back.">
+        <${Row} label="Size" from="General"><${Popup} label="Size" value=${state.size}
           options=${[80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200].map((v) => ({ value: v, label: `${v}%` }))}
-          onChange=${(v) => app.setCardSize(v)} /></${Row}>
+          onChange=${(v) => app.setSize(v)} /></${Row}>
       </${Group}>
       <${Group}>
         <div className="frow about"><span className="app-icon">${Icon.ficha(26)}</span>
@@ -1771,9 +1758,12 @@
     const [tab, setTab] = useState('general');
     const current = TABS.find((t) => t.id === tab);
     const props = { app, state, prefs, setPrefs };
+    // The tabs are the window's toolbar, which macOS draws at its own size
+    // whatever the app's (ADR 0056), so they undo the zoom Window's content
+    // takes.
     return html`<${Window} title=${current.name} onClose=${win.onClose} ...${win}>
       <div className="settings">
-        <div className="toolbar" role="tablist">
+        <div className="toolbar" role="tablist" style=${state.size === 100 ? undefined : { zoom: 100 / state.size }}>
           ${TABS.map((t) => html`<button type="button" key=${t.id} role="tab" aria-selected=${t.id === tab} className="tab"
             onClick=${() => setTab(t.id)}>${t.icon}<span>${t.name}</span></button>`)}
         </div>
@@ -1831,6 +1821,20 @@
     }, [state.suppression]);
 
     const front = full ? 'doc' : order[order.length - 1];
+    // ⌘+, ⌘= and ⌘− grow and shrink the app's one size, and ⌘0 brings it
+    // back to 100%, from any of Ficha's windows in front (ADR 0056, #661);
+    // the review panel's keys take them while it's open.
+    useEffect(() => {
+      if (!FICHA_WINDOWS.includes(front)) return undefined;
+      const onKey = (e) => {
+        if (app.state.panel || !(e.metaKey || e.ctrlKey) || !['+', '=', '-', '0'].includes(e.key)) return;
+        e.preventDefault();
+        app.setSize(e.key === '=' ? '+' : e.key);
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, [front]);
+
     const due = app.dueCount();
     const status = html`<button type="button" ref=${ficha} className="item" aria-label="Ficha" aria-expanded=${menu}
       onClick=${() => setMenu(!menu)}>${Icon.ficha(16)}${prefs.showsDueCount && due ? html`<span className="due-count">${due}</span>` : null}</button>`;
@@ -1838,13 +1842,21 @@
     const running = ['writer', FICHA_WINDOWS.some(isOpen) ? 'ficha' : null, isOpen('call') && 'call',
       isOpen('video') && 'video'].filter(Boolean);
     const centered = (width, height) => ({ x: Math.max(24, Math.round((w - width) / 2)), y: Math.max(menuBar + 16, menuBar + Math.round((free - height) / 2)) });
-    // The Welcome window is 732 by 590 on every step, as the app's, and
-    // taller only for a step that needs more (#639): this height only
-    // centers it.
+    // The Welcome window is 732 by 590 on every step at 100%, as the app's,
+    // and taller only for a step that needs more (#639): this height only
+    // centers it. Ficha's windows grow with the app's size, within the
+    // screen (Window's `size`, ADR 0056).
     const welcomeSize = { width: 732, height: Math.min(590, free - 30) };
+    // The Welcome page grows up to the largest size at which it fits the
+    // screen whole, the size or a step below it, 80% at least, as
+    // CardSize.largestFitting does (ADR 0056): its steps don't scroll.
+    let welcomeGrowth = state.size;
+    while (welcomeGrowth > 80 && (732 * welcomeGrowth / 100 > w || 590 * welcomeGrowth / 100 > free)) welcomeGrowth -= 10;
     const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
     // Settings opens at most three quarters of the screen tall, and its tab
     // scrolls past that; its corner drags it taller or shorter alone (#603).
+    // Its width grows with the app's size, and its height stays three
+    // quarters at any size (ADR 0056).
     const settingsSize = { width: 560, height: Math.round(free * 0.75) };
     return html`
       <${MenuBar} appName=${app0.name} menus=${app0.menus} now=${state.now} status=${status} autohide=${full} />
@@ -1861,7 +1873,7 @@
         z=${z('call')} active=${front === 'call'} onFocus=${focus} onLeave=${() => app.setSuppression(null)} />`}
       ${isOpen('welcome') &&
       html`<${WelcomePage} id="welcome" app=${app} state=${state} ...${centered(welcomeSize.width, welcomeSize.height)} ...${welcomeSize}
-        z=${z('welcome')} active=${front === 'welcome'} onFocus=${focus}
+        size=${welcomeGrowth} z=${z('welcome')} active=${front === 'welcome'} onFocus=${focus}
         onDone=${(done) => {
           close('welcome');
           // The Cards window on the deck the page names, or on the queue's
@@ -1870,12 +1882,12 @@
         }} />`}
       ${isOpen('cards') &&
       html`<${CardsWindow} id="cards" app=${app} state=${state} request=${cardsRequest} ...${centered(cardsSize.width, cardsSize.height)}
-        ...${cardsSize} minWidth=${620} minHeight=${420} z=${z('cards')} active=${front === 'cards'} onFocus=${focus}
+        ...${cardsSize} minWidth=${620} minHeight=${420} size=${state.size} z=${z('cards')} active=${front === 'cards'} onFocus=${focus}
         onClose=${() => close('cards')} />`}
       ${isOpen('settings') &&
       html`<${SettingsWindow} id="settings" app=${app} state=${state} prefs=${prefs} setPrefs=${setPrefs}
         ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minHeight=${320} resizesWidth=${false}
-        z=${z('settings')} active=${front === 'settings'} onFocus=${focus} onClose=${() => close('settings')} />`}
+        size=${state.size} growsHeight=${false} z=${z('settings')} active=${front === 'settings'} onFocus=${focus} onClose=${() => close('settings')} />`}
       ${!full && html`<${Dock} running=${running} />`}
       ${menu &&
       html`<${Menu} left=${Math.min(ficha.current ? ficha.current.offsetLeft - 6 : w, w - 296)} onDismiss=${() => setMenu(false)}>
@@ -1921,8 +1933,8 @@
         and nothing passes from a folder to its decks. The mock's folder shows no cards of its own when clicked; the
         app's shows its decks' cards.</li>
       <li>The Cards window, ADR 0041's: the decks and folders alone in the sidebar, each deck with its row, and the chosen deck's cards
-        as a grid, each its front's picture or its text, a dot for met or due. ⌘+, ⌘− and ⌘0 grow and shrink its cards, fewer
-        to a row as they grow, apart from the review panel's size. Click one for its front and back, in the detail beside the grid,
+        as a grid, each its front's picture or its text, a dot for met or due, fewer to a row as the app's size grows.
+        Click one for its front and back, in the detail beside the grid,
         with Set Aside, which takes it out of your reviews: it stays in its deck, dimmed, with Put Back.
         New Card opens the card form: the deck, a front and a back, each with its picture and its sound, and Both
         ways, with no tags, no type and no source. A deck with no card offers it in the grid's place, under "Add its
@@ -1931,6 +1943,11 @@
         days in opens with one in Palabras lindas.</li>
       <li>Settings in five tabs, as Lucas approved them. "Settings: Show where from" marks each row with the tab it
         was in today.</li>
+      <li>One size for the whole app (ADR 0056, #661): ⌘+, ⌘− and ⌘0, from any of Ficha's windows, or Settings'
+        Size, from 80% to 200%, grow and shrink the text, rows, controls and cards of the review panel, the Cards
+        window, Settings and the Welcome page, each window growing within the screen, Settings' height staying three
+        quarters of it. The title bars, their toolbars' buttons and the menus keep their size, as macOS draws them.
+        Size in this bar does the same.</li>
       <li>At most 20 reviews a day (ADR 0046). Once today's 20 are done, the panel's end says how many more wait,
         and See more brings them, five at a time; "Back after a break" starts thirteen weeks later with today's 20
         done, where Review now says so.</li>
@@ -1947,7 +1964,6 @@
         seconds after it shows, or 10 when it says more, unless the pointer is over it; Done takes Space
         too. After a meeting,
         a video or a full-screen app, Ficha waits 2 minutes.</li>
-      <li>The card's size: ⌘+, ⌘− and ⌘0 while the panel is open, from 80% to 200%, and Settings' Card size.</li>
     </ul>
     <h4>Sizes</h4>
     <p>Screen picks a Mac at macOS's default size, with the notch on MacBooks; a page smaller than that Mac shows it

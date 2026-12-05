@@ -37,7 +37,7 @@ extension View {
                 state.wrappedValue.cancelQuestion()
             }
             .padding(20)
-            .frame(width: 360)
+            .scaledFrame(width: 360)
             .failureAlert(failure)
         }
     }
@@ -60,7 +60,7 @@ extension View {
                 putFirst: { isFirst in state.wrappedValue.putNewDeckFirst(isFirst) }
             )
             .padding(20)
-            .frame(width: 360)
+            .scaledFrame(width: 360)
             .failureAlert(failure)
         }
     }
@@ -110,7 +110,7 @@ struct NewDeckName: View {
                     Deck sheet while it names one.
                     """
             )
-            .font(.headline)
+            .scaledFont(.headline)
             TextField(
                 String(
                     localized: "Name",
@@ -131,7 +131,7 @@ struct NewDeckName: View {
             }
             if case .refused(let error)? = entry(name) {
                 Text(error.localizedDescription)
-                    .font(.callout)
+                    .scaledFont(.callout)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -210,7 +210,7 @@ struct NewFolderNames: View {
                     "New Folder",
                     comment: "The title of the Cards window's sheet that makes a folder, after New Folder…."
                 )
-                .font(.headline)
+                .scaledFont(.headline)
                 Text(
                     "A folder holds decks. Name its first one too.",
                     comment: """
@@ -248,7 +248,7 @@ struct NewFolderNames: View {
             .onSubmit(submit)
             if case .refused(let error)? = entry(folder, deck) {
                 Text(error.localizedDescription)
-                    .font(.callout)
+                    .scaledFont(.callout)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }

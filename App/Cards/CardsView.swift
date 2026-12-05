@@ -89,6 +89,8 @@ struct CardsView: View {
     /// Plays the sound the window says plays, in the form, the editor or the
     /// detail.
     @State private var player = SoundPlayer()
+    /// The app's one size, which the window's root sets (`SizedCardsView`).
+    @Environment(\.appSize) private var appSize
 
     /// The content for the user's cards in `model`, opening with `state` when
     /// it's given, as `make render` opens it partway through a question, and
@@ -197,20 +199,24 @@ struct CardsView: View {
             }
     }
 
-    /// The window's three panes, with the toolbar's search field, ⌘F, and
-    /// the keys that change the card size, which only the detail's card shows
-    /// at. A pane's ideal width counts only as
-    /// the window first opens, and only for a pane whose content is there by
-    /// then, which is why the window opens with the cards already read
-    /// (`AppModel.openCardsWindow()`): the middle pane opens wide enough for
-    /// three tiles a row. The sidebar opens wide enough for the sample
-    /// decks' names to read whole beside their counts, after their emoji, two
-    /// levels down too, like Idiomas › Español › Rioplatense. The panes'
-    /// least widths fit in the window's.
+    /// The window's three panes, with the toolbar's search field and ⌘F,
+    /// all at the app's one size, which the window's root sets and ⌘+, ⌘−
+    /// and ⌘0 change from any window (`SizeKeys`, ADR 0056). A pane's ideal
+    /// width counts only as the window first opens, and only for a pane
+    /// whose content is there by then, which is why the window opens with
+    /// the cards already read (`AppModel.openCardsWindow()`): the middle pane
+    /// opens wide enough for three tiles a row. The sidebar opens wide enough
+    /// for the sample decks' names to read whole beside their counts, after
+    /// their emoji, two levels down too, like Idiomas › Español ›
+    /// Rioplatense. The sidebar's ideal and widest widths grow with the app's
+    /// size, as its names do; the panes' least widths stay, so they fit in
+    /// the window's within its screen at every size, and the other two
+    /// panes' ideal widths too, so the three fit side by side as it opens
+    /// on a laptop's screen at 200%.
     private var panes: some View {
         NavigationSplitView {
             sidebar
-                .navigationSplitViewColumnWidth(min: 160, ideal: 260, max: 280)
+                .navigationSplitViewColumnWidth(min: 160, ideal: scaled(260), max: scaled(280))
                 .waiting(while: state.editing != nil)
         } content: {
             middlePane
@@ -233,8 +239,12 @@ struct CardsView: View {
             }
             .keyboardShortcut("f")
             .hidden()
-            CardSizeKeys(model: model, window: .cardsWindow)
         }
+    }
+
+    /// `points`, a width at 100%, at the app's size.
+    private func scaled(_ points: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(points))
     }
 
     /// `content` with Delete…'s question about a deck, which says what
@@ -887,12 +897,11 @@ struct CardsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
                     Image(systemName: CardGroup.folder(folder.name).symbol)
-                        .font(.system(size: 28))
+                        .scaledFont(size: 28)
                         .foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: folder.name)
-                            .font(.title3)
-                            .fontWeight(.semibold)
+                            .scaledFont(.title3, weight: .semibold)
                         Text(
                             "\(folder.decks.count) decks · \(folder.cardCount) cards",
                             comment: """
@@ -924,7 +933,9 @@ struct CardsView: View {
                                 folders.
                                 """))
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], alignment: .leading, spacing: 12) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: scaled(160)), spacing: 12)], alignment: .leading, spacing: 12
+                ) {
                     ForEach(folder.decks, id: \.deck) { file in
                         FichaDeckTile(file: file) {
                             state.choose(.fichaDeck(file.deck))
@@ -939,7 +950,7 @@ struct CardsView: View {
 
     /// One of Ficha's decks, in the grid's place while the sidebar chose it,
     /// as the mock draws it (#598): its head, and under it all its cards, as
-    /// tiles at the Cards window's card size, which a click chooses for the
+    /// tiles at the app's size, which a click chooses for the
     /// detail to show whole, scrolling together.
     private func fichaDeck(_ file: FichaDeckFile, _ preview: FichaDeckPreview) -> some View {
         ScrollView {
@@ -951,7 +962,6 @@ struct CardsView: View {
                     state.moveFichaDeckChoice(move, tilesPerRow: tilesPerRow)
                 }
                 .padding([.horizontal, .bottom], 16)
-                .environment(\.cardSize, model.cardSizes.cardsWindow)
             }
         }
     }
@@ -966,19 +976,18 @@ struct CardsView: View {
             HStack(spacing: 12) {
                 if let emoji = file.emoji {
                     Text(verbatim: emoji)
-                        .font(.system(size: 32))
+                        .scaledFont(size: 32)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: file.deck.shownName)
-                        .font(.title3)
-                        .fontWeight(.semibold)
+                        .scaledFont(.title3, weight: .semibold)
                     Text(verbatim: CardsWindowState.HowFast.Line.fichaDeck(cardCount: file.cardCount).text)
                         .foregroundStyle(.secondary)
                 }
             }
             if let description = file.description {
                 TextAsItReads(description)
-                    .font(.callout)
+                    .scaledFont(.callout)
                     // Up to the lines a description's 160 characters take:
                     // a text that sizes its own height, and no limit, asks
                     // the window for one line per letter at the narrow width
@@ -986,7 +995,7 @@ struct CardsView: View {
                     // taller than its frame, cut at its top.
                     .lineLimit(4)
                     .textSelection(.enabled)
-                    .frame(maxWidth: 470, alignment: .leading)
+                    .frame(maxWidth: scaled(470), alignment: .leading)
             }
             Button {
                 state.askToAddFichaDeck()
@@ -1023,10 +1032,9 @@ struct CardsView: View {
                     FolderBar(menu: menu, state: $state)
                 }
                 if !rows.isEmpty {
-                    // The grid's tiles at the Cards window's card size,
-                    // and the deck's bar above them at the system's (#605).
+                    // The grid's tiles, and the deck's bar above them, at
+                    // the app's one size, as the whole window is (ADR 0056).
                     CardGrid(state: $state, isFocused: $isListingFocused)
-                        .environment(\.cardSize, model.cardSizes.cardsWindow)
                 } else if case .cards(let group)? = state.sidebarItem {
                     noCards(in: group)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1115,7 +1123,6 @@ struct CardsView: View {
                     }
                 }
             }
-            .environment(\.cardSize, model.cardSizes.cardsWindow)
         }
     }
 
@@ -1543,7 +1550,7 @@ private struct DeckRowView: View {
                     // Its finish date is what the line is for: a second line,
                     // not an ellipsis, in a narrow sidebar.
                     Text(verbatim: line.text)
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1623,7 +1630,7 @@ private struct FichaDeckRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: [file.emoji, file.deck.shownName].compactMap(\.self).joined(separator: " "))
                 FichaDeckCardCount(file: file)
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .foregroundStyle(.secondary)
             }
         } icon: {
@@ -1690,13 +1697,13 @@ private struct FichaDeckTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let emoji = file.emoji {
                     Text(verbatim: emoji)
-                        .font(.system(size: 28))
+                        .scaledFont(size: 28)
                 }
                 Text(verbatim: file.deck.shownName)
                     .fontWeight(.semibold)
                     .lineLimit(2)
                 FichaDeckCardCount(file: file)
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .padding(12)

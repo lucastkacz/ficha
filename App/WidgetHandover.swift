@@ -30,37 +30,24 @@ enum WidgetHandover {
     static func handOver(_ settings: WidgetSettings) {
         guard (try? AppVariant.current.scratchName) == nil else { return }
         let group = AppVariant.current.groupDefaults
-        group?.set(settings.cardsPerAppearance, forKey: cardsPerAppearanceKey)
         group?.set(StoredReviewsADay(settings.reviewsADay).stored, forKey: reviewsADayKey)
     }
 
     /// What the app handed the widget, or nil before it did, where the two
     /// don't share a group, or when what's there isn't what the app writes,
-    /// which the log says. When the app handed over no reviews a day, as an
-    /// app before #581 handed none, they read as Ficha's 20.
+    /// which the log says. A Mac whose app handed over the cards per
+    /// appearance too, before #573, keeps that number, which nothing reads.
     static func handedOver() -> WidgetSettings? {
         let group = AppVariant.current.groupDefaults
-        guard let stored = group?.object(forKey: cardsPerAppearanceKey) else {
+        guard let stored = group?.object(forKey: reviewsADayKey) else {
             return nil
         }
-        let storedReviewsADay = group?.object(forKey: reviewsADayKey)
-        let reviewsADay = (storedReviewsADay as? Int).flatMap(StoredReviewsADay.init(stored:))
-        guard storedReviewsADay == nil || reviewsADay != nil else {
+        guard let reviewsADay = (stored as? Int).flatMap(StoredReviewsADay.init(stored:)) else {
             widgetLogger.error("Ignored the reviews a day the app handed over, which aren't a number of 0 or more")
             return nil
         }
-        guard let count = stored as? Int,
-            let settings = WidgetSettings(cardsPerAppearance: count, reviewsADay: reviewsADay)
-        else {
-            widgetLogger.error(
-                "Ignored the cards per appearance the app handed over, which aren't a count of 1 or more")
-            return nil
-        }
-        return settings
+        return WidgetSettings(reviewsADay: reviewsADay)
     }
-
-    /// The key of the cards per appearance in the group's defaults.
-    private static let cardsPerAppearanceKey = "cardsPerAppearance"
     /// The key of the reviews a day in the group's defaults, or 0 for no
     /// limit (`StoredReviewsADay`).
     private static let reviewsADayKey = "reviewsADay"

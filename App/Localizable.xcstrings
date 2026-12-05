@@ -1063,9 +1063,6 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "Card size" : {
-      "comment" : "A row of Settings that picks how large a card's text and images show in the review panel, from 80% to 200%."
-    },
     "Cards" : {
       "comment" : "The Cards window's title."
     },
@@ -2274,9 +2271,6 @@
     "In days, or no limit" : {
       "comment" : "Settings, under Advanced: below the longest interval, its unit, and that at its most it has no limit."
     },
-    "In the review panel, ⌘+ and ⌘− make a card larger or smaller, and ⌘0 returns it to its normal size. In the Cards window, the same keys change the size of its cards alone." : {
-      "comment" : "Under the Card size row of Settings, which sets the review panel's size: the keys that change it, and that the same keys change the Cards window's own size. ⌘+, ⌘− and ⌘0 stay as they are."
-    },
     "In use: %@" : {
       "comment" : "What a detector sees in Diagnostics."
     },
@@ -2393,12 +2387,6 @@
           }
         }
       }
-    },
-    "Make Card Larger" : {
-      "comment" : "A hidden button of the review panel and the Cards window: ⌘+, which makes a card's text and images larger."
-    },
-    "Make Card Smaller" : {
-      "comment" : "A hidden button of the review panel and the Cards window: ⌘−, which makes a card's text and images smaller."
     },
     "Make my own deck" : {
       "comment" : "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
@@ -2698,9 +2686,6 @@
     },
     "None yet" : {
       "comment" : "Settings, under Backups: no backup was saved yet."
-    },
-    "Normal Card Size" : {
-      "comment" : "A hidden button of the review panel and the Cards window: ⌘0, which returns a card's text and images to their normal size, 100%."
     },
     "Not Now" : {
       "comment" : "A button of the Welcome page: the app doesn't open at login."
@@ -3125,7 +3110,7 @@
       "comment" : "Settings, under Backups: shows the Backups folder in Finder."
     },
     "Size" : {
-      "comment" : "Settings, under Backups: the column of what each copy weighs."
+      "comment" : "A row of Settings, in General, that picks the app's one size, from 80% to 200%: its text, rows and cards in every window.\nSettings, under Backups: the column of what each copy weighs."
     },
     "Skip" : {
       "comment" : "A button of the Welcome page's step with Ficha's decks, beside Next: passes the page without adding or making a deck."
@@ -3192,6 +3177,9 @@
     },
     "Text Size" : {
       "comment" : "The card form's and the editor's menu of the text's size, for VoiceOver."
+    },
+    "Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back." : {
+      "comment" : "Under the Size row of Settings, which sets the app's one size: what it grows, and the keys that change it from any of the app's windows. ⌘+, ⌘− and ⌘0 stay as they are."
     },
     "That holds no sound Ficha can read. Drag or paste a sound or a video with sound instead, such as an MP3, an M4A or a MOV." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",

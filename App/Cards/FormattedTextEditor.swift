@@ -169,21 +169,30 @@ struct FormattedTextEditor: View {
     @Binding var side: EditedSide
     /// What VoiceOver names it: its row's label.
     let label: Text
-    /// Its height, which scrolls what's taller.
+    /// Its height at 100%, grown with the app's size, which scrolls what's
+    /// taller.
     let height: CGFloat
     let submit: () -> Void
     let cancel: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    /// The app's size, which the text shows at.
+    @Environment(\.appSize) private var appSize
+
+    /// The marks' formatting, in the app's appearance and at its size.
+    private var formatting: FichaTextFormatting {
+        FichaTextFormatting(
+            isDark: colorScheme == .dark, bodySize: appSize.scaled(FichaTextFormatting.normalBodySize))
+    }
 
     var body: some View {
         TextEditor(text: $side.text, selection: $side.selection)
-            .attributedTextFormattingDefinition(FichaTextFormatting(isDark: colorScheme == .dark))
+            .attributedTextFormattingDefinition(formatting)
             .textInputFormattingControlVisibility(.hidden, for: .all)
-            .font(.system(size: FichaTextFormatting.bodySize))
+            .scaledFont(size: FichaTextFormatting.normalBodySize)
             .scrollContentBackground(.hidden)
             .padding(.vertical, 4)
             .padding(.horizontal, 2)
-            .frame(height: height)
+            .frame(height: CGFloat(appSize.scaled(height)))
             .background(.background, in: RoundedRectangle(cornerRadius: 6))
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
@@ -270,12 +279,14 @@ struct FormattedTextEditor: View {
 /// night variant (`Formatting.Color.nightVariant`), as the review panel and
 /// the Cards window show it, and the marks keep the color itself.
 nonisolated struct FichaTextFormatting: AttributedTextFormattingDefinition {
-    /// The size of the editor's text at Body, in points, as the card form's
-    /// fields had it.
-    static let bodySize: CGFloat = 13
+    /// The size of the editor's text at Body at 100%, in points, as the card
+    /// form's fields had it.
+    static let normalBodySize: CGFloat = 13
 
     /// Whether the editor is in dark mode.
     let isDark: Bool
+    /// The size of the editor's text at Body, in points, at the app's size.
+    let bodySize: CGFloat
 
     nonisolated struct Scope: AttributeScope {
         let marks: FichaMarksAttribute
@@ -287,7 +298,7 @@ nonisolated struct FichaTextFormatting: AttributedTextFormattingDefinition {
 
     var body: some AttributedTextFormattingDefinition<Scope> {
         NoMarksAreNone()
-        FontFollowsMarks()
+        FontFollowsMarks(bodySize: bodySize)
         ColorFollowsMarks(isDark: isDark)
     }
 }
@@ -311,10 +322,13 @@ private nonisolated struct FontFollowsMarks: AttributedTextValueConstraint {
     typealias Scope = FichaTextFormatting.Scope
     typealias AttributeKey = AttributeScopes.SwiftUIAttributes.FontAttribute
 
+    /// The size of the editor's text at Body, in points.
+    let bodySize: CGFloat
+
     func constrain(_ container: inout Attributes) {
         let marks = container[FichaMarksAttribute.self]
         container[AttributeScopes.SwiftUIAttributes.FontAttribute.self] = marks.map {
-            $0.swiftUIFont(bodySize: FichaTextFormatting.bodySize, weight: .regular)
+            $0.swiftUIFont(bodySize: bodySize, weight: .regular)
         }
     }
 }
@@ -388,7 +402,7 @@ struct FormattingBar: View {
         }
         .toggleStyle(.button)
         .buttonStyle(.borderless)
-        .controlSize(.small)
+        .smallControlsAtTheAppSize()
     }
 
     /// Bold and Italic.
@@ -454,7 +468,7 @@ struct FormattingBar: View {
         .accessibilityLabel(noColor)
         .help(noColor)
         Divider()
-            .frame(height: 16)
+            .scaledFrame(height: 16)
         let bulletedList = Text(
             "Bulleted List",
             comment: "The card form's and the editor's button that makes lines a bulleted list, or text again.")
@@ -481,7 +495,7 @@ struct FormattingBar: View {
         return TextColorWell(color: marks.color) { picked in
             side.changeMarks { $0.changing(color: picked) }
         }
-        .frame(width: 44, height: 20)
+        .scaledFrame(width: 44, height: 20)
         .accessibilityLabel(textColor)
         .help(textColor)
     }

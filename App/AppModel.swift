@@ -43,15 +43,21 @@ final class AppModel {
             Preferences.showsDueCount = showsDueCount
         }
     }
-    /// How large a card's text and images show in the review panel and in the
-    /// Cards window, each window's as Lucas left it (#605), this Mac's own,
-    /// since it decides no progress (ADR 0017). A change applies at once, in
-    /// an open window too.
-    var cardSizes = Preferences.cardSizes {
+    /// The app's one size, its text, rows, symbols and cards in every window
+    /// (ADR 0056), as Lucas left it with ⌘+, ⌘− and ⌘0 or in Settings, this
+    /// Mac's own, since it decides no progress (ADR 0017): the one value
+    /// every window reads its size from, through `\.appSize`, so no two
+    /// disagree. A change applies at once, in every open window too. Each
+    /// size chosen or stepped to is kept, the one it already was too, so a
+    /// kept size that couldn't be read goes once a size is chosen, or ⌘0
+    /// pressed.
+    var appSize = Preferences.appSize() {
         didSet {
-            Preferences.cardSizes = cardSizes
+            Preferences.save(appSize.size)
         }
     }
+    /// The size every window shows at, `appSize`'s.
+    var size: CardSize { appSize.size }
     /// How often Ficha backs up on its own, and how many backups it keeps, as
     /// Lucas left them in Settings, which keeps them in the app's
     /// preferences. A change applies from the next backup on.

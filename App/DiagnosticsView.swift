@@ -6,7 +6,7 @@ import SwiftUI
 /// whether Ficha's Focus filter holds appearances back, and the latest
 /// appearances, with how each one closed or what held it back, so
 /// Lucas can tell whether the suppressions work. It reads both again every
-/// second while it's open.
+/// second while it's open. It draws at the app's size (ADR 0056).
 struct DiagnosticsView: View {
     let model: AppModel
     /// What the Mac tells Ficha, which says whether a Focus holds
@@ -101,7 +101,9 @@ struct DiagnosticsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 520)
+        // Grown with the app's size, within its screen, where the form
+        // scrolls.
+        .frame(of: .diagnostics)
         .task {
             while !Task.isCancelled {
                 refresh()
@@ -112,6 +114,7 @@ struct DiagnosticsView: View {
                 }
             }
         }
+        .sizedAsTheApp(model.size)
     }
 
     /// Reads the detectors, the Focus filter and the appearance log again.

@@ -93,8 +93,16 @@ private struct CardFormSheet: View {
     /// The space between the form's parts, and around them.
     private let spacing: CGFloat = 16
     private let padding: CGFloat = 20
-    /// The height of Close and Add, which stay in view under what scrolls.
+    /// The height of Close and Add at 100%, which stay in view under what
+    /// scrolls, and grow with the app's size above it.
     private let buttonsHeight: CGFloat = 28
+    /// The app's size, which Close and Add grow with.
+    @Environment(\.appSize) private var appSize
+    /// The space Close and Add keep under what scrolls: their height, grown
+    /// with the app's size above 100%, and the padding below them.
+    private var buttonsSpace: CGFloat {
+        padding + max(buttonsHeight, CGFloat(appSize.scaled(buttonsHeight)))
+    }
 
     init(state: Binding<CardsWindowState>, maximumHeight: CGFloat, failure: Binding<Failure?>) {
         _state = state
@@ -113,13 +121,13 @@ private struct CardFormSheet: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: spacing) {
                                 Text("New Card", comment: "The title of the Cards window's card form.")
-                                    .font(.headline)
+                                    .scaledFont(.headline)
                                 fields(form)
                             }
                             .padding([.horizontal, .top], padding)
                             .padding(.bottom, spacing)
                         }
-                        .frame(maxHeight: maximumHeight - padding - buttonsHeight)
+                        .frame(maxHeight: maximumHeight - buttonsSpace)
                         .fixedSize(horizontal: false, vertical: true)
                         .scrollBounceBehavior(.basedOnSize)
                         .scrollBarOnlyWhenItOverflows()
@@ -134,7 +142,7 @@ private struct CardFormSheet: View {
                     footer(form)
                         .padding([.horizontal, .bottom], padding)
                 }
-                .frame(width: 460)
+                .scaledFrame(width: 460)
             }
             .fixedSize(horizontal: false, vertical: true)
             .onAppear {
@@ -392,7 +400,7 @@ private struct FrontWarningView: View {
                         "Show Card (⌘R)",
                         comment: "The tooltip of the card form's button that shows the card the front repeats."))
             }
-            .font(.callout)
+            .scaledFont(.callout)
         case .uncheckable(let error):
             Label {
                 Text(
@@ -401,7 +409,7 @@ private struct FrontWarningView: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle")
             }
-            .font(.callout)
+            .scaledFont(.callout)
             .foregroundStyle(.secondary)
         }
     }

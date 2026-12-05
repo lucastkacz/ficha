@@ -1,9 +1,9 @@
-/// How large a card's text and images show in the review panel or the Cards
-/// window, from 80% to 200% by 10%, as Anki's zoom goes by 10% a step. Each
-/// window has a size of its own, this Mac's own (`CardSizes`). The limits, the
-/// panel widening with the card and the grid's tiles growing with it are our
-/// own. The app keeps it and draws with it; its arithmetic is here so it's
-/// tested.
+/// The app's size: how large the text, the rows, the symbols and the cards
+/// show in every window, from 80% to 200% by 10%, as Anki's zoom goes by 10%
+/// a step (ADR 0056). The app has one, this Mac's own, which ⌘+, ⌘− and ⌘0
+/// change from any of its windows. The limits, the panel widening with it and
+/// the grid's tiles growing with it are our own. The app keeps it and draws
+/// with it; its arithmetic is here so it's tested.
 public struct CardSize: Sendable, Hashable {
     private static let smallest = 80
     private static let largest = 200
@@ -13,7 +13,7 @@ public struct CardSize: Sendable, Hashable {
     /// The space between two tiles of the grid, at every size.
     public static let tileSpacing = 10.0
 
-    /// The size a card shows at until the user changes it.
+    /// The size the app shows at until the user changes it.
     public static let normal = CardSize(step: 100)
     /// Every size, smallest first.
     public static let steps = stride(from: smallest, through: largest, by: gap).map(CardSize.init(step:))
@@ -49,10 +49,17 @@ public struct CardSize: Sendable, Hashable {
         length * Double(percent) / 100
     }
 
-    /// The review panel's width: 400 pt up to 100%, since its buttons keep
-    /// their size and have to fit, and 400 pt times the size above it.
+    /// The review panel's width: 400 pt up to 100%, since below it its
+    /// controls stay at macOS's regular size and have to fit, and 400 pt
+    /// times the size above it.
     public var panelWidth: Double {
         max(400, scaled(400))
+    }
+
+    /// The review panel's width on a screen whose visible width is
+    /// `visible`: `panelWidth`, never past it.
+    public func panelWidth(within visible: Double) -> Double {
+        min(panelWidth, visible)
     }
 
     /// The tallest a side's image shows in the review panel, whose tallest is
@@ -85,51 +92,7 @@ public struct CardSize: Sendable, Hashable {
     }
 }
 
-/// A window that shows cards at a card size of its own.
-public enum CardSizeWindow: Sendable, CaseIterable {
-    /// The review panel.
-    case reviewPanel
-    /// The Cards window.
-    case cardsWindow
-}
-
-/// The card sizes of this Mac's two windows, the review panel's and the
-/// Cards window's: a key pressed in one window changes that window's alone.
-public struct CardSizes: Sendable, Hashable {
-    /// The review panel's size.
-    public var reviewPanel: CardSize
-    /// The Cards window's size.
-    public var cardsWindow: CardSize
-
-    /// The two sizes, each 100% unless given.
-    public init(reviewPanel: CardSize = .normal, cardsWindow: CardSize = .normal) {
-        self.reviewPanel = reviewPanel
-        self.cardsWindow = cardsWindow
-    }
-
-    /// The size of `window`.
-    public subscript(window: CardSizeWindow) -> CardSize {
-        get {
-            switch window {
-            case .reviewPanel: reviewPanel
-            case .cardsWindow: cardsWindow
-            }
-        }
-        set {
-            switch window {
-            case .reviewPanel: reviewPanel = newValue
-            case .cardsWindow: cardsWindow = newValue
-            }
-        }
-    }
-
-    /// Applies `key`, pressed in `window`, to that window's size alone.
-    public mutating func apply(_ key: CardSizeKey, in window: CardSizeWindow) {
-        self[window] = key.applied(to: self[window])
-    }
-}
-
-/// A key that changes the card size, held with ⌘: + and = make a card larger,
+/// A key that changes the app's size, held with ⌘: + and = make it larger,
 /// since + takes Shift on a keyboard like the US one, - makes it smaller, and
 /// 0 returns it to normal, as Anki's Zoom In, Zoom Out and Reset Zoom. AppKit
 /// and SwiftUI match a shortcut by what its key types without ⌘, which is ٠ on
@@ -140,7 +103,7 @@ public struct CardSizes: Sendable, Hashable {
 /// one, and 0 on a French or an Italian one, where ⌘ alone still types à or é.
 /// macOS's own layouts for the twelve languages Ficha came in before ADR 0036
 /// type all four keys this way, as `UCKeyTranslate` read them. This rule is
-/// our own. The windows keep the shortcuts themselves; this rule is here so
+/// our own. The app watches for the keys itself; this rule is here so
 /// it's tested.
 public enum CardSizeKey: Character, CaseIterable, Sendable {
     case plus = "+"
@@ -166,5 +129,120 @@ public enum CardSizeKey: Character, CaseIterable, Sendable {
         case .minus: size.smaller
         case .zero: .normal
         }
+    }
+}
+
+/// The app's size as this Mac's preferences kept it, as its percent, or nil
+/// where nothing is kept or what is can't be read: the app's own, and the
+/// review panel's card size a build before ADR 0056 kept. The Cards window's
+/// an older build kept (#605) goes unread.
+public struct KeptSizes: Sendable, Hashable {
+    /// The app's size.
+    public var app: Int?
+    /// Whether this Mac keeps the app's own size, whether it can be read or
+    /// not.
+    public var keepsApp: Bool
+    /// The review panel's card size, an older build's.
+    public var reviewPanel: Int?
+
+    /// What this Mac kept, `keepsApp` being whether `app` is there unless
+    /// given.
+    public init(app: Int? = nil, keepsApp: Bool? = nil, reviewPanel: Int? = nil) {
+        self.app = app
+        self.keepsApp = keepsApp ?? (app != nil)
+        self.reviewPanel = reviewPanel
+    }
+}
+
+extension CardSize {
+    /// The app's size from what this Mac kept, and what it keeps from now on:
+    /// the app's own, once it kept one, even one that can't be read; before,
+    /// on the first run of a build with one size, the review panel's card
+    /// size an older build kept (ADR 0056, provisional). A kept percent that
+    /// can't be read, or isn't a step, reads as 100%, which keeps nothing.
+    public static func moved(from kept: KeptSizes) -> (size: CardSize, kept: KeptSizes) {
+        let percent = kept.keepsApp ? kept.app : kept.reviewPanel
+        let size = percent.flatMap(CardSize.init(percent:)) ?? .normal
+        return (size, KeptSizes(app: size == .normal ? nil : size.percent))
+    }
+
+    /// Whether the app's controls show a step larger, at `ControlSize.large`,
+    /// from 130% up (ADR 0056, provisional): one step alone, since
+    /// `extraLarge` is large off visionOS.
+    public var controlsStepUp: Bool {
+        percent >= 130
+    }
+}
+
+/// A width and a height, in points.
+public struct WindowArea: Sendable, Hashable {
+    public var width: Double
+    public var height: Double
+
+    public init(width: Double, height: Double) {
+        self.width = width
+        self.height = height
+    }
+}
+
+/// A window of the app whose size, at 100%, is fixed, and grows with the app's
+/// size.
+public enum SizedWindow: Sendable, CaseIterable {
+    /// The Cards window, at its first opening.
+    case cardsWindow
+    /// The Cards window at its least.
+    case cardsWindowLeast
+    /// The Welcome page, on each of its steps.
+    case welcomePage
+    /// Diagnostics.
+    case diagnostics
+    /// Photo credits, a sheet over Settings.
+    case photoCredits
+
+    /// Its size at 100%.
+    public var normal: WindowArea {
+        switch self {
+        case .cardsWindow: WindowArea(width: 1120, height: 640)
+        case .cardsWindowLeast: WindowArea(width: 880, height: 440)
+        case .welcomePage: WindowArea(width: 732, height: 590)
+        case .diagnostics: WindowArea(width: 460, height: 520)
+        case .photoCredits: WindowArea(width: 460, height: 320)
+        }
+    }
+
+    /// Its size at `size`, within `visible`, the visible frame of its screen
+    /// (`CardSize.windowSize(_:within:)`), but Photo credits', whose height
+    /// stays its 320 points at 100%, Settings' least (`SettingsHeight.floor`),
+    /// so the sheet is never taller than the Settings window it opens over,
+    /// while its width grows and its list scrolls.
+    public func size(at size: CardSize, within visible: WindowArea) -> WindowArea {
+        let grown = size.windowSize(normal, within: visible)
+        guard self == .photoCredits else { return grown }
+        return WindowArea(width: grown.width, height: min(normal.height, visible.height))
+    }
+}
+
+extension CardSize {
+    /// A window's size at this size, from `normal`, its size at 100%: grown
+    /// with it, but never past `visible`, the visible frame of the window's
+    /// screen, on either side, where its content scrolls (ADR 0056).
+    public func windowSize(_ normal: WindowArea, within visible: WindowArea) -> WindowArea {
+        WindowArea(
+            width: min(scaled(normal.width), visible.width), height: min(scaled(normal.height), visible.height))
+    }
+
+    /// The largest size up to this one at which a window whose size at 100% is
+    /// `normal` fits `visible`, the visible frame of its screen, whole: this
+    /// size, or the largest step below it at which it fits, and 80% on a
+    /// screen too small for any, as the Welcome page grows up to the largest
+    /// that fits its screen (ADR 0056).
+    public func largestFitting(_ normal: WindowArea, within visible: WindowArea) -> CardSize {
+        var size = self
+        while size != size.smaller,
+            size.scaled(normal.width) > visible.width || size.scaled(normal.height) > visible.height
+        {
+            size = size.smaller
+        }
+        return size
     }
 }

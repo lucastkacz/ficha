@@ -1,4 +1,3 @@
-import FichaCore
 import FichaData
 import Testing
 
@@ -14,7 +13,7 @@ struct SettingsTabsTests {
     static let rowsBefore: [(tab: String, title: String, row: SettingsRow)] = [
         ("General", "Start at login", .startAtLogin),
         ("General", "Show how many cards are due in the menu bar", .dueCountInMenuBar),
-        ("General", "Card size", .cardSize),
+        ("General", "Card size", .size),
         ("Appearances", "Start at", .activeHoursStart),
         ("Appearances", "End at", .activeHoursEnd),
         ("Appearances", "At least this long apart", .separation),
@@ -63,6 +62,14 @@ struct SettingsTabsTests {
     }
 
     @Test(
+        "General's Size row, in a section of its own, sets the app's one size, where the Card size row set the review panel's",
+        .bug(id: 661))
+    func theSizeRowIsTheApps() {
+        #expect(SettingsTab.general.sections == [.general, .size, .about])
+        #expect(SettingsSection.size.rows == [.size])
+    }
+
+    @Test(
         "Settings has five tabs, General, Pace, Interruptions, Sync and Advanced: General ends with About, Pace shows How fast? and the queue of decks, and Advanced the learning and relearning steps, the desired retention, the longest interval and Diagnostics",
         .bug(id: 492))
     func eachTabShowsWhatTheIssueAsks() {
@@ -93,23 +100,6 @@ struct SettingsTabsTests {
     @Test("Advanced ends with Backups, the copies and Diagnostics, which its foot shows", .bug(id: 492))
     func advancedEndsWithBackups() {
         #expect(Array(SettingsTab.advanced.sections.suffix(3)) == [.backups, .copies, .diagnostics])
-    }
-
-    @Test(
-        "Settings' Card size row reads and sets the review panel's card size, and leaves the Cards window's",
-        .bug(id: 605))
-    func theCardSizeRowIsTheReviewPanels() throws {
-        let window = try #require(SettingsRow.cardSize.cardSizeWindow)
-        let cardsWindow = try #require(CardSize(percent: 90))
-        var sizes = CardSizes(reviewPanel: try #require(CardSize(percent: 150)), cardsWindow: cardsWindow)
-
-        let read = sizes[window]
-        sizes[window] = try #require(CardSize(percent: 120))
-
-        #expect(read.percent == 150)
-        #expect(sizes.reviewPanel.percent == 120)
-        #expect(sizes.cardsWindow == cardsWindow)
-        #expect(SettingsRow.allCases.filter { $0.cardSizeWindow != nil } == [.cardSize])
     }
 
     @Test("Settings shows its Sync tab only in an app that syncs", .bug(id: 492))

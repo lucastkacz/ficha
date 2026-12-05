@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The text on a card's side, as the review panel, the Cards window's detail
 /// and the card of one of Ficha's decks not added (`FichaDeckCardView`) show
-/// it in `style` at the card size: with its formatting when it has some
+/// it in `style` at the app's size: with its formatting when it has some
 /// (`FormattedSideText`), and else as it always showed, a `TextAsItReads` in
 /// the style's font (`cardFont(_:)`).
 struct SideText: View {
@@ -22,9 +22,9 @@ struct SideText: View {
     }
 }
 
-/// A side's text with its formatting (ADR 0052), at the card size: Body at
+/// A side's text with its formatting (ADR 0052), at the app's size: Body at
 /// `style`'s size and weight, Title larger and Small smaller, so each grows
-/// with the card size (`Formatting.Marks.swiftUIFont(bodySize:weight:)`), in
+/// with the app's size (`Formatting.Marks.swiftUIFont(bodySize:weight:)`), in
 /// the system's design each run names, bold a weight above, and a run's color
 /// as it is in light mode and lightened in dark mode
 /// (`Formatting.Color.nightVariant`); a run without one in the text's own
@@ -44,7 +44,7 @@ struct FormattedSideText: View {
     /// dimmed with its text, while its card is new or set aside, dims its
     /// colors too.
     var colorOpacity: Double = 1
-    @Environment(\.cardSize) private var cardSize
+    @Environment(\.appSize) private var appSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -90,7 +90,7 @@ struct FormattedSideText: View {
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             let marks = runs.first?.marks ?? Formatting.Marks()
             Text(verbatim: marker)
-                .font(marks.swiftUIFont(bodySize: bodySize, weight: style.weight))
+                .sideFont(marks, style: style)
             Text(attributed(runs))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -98,9 +98,9 @@ struct FormattedSideText: View {
         .environment(\.layoutDirection, direction)
     }
 
-    /// The size of Body on this side, at the card size.
+    /// The size of Body on this side, at the app's size.
     private var bodySize: CGFloat {
-        style.pointSize(at: cardSize)
+        style.pointSize(at: appSize)
     }
 
     /// `runs` as SwiftUI draws them, each in its font and its color.

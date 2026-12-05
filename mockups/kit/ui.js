@@ -339,13 +339,27 @@
    * it takes its content's height, as a SwiftUI window whose view has
    * `.fixedSize()` does, up to the screen's foot, where its content scrolls;
    * `height` then only places it.
+   *
+   * `size`, a percent, is the app's size, given to Ficha's windows (ADR
+   * 0056): the window grows with it from its center, never past the screen,
+   * its height too unless `growsHeight` is false, and its content is drawn
+   * at it, while its title bar and its toolbar's buttons keep their size,
+   * as macOS draws them. The content grows through
+   * CSS `zoom` on the window's body, not a CSS variable each size reads:
+   * zoom grows every length the body lays out, text, rows, controls, gaps
+   * and cards alike, as the app's fonts, spacing and rows follow its size,
+   * and lays the content out again at it, so a grid fits fewer tiles to a
+   * row and text wraps anew, where a variable would need every size of
+   * every window to read it, and `transform: scale` would only magnify a
+   * layout made at 100%.
    */
   function Window({
     id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, resizesWidth = true, full = false,
-    active = true, fitsContent = false,
+    active = true, fitsContent = false, size = 100, growsHeight = true,
     centeredTitle, toolbar, onClose, onZoom, onFocus, z = 10, children,
   }) {
     const { scale, w: sw, h: sh, menuBar, notch } = useScreen();
+    const zoom = size / 100;
     const [frame, setFrame] = useState({ x, y, w: width, h: height });
     const drag = useRef(null);
     const begin = (mode) => (e) => {
@@ -358,19 +372,28 @@
     const move = (e) => {
       const d = drag.current;
       if (!d) return;
-      const dx = (e.clientX - d.sx) / scale;
-      const dy = (e.clientY - d.sy) / scale;
+      // The frame is kept at 100%, so a resize at another size divides what
+      // the pointer moved by it, and the corner follows the pointer.
+      const grows = d.mode === 'resize';
+      const dx = (e.clientX - d.sx) / scale / (grows ? zoom : 1);
+      const dy = (e.clientY - d.sy) / scale / (grows && growsHeight ? zoom : 1);
       if (d.mode === 'move') setFrame({ ...d.f, x: d.f.x + dx, y: Math.max(menuBar, d.f.y + dy) });
       else setFrame({ ...d.f, w: resizesWidth ? Math.max(minWidth, d.f.w + dx) : d.f.w, h: Math.max(minHeight, d.f.h + dy) });
     };
     const end = () => (drag.current = null);
     const top = notch ? menuBar : 0;
     const fits = fitsContent && !full;
+    // The window at the app's size: grown from its center, within the screen
+    // under the menu bar.
+    const grownW = Math.min(Math.round(frame.w * zoom), sw);
+    const grownH = Math.min(Math.round(frame.h * (growsHeight ? zoom : 1)), sh - menuBar);
+    const left = Math.max(0, Math.min(Math.round(frame.x - (grownW - frame.w) / 2), sw - grownW));
+    const atY = Math.max(menuBar, Math.min(Math.round(frame.y - (grownH - frame.h) / 2), sh - grownH));
     const style = full
       ? { left: 0, top, width: sw, height: sh - top, zIndex: 35 }
       : fits
-        ? { left: frame.x, top: frame.y, width: frame.w, maxHeight: sh - frame.y - 8, zIndex: z }
-        : { left: frame.x, top: frame.y, width: frame.w, height: frame.h, zIndex: z };
+        ? { left, top: atY, width: grownW, maxHeight: sh - atY - 8, zIndex: z }
+        : { left, top: atY, width: grownW, height: grownH, zIndex: z };
     const cls = ['window', !active && 'inactive', full && 'full', fits && 'fits'].filter(Boolean).join(' ');
     return html`<section className=${cls} aria-label=${title} style=${style} onPointerDown=${() => onFocus && onFocus(id)}>
       <div className=${centeredTitle ? 'titlebar centered' : 'titlebar'} onPointerDown=${full ? undefined : begin('move')}
@@ -383,7 +406,7 @@
         <span className="title">${title}</span>
         ${toolbar && html`<div className="toolbar-items">${toolbar}</div>`}
       </div>
-      <div className="body">${children}</div>
+      <div className="body" style=${zoom === 1 ? undefined : { zoom }}>${children}</div>
       ${resizable && !full && html`<div className="grip" aria-hidden="true" onPointerDown=${begin('resize')}
         onPointerMove=${move} onPointerUp=${end} />`}
     </section>`;
@@ -599,7 +622,7 @@
         }
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') return handled(), app.undo();
         if ((e.metaKey || e.ctrlKey) && ['+', '=', '-', '0'].includes(e.key)) {
-          return handled(), app.setCardSize(e.key === '=' ? '+' : e.key);
+          return handled(), app.setSize(e.key === '=' ? '+' : e.key);
         }
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === 'Escape' && moreOpen.current) return handled(), setMore(false);
@@ -632,14 +655,19 @@
     useEffect(() => setMore(false), [panel && panel.index, !!panel]);
 
     if (!panel) return null;
-    const width = Math.max(400, 4 * state.cardSize);
-    const maxHeight = Math.floor(((h - menuBar - (dock ? DOCK : 0)) * 2) / 3);
+    // The panel at the app's size (ADR 0056): 400 points wide at 100%, its
+    // card, text, buttons and gaps grown with it through CSS `zoom`, as
+    // Window's content is, never wider than the screen. Zoom grows the
+    // panel's own left, top and limits too, so they're given at 100%.
+    const zoom = state.size / 100;
+    const width = Math.min(400, Math.floor((w - 32) / zoom));
+    const maxHeight = Math.floor(((h - menuBar - (dock ? DOCK : 0)) * 2) / 3 / zoom);
     const style = {
-      left: Math.round((w - width) / 2),
-      top: menuBar + 40,
+      left: Math.round((w - width * zoom) / 2 / zoom),
+      top: Math.round((menuBar + 40) / zoom),
       width,
       maxHeight,
-      '--card-scale': state.cardSize / 100,
+      zoom,
     };
     const cls = `panel glass${leaving ? ' leaving' : ''}`;
     // The end waits while the pointer is over the panel (ADR 0050).
@@ -888,12 +916,12 @@
           <button type="button" className="hud-btn" aria-pressed=${full} onClick=${toggleFull}>
             ${full ? 'Exit full screen' : 'Full screen'}</button>
         </${HudGroup}>
-        <${HudGroup} label="Card size">
+        <${HudGroup} label="Size">
           <div className="hud-choice">
-            <button type="button" aria-label="Smaller (⌘−)" onClick=${() => app.setCardSize('-')}>−</button>
-            <button type="button" aria-label="Normal size (⌘0)" title="⌘0" onClick=${() => app.setCardSize('0')}>
-              ${state.cardSize}%</button>
-            <button type="button" aria-label="Larger (⌘+)" onClick=${() => app.setCardSize('+')}>+</button>
+            <button type="button" aria-label="Smaller (⌘−)" onClick=${() => app.setSize('-')}>−</button>
+            <button type="button" aria-label="Normal size (⌘0)" title="⌘0" onClick=${() => app.setSize('0')}>
+              ${state.size}%</button>
+            <button type="button" aria-label="Larger (⌘+)" onClick=${() => app.setSize('+')}>+</button>
           </div>
         </${HudGroup}>
         <${HudGroup} label="Look">

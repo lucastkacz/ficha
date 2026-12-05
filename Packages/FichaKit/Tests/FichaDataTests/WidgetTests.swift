@@ -158,6 +158,25 @@ struct WidgetTests {
         #expect(timeline.refreshAt == nil)
     }
 
+    @Test(
+        "the widget shows the first card review now picks, with no cards per appearance handed over",
+        .bug(id: 573), arguments: [1, 10])
+    func theWidgetNeedsNoCardsPerAppearance(cardsPerAppearance: Int) throws {
+        let cards = try ["serendipia", "ubuntu", "saudade"].map { try newCard($0, in: engine) }
+        for card in cards {
+            try engine.meet(card)
+        }
+        time.advance(by: hours(1))
+        var settings = ReviewSettings.defaults
+        settings.cardsPerAppearance = cardsPerAppearance
+
+        let first = try #require(try engine.reviewNow(settings).first)
+        let shown = try engine.widgetTimeline(WidgetSettings(reviewsADay: nil), engineAheadBy: .zero).entries.first
+
+        #expect(cards.contains { $0.id == first.card.id })
+        #expect(shown?.content == .card(widgetCardOfMetCard(first.card)))
+    }
+
     @Test("a click on the widget starts review now with its card, and the others review now brings follow")
     func aClickStartsReviewNowWithItsCard() throws {
         let serendipia = try newCard("serendipia", in: engine)
@@ -335,7 +354,6 @@ struct WidgetTests {
         settings.reviewsADay = 1
         let handed = WidgetSettings(settings)
         let throughTheNumber = WidgetSettings(
-            cardsPerAppearance: handed.cardsPerAppearance,
             reviewsADay: StoredReviewsADay(stored: StoredReviewsADay(handed.reviewsADay).stored))
         let nextDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 14, hour: 4)))
 

@@ -68,7 +68,7 @@ struct HowFastSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
-        .frame(minWidth: 440, idealWidth: 440, alignment: .leading)
+        .scaledFrame(minWidth: 440, idealWidth: 440, alignment: .leading)
     }
 }
 
@@ -96,25 +96,26 @@ struct HowFastQuestion: View {
     let putFirst: (Bool) -> Void
     @Environment(\.colorScheme) private var colorScheme
 
-    /// The font of the deck's name.
-    private var nameFont: Font {
+    /// The text style of the deck's name, drawn semibold.
+    private var nameStyle: Font.TextStyle {
         isLarge ? .title2 : .title3
     }
 
-    /// The font of "How fast?".
-    private var titleFont: Font {
-        isLarge ? .title2.weight(.semibold) : .headline
+    /// The text style of "How fast?", semibold where it's a title.
+    private var titleStyle: Font.TextStyle {
+        isLarge ? .title2 : .headline
     }
 
-    /// The font of the line under the deck's name and of the paces' tiles.
-    private var textFont: Font {
+    /// The text style of the line under the deck's name and of the paces'
+    /// tiles.
+    private var textStyle: Font.TextStyle {
         isLarge ? .title3 : .body
     }
 
-    /// The font of what it says under its title, that one pace is for all
-    /// the user's decks, and under the paces: where the deck goes in the
+    /// The text style of what it says under its title, that one pace is for
+    /// all the user's decks, and under the paces: where the deck goes in the
     /// queue, and Put it first.
-    private var hintFont: Font {
+    private var hintStyle: Font.TextStyle {
         isLarge ? .body : .callout
     }
 
@@ -129,7 +130,7 @@ struct HowFastQuestion: View {
                         step after the deck is picked.
                         """
                 )
-                .font(titleFont)
+                .scaledFont(titleStyle, weight: isLarge ? .semibold : nil)
                 if howFast.saysOnePaceForAllDecks {
                     Text(
                         "One pace for all your decks. Changing it here changes it for all of them.",
@@ -138,7 +139,7 @@ struct HowFastQuestion: View {
                             Welcome page's step after the deck is picked: the pace is the same for every deck.
                             """
                     )
-                    .font(hintFont)
+                    .scaledFont(hintStyle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -153,7 +154,7 @@ struct HowFastQuestion: View {
                 if howFast.offersPutItFirst {
                     WhereItGoes(
                         decksAhead: howFast.decksAhead, putsFirst: howFast.putsFirst, putFirst: putFirst,
-                        font: hintFont)
+                        style: hintStyle)
                 }
             }
         }
@@ -165,19 +166,18 @@ struct HowFastQuestion: View {
         HStack(spacing: 12) {
             if let emoji {
                 Text(verbatim: emoji)
-                    .font(.system(size: 32))
+                    .scaledFont(size: 32)
             } else {
                 Image(systemName: CardGroup.deck(Deck.defaultName).symbol)
-                    .font(.system(size: 28))
+                    .scaledFont(size: 28)
                     .foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
-                    .font(nameFont)
-                    .fontWeight(.semibold)
+                    .scaledFont(nameStyle, weight: .semibold)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: howFast.line.text)
-                    .font(textFont)
+                    .scaledFont(textStyle)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -215,10 +215,10 @@ struct HowFastQuestion: View {
         } label: {
             HStack(spacing: 8) {
                 PaceRadio(isChosen: isChosen)
-                    .frame(width: 18)
+                    .scaledFrame(width: 18)
                 Text(verbatim: option.pace.name)
                     .bold()
-                    .frame(minWidth: 58, alignment: .leading)
+                    .scaledFrame(minWidth: 58, alignment: .leading)
                 Text(verbatim: option.pace.newCardsADay)
                     .foregroundStyle(.secondary)
                     .fixedSize()
@@ -231,9 +231,9 @@ struct HowFastQuestion: View {
                         .padding(.vertical, 6)
                 }
             }
-            .font(textFont)
+            .scaledFont(textStyle)
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+            .scaledFrame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
             .background {
                 if isChosen {
                     RoundedRectangle(cornerRadius: 10)
@@ -268,8 +268,9 @@ struct WhereItGoes: View {
     let putsFirst: Bool
     /// Ticks Put it first, or unticks it.
     let putFirst: (Bool) -> Void
-    /// The font of what it says, and of Put it first.
-    var font: Font = .callout
+    /// The text style of what it says, and of Put it first, at the app's
+    /// size.
+    var style: Font.TextStyle = .callout
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -287,7 +288,7 @@ struct WhereItGoes: View {
     /// Where the deck goes in the queue, as `whereItGoes` says it.
     private var whereItGoesText: some View {
         Text(verbatim: whereItGoes)
-            .font(font)
+            .scaledFont(style)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -302,7 +303,7 @@ struct WhereItGoes: View {
                     makes, goes first in the queue.
                     """)
         }
-        .font(font)
+        .scaledFont(style)
         .fixedSize()
     }
 
@@ -341,11 +342,11 @@ struct PaceRadio: View {
         if isChosen {
             Circle()
                 .strokeBorder(.tint, lineWidth: 4.5)
-                .frame(width: 14, height: 14)
+                .scaledFrame(width: 14, height: 14)
         } else {
             Circle()
                 .strokeBorder(.tertiary, lineWidth: 1.5)
-                .frame(width: 14, height: 14)
+                .scaledFrame(width: 14, height: 14)
         }
     }
 }

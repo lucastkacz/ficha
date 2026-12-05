@@ -56,29 +56,29 @@ public struct WidgetCard: Sendable, Equatable {
 
 /// What the widget needs of this Mac's own settings to pick the card a review
 /// now would start with, which the app keeps in its preferences, where the
-/// widget can't read them, so it hands them over: the rest, the settings that
-/// decide a card's progress, the widget reads in the database.
+/// widget can't read them, so it hands them over: this Mac's reviews a day
+/// alone. The rest, the settings that decide a card's progress, the widget
+/// reads in the database; and the cards per appearance change nothing of the
+/// first card, which is the same with 1 or with 10 since no deck goes ahead
+/// of the others (#573).
 public struct WidgetSettings: Sendable, Equatable {
-    /// How many cards an appearance or a review now brings at most.
-    public let cardsPerAppearance: Int
     /// How many reviews of graduated ways a day brings at most, or nil for no
     /// limit: this Mac's reviews a day.
     public let reviewsADay: Int?
 
     /// What the widget needs of `settings`, this Mac's.
     public init(_ settings: ReviewSettings) {
-        cardsPerAppearance = settings.cardsPerAppearance
         reviewsADay = settings.reviewsADay
     }
 
-    /// The settings with `cardsPerAppearance` cards per appearance and the
-    /// reviews a day `reviewsADay` says, as the app hands them over, or
-    /// Ficha's 20 when it handed none, as an app before #581 didn't: nil when
-    /// the cards per appearance are fewer than one, which Settings never
-    /// keeps.
-    public init?(cardsPerAppearance: Int, reviewsADay: StoredReviewsADay?) {
-        guard cardsPerAppearance >= 1 else { return nil }
-        self.cardsPerAppearance = cardsPerAppearance
+    /// The settings with the reviews a day `reviewsADay` says, as the app
+    /// hands them over, or Ficha's 20 for nil, as a device that keeps none
+    /// reads (`StoredReviewsADay.reviewsADay(kept:)`). No handover gives nil
+    /// any more: an app before #581 handed none, and the widget's reading of
+    /// a Mac whose app did that, `WidgetHandover.handedOver()`, returns no
+    /// settings at all, so the widget waits until the app hands them over
+    /// again, as it does at launch (#573).
+    public init(reviewsADay: StoredReviewsADay?) {
         self.reviewsADay = StoredReviewsADay.reviewsADay(kept: reviewsADay)
     }
 }
@@ -320,12 +320,11 @@ extension Engine {
                 return WidgetTimeline(entries: [WidgetTimeline.Entry(date: now, content: .noCards)], refreshAt: nil)
             }
             // The pick reads the scheduler, the new cards a day, the hour
-            // Ficha's day starts at, the cards per appearance and the
-            // reviews a day alone: Ficha's own fill in the rest, which it
-            // never reads.
+            // Ficha's day starts at and the reviews a day alone: Ficha's own
+            // fill in the rest, which it never reads, or which, as the cards
+            // per appearance, change nothing of the first card (#573).
             var settings = ReviewSettings.defaults
             settings.progress = try FichaData.progressSettings(in: db)
-            settings.cardsPerAppearance = widgetSettings.cardsPerAppearance
             settings.reviewsADay = widgetSettings.reviewsADay
             let cards = try cardsThatShowUp(in: db)
             let timeline = try settings.nextWayTimeline(cards: cards.inReviews, from: now, calendar: calendar)

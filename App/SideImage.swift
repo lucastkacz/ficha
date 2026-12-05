@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The image on a side of a card, as the review panel and the Cards window
 /// show it: fitted to the width it's offered, never wider than the image
-/// itself at the card size nor taller than `maximumHeight`, its height
+/// itself at the app's size nor taller than `maximumHeight`, its height
 /// following its width, so a panel or a column sizes it as it sizes text. So a
 /// small image grows with the card, as in Anki's zoom, less sharp past its own
 /// size. It sits centered in that width, so a card looks the same in the
@@ -22,13 +22,13 @@ struct SideImage: View {
     /// shows it, or at its leading edge, as the card form's well holds it,
     /// with its Remove button on its corner.
     var isCentered = true
-    @Environment(\.cardSize) private var cardSize
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         switch image {
         case .success(let data):
             if let picture = NSImage(data: data), picture.size.width > 0, picture.size.height > 0 {
-                FittedImage(size: picture.size, maximumHeight: maximumHeight, cardSize: cardSize) {
+                FittedImage(size: picture.size, maximumHeight: maximumHeight, appSize: appSize) {
                     Image(nsImage: picture)
                         .resizable()
                         .clipShape(.rect(cornerRadius: 6))
@@ -52,7 +52,7 @@ struct SideImage: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Couldn't show this image.", comment: "In place of an image on a card's side that can't be read.")
                 Text(why)
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } icon: {
@@ -63,7 +63,7 @@ struct SideImage: View {
 }
 
 /// Sizes a resizable image of `size` to the width it's offered, or less, so
-/// it's never wider than `size` at `cardSize` nor taller than `maximumHeight`,
+/// it's never wider than `size` at `appSize` nor taller than `maximumHeight`,
 /// keeping its proportions: its height follows its width, as a text's does,
 /// which the review panel needs to fit a card without scrolling it (#215).
 /// Below 100% it takes less of the width it's offered too, as the rest of the
@@ -71,12 +71,12 @@ struct SideImage: View {
 private struct FittedImage: Layout {
     let size: CGSize
     let maximumHeight: CGFloat
-    let cardSize: CardSize
+    let appSize: CardSize
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let ratio = size.width / size.height
-        let ownWidth = cardSize.scaled(size.width)
-        let offered = proposal.width.map { cardSize.imageWidthLimit(offered: $0) } ?? ownWidth
+        let ownWidth = appSize.scaled(size.width)
+        let offered = proposal.width.map { appSize.imageWidthLimit(offered: $0) } ?? ownWidth
         let width = min(offered, ownWidth, maximumHeight * ratio)
         return CGSize(width: width, height: width / ratio)
     }

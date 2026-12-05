@@ -1,19 +1,16 @@
 import AppKit
+import FichaCore
 import FichaData
 import SwiftUI
 
 /// The Cards window: Lucas's decks and their cards in three panes, as Mail lays
 /// out its own. There's one, which he can resize down to what fits the three
-/// panes, and which opens where he left it. While it's open, the app shows in
-/// the Dock and in ⌘Tab, so he can switch back to it as to any app; once it
-/// closes, the app lives in the menu bar only again.
+/// panes, and which opens where he left it. It draws at the app's size (ADR
+/// 0056), and its first and least sizes grow with it, within its screen
+/// (`SizedWindow`). While it's open, the app shows in the Dock and in ⌘Tab,
+/// so he can switch back to it as to any app; once it closes, the app lives
+/// in the menu bar only again.
 final class CardsWindow: NSWindow {
-    /// The least the window's content can be below its toolbar: enough for
-    /// the sidebar, the grid and the detail side by side.
-    static let minimumSize = NSSize(width: 880, height: 440)
-    /// The window's content the first time it opens.
-    private static let firstSize = NSSize(width: 1120, height: 640)
-
     private let model: AppModel
     /// Whether the window is open: on screen, minimized, or hidden with the
     /// app.
@@ -25,7 +22,7 @@ final class CardsWindow: NSWindow {
     init(model: AppModel, frameName: String = "Cards") {
         self.model = model
         super.init(
-            contentRect: NSRect(origin: .zero, size: Self.firstSize),
+            contentRect: NSRect(origin: .zero, size: SizedWindow.cardsWindow.size(at: model.size, on: NSScreen.main)),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: true)
         title = String(localized: "Cards", comment: "The Cards window's title.")
@@ -73,22 +70,30 @@ final class CardsWindow: NSWindow {
         // with .minSize, and to none without it. So the content says how
         // small it can be, and the hosting view sets nothing else.
         let content = NSHostingView(
-            rootView: CardsView(model: model, state: state)
-                .frame(minWidth: Self.minimumSize.width, minHeight: Self.minimumSize.height))
+            rootView: SizedCardsView(
+                cards: CardsView(model: model, state: state), model: model,
+                screen: { [weak self] in self?.screen ?? NSScreen.main },
+                grow: { [weak self] least in self?.grow(toAtLeast: least) }))
         // The toolbar, and the title, as the content names it.
         content.sceneBridgingOptions = [.toolbars, .title]
         content.sizingOptions = [.minSize]
         contentView = content
     }
 
-    // The card size's shortcuts take what a key types, and the Mac's layout can
-    // type something else with their keys (`CardSizeKey`): a press of one
-    // reaches them as the key it stands for, and then as it came.
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if let asShortcut = event.asCardSizeShortcut, super.performKeyEquivalent(with: asShortcut) {
-            return true
+    /// Grows the window's content to `least`, the least it can be at the
+    /// app's size, as the size grows while it's open, keeping its top left
+    /// corner, within its screen; a window Lucas made larger stays as it is.
+    private func grow(toAtLeast least: CGSize) {
+        let content = contentRect(forFrameRect: frame).size
+        guard content.width < least.width || content.height < least.height else { return }
+        let grown = CGSize(width: max(content.width, least.width), height: max(content.height, least.height))
+        var newFrame = frameRect(forContentRect: NSRect(origin: .zero, size: grown))
+        newFrame.origin = NSPoint(x: frame.minX, y: frame.maxY - newFrame.height)
+        if let visible = (screen ?? NSScreen.main)?.visibleFrame {
+            newFrame.origin.x = max(visible.minX, min(newFrame.minX, visible.maxX - newFrame.width))
+            newFrame.origin.y = max(visible.minY, min(newFrame.minY, visible.maxY - newFrame.height))
         }
-        return super.performKeyEquivalent(with: event)
+        setFrame(newFrame, display: true)
     }
 
     /// Closes the window and its content, and takes the app out of the Dock
@@ -101,5 +106,30 @@ final class CardsWindow: NSWindow {
         guard !NSApplication.shared.windows.contains(where: { $0 !== self && ($0 as? CardsWindow)?.isOpen == true })
         else { return }
         NSApplication.shared.setActivationPolicy(.accessory)
+    }
+}
+
+/// The Cards window's content at the app's one size (ADR 0056), which
+/// `model` keeps and the open window follows at once: no smaller than the
+/// window's least at that size, within its screen, enough for the sidebar,
+/// the grid and the detail side by side, which it grows the window to as the
+/// size grows. The view is made once, as the window opens, so a change of
+/// size doesn't open the window's state again.
+private struct SizedCardsView: View {
+    let cards: CardsView
+    let model: AppModel
+    /// The window's screen, or the one in front before it shows.
+    let screen: () -> NSScreen?
+    /// Grows the window to the least it can be.
+    let grow: (CGSize) -> Void
+
+    var body: some View {
+        let least = SizedWindow.cardsWindowLeast.size(at: model.size, on: screen())
+        cards
+            .frame(minWidth: least.width, minHeight: least.height)
+            .sizedAsTheApp(model.size)
+            .onChange(of: least) { _, least in
+                grow(least)
+            }
     }
 }

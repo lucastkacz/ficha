@@ -94,7 +94,7 @@ struct ReviewLogView: View {
                 }
             }
         }
-        .frame(height: 170)
+        .scaledFrame(height: 170)
     }
 
     /// Whether the card has an entry that went back first, so that the chart
@@ -187,7 +187,7 @@ struct ReviewLogView: View {
             entryGrid(datesAbove: false)
             entryGrid(datesAbove: true)
         }
-        .font(.callout)
+        .scaledFont(.callout)
     }
 
     /// The entries in columns, each date beside what Lucas answered, or above
@@ -257,6 +257,8 @@ private struct ChartKey: View {
     let items: [(name: String, color: Color)]
     /// The ways whose lines the key names, in its order.
     let ways: [Way]
+    /// The app's size, which a way's line grows with.
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         WrappingRow(spacing: 10) {
@@ -264,7 +266,7 @@ private struct ChartKey: View {
                 HStack(spacing: 4) {
                     Circle()
                         .fill(item.color)
-                        .frame(width: 7, height: 7)
+                        .scaledFrame(width: 7, height: 7)
                     Text(item.name)
                 }
             }
@@ -272,16 +274,16 @@ private struct ChartKey: View {
                 HStack(spacing: 4) {
                     // A level line, the same mirrored.
                     Path { path in
-                        path.move(to: CGPoint(x: 0, y: 1))
-                        path.addLine(to: CGPoint(x: 16, y: 1))
+                        path.move(to: CGPoint(x: 0, y: appSize.scaled(1)))
+                        path.addLine(to: CGPoint(x: appSize.scaled(16), y: appSize.scaled(1)))
                     }
                     .stroke(.gray, style: way.lineStyle)
-                    .frame(width: 16, height: 2)
+                    .scaledFrame(width: 16, height: 2)
                     Text(way.name)
                 }
             }
         }
-        .font(.caption)
+        .scaledFont(.caption)
         // The secondary label color, as Swift Charts' key has it, not the
         // chart's own style, which is the accent color.
         .foregroundStyle(Color.secondary)
@@ -349,7 +351,7 @@ private struct AnswerDot: View {
     var body: some View {
         Circle()
             .fill(kind.color)
-            .frame(width: 7, height: 7)
+            .scaledFrame(width: 7, height: 7)
             .accessibilityHidden(true)
     }
 }

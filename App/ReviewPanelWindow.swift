@@ -10,8 +10,9 @@ private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "review
 /// The review panel's window: a small floating panel without a title bar,
 /// which its Liquid Glass draws, near the top of the screen and on the Space
 /// Lucas is in. It fits its content up to two thirds of its screen's height,
-/// and a card taller than that scrolls in it. As the card size widens it, it
-/// keeps its center and its top edge. It's an AppKit panel because a
+/// and a card taller than that scrolls in it, and is as wide as the app's size
+/// says, up to its screen's width. As the size widens it, it keeps its center
+/// and its top edge. It's an AppKit panel because a
 /// SwiftUI window without a title bar can't take the keyboard. It takes the
 /// keyboard without activating Ficha, so once it closes, the keyboard goes
 /// back to the app Lucas was in. When it shows up on its own, it can't have
@@ -25,7 +26,7 @@ final class ReviewPanelWindow: NSPanel {
 
     /// The panel's cards, or why they couldn't be brought.
     private let model: Result<ReviewPanelModel, EngineError>
-    /// What keeps the card size, which the panel shows at and its keys change.
+    /// What keeps the app's size, which the panel shows at.
     private let appModel: AppModel
     /// Plays the sound the panel says plays, until the panel closes.
     private let player = SoundPlayer()
@@ -43,11 +44,7 @@ final class ReviewPanelWindow: NSPanel {
                 addFichaDeck: { [weak self] deck in
                     self?.whenAddingFichaDeck(deck)
                 }),
-            appModel: appModel
-        ) { [weak self] in
-            self?.cardSizeKeyPressed()
-        }
-    )
+            appModel: appModel))
     /// How wide the panel was the last time its width changed.
     private var shownWidth: CGFloat = 0
     /// Whether a panel that says why it couldn't bring its cards may have the
@@ -66,7 +63,7 @@ final class ReviewPanelWindow: NSPanel {
 
     /// A panel for the cards a review now or an appearance brought, which
     /// closes itself when Lucas closes it or it closes on its own, or for why
-    /// they couldn't be brought, at the card size `appModel` keeps.
+    /// they couldn't be brought, at the app's size `appModel` keeps.
     init(model: Result<ReviewPanelModel, EngineError>, appModel: AppModel) {
         self.model = model
         self.appModel = appModel
@@ -126,13 +123,10 @@ final class ReviewPanelWindow: NSPanel {
     // act by what the layout types with ⌘ (`LetterKey`): к in Russian, ق in
     // Arabic. A press of one without modifiers reaches the shortcuts as its
     // digit or its letter, and then as it came, unless a text field has the
-    // keyboard, where it types what the layout says. A press of a card size
-    // key, with ⌘, does too (`CardSizeKey`), in a text field as well, where it
-    // types nothing.
+    // keyboard, where it types what the layout says. The keys that change the
+    // app's size never get here: the app watches for them (`SizeKeys`).
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if let asShortcut = shortcutPress(event) ?? event.asCardSizeShortcut,
-            super.performKeyEquivalent(with: asShortcut)
-        {
+        if let asShortcut = shortcutPress(event), super.performKeyEquivalent(with: asShortcut) {
             return true
         }
         return super.performKeyEquivalent(with: event)
@@ -245,16 +239,17 @@ final class ReviewPanelWindow: NSPanel {
         }
     }
 
-    /// Notes in the panel's state that Lucas pressed a card size key.
-    private func cardSizeKeyPressed() {
+    /// Notes in the panel's state that Lucas pressed a key that changes the
+    /// app's size in it (`SizeKeys`), which keeps it open.
+    func sizeKeyPressed() {
         if case .success(let panel) = model {
-            panel.state.cardSizeKeyPressed()
+            panel.state.sizeKeyPressed()
         }
     }
 
     /// Places the panel at the top of the screen Lucas is pointing at,
     /// centered just below the menu bar, no taller than its share of that
-    /// screen. As its content changes size, it keeps its top edge where it is.
+    /// screen, and no wider than it. As its content changes size, it keeps its top edge where it is.
     private func place() {
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
@@ -263,6 +258,7 @@ final class ReviewPanelWindow: NSPanel {
         }
         let visible = screen.visibleFrame
         content.rootView.panel.maximumHeight = (visible.height * Self.maximumShareOfScreen).rounded(.down)
+        content.rootView.panel.maximumWidth = visible.width.rounded(.down)
         let size = content.fittingSize
         setContentSize(size)
         setFrameTopLeftPoint(NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - 40))
@@ -296,7 +292,7 @@ final class ReviewPanelWindow: NSPanel {
 
 extension ReviewPanelWindow: NSWindowDelegate {
     // AppKit keeps the panel's top left corner as its content changes size, and
-    // only the card size changes its width: moving by half the change keeps the
+    // only the app's size changes its width: moving by half the change keeps the
     // panel's center where it is, so a panel at the top of its screen stays
     // centered there, and one Lucas dragged away stays where he left it.
     func windowDidResize(_ notification: Notification) {
@@ -308,19 +304,15 @@ extension ReviewPanelWindow: NSWindowDelegate {
     }
 }
 
-/// The review panel's view at the review panel's card size, which `appModel`
-/// keeps and an open panel follows at once, with the keys that change it, which also do
-/// `pressed`. The view stays apart from these, so `make render` draws it alone.
+/// The review panel's view at the app's one size (ADR 0056), which
+/// `appModel` keeps and an open panel follows at once. The view stays apart
+/// from it, so `make render` draws it alone.
 private struct SizedReviewPanel: View {
     var panel: ReviewPanelView
     let appModel: AppModel
-    let pressed: () -> Void
 
     var body: some View {
         panel
-            .environment(\.cardSize, appModel.cardSizes.reviewPanel)
-            .background {
-                CardSizeKeys(model: appModel, window: .reviewPanel, pressed: pressed)
-            }
+            .sizedAsTheApp(appModel.size)
     }
 }

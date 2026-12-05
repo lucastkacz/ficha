@@ -43,7 +43,7 @@ struct ChangeDeckSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 360)
+        .scaledFrame(width: 360)
         .failureAlert(failure)
     }
 
@@ -62,7 +62,7 @@ struct ChangeDeckSheet: View {
                     "Add to Deck",
                     comment: "The title of the Cards window's sheet that puts cards in another deck too."
                 )
-                .font(.headline)
+                .scaledFont(.headline)
                 Text(
                     "Put \(count) cards in the deck you choose too, keeping them where they are.",
                     comment: """
@@ -73,7 +73,7 @@ struct ChangeDeckSheet: View {
                 .foregroundStyle(.secondary)
             } else {
                 Text("Change Deck", comment: "The title of the Cards window's sheet that moves cards to another deck.")
-                    .font(.headline)
+                    .scaledFont(.headline)
                 Text(
                     "Move \(count) cards to the deck you choose.",
                     comment:
@@ -93,7 +93,7 @@ struct ChangeDeckSheet: View {
                 .tag(row.id)
             }
         }
-        .frame(height: 220)
+        .scaledFrame(height: 220)
         .focused($isListFocused)
         .task {
             isListFocused = true

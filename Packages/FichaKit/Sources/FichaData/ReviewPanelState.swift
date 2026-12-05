@@ -534,10 +534,10 @@ public struct ReviewPanelState: Sendable {
         pointerLeftAt = engine.now
     }
 
-    /// Notes that Lucas pressed a key that changes the card size, which the
+    /// Notes that Lucas pressed a key that changes the app's size, which the
     /// app keeps, so the panel doesn't close on its own while he adjusts it,
     /// at a limit too, where the press changes nothing.
-    public mutating func cardSizeKeyPressed() {
+    public mutating func sizeKeyPressed() {
         touch()
     }
 

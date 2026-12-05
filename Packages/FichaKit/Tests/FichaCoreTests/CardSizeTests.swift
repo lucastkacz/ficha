@@ -71,47 +71,6 @@ struct CardSizeTests {
     func anImagesWidthLimit(percent: Int, width: Double) throws {
         #expect(try #require(CardSize(percent: percent)).imageWidthLimit(offered: 360) == width)
     }
-}
-
-/// Tests on the two windows' card sizes (#605): the Cards window's is its
-/// own, apart from the review panel's, and its grid fits fewer tiles a row
-/// as it grows.
-struct CardSizesTests {
-    @Test(
-        "the Cards window's size steps up, down and back to 100% at its limits, and changing it leaves the panel's as it was",
-        .bug(id: 605))
-    func theCardsWindowsSizeIsItsOwn() throws {
-        let panel = try #require(CardSize(percent: 150))
-        var sizes = CardSizes(reviewPanel: panel)
-
-        sizes.apply(.plus, in: .cardsWindow)
-        #expect(sizes.cardsWindow.percent == 110)
-        sizes.apply(.minus, in: .cardsWindow)
-        sizes.apply(.minus, in: .cardsWindow)
-        #expect(sizes.cardsWindow.percent == 90)
-        for _ in 0..<5 {
-            sizes.apply(.minus, in: .cardsWindow)
-        }
-        #expect(sizes.cardsWindow.percent == 80)
-        for _ in 0..<15 {
-            sizes.apply(.equals, in: .cardsWindow)
-        }
-        #expect(sizes.cardsWindow.percent == 200)
-        sizes.apply(.zero, in: .cardsWindow)
-        #expect(sizes.cardsWindow == .normal)
-        #expect(sizes.reviewPanel == panel)
-    }
-
-    @Test("a key pressed in the review panel changes the panel's size alone", .bug(id: 605))
-    func thePanelsSizeIsItsOwn() throws {
-        let cardsWindow = try #require(CardSize(percent: 90))
-        var sizes = CardSizes(cardsWindow: cardsWindow)
-
-        sizes.apply(.plus, in: .reviewPanel)
-
-        #expect(sizes.reviewPanel.percent == 110)
-        #expect(sizes.cardsWindow == cardsWindow)
-    }
 
     // 600 pt is the grid's width in a Cards window of about 1,000 pt.
     @Test("at a given width, fewer tiles fit a row as the size grows", .bug(id: 605))
@@ -130,7 +89,7 @@ struct CardSizesTests {
 }
 
 struct CardSizeKeyTests {
-    @Test("⌘+ and ⌘= make a card larger, ⌘− smaller, and ⌘0 returns it to normal")
+    @Test("⌘+ and ⌘= make the app larger, ⌘− smaller, and ⌘0 returns it to normal")
     func eachKeyChangesTheSize() throws {
         let large = try #require(CardSize(percent: 150))
 
@@ -177,5 +136,69 @@ struct CardSizeKeyTests {
         arguments: [("_", "-"), (")", "0")])
     func anyOtherPressOfCommandAndShift(typed: String, typedWithCommand: String) {
         #expect(CardSizeKey(typed: typed, typedWithCommand: typedWithCommand, isShiftHeld: true) == nil)
+    }
+}
+
+/// Tests on the app's one size (ADR 0056): the review panel's card size an
+/// older build kept moves into it, and its windows grow with it, as far as
+/// their screen lets them. The Cards window's an older build kept goes:
+/// `KeptSizes` has no place for it, so no size can come from it.
+struct AppSizeTests {
+    // The visible frame of a 1440 by 900 point screen, less its 25-point menu
+    // bar: a 13-inch MacBook Air's default.
+    private static let smallScreen = WindowArea(width: 1440, height: 875)
+
+    @Test(
+        "an older build's review-panel card size becomes the app's size, once, and the app's own, once kept, alone says it, even when it can't be read",
+        .bug(id: 661))
+    func anOlderBuildsCardSizeMovesOnce() {
+        let first = CardSize.moved(from: KeptSizes(reviewPanel: 150))
+        #expect(first.size.percent == 150)
+        #expect(first.kept == KeptSizes(app: 150))
+
+        // The next run reads the app's own, whatever an older build left.
+        let next = CardSize.moved(from: KeptSizes(app: 120, reviewPanel: 150))
+        #expect(next.size.percent == 120)
+        #expect(next.kept == KeptSizes(app: 120))
+
+        // Nothing kept, or nothing a size can be, is 100%, which keeps nothing.
+        let none = CardSize.moved(from: KeptSizes())
+        #expect(none.size == .normal)
+        #expect(none.kept == KeptSizes())
+        let unreadable = CardSize.moved(from: KeptSizes(reviewPanel: 85))
+        #expect(unreadable.size == .normal)
+        #expect(unreadable.kept == KeptSizes())
+
+        // The app's own, kept but unreadable, is 100%: an older build's
+        // card size doesn't come back.
+        let unreadableApp = CardSize.moved(from: KeptSizes(keepsApp: true, reviewPanel: 150))
+        #expect(unreadableApp.size == .normal)
+        #expect(unreadableApp.kept == KeptSizes())
+    }
+
+    @Test("a window grows with the size where its screen leaves room", .bug(id: 661))
+    func aWindowGrowsWithTheSize() throws {
+        let large = WindowArea(width: 2560, height: 1415)
+        let welcome = SizedWindow.welcomePage.normal
+        #expect(CardSize.normal.windowSize(welcome, within: large) == welcome)
+        #expect(
+            try #require(CardSize(percent: 150)).windowSize(welcome, within: large)
+                == WindowArea(width: 1098, height: 885))
+        #expect(
+            try #require(CardSize(percent: 80)).windowSize(welcome, within: large)
+                == WindowArea(width: 585.6, height: 472))
+    }
+
+    @Test(
+        "the Welcome page shows at the largest size up to the app's that fits its screen, and at 80% on one too small",
+        .bug(id: 661))
+    func theWelcomePageFitsItsScreen() throws {
+        let welcome = SizedWindow.welcomePage.normal
+        let largest = try #require(CardSize.steps.last)
+        // 732 by 590 at 140% is 1024.8 by 826, within 875 points; at 150% it's
+        // 885 points tall.
+        #expect(largest.largestFitting(welcome, within: Self.smallScreen).percent == 140)
+        #expect(CardSize.normal.largestFitting(welcome, within: Self.smallScreen) == .normal)
+        #expect(largest.largestFitting(welcome, within: WindowArea(width: 500, height: 400)).percent == 80)
     }
 }
