@@ -293,15 +293,18 @@ enum Window: String, CaseIterable {
     /// have Flores de florería.".
     case welcomeDecksAlreadyYours = "welcome-decks-already-yours"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
-    /// at login, once Make my own deck was picked and named Mis palabras: its
-    /// Continue makes the deck and ends the page, since no question is left
-    /// to ask and no Shall we begin? follows the user's own deck.
+    /// at login, once Make my own deck was picked and named Mis palabras,
+    /// with "One pace for all your decks. Changing it here changes it for all
+    /// of them." under its title (#662): its Continue makes the deck and ends
+    /// the page, since no question is left to ask and no Shall we begin?
+    /// follows the user's own deck.
     case welcomeOneButton = "welcome-one-button"
     /// The Welcome page on How fast?, once Palabras lindas was picked: its
-    /// emoji, name and "N cards · one of Ficha's decks", the three paces,
-    /// each with when the deck's all met, the hint that Settings' Pace tab
-    /// changes it, and Back and Next, which `--key return` presses, on to
-    /// whether Ficha opens at login.
+    /// emoji, name and "N cards · one of Ficha's decks", "One pace for all
+    /// your decks. Changing it here changes it for all of them." under its
+    /// title (#662), the three paces, each with when the deck's all met, the
+    /// hint that Settings' Pace tab changes it, and Back and Next, which
+    /// `--key return` presses, on to whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
     /// The Welcome page past How fast?, once Flores de florería was
     /// picked and Next went on: "Open Ficha when you log in?", under it that
