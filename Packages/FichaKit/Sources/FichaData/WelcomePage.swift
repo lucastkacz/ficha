@@ -509,9 +509,9 @@ public struct WelcomePageState: Sendable {
 
     /// Preview…, on a tile of the decks step: opens the preview on `deck`,
     /// one of Ficha's decks the page offers in the folder open (#651), in
-    /// place of the folder's decks,
-    /// with the deck's first card chosen, so the card's side of the preview
-    /// is never empty (#640), picking and adding nothing.
+    /// place of the folder's decks, with the deck's first card chosen, so
+    /// the card's side of the preview is never empty (#640), picking and
+    /// adding nothing.
     public mutating func previewFichaDeck(_ deck: FichaDeck) {
         guard step == .start, openFolder == deck.folder, let file = fichaDecks.first(where: { $0.deck == deck })
         else { return }
