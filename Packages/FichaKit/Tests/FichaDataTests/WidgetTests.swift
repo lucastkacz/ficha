@@ -354,7 +354,6 @@ struct WidgetTests {
         settings.reviewsADay = 1
         let handed = WidgetSettings(settings)
         let throughTheNumber = WidgetSettings(
-            cardsPerAppearance: handed.cardsPerAppearance,
             reviewsADay: StoredReviewsADay(stored: StoredReviewsADay(handed.reviewsADay).stored))
         let nextDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 14, hour: 4)))
 

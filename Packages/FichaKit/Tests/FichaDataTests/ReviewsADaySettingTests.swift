@@ -38,8 +38,8 @@ struct ReviewsADaySettingTests {
     @Test(
         "a device that keeps no reviews a day reads Ficha's 20, as the preferences and the widget's handover read them, and No limit kept reads as no limit",
         .bug(id: 581))
-    func noneKeptReadsTwenty() throws {
-        let handedNone = try #require(WidgetSettings(cardsPerAppearance: 5, reviewsADay: nil))
+    func noneKeptReadsTwenty() {
+        let handedNone = WidgetSettings(reviewsADay: nil)
 
         #expect(StoredReviewsADay.reviewsADay(kept: nil) == 20)
         #expect(StoredReviewsADay.reviewsADay(kept: StoredReviewsADay(nil)) == nil)
