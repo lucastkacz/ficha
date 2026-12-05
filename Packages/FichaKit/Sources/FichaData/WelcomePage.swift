@@ -135,8 +135,9 @@ public struct WelcomePageState: Sendable {
     public internal(set) var preview: FichaDeckPreview?
     /// Ficha's decks the page offered until their cards became the user's
     /// while it was open, as iCloud brings them (#641), in `FichaDeck`'s
-    /// order, each once, which the decks step names under the tiles: "You
-    /// already have Flores de florería."
+    /// order, each once, which the decks step names under its tiles, those
+    /// of the folder open while one is (`namedAlreadyYours`): "You already
+    /// have Flores de florería."
     public internal(set) var alreadyYours: [FichaDeck] = []
     /// Ficha's decks as the app read them from its bundle, every file it
     /// could read, in `FichaDeck`'s order, which `cardsChanged()` offers
@@ -334,12 +335,12 @@ public struct WelcomePageState: Sendable {
     }
 
     /// A folder's tile, on the decks step's folders: shows the folder's
-    /// decks, in place of the folders (#651).
-    /// A pick of the user's own deck is dropped, since Make my own deck
-    /// stays with the folders and Next is off until a deck of the folder is
+    /// decks, in place of the folders (#651), while no folder is open. A
+    /// pick of the user's own deck is dropped, since Make my own deck stays
+    /// with the folders and Next is off until a deck of the folder is
     /// picked; the name typed is kept.
     public mutating func chooseFolder(_ name: String) {
-        guard step == .start, preview == nil, folders.contains(where: { $0.name == name }) else { return }
+        guard step == .start, openFolder == nil, folders.contains(where: { $0.name == name }) else { return }
         openFolder = name
         if pick == .ownDeck {
             pick = nil
@@ -507,7 +508,8 @@ public struct WelcomePageState: Sendable {
     }
 
     /// Preview…, on a tile of the decks step: opens the preview on `deck`,
-    /// one of Ficha's decks the page offers, in place of the decks step,
+    /// one of Ficha's decks the page offers in the folder open (#651), in
+    /// place of the folder's decks,
     /// with the deck's first card chosen, so the card's side of the preview
     /// is never empty (#640), picking and adding nothing.
     public mutating func previewFichaDeck(_ deck: FichaDeck) {

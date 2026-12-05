@@ -185,7 +185,9 @@ private struct WelcomePage: View {
         // Each step's content keeps its ideal height, at the top, and its
         // buttons, last, take in their frame the height the content leaves,
         // so they sit at the step's foot, with the stack's spacing over them
-        // once, where a `Spacer` before them would add it twice.
+        // once, where a `Spacer` before them would add it twice. The decks
+        // step and the preview do the opposite: their tiles take the height
+        // their head and buttons leave, and scroll.
         SizeAtLeast(least: Self.stepSize) {
             VStack(alignment: .leading, spacing: 20) {
                 switch page.step {
@@ -340,14 +342,25 @@ private struct WelcomePage: View {
                 .accessibilityLabel(
                     Text(
                         "Ficha's decks",
-                        comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
+                        comment: """
+                            The name of the Welcome page's group of the folders of Ficha's decks, or of one folder's \
+                            decks, which VoiceOver reads.
+                            """))
             }
+            // As wide as the step, with the tiles' room for their rings, and
+            // no wider, so the tiles' text wraps in them; and taking the
+            // height the page leaves them, asking for none, so the page's
+            // least size, not how many tiles there are, sets the page's: 732
+            // by 590.
+            .frame(
+                minWidth: Self.stepSize.width + 8, idealWidth: Self.stepSize.width + 8, maxWidth: .infinity,
+                minHeight: 0, idealHeight: 0, maxHeight: .infinity, alignment: .top
+            )
             .padding(.horizontal, -4)
-            // The tiles take the height the page leaves them, and ask for
-            // none, so the page's least size, not how many tiles there are,
-            // sets the page's: 732 by 590.
-            .frame(minHeight: 0, idealHeight: 0, maxHeight: .infinity, alignment: .top)
             Group {
+                if page.folder == nil {
+                    ownDeckName
+                }
                 if !page.namedAlreadyYours.isEmpty {
                     // Their names are verbatim, in Spanish for now (ADR 0040).
                     Text(
@@ -360,9 +373,6 @@ private struct WelcomePage: View {
                     )
                     .font(.body)
                     .foregroundStyle(.secondary)
-                }
-                if page.folder == nil {
-                    ownDeckName
                 }
             }
             .frame(width: Self.stepSize.width, alignment: .leading)
@@ -411,7 +421,7 @@ private struct WelcomePage: View {
         VStack(alignment: .leading, spacing: 15) {
             Text(
                 "What do you want to remember?",
-                comment: "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
+                comment: "On the Welcome page, over the folders of Ficha's decks to pick from, and Make my own deck."
             )
             .font(.title2.weight(.semibold))
             Group {
@@ -454,28 +464,28 @@ private struct WelcomePage: View {
         }
     }
 
-    /// `items` as tiles, `perRow` a row, each as wide as the others and as
-    /// tall as its row's tallest, a row after another, down.
+    /// `items` as tiles, `perRow` a row, a row after another, down, each as
+    /// wide as the others, so `perRow` fill the step's width, and as tall
+    /// as its row's tallest, which each fills.
     private func tiles<Item, Tile: View>(
         _ items: [Item], perRow: Int, @ViewBuilder tile: @escaping (Item) -> Tile
     ) -> some View {
+        let spacing: CGFloat = 12
+        let width = (Self.stepSize.width - spacing * CGFloat(perRow - 1)) / CGFloat(perRow)
         let rows = stride(from: 0, to: items.count, by: perRow).map { start in
-            Array(items[start..<min(start + perRow, items.count)].indices)
+            Array(start..<min(start + perRow, items.count))
         }
-        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+        return VStack(alignment: .leading, spacing: spacing) {
             ForEach(rows, id: \.self) { row in
-                GridRow {
+                HStack(alignment: .top, spacing: spacing) {
                     ForEach(row, id: \.self) { index in
                         tile(items[index])
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    // Empty cells keep a short row's tiles as wide as the
-                    // others.
-                    ForEach(row.count..<perRow, id: \.self) { _ in
-                        Color.clear
-                            .gridCellUnsizedAxes(.vertical)
+                            .frame(width: width)
+                            .frame(maxHeight: .infinity)
                     }
                 }
+                // As tall as the row's tallest tile, which each fills.
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -495,16 +505,13 @@ private struct WelcomePage: View {
                 Text(verbatim: folder.name)
                     .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 4) {
-                    Text(
-                        "\(folder.decks.count) decks",
-                        comment: """
-                            On the Welcome page, on the tile of a folder of the decks that come with the app: how \
-                            many of its decks it offers, before how many cards they bring.
-                            """)
-                    Text(verbatim: "·")
-                    cardCount(folder.cardCount)
-                }
+                Text(
+                    "\(folder.decks.count) decks · \(folder.cardCount) cards",
+                    comment: """
+                        On the Welcome page, on the tile of a folder of the decks that come with the app: how many \
+                        of its decks it offers, and how many cards they bring.
+                        """
+                )
                 .font(.callout)
                 .foregroundStyle(.tertiary)
             }

@@ -774,7 +774,7 @@
             <p>${fichaDecks.length > 0 && 'These decks come with Ficha, ready to start. '}Pick a category, or make your own deck.</p>
           </div>
           <div className="deck-scroll">
-            <div className="deck-grid folders" role="group" aria-label="Folders of Ficha's decks">
+            <div className="deck-grid folders" role="group" aria-label="Ficha's decks">
               ${folders.map((f) => html`<button type="button" key=${f.name} className="deck-tile" onClick=${() => chooseFolder(f.name)}>
                 <span className="emojis">${f.decks.filter((d) => d.emoji).map((d) => html`<span key=${d.id}>${d.emoji}</span>`)}</span>
                 <span className="name">${f.name}</span>
@@ -795,7 +795,7 @@
             <p>Pick your first deck. The others wait in the Cards window, for whenever you want them.</p>
           </div>
           <div className="deck-scroll">
-            <div className="deck-grid" role="radiogroup" aria-label=${`Ficha's decks in ${folder.name}`}>
+            <div className="deck-grid" role="radiogroup" aria-label="Ficha's decks">
               ${folder.decks.map((d) => html`<div className="deck-tile-wrap" key=${d.id}>
                 <button type="button" role="radio" aria-checked=${choice === d.id}
                   className="deck-tile" onClick=${() => setChoice(d.id)}>

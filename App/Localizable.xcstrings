@@ -340,22 +340,52 @@
         }
       }
     },
-    "%lld decks" : {
-      "comment" : "On the Welcome page, on the tile of a folder of the decks that come with the app: how many of its decks it offers, before how many cards they bring.",
+    "%lld decks · %lld cards" : {
+      "comment" : "On the Welcome page, on the tile of a folder of the decks that come with the app: how many of its decks it offers, and how many cards they bring.",
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld deck"
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@decks@ · %#@cards@"
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
                 }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld decks"
+              }
+            },
+            "decks" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg deck"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg decks"
+                    }
+                  }
                 }
               }
             }
@@ -1353,7 +1383,7 @@
       "comment" : "A section of the Cards window's sidebar, after Your Decks: the decks that come with Ficha, which the user hasn't added."
     },
     "Ficha's decks" : {
-      "comment" : "The name of the Welcome page's group of decks, which VoiceOver reads."
+      "comment" : "The name of the Welcome page's group of the folders of Ficha's decks, or of one folder's decks, which VoiceOver reads."
     },
     "Find" : {
       "comment" : "A hidden button of the Cards window: ⌘F, which goes to the search field."
@@ -2704,7 +2734,7 @@
       "comment" : "The title of the Welcome page's first step, under its animation. The name is the app's."
     },
     "What do you want to remember?" : {
-      "comment" : "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
+      "comment" : "On the Welcome page, over the folders of Ficha's decks to pick from, and Make my own deck."
     },
     "What each detector sees right now, and the latest appearances." : {
       "comment" : "Settings, under Advanced: below Diagnostics, what its window shows."

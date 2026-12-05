@@ -240,7 +240,7 @@ struct WelcomePageTests {
     // each time.
     @Test(
         "the Welcome page's Preview… opens only on the decks step, on a deck the page offers in the folder open, with its first card chosen, from which an arrow key moves, and the preview closes once the page no longer offers its deck",
-        .bug(id: 598), .bug(id: 640))
+        .bug(id: 598), .bug(id: 640), .bug(id: 651))
     func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
         let pinturas = try #require(try decks[.pinturas]?.get())
@@ -857,11 +857,11 @@ struct WelcomePageTests {
         #expect(!none.saysDecksComeWithFicha)
     }
 
-    // The user opens the folder Flores, tries a deck of Palabras, picks
-    // Flores del mundo, goes Back, and tries Skip and Make my own deck there
-    // and with the folders.
+    // The user opens the folder Flores, tries a deck of Palabras, Make my
+    // own deck and Skip there, picks Flores del mundo, tries the folder
+    // Palabras, goes Back, and tries Make my own deck with the folders.
     @Test(
-        "choosing a folder on the Welcome page shows its decks not added, in order, a deck is picked only from the folder open, Next is off until one is, Back returns to the folders with no pick, and Skip and Make my own deck stay with the folders",
+        "choosing a folder on the Welcome page shows its decks not added, in order, a deck is picked only from the folder open, Next is off until one is, another folder opens only from the folders, Back returns to them with no pick, and Skip and Make my own deck stay with the folders",
         .bug(id: 651))
     func choosingAFolderShowsItsDecksAndBackReturnsToTheFolders() async throws {
         let decks = try await fichaDecksInTheRepo()
@@ -885,8 +885,12 @@ struct WelcomePageTests {
         page.pickFichaDeck(.floresDelMundo)
         let picked = page.pick
         let canGoOn = page.canGoOn
+        page.chooseFolder("Palabras")
+        let openAfterAnotherFolder = page.openFolder
+        let pickAfterAnotherFolder = page.pick
         page.goBack()
         let openAfterBack = page.openFolder
+        let folderAfterBack = page.folder
         let pickAfterBack = page.pick
         let stepAfterBack = page.step
         page.chooseFolder("Esculturas")
@@ -902,7 +906,10 @@ struct WelcomePageTests {
         #expect(stepAfterSkipInAFolder == .start)
         #expect(picked == .fichaDeck(.floresDelMundo))
         #expect(canGoOn)
+        #expect(openAfterAnotherFolder == "Flores")
+        #expect(pickAfterAnotherFolder == .fichaDeck(.floresDelMundo))
         #expect(openAfterBack == nil)
+        #expect(folderAfterBack == nil)
         #expect(pickAfterBack == nil)
         #expect(stepAfterBack == .start)
         #expect(openOnANameNotAFolder == nil)
@@ -911,21 +918,27 @@ struct WelcomePageTests {
         #expect(page.canGoOn)
     }
 
-    // In the folder Palabras, Lunfardo is picked; the user previews
-    // Originarias and closes it with Done, then picks it with Pick This
+    // A folder's tile is pressed on the animation first. In the folder
+    // Palabras, Lunfardo is picked; the user previews Originarias, presses
+    // Back in it, and closes it with Done, then picks it with Pick This
     // Deck; How fast? asks for it, and Back returns.
     @Test(
-        "on the Welcome page, the preview's Done and Pick This Deck, and How fast?'s Back, return to the folder's decks, the pick kept",
+        "on the Welcome page, the preview's Done and Pick This Deck, and How fast?'s Back, return to the folder's decks, the pick kept, Back does nothing while the preview is open, and a folder opens only on the decks step",
         .bug(id: 651))
     func previewAndHowFastReturnToTheFoldersDecks() async throws {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.chooseFolder("Palabras")
+        let openOnTheAnimation = page.openFolder
         page.goOn()
         page.chooseFolder("Palabras")
         page.pickFichaDeck(.lunfardo)
 
         page.previewFichaDeck(.originarias)
         let previewing = page.preview?.deck
+        page.goBack()
+        let previewAfterBack = page.preview?.deck
+        let openAfterBackInThePreview = page.openFolder
         page.closePreview()
         let openAfterDone = page.openFolder
         let pickAfterDone = page.pick
@@ -937,7 +950,10 @@ struct WelcomePageTests {
         let stepOfHowFast = page.step
         page.goBack()
 
+        #expect(openOnTheAnimation == nil)
         #expect(previewing == .originarias)
+        #expect(previewAfterBack == .originarias)
+        #expect(openAfterBackInThePreview == "Palabras")
         #expect(openAfterDone == "Palabras")
         #expect(pickAfterDone == .fichaDeck(.lunfardo))
         #expect(openAfterPick == "Palabras")
