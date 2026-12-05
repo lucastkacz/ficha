@@ -125,7 +125,56 @@
   @media (prefers-reduced-motion: reduce) {
     .welcome-stage .card-drop, .welcome-stage .answers .got-it { animation: none; }
   }
+  /* The Welcome page's second step, what each answer does (#664, ADR 0056): on the same storm, a line of time whose
+     stops say now and each span, evenly spaced, with a small white card on it, the line of the hop it made under the
+     track, and the review panel's three buttons, in a 12-second loop with App/WelcomeAnswersAnimation.swift's moments:
+     each hop's button lights 1, 3.6, 6.2 and 8.8 s in for half a second, the card hops 0.2 to 0.9 s after it, and it
+     slides back to now from 11.2 to 11.8 s. With prefers-reduced-motion it's still: the line of time, the card at now,
+     and each answer's line with its arrow. 660 by 280. */
+  .welcome-answers {
+    position: relative; flex: none; align-self: center; width: 100%; max-width: 660px; height: 280px; overflow: hidden;
+    border-radius: 18px; background: linear-gradient(#7A2433, #40101C 60%, #1A060B); color: #fff;
+    box-sizing: border-box; padding: 24px 0;
+  }
+  .welcome-answers .track { position: relative; height: 78px; margin: 0 56px; }
+  .welcome-answers .track::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 41px; height: 2px; background: rgba(255, 255, 255, 0.5);
+  }
+  .welcome-answers .stop { position: absolute; top: 37px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; }
+  .welcome-answers .stop em {
+    position: absolute; top: 15px; left: 5px; transform: translateX(-50%); white-space: nowrap; font-style: normal;
+    font-size: var(--text-body); color: rgba(255, 255, 255, 0.85);
+  }
+  .welcome-answers .hop {
+    position: absolute; top: 4px; left: 0; width: 40px; height: 28px; margin-left: -20px; border-radius: 5px; background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); animation: answers-hop 12s infinite;
+  }
+  .welcome-answers .lines { position: relative; height: 26px; margin-top: 18px; font-size: var(--text-title3); font-weight: 600; }
+  .welcome-answers .lines span { position: absolute; inset: 0; text-align: center; opacity: 0; }
+  .welcome-answers .still { display: none; }
+  .welcome-answers .answers { display: flex; justify-content: center; gap: 9px; margin-top: 18px; }
+  .welcome-answers .answers span {
+    padding: 7px 15px; border-radius: 10px; background: #E7E9EC; color: #16212A; font-size: 18px; font-weight: 500;
+  }
+  .welcome-answers .answers .kind-of { background: var(--yellow); color: #000; }
+  .welcome-answers .answers .got-it { background: var(--accent); color: #fff; animation: answers-got-it 12s infinite; }
+  .welcome-answers .answers .forgot { animation: answers-forgot 12s infinite; }
+  @keyframes answers-got-it {
+    0%, 8.332%, 12.5%, 29.999%, 34.167%, 51.666%, 55.834%, 100% { transform: none; filter: none; }
+    8.333%, 12.499%, 30%, 34.166%, 51.667%, 55.833% { transform: scale(0.92); filter: brightness(0.85); }
+  }
+  @keyframes answers-forgot {
+    0%, 73.332%, 77.5%, 100% { transform: none; filter: none; }
+    73.333%, 77.499% { transform: scale(0.92); filter: brightness(0.85); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .welcome-answers .hop { animation: none; left: 0; }
+    .welcome-answers .lines, .welcome-answers .answers { display: none; }
+    .welcome-answers .still { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0 56px; font-size: var(--text-title3); font-weight: 600; }
+  }
   .welcome .hello svg { vertical-align: -2px; }
+  .welcome .answers-title { font-size: var(--text-title); font-weight: 600; }
+  .welcome .answers-sentence { font-size: var(--text-title3); }
   .welcome h3 { font-size: var(--text-title2); font-weight: 600; }
   /* The decks step, in two levels (#651), keeps the page's 552 under the title bar, as the preview does, and its grid
      takes the height left and scrolls down, never sideways: first the folders of Ficha's decks not added, two to a
@@ -575,7 +624,8 @@
   // bordeaux storm, has Got it pressed and goes back up, in a loop, still
   // with prefers-reduced-motion; under it "Welcome to Ficha", what Ficha is
   // and how it works, naming FSRS, and, smaller, where to look for the icon,
-  // and Next (#638). Then the decks step, in two levels (#651). First
+  // and Next (#638). Then what each answer does, WelcomeAnswers (#664), with
+  // Back, on Esc, to the animation. Then the decks step, in two levels (#651). First
   // "What do you want to remember?", that these decks come with Ficha,
   // while it offers one (#638), and the folders of Ficha's decks not added,
   // in the decks' order, in a grid of two that scrolls down, each with its
@@ -608,6 +658,66 @@
   // or, after Skip, as a new user's opens. While the page is open, no
   // appearance comes.
   // ---------------------------------------------------------------------
+  // WelcomeAnswers: the Welcome page's second step, what each answer does
+  // (#664, ADR 0056): a card hops along a line of time as each button
+  // lights, Got it three times, each further, then Forgot, back to an hour,
+  // each hop with its line, with the spans the toy engine gives a new card at
+  // a new install's 85%, each answered as it falls due, without the fuzz, as
+  // FichaCore's Scheduler.spans(ofANewCardAnswered:) gives them, rounded to a
+  // word as FichaData's RoundedSpan does. Back, on Esc, returns to the
+  // animation; Next goes on to the decks.
+  function answerSpans() {
+    const { FSRS, SCHEDULER, NEW_INSTALL_RETENTION: retention, DAY } = E;
+    const fsrsDays = (m) => Math.max(1, Math.round(FSRS.intervalDays(m.S, retention)));
+    let memory = FSRS.nextMemory(FSRS.nextMemory(null, 3, 0), 3, 0);
+    const first = fsrsDays(memory);
+    memory = FSRS.nextMemory(memory, 3, first);
+    return [SCHEDULER.learningSteps[1], first * DAY, Math.max(fsrsDays(memory), first + 1) * DAY, SCHEDULER.relearningSteps[0]];
+  }
+  function roundedSpan(ms) {
+    const at = (unit) => Math.round(ms / unit);
+    const month = (365 / 12) * E.DAY;
+    if (at(E.MINUTE) < 60) return ['minute', Math.max(1, at(E.MINUTE))];
+    if (at(E.HOUR) < 24) return ['hour', at(E.HOUR)];
+    if (at(E.DAY) < 30) return ['day', at(E.DAY)];
+    if (at(month) < 12) return ['month', Math.max(1, at(month))];
+    return ['year', Math.max(1, at(365 * E.DAY))];
+  }
+  const stopWords = ([unit, n]) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  const inWords = ([unit, n]) => (n === 1 ? `in ${unit === 'hour' ? 'an' : 'a'} ${unit}` : `in ${n} ${unit}s`);
+  function WelcomeAnswers({ onBack, onNext }) {
+    const spans = answerSpans();
+    const words = spans.map(roundedSpan);
+    const stops = [...new Set([...spans].sort((a, b) => a - b).map((ms) => stopWords(roundedSpan(ms))))];
+    const lines = [
+      `Got it → back ${inWords(words[0])}`,
+      `Got it again → ${inWords(words[1])}`,
+      `And again → ${inWords(words[2])}`,
+      `Forgot → back ${inWords(words[3])}`,
+    ];
+    const at = (i) => `${((stops.indexOf(stopWords(words[i])) + 1) / stops.length) * 100}%`;
+    // The card's hops and its lines, as WelcomeAnswersAnimation.frame(at:of:) moves them.
+    const keyframes = `@keyframes answers-hop {
+      0%, 10% { left: 0 } 15.833%, 31.667% { left: ${at(0)} } 37.5%, 53.333% { left: ${at(1)} }
+      59.167%, 75% { left: ${at(2)} } 80.833%, 93.333% { left: ${at(3)} } 98.333%, 100% { left: 0 } }
+      ${lines.map((_, i) => `@keyframes answers-line-${i} { 0%, ${(1.2 + 2.6 * i) / 0.12 - 0.001}% { opacity: 0 }
+        ${(1.2 + 2.6 * i) / 0.12}%, ${i < 3 ? (3.6 + 2.6 * i) / 0.12 - 0.001 : 93.332}% { opacity: 1 }
+        ${i < 3 ? (3.6 + 2.6 * i) / 0.12 : 93.333}%, 100% { opacity: 0 } }`).join('\n')}`;
+    return html`<style>${keyframes}</style>
+      <h2 className="answers-title">Your answer sets when a card comes back</h2>
+      <div className="welcome-answers" role="img" aria-label=${lines.join('\n')}>
+        <div className="track">
+          ${['now', ...stops].map((word, i) => html`<span key=${word} className="stop" style=${{ left: `${(i / stops.length) * 100}%` }}><em>${word}</em></span>`)}
+          <span className="hop" />
+        </div>
+        <div className="lines">${lines.map((line, i) => html`<span key=${i} style=${{ animation: `answers-line-${i} 12s infinite` }}>${line}</span>`)}</div>
+        <div className="answers"><span className="forgot">Forgot</span><span className="kind-of">Kind of</span><span className="got-it">Got it</span></div>
+        <div className="still">${lines.map((line, i) => html`<span key=${i}>${i < 3 ? '→' : '↩'} ${line}</span>`)}</div>
+      </div>
+      <p className="answers-sentence">Got it sends a card further each time. Forgot brings it back soon. Kind of, a bit sooner than Got it.</p>
+      <div className="actions"><${Button} title="Back" k="⎋" onClick=${onBack} /><${Button} prominent title="Next" k="↩" onClick=${onNext} /></div>`;
+  }
+
   function WelcomePage({ app, state, onDone, ...win }) {
     const [step, setStep] = useState('intro');
     // The card Shall we begin? offers, which Show Me a Card brings first.
@@ -718,7 +828,8 @@
       onDone({ deckId: made });
     };
     const next = () => {
-      if (step === 'intro') setStep('start');
+      if (step === 'intro') setStep('answers');
+      else if (step === 'answers') setStep('start');
       else if (step === 'start' && canGoOn) (setLine(chosen ? howFastLine(app, chosen) : 'No cards yet'), setStep('pace'));
       else if (step === 'pace') setStep('login');
       else if (step === 'login') finish(true);
@@ -734,6 +845,7 @@
         }
         if (e.key === 'Enter') (e.preventDefault(), next());
         if (e.key === 'Escape' && step === 'begin') (e.preventDefault(), later());
+        if (e.key === 'Escape' && step === 'answers') (e.preventDefault(), setStep('intro'));
         if (e.key === 'Escape' && step === 'start' && folder) (e.preventDefault(), closeFolder());
       };
       window.addEventListener('keydown', onKey);
@@ -759,6 +871,7 @@
               reach your cards.</p>
           </div>
           <div className="actions"><${Button} prominent title="Next" k="↩" onClick=${next} /></div>`}
+        ${step === 'answers' && html`<${WelcomeAnswers} onBack=${() => setStep('intro')} onNext=${next} />`}
         ${step === 'start' && previewDeck && html`
           <div className="welcome-preview" role="region" aria-label=${`Preview of ${previewDeck.name}`}>
             <div className="preview-head"><h3>${previewDeck.emoji} ${previewDeck.name}</h3>

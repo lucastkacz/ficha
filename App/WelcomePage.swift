@@ -5,10 +5,11 @@ import SwiftUI
 
 /// The Welcome page, in a window of its own, the first time the real Ficha
 /// opens on a Mac (ADR 0035, ADR 0052, ADR 0053, ADR 0055, #467, #597, #638,
-/// #641, #651): it shows Ficha working, a card dropping from its icon in the
-/// menu bar, says welcome, what Ficha is and how it works, and where to
-/// look for the icon; then offers Ficha's decks, saying they come with it, by folder first and
-/// then a folder's decks (#651), and no longer those whose cards iCloud
+/// #641, #651, ADR 0056, #664): it shows Ficha working, a card dropping from
+/// its icon in the menu bar, says welcome, what Ficha is and how it works,
+/// and where to look for the icon; then what each answer does, a card
+/// hopping along the spans the scheduler gives; then offers Ficha's decks,
+/// saying they come with it, by folder first and then a folder's decks (#651), and no longer those whose cards iCloud
 /// brings meanwhile, or a deck of one's own, or Skip;
 /// then How fast? for it; then asks whether Ficha opens at login, as
 /// `AppOpening` says; and, after one of Ficha's decks, when a review now
@@ -94,7 +95,10 @@ final class WelcomeWindow: NSWindow {
 /// (`mockups/desktop/index.html`, `WelcomePage`): first its animation
 /// (`WelcomeAnimationView`), "Welcome to Ficha", what Ficha is and how it
 /// works, naming FSRS, where to look for Ficha's icon, and Next (#638); then
-/// "What do you want to remember?", that the decks come with Ficha, while it
+/// what each answer does, "Your answer sets when a card comes back", a card
+/// hopping along a line of time as each button lights, still with Reduce
+/// Motion (`WelcomeAnswersView`), a sentence on the three buttons, and Back
+/// and Next (#664); then "What do you want to remember?", that the decks come with Ficha, while it
 /// offers one, and to pick a category or make one's own deck, with the
 /// folders of Ficha's decks as tiles, two a row, each with its decks' emoji,
 /// its name and how many decks and cards it brings, and Make my own deck as
@@ -192,6 +196,7 @@ private struct WelcomePage: View {
             VStack(alignment: .leading, spacing: 20) {
                 switch page.step {
                 case .intro: intro
+                case .answers: answersStep
                 case .start:
                     if let preview = page.preview {
                         previewOfADeck(preview)
@@ -216,8 +221,9 @@ private struct WelcomePage: View {
                 page.offerFichaDecks(read)
             }
             // A deck whose cards became the user's, as iCloud brings them,
-            // leaves the decks the page offers on its animation and its
-            // decks, and, from How fast?, once Back returns there (#641).
+            // leaves the decks the page offers on its animation, what each
+            // answer does and its decks, and, from How fast?, once Back
+            // returns there (#641, #664).
             for await _ in cardsChanging {
                 page.cardsChanged()
             }
@@ -290,6 +296,51 @@ private struct WelcomePage: View {
         nextButton
             .controlSize(.large)
             .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
+    }
+
+    // MARK: What each answer does
+
+    /// What each answer does (ADR 0056, #664): its title, the drawing of a
+    /// card hopping along the spans the scheduler gives
+    /// (`WelcomeAnswersView`), what each answer does in a sentence, Kind of
+    /// too, and Back, which Esc presses, back to the animation, and Next.
+    @ViewBuilder private var answersStep: some View {
+        Text(
+            "Your answer sets when a card comes back",
+            comment: "The title of the Welcome page's step on what each of the review panel's answers does."
+        )
+        .font(.title.weight(.semibold))
+        .frame(width: Self.stepSize.width, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        if let answers = page.answers {
+            WelcomeAnswersView(answers: answers, motion: animation)
+        }
+        Text(
+            "Got it sends a card further each time. Forgot brings it back soon. Kind of, a bit sooner than Got it.",
+            comment: """
+                On the Welcome page's step on what each answer does, under its drawing: what the review panel's \
+                three buttons do.
+                """
+        )
+        .font(.title3)
+        .frame(width: Self.stepSize.width, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        HStack {
+            Button {
+                page.goBack()
+            } label: {
+                // A key of its own, apart from How fast?'s Back and a
+                // folder's, since each goes back to another step.
+                Text(
+                    String(
+                        localized: "welcome.answers.back", defaultValue: "Back",
+                        comment: "A button of the Welcome page's step on what each answer does: to the first step."))
+            }
+            .keyboardShortcut(.cancelAction)
+            nextButton
+        }
+        .controlSize(.large)
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     // MARK: The decks
@@ -815,7 +866,7 @@ private struct WelcomePage: View {
         .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
-    /// Next, the default button of the first two steps and of How fast?; on
+    /// Next, the default button of the first three steps and of How fast?; on
     /// How fast?, Continue when it ends the page, for a deck of the user's own
     /// when the page doesn't ask whether the app opens at login, since no step
     /// follows then (`WelcomePageState.howFastEndsThePage`).
