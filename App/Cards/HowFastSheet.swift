@@ -184,7 +184,8 @@ struct HowFastQuestion: View {
         }
     }
 
-    /// The emoji of the deck it asks about, or nil while it shows none.
+    /// The emoji of the deck it asks about, or of a folder's first deck, or nil
+    /// while it shows none.
     private var emoji: String? {
         switch howFast.subject {
         case .deck: howFast.decks.first?.shownEmoji
@@ -192,13 +193,12 @@ struct HowFastQuestion: View {
         }
     }
 
-    /// The name of the deck it asks about.
+    /// The name of the deck it asks about, or of the folder.
     private var name: String {
         switch howFast.subject {
         case .deck(let deck): Deck.shownName(deck)
         case .fichaDeck(let deck): deck.shownName
         case .deckFile(let file): Deck.shownName(file.deck)
-        // Stub for #645's tests first; the code replaces it.
         case .fichaFolder(let name, _): name
         }
     }
@@ -409,9 +409,13 @@ extension CardsWindowState.HowFast.Line {
                     In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its \
                     cards repeat the user's, so none would come in: how many cards the file holds.
                     """)
-        // Stub for #645's tests first; the code replaces it, through the String Catalog.
         case .fichaFolder(let name, let deckCount, let cardCount):
-            "\(name) · \(deckCount) decks · \(cardCount) cards"
+            String(
+                localized: "\(name) · \(deckCount) decks · \(cardCount) cards",
+                comment: """
+                    In How fast?, under the name of one of Ficha's folders, after its Add All…: the folder's name, how \
+                    many of its decks the user hasn't added, and how many cards would come in from them.
+                    """)
         }
     }
 }

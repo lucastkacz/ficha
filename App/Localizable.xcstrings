@@ -63,6 +63,59 @@
         }
       }
     },
+    "%@ · %lld decks · %lld cards" : {
+      "comment" : "In How fast?, under the name of one of Ficha's folders, after its Add All…: the folder's name, how many of its decks the user hasn't added, and how many cards would come in from them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %#@decks@ · %#@cards@"
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            },
+            "decks" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg deck"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg decks"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ · %lld front first, %lld back first" : {
       "comment" : "In the Cards window's detail, for a card that goes both ways: how many times Lucas reviewed it, either way, then how many of those went front first and back first, like “14 · 9 front first, 5 back first”. The first value is the number, and for VoiceOver the number with its noun, like “14 reviews”.",
       "localizations" : {
@@ -154,7 +207,7 @@
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
     "%lld cards" : {
-      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
+      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -340,6 +393,59 @@
         }
       }
     },
+    "%lld decks · %lld cards" : {
+      "comment" : "In the Cards window while its sidebar chose one of Ficha's folders, under its name: how many of its decks the user hasn't added, and how many cards they hold.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@decks@ · %#@cards@"
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            },
+            "decks" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg deck"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg decks"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more are waiting." : {
       "comment" : "In the review panel, under its title when review now brings no card, since the user had all of today's reviews a day: how many due cards wait for another day, which See more brings.",
       "localizations" : {
@@ -477,6 +583,12 @@
     },
     "Add" : {
       "comment" : "The button of the Cards window's Add to Deck sheet that puts the cards in the chosen deck too.\nThe button of the Cards window's card form that saves the card."
+    },
+    "Add All…" : {
+      "comment" : "A button of the Cards window, beside one of Ficha's folders with two or more decks the user hasn't added: it asks how fast new cards come, and Start adds them all."
+    },
+    "Add All… (↩)" : {
+      "comment" : "The tooltip of the Cards window's button that adds all the decks of one of Ficha's folders."
     },
     "Add Deck…" : {
       "comment" : "A button of the Cards window, beside one of Ficha's decks the user hasn't added: it asks how fast new cards come, and Start adds the deck."
@@ -809,6 +921,9 @@
     },
     "Couldn't add the card" : {
       "comment" : "An alert's title over the Cards window's card form."
+    },
+    "Couldn't add the folder “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Add All… on one of Ficha's folders, with its name."
     },
     "Couldn't add the image" : {
       "comment" : "An alert's title in the Cards window, after dragging or pasting onto a side of a card."

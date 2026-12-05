@@ -631,6 +631,15 @@ struct CardsView: View {
                         decks, with its name.
                         """),
                 error: error)
+        case .addFichaFolder(let folder):
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't add the folder “\(folder)”",
+                    comment: """
+                        An alert's title in the Cards window, after Add All… on one of Ficha's folders, with its \
+                        name.
+                        """),
+                error: error)
         case .readFichaDeck(let deck):
             return Failure(
                 title: LocalizedStringResource(
@@ -717,8 +726,8 @@ struct CardsView: View {
 
     /// The sidebar's section `section`: the decks, in folders or in none,
     /// each folder open or closed as Lucas left it, each deck with how many
-    /// of its cards are due; or Ficha's decks he hasn't added, each with how
-    /// many cards it brings.
+    /// of its cards are due; or Ficha's decks he hasn't added, under their
+    /// folders, drawn as his are, each with how many cards it brings.
     @ViewBuilder
     private func sidebarSection(_ section: CardsWindowState.SidebarSection) -> some View {
         switch section {
@@ -741,11 +750,10 @@ struct CardsView: View {
                     YourDecksTitleMenuItems(state: $state)
                 }
             }
-        case .fichaDecks(let files):
+        case .fichaDecks(let folders):
             Section {
-                ForEach(files, id: \.deck) { file in
-                    FichaDeckRow(file: file)
-                        .tag(SidebarItem.fichaDeck(file.deck))
+                ForEach(folders) { folder in
+                    FichaFolderBranch(folder: folder, state: $state)
                 }
             } header: {
                 Text(
@@ -850,13 +858,77 @@ struct CardsView: View {
     }
 
     /// What the middle pane lists: what the state lists, or the one of
-    /// Ficha's decks the sidebar chose, in its place.
+    /// Ficha's decks or folders the sidebar chose, in its place.
     @ViewBuilder
     private var middlePane: some View {
         if let file = state.shownFichaDeck, let preview = state.fichaDeckPreview {
             fichaDeck(file, preview)
+        } else if let folder = state.shownFichaFolder {
+            fichaFolder(folder)
         } else {
             listing
+        }
+    }
+
+    /// One of Ficha's folders, in the grid's place while the sidebar chose
+    /// it (#645): Finder's folder symbol and its name, with how many of its
+    /// decks the user hasn't added and the cards they hold under them, Add
+    /// All… while two or more are left, on Return while the search field
+    /// doesn't have it, which asks How fast? for them before they come in,
+    /// and its decks as tiles, buttons that Tab reaches, each choosing its
+    /// deck in the sidebar, where it's seen whole and added alone.
+    private func fichaFolder(_ folder: CardsWindowState.FichaFolder) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    Image(systemName: CardGroup.folder(folder.name).symbol)
+                        .font(.system(size: 28))
+                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: folder.name)
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                        Text(
+                            "\(folder.decks.count) decks · \(folder.cardCount) cards",
+                            comment: """
+                                In the Cards window while its sidebar chose one of Ficha's folders, under its name: \
+                                how many of its decks the user hasn't added, and how many cards they hold.
+                                """
+                        )
+                        .foregroundStyle(.secondary)
+                    }
+                }
+                if folder.offersAddAll {
+                    Button {
+                        state.askToAddFichaFolder()
+                    } label: {
+                        Text(
+                            "Add All…",
+                            comment: """
+                                A button of the Cards window, beside one of Ficha's folders with two or more decks \
+                                the user hasn't added: it asks how fast new cards come, and Start adds them all.
+                                """)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(isSearchFocused ? nil : .defaultAction)
+                    .help(
+                        Text(
+                            "Add All… (↩)",
+                            comment: """
+                                The tooltip of the Cards window's button that adds all the decks of one of Ficha's \
+                                folders.
+                                """))
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], alignment: .leading, spacing: 12) {
+                    ForEach(folder.decks, id: \.deck) { file in
+                        FichaDeckTile(file: file) {
+                            state.choose(.fichaDeck(file.deck))
+                        }
+                    }
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }
 
@@ -1545,19 +1617,89 @@ private struct FichaDeckRow: View {
         Label {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: [file.emoji, file.deck.shownName].compactMap(\.self).joined(separator: " "))
-                Text(
-                    "\(file.cardCount) cards",
-                    comment: """
-                        Under the name of one of Ficha's decks in the Cards window's sidebar: how many cards it \
-                        brings.
-                        """
-                )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                FichaDeckCardCount(file: file)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
         } icon: {
             Image(systemName: CardGroup.deck(file.deck.name).symbol)
         }
+    }
+}
+
+/// How many cards one of Ficha's decks brings, under its name in the
+/// sidebar and on its tile where the window shows its folder: "30 cards".
+private struct FichaDeckCardCount: View {
+    let file: FichaDeckFile
+
+    var body: some View {
+        Text(
+            "\(file.cardCount) cards",
+            comment: """
+                Under the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the \
+                window shows its folder: how many cards it brings.
+                """)
+    }
+}
+
+/// One of Ficha's folders in the sidebar's Ficha's Decks section (#645),
+/// drawn as `FolderBranch` draws one of the user's: a disclosure, open at
+/// first, Finder's folder symbol and its name, after its first deck's
+/// emoji, since a folder has none of its own, with its decks the user
+/// hasn't added under it. It opens and closes apart from Your Decks'
+/// folders, since one of the user's may have its name.
+private struct FichaFolderBranch: View {
+    let folder: CardsWindowState.FichaFolder
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        DisclosureGroup(
+            isExpanded: Binding(
+                get: { state.isFichaFolderOpen(folder.name) }, set: { state.setFichaFolderOpen($0, folder.name) })
+        ) {
+            ForEach(folder.decks, id: \.deck) { file in
+                FichaDeckRow(file: file)
+                    .tag(SidebarItem.fichaDeck(file.deck))
+            }
+        } label: {
+            Label {
+                Text(verbatim: [folder.emoji, folder.name].compactMap(\.self).joined(separator: " "))
+            } icon: {
+                Image(systemName: CardGroup.folder(folder.name).symbol)
+            }
+            .tag(folder.item)
+        }
+    }
+}
+
+/// One of Ficha's decks as a tile where the window shows its folder (#645):
+/// its emoji, its name past the folder and how many cards it brings, a
+/// button, which Tab reaches as every button, that chooses the deck in the
+/// sidebar.
+private struct FichaDeckTile: View {
+    let file: FichaDeckFile
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(alignment: .leading, spacing: 6) {
+                if let emoji = file.emoji {
+                    Text(verbatim: emoji)
+                        .font(.system(size: 28))
+                }
+                Text(verbatim: file.deck.shownName)
+                    .fontWeight(.semibold)
+                    .lineLimit(2)
+                FichaDeckCardCount(file: file)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
     }
 }
 
