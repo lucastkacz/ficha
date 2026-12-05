@@ -7,8 +7,9 @@ import SwiftUI
 // card form and the editor edit (`EditedText`) and reads that back. The app
 // turns its marks into fonts and colors, as the editor's formatting
 // definition shows them (`FichaTextFormatting`) and as it draws a card
-// (`FormattedSideText`), and its colors into the color well's and back
-// (`TextColorWell`). All of it is here, so the two ways stay one.
+// (`FormattedSideText`), and into AppKit's fonts, which the render tool
+// measures a card's text in, and its colors into the color well's and back
+// (`TextColorWell`). All of it is here, so the ways stay one.
 
 extension Formatting.Marks {
     /// These marks with what's given in place of theirs.
@@ -35,6 +36,19 @@ extension Formatting.Marks {
         let font = Font.system(size: bodySize * size.scale, weight: isBold ? .bold : weight, design: self.font.design)
         return isItalic ? font.italic() : font
     }
+
+    /// The same font as `swiftUIFont(bodySize:weight:)`'s, as AppKit has it,
+    /// which `make render` measures a side's text in, to choose the card of
+    /// one of Ficha's decks that draws tallest (`tallestCard(in:)` in
+    /// `scripts/render`, #644).
+    func nsFont(bodySize: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let plain = NSFont.systemFont(ofSize: bodySize * size.scale, weight: isBold ? .bold : weight)
+        var descriptor = plain.fontDescriptor.withDesign(font.systemDesign) ?? plain.fontDescriptor
+        if isItalic {
+            descriptor = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.italic))
+        }
+        return NSFont(descriptor: descriptor, size: 0) ?? plain
+    }
 }
 
 extension Formatting.TextSize {
@@ -53,6 +67,17 @@ extension Formatting.TextSize {
 extension Formatting.FontDesign {
     /// SwiftUI's design of the system's font this one is.
     fileprivate nonisolated var design: Font.Design {
+        switch self {
+        case .system: .default
+        case .serif: .serif
+        case .rounded: .rounded
+        case .monospaced: .monospaced
+        }
+    }
+
+    /// AppKit's design of the system's font this one is, as `design` is
+    /// SwiftUI's.
+    fileprivate var systemDesign: NSFontDescriptor.SystemDesign {
         switch self {
         case .system: .default
         case .serif: .serif

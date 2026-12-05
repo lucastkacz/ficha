@@ -104,7 +104,7 @@ public struct WelcomePageState: Sendable {
     /// Ficha's decks the page offered until their cards became the user's
     /// while it was open, as iCloud brings them (#641), in `FichaDeck`'s
     /// order, each once, which the decks step names under the tiles: "You
-    /// already have Flores de Buenos Aires."
+    /// already have Flores de florería."
     public internal(set) var alreadyYours: [FichaDeck] = []
     /// Ficha's decks as the app read them from its bundle, every file it
     /// could read, in `FichaDeck`'s order, which `cardsChanged()` offers
@@ -470,7 +470,7 @@ public struct WelcomePageState: Sendable {
             switch pick {
             case .fichaDeck(let deck):
                 guard let file = fichaDecks.first(where: { $0.deck == deck }) else {
-                    throw EngineError.fichaDeckMissing(deck.name)
+                    throw EngineError.fichaDeckMissing(deck.shownName)
                 }
                 return try engine.howFast(adding: file, amongDecks: decks, activeHours: settings.activeHours)
             case .ownDeck:
@@ -517,7 +517,7 @@ public struct WelcomePageState: Sendable {
         switch pick {
         case .fichaDeck(let deck):
             guard let file = fichaDecks.first(where: { $0.deck == deck }) else {
-                throw EngineError.fichaDeckMissing(deck.name)
+                throw EngineError.fichaDeckMissing(deck.shownName)
             }
             try engine.addFichaDeck(file)
             return nil

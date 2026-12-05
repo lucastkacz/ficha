@@ -24,17 +24,17 @@ struct WelcomePageTests {
         engine = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
     }
 
-    // Another Ficha adds Arte argentino from the same file with Add Deck…'s
+    // Another Ficha adds Pinturas from the same file with Add Deck…'s
     // import, and saves Faster as `ficha pace faster` does, for the page's
     // engine to match. Shall we begin?'s Later then ends the page.
     @Test(
         "picking one of Ficha's decks on the Welcome page asks How fast? for it, and answering whether Ficha opens at login adds it through the engine's import of Ficha's deck files, at the pace chosen, with its emoji and description",
         .bug(id: 467), .bug(id: 597))
     func pickingOneOfFichasDecksAddsItAtThePaceChosen() async throws {
-        let shipped = try fichaDeckFileInTheRepo(of: .arteArgentino)
-        let arte = try await engine.readFichaDeck(.arteArgentino, at: shipped)
+        let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: shipped)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
-        try ficha.addFichaDeck(try await ficha.readFichaDeck(.arteArgentino, at: shipped))
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.pinturas, at: shipped))
         let old = try ficha.progressSettings()
         var faster = old
         faster.newCardsPerDay = Pace.faster.newCardsPerDay
@@ -45,7 +45,7 @@ struct WelcomePageTests {
         page.goOn()
         let offered = page.fichaDecks.map(\.deck)
         let couldGoOnFirst = page.canGoOn
-        page.pickFichaDeck(.arteArgentino)
+        page.pickFichaDeck(.pinturas)
         let canGoOn = page.canGoOn
         page.goOn()
         let howFast = try #require(page.howFast)
@@ -61,7 +61,7 @@ struct WelcomePageTests {
         #expect(!couldGoOnFirst)
         #expect(canGoOn)
         #expect(stepOfHowFast == .howFast)
-        #expect(howFast.subject == .fichaDeck(.arteArgentino))
+        #expect(howFast.subject == .fichaDeck(.pinturas))
         #expect(howFast.paces.map(\.pace) == [.chill, .steady, .faster])
         #expect(howFast.paces.allSatisfy { $0.finish != nil })
         #expect(addedBeforeTheEnd.isEmpty)
@@ -70,11 +70,11 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
         #expect(page.opening.isSetUp)
         #expect(try engine.cards().map(content(of:)) == ficha.cards().map(content(of:)))
-        #expect(try engine.cards().count == arte.cardCount)
-        let deck = try #require(try engine.decks().first { $0.name == FichaDeck.arteArgentino.name })
-        #expect(deck.emoji == arte.emoji)
-        #expect(deck.description == arte.description)
-        #expect(arte.description != nil)
+        #expect(try engine.cards().count == pinturas.cardCount)
+        let deck = try #require(try engine.decks().first { $0.name == FichaDeck.pinturas.name })
+        #expect(deck.emoji == pinturas.emoji)
+        #expect(deck.description == pinturas.description)
+        #expect(pinturas.description != nil)
         #expect(try engine.progressSettings() == ficha.progressSettings())
         #expect(try engine.progressSettings().newCardsPerDay == Pace.faster.newCardsPerDay)
     }
@@ -156,7 +156,7 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         asking.goOn()
-        asking.pickFichaDeck(.arteArgentino)
+        asking.pickFichaDeck(.pinturas)
         asking.goOn()
         asking.chooseHowFastPace(.faster)
         asking.goBack()
@@ -186,25 +186,25 @@ struct WelcomePageTests {
         #expect(try engine.progressSettings() == paceBefore)
     }
 
-    // Arte argentino is picked; then the user previews Flores de Buenos
-    // Aires, which opens on its first flower, and chooses its fifth.
-    // Another Ficha adds Flores de Buenos Aires, whose cards come in in its
+    // Pinturas is picked; then the user previews Flores de
+    // florería, which opens on its first flower, and chooses its fifth.
+    // Another Ficha adds Flores de florería, whose cards come in in its
     // file's order, for the cards chosen to match.
     @Test(
         "the Welcome page's Preview… opens on one of Ficha's decks with all its cards and its first card chosen, choosing another shows it whole, and Done closes it on the decks step with the pick as it was, adding nothing",
         .bug(id: 598), .bug(id: 640))
     func previewShowsADeckAndLeavesThePick() async throws {
-        let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
+        let shipped = try fichaDeckFileInTheRepo(of: .floresDeFloreria)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
-        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeFloreria, at: shipped))
         let firstFlower = try #require(try ficha.cards().first)
         let flower = try #require(try ficha.cards().dropFirst(4).first)
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
-        page.pickFichaDeck(.arteArgentino)
+        page.pickFichaDeck(.pinturas)
 
-        page.previewFichaDeck(.floresDeBuenosAires)
+        page.previewFichaDeck(.floresDeFloreria)
         let opened = try #require(page.preview)
         page.choosePreviewCard(4)
         let chosen = try #require(page.preview)
@@ -212,7 +212,7 @@ struct WelcomePageTests {
         page.closePreview()
         let tileIDs = opened.tiles.map(\.id)
 
-        #expect(opened.deck == .floresDeBuenosAires)
+        #expect(opened.deck == .floresDeFloreria)
         #expect(tileIDs == Array(0..<30))
         #expect(opened.chosenIndex == 0)
         #expect(opened.chosenCard?.back == firstFlower.back)
@@ -220,39 +220,39 @@ struct WelcomePageTests {
         #expect(chosen.chosenCard?.front == flower.front)
         #expect(chosen.chosenCard?.back == flower.back)
         #expect(chosen.chosenCard?.frontImage == flower.frontImage)
-        #expect(pickWhileOpen == .fichaDeck(.arteArgentino))
+        #expect(pickWhileOpen == .fichaDeck(.pinturas))
         #expect(page.preview == nil)
         #expect(page.step == .start)
-        #expect(page.pick == .fichaDeck(.arteArgentino))
+        #expect(page.pick == .fichaDeck(.pinturas))
         #expect(page.howFast == nil)
         #expect(try engine.cards() == [])
     }
 
-    // Arte argentino is picked, and How fast? asks for it; back on the decks
-    // step, the page's engine adds Arte argentino, then Flores de Buenos
-    // Aires while its preview is open, as another device's cards would come
+    // Pinturas is picked, and How fast? asks for it; back on the decks
+    // step, the page's engine adds Pinturas, then Flores de
+    // florería while its preview is open, as another device's cards would come
     // in, and the page reads Ficha's decks again each time.
     @Test(
         "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, with its first card chosen, from which an arrow key moves, and the preview closes once the page no longer offers its deck",
         .bug(id: 598), .bug(id: 640))
     func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let arte = try #require(try decks[.arteArgentino]?.get())
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let pinturas = try #require(try decks[.pinturas]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
-        page.pickFichaDeck(.arteArgentino)
+        page.pickFichaDeck(.pinturas)
         page.goOn()
 
-        page.previewFichaDeck(.floresDeBuenosAires)
+        page.previewFichaDeck(.floresDeFloreria)
         let onHowFast = page.preview
         page.goBack()
-        try engine.addFichaDeck(arte)
+        try engine.addFichaDeck(pinturas)
         page.offerFichaDecks(decks)
-        page.previewFichaDeck(.arteArgentino)
+        page.previewFichaDeck(.pinturas)
         let onADeckNotOffered = page.preview
-        page.previewFichaDeck(.floresDeBuenosAires)
+        page.previewFichaDeck(.floresDeFloreria)
         let firstChosen = page.preview?.chosenIndex
         page.movePreviewChoice(.down, tilesPerRow: 3)
         let belowIt = page.preview?.chosenIndex
@@ -268,8 +268,8 @@ struct WelcomePageTests {
         #expect(page.pick == nil)
     }
 
-    // Arte argentino is picked, and Pick This Deck acts with no preview open;
-    // then the user previews Flores de Buenos Aires, and Pick This Deck
+    // Pinturas is picked, and Pick This Deck acts with no preview open;
+    // then the user previews Flores de florería, and Pick This Deck
     // picks it.
     @Test(
         "the Welcome page's preview's Pick This Deck picks the deck it shows in place of the one picked, and closes it on the decks step, adding nothing, and with no preview open it changes nothing",
@@ -278,19 +278,19 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
-        page.pickFichaDeck(.arteArgentino)
+        page.pickFichaDeck(.pinturas)
         page.pickPreviewedDeck()
         let pickWithNoPreview = page.pick
         let stepWithNoPreview = page.step
-        page.previewFichaDeck(.floresDeBuenosAires)
+        page.previewFichaDeck(.floresDeFloreria)
         let opened = page.preview?.deck
 
         page.pickPreviewedDeck()
 
-        #expect(pickWithNoPreview == .fichaDeck(.arteArgentino))
+        #expect(pickWithNoPreview == .fichaDeck(.pinturas))
         #expect(stepWithNoPreview == .start)
-        #expect(opened == .floresDeBuenosAires)
-        #expect(page.pick == .fichaDeck(.floresDeBuenosAires))
+        #expect(opened == .floresDeFloreria)
+        #expect(page.pick == .fichaDeck(.floresDeFloreria))
         #expect(page.preview == nil)
         #expect(page.step == .start)
         #expect(page.canGoOn)
@@ -298,20 +298,20 @@ struct WelcomePageTests {
         #expect(try engine.cards() == [])
     }
 
-    // Flores de Buenos Aires is picked, at the pace How fast? chose for it.
+    // Flores de florería is picked, at the pace How fast? chose for it.
     @Test(
         "with one of Ficha's decks, the Welcome page's steps come in order: the animation, the decks, How fast?, Open at Login, and Shall we begin?, whose Later ends it",
         .bug(id: 597))
     func withOneOfFichasDecksTheStepsEndInShallWeBegin() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
 
         var steps = [page.step]
         page.goOn()
         steps.append(page.step)
-        page.pickFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         steps.append(page.step)
         page.goOn()
@@ -327,7 +327,7 @@ struct WelcomePageTests {
         #expect(!overBeforeLater)
         #expect(answeredBeforeLater)
         #expect(addedBeforeLater == flores.cardCount)
-        #expect(page.addedFichaDeck == .floresDeBuenosAires)
+        #expect(page.addedFichaDeck == .floresDeFloreria)
         #expect(page.isOver)
         #expect(!page.startsReviewNow)
         #expect(page.opensCardsWindow)
@@ -409,7 +409,7 @@ struct WelcomePageTests {
         #expect(skipping.deckToOpenOn == nil)
     }
 
-    // Flores de Buenos Aires is picked on two pages, the second on an engine
+    // Flores de florería is picked on two pages, the second on an engine
     // of its own, so that it offers the deck too. On the first, Show Me a
     // Card and Later are pressed while the page asks whether Ficha opens at
     // login, and then, on Shall we begin?, Show Me a Card and Next; on the
@@ -424,11 +424,11 @@ struct WelcomePageTests {
         var endedByLater = another.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
-        page.pickFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         page.goOn()
         endedByLater.goOn()
-        endedByLater.pickFichaDeck(.floresDeBuenosAires)
+        endedByLater.pickFichaDeck(.floresDeFloreria)
         endedByLater.goOn()
         endedByLater.goOn()
         endedByLater.answer(.notNow)
@@ -460,23 +460,23 @@ struct WelcomePageTests {
         #expect(endedByLater.opensCardsWindow)
     }
 
-    // Another Ficha adds Flores de Buenos Aires, whose cards come in in its
+    // Another Ficha adds Flores de florería, whose cards come in in its
     // file's order, for its first card to match by its back, which names its
-    // flower: each of the deck's fronts is a photo, with no text. The app
-    // then opens the review panel on review now, with its settings and the
-    // pace the page saved.
+    // flower: each of the deck's fronts is a photo with the same question
+    // under it, "¿Qué flor es?". The app then opens the review panel on
+    // review now, with its settings and the pace the page saved.
     @Test(
         "Show Me a Card ends the Welcome page for a review now, which brings the first new card of the deck added, in its file's order",
         .bug(id: 597))
     func showMeACardStartsAReviewNowOnTheDecksFirstCard() async throws {
-        let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
+        let shipped = try fichaDeckFileInTheRepo(of: .floresDeFloreria)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
-        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeFloreria, at: shipped))
         let firstOfTheFile = try #require(try ficha.cards().first)
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
-        page.pickFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         page.goOn()
         page.answer(.openAtLogin)
@@ -501,17 +501,18 @@ struct WelcomePageTests {
 
     // Serendipia, a card of the user's own in Default, met at 9:00, is due
     // at 10:00, and ubuntu, beside it, is still new, so Default goes first in
-    // the queue new cards come from until Put it first puts Flores de Buenos
-    // Aires ahead of it. Another Ficha adds Flores' file, whose cards come
-    // in in its order, for its first card to match by its back, which names
-    // its flower, since its front is a photo alone.
+    // the queue new cards come from until Put it first puts Flores de
+    // florería ahead of it. Another Ficha adds Flores de florería's file,
+    // whose cards come in in its order, for its first card to match by its
+    // back, which names its flower, since every front is a photo with the
+    // same question.
     @Test(
-        "with a card of another deck due, and Flores de Buenos Aires put first, Shall we begin? follows, and Show Me a Card's review now brings the deck's first new card before the due one",
+        "with a card of another deck due, and Flores de florería put first, Shall we begin? follows, and Show Me a Card's review now brings the deck's first new card before the due one",
         .bug(id: 597))
     func showMeACardBringsTheDecksFirstCardBeforeTheDueOnes() async throws {
-        let shipped = try fichaDeckFileInTheRepo(of: .floresDeBuenosAires)
+        let shipped = try fichaDeckFileInTheRepo(of: .floresDeFloreria)
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
-        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeBuenosAires, at: shipped))
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.floresDeFloreria, at: shipped))
         let firstOfTheFile = try #require(try ficha.cards().first)
         let serendipia = try newCard("serendipia", in: engine)
         try newCard("ubuntu", in: engine)
@@ -520,7 +521,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
-        page.pickFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         let offeredToPutItFirst = page.howFast?.offersPutItFirst ?? false
         page.putHowFastFirst(true)
@@ -552,12 +553,12 @@ struct WelcomePageTests {
         .bug(id: 597))
     func anotherDeckFirstInTheQueueEndsWithoutShallWeBegin() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         try newCard("ubuntu", in: engine)
         time.advance(by: minutes(1))
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
-        page.pickFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         let offeredToPutItFirst = page.howFast?.offersPutItFirst ?? false
         page.goOn()
@@ -566,7 +567,7 @@ struct WelcomePageTests {
         #expect(offeredToPutItFirst)
         #expect(page.isOver)
         #expect(page.step == .openAtLogin)
-        #expect(page.addedFichaDeck == .floresDeBuenosAires)
+        #expect(page.addedFichaDeck == .floresDeFloreria)
         #expect(page.firstCard == nil)
         #expect(!page.startsReviewNow)
         #expect(page.opensCardsWindow)
@@ -605,8 +606,8 @@ struct WelcomePageTests {
         #expect(try engine.cards().count == palabras.cardCount + 2)
     }
 
-    // The first page opens on a new install, with all three of Ficha's
-    // decks to offer; then the page's engine adds all three, as another
+    // The first page opens on a new install, with every one of Ficha's
+    // decks to offer; then the page's engine adds them all, as another
     // device's cards would come in, and a second page opens on it.
     @Test(
         "the Welcome page's decks step says the decks come with Ficha while it offers one of them, and not when it offers none",
@@ -629,7 +630,7 @@ struct WelcomePageTests {
         #expect(!offeringNone.saysDecksComeWithFicha)
     }
 
-    // Flores de Buenos Aires is picked and its preview open when its cards
+    // Flores de florería is picked and its preview open when its cards
     // come into the page's engine, as iCloud would bring them from another
     // Mac where the user added it.
     @Test(
@@ -637,25 +638,25 @@ struct WelcomePageTests {
         .bug(id: 641))
     func aDeckWhoseCardsBecameTheUsersLeavesThePage() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
-        page.pickFichaDeck(.floresDeBuenosAires)
-        page.previewFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
+        page.previewFichaDeck(.floresDeFloreria)
         try engine.addFichaDeck(flores)
 
         page.cardsChanged()
 
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.pick == nil)
         #expect(page.preview == nil)
-        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.step == .start)
         #expect(page.failure == nil)
     }
 
-    // Flores de Buenos Aires' cards come into the page's engine while the
+    // Flores de florería's cards come into the page's engine while the
     // page is on its animation, as iCloud would bring them; then Next goes
     // on to the decks.
     @Test(
@@ -663,7 +664,7 @@ struct WelcomePageTests {
         .bug(id: 641))
     func aDeckWhoseCardsBecameTheUsersOnTheAnimationLeavesTheDecks() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         try engine.addFichaDeck(flores)
@@ -672,14 +673,14 @@ struct WelcomePageTests {
         page.goOn()
 
         #expect(page.step == .start)
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
-        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
+        #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.failure == nil)
     }
 
-    // On the decks step, Flores de Buenos Aires' cards come in alone; then
-    // Palabras lindas' and Arte argentino's together; then a change that
-    // brings none of Ficha's decks; then Arte argentino's cards are all
+    // On the decks step, Flores de florería's cards come in alone; then
+    // Palabras lindas' and Pinturas' together; then a change that
+    // brings none of Ficha's decks; then Pinturas' cards are all
     // deleted, as on the other device.
     @Test(
         "the decks the Welcome page names as already the user's are in Ficha's order, each once, whatever order their cards came in, and one whose cards are all deleted is offered again and named no more",
@@ -690,42 +691,43 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
 
-        try engine.addFichaDeck(try #require(try decks[.floresDeBuenosAires]?.get()))
+        try engine.addFichaDeck(try #require(try decks[.floresDeFloreria]?.get()))
         page.cardsChanged()
         let namedFirst = page.alreadyYours
         try engine.addFichaDeck(try #require(try decks[.palabrasLindas]?.get()))
-        try engine.addFichaDeck(try #require(try decks[.arteArgentino]?.get()))
+        try engine.addFichaDeck(try #require(try decks[.pinturas]?.get()))
         page.cardsChanged()
         let namedThen = page.alreadyYours
         let offeredThen = page.fichaDecks.map(\.deck)
         page.cardsChanged()
         let namedAfterNothingCame = page.alreadyYours
-        try engine.deleteDeck(FichaDeck.arteArgentino.name)
+        try engine.deleteDeck(FichaDeck.pinturas.name)
         page.cardsChanged()
+        let offeredLast = page.fichaDecks.map(\.deck)
 
-        #expect(namedFirst == [.floresDeBuenosAires])
-        #expect(namedThen == FichaDeck.allCases)
-        #expect(offeredThen.isEmpty)
-        #expect(namedAfterNothingCame == FichaDeck.allCases)
-        #expect(page.fichaDecks.map(\.deck) == [.arteArgentino])
-        #expect(page.alreadyYours == [.palabrasLindas, .floresDeBuenosAires])
+        #expect(namedFirst == [.floresDeFloreria])
+        #expect(namedThen == [.floresDeFloreria, .pinturas, .palabrasLindas])
+        #expect(offeredThen == [.floresDeArgentina, .floresDelMundo, .esculturas, .lunfardo, .originarias])
+        #expect(namedAfterNothingCame == [.floresDeFloreria, .pinturas, .palabrasLindas])
+        #expect(offeredLast == [.floresDeArgentina, .floresDelMundo, .pinturas, .esculturas, .lunfardo, .originarias])
+        #expect(page.alreadyYours == [.floresDeFloreria, .palabrasLindas])
         #expect(page.failure == nil)
     }
 
-    // Palabras lindas is picked and Arte argentino's preview open, on its
+    // Palabras lindas is picked and Pinturas' preview open, on its
     // first card, when a change brings none of Ficha's decks, then when
-    // Flores de Buenos Aires' cards come in.
+    // Flores de florería's cards come in.
     @Test(
         "a change to the user's cards that leaves a deck the Welcome page offers keeps another deck's pick and preview as they were, and one that brings none of its decks changes nothing",
         .bug(id: 641))
     func aDeckArrivingLeavesAnotherDecksPickAndPreview() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
         page.pickFichaDeck(.palabrasLindas)
-        page.previewFichaDeck(.arteArgentino)
+        page.previewFichaDeck(.pinturas)
         let opened = try #require(page.preview)
 
         page.cardsChanged()
@@ -742,12 +744,12 @@ struct WelcomePageTests {
         #expect(namedAfterNothingCame.isEmpty)
         #expect(page.pick == .fichaDeck(.palabrasLindas))
         #expect(page.preview == opened)
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
-        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
+        #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.failure == nil)
     }
 
-    // Flores de Buenos Aires is picked and Next went on to How fast? when
+    // Flores de florería is picked and Next went on to How fast? when
     // its cards come into the page's engine, as iCloud would bring them from
     // another Mac where the user added it; then Back goes back to the decks.
     @Test(
@@ -755,11 +757,11 @@ struct WelcomePageTests {
         .bug(id: 641))
     func aDeckWhoseCardsBecameTheUsersOnHowFastLeavesThePageOnceBack() async throws {
         let decks = try await fichaDecksInTheRepo()
-        let flores = try #require(try decks[.floresDeBuenosAires]?.get())
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
-        page.pickFichaDeck(.floresDeBuenosAires)
+        page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         let asked = try #require(page.howFast)
         try engine.addFichaDeck(flores)
@@ -774,13 +776,13 @@ struct WelcomePageTests {
 
         #expect(stepThen == .howFast)
         #expect(howFastThen == asked)
-        #expect(pickThen == .fichaDeck(.floresDeBuenosAires))
+        #expect(pickThen == .fichaDeck(.floresDeFloreria))
         #expect(offeredThen == FichaDeck.allCases)
         #expect(alreadyYoursThen.isEmpty)
         #expect(page.step == .start)
-        #expect(page.fichaDecks.map(\.deck) == [.palabrasLindas, .arteArgentino])
+        #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.pick == nil)
-        #expect(page.alreadyYours == [.floresDeBuenosAires])
+        #expect(page.alreadyYours == [.floresDeFloreria])
         #expect(page.failure == nil)
     }
 

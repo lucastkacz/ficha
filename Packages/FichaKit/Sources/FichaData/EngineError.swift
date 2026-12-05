@@ -196,9 +196,10 @@ public enum EngineError: Error, Equatable {
     /// The file with this name couldn't be written, so the deck's cards
     /// weren't exported to it. The engine logs why.
     case unwritableFile(String)
-    /// The file of the one of Ficha's decks with this name isn't in the app,
-    /// which comes with it, so it can't be added: the copy of the app is
-    /// damaged, and installing it again brings the file back.
+    /// The file of the one of Ficha's decks with this name, its name past
+    /// its folder, as "Pinturas", isn't in the app, which comes with it, so
+    /// it can't be added: the copy of the app is damaged, and installing it
+    /// again brings the file back.
     case fichaDeckMissing(String)
 }
 

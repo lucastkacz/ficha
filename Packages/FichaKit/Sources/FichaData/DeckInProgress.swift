@@ -4,9 +4,10 @@ internal import GRDB
 
 // The menu's deck line (#541): the deck the user is meeting, the queue's
 // first deck with new cards left (ADR 0034), with how far it is, as the
-// Cards window's row of that deck says it, "Arte argentino · 9 of 50". Its
-// count is the row's (`metCounts(of:met:)`, in `CardsWindowDecks.swift`),
-// and its queue the one the Cards window reads, with the same settings.
+// Cards window's row of that deck says it, "Arte argentino › Pinturas · 9
+// of 50". Its count is the row's (`metCounts(of:met:)`, in
+// `CardsWindowDecks.swift`), and its queue the one the Cards window reads,
+// with the same settings.
 
 /// The deck in progress, as the menu's deck line says it: the queue's first
 /// deck with new cards left, with its cards met of all its cards, as the

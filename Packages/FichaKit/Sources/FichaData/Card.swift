@@ -237,6 +237,17 @@ private func fileName<Name: NameOfFileOnCard>(in row: Row, column: String, ofCar
 }
 
 extension CardContent {
+    /// The formatting of the text on `side`, or nil when it has none, as a
+    /// card of one of Ficha's decks the user hasn't added shows it, its tile
+    /// and the card whole, as `Card.textFormatting(on:)` gives an added
+    /// card's (#644).
+    public func textFormatting(on side: CardSide) -> Formatting? {
+        switch side {
+        case .front: frontHTML.map { Formatting(html: $0) }
+        case .back: backHTML.map { Formatting(html: $0) }
+        }
+    }
+
     /// This content with the images and sounds of `card` where the card has
     /// them, as a card fixed with a content alone keeps its own, as with a
     /// draft that leaves them out.

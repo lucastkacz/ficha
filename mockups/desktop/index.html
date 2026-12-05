@@ -127,7 +127,10 @@
   }
   .welcome .hello svg { vertical-align: -2px; }
   .welcome h3 { font-size: var(--text-title2); font-weight: 600; }
-  .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  /* Ficha's decks on the Welcome page, in one row that scrolls sideways, each tile 200 wide and as tall as the
+     tallest: three show whole in the step's 660, and the fourth's edge, so the row shows there's more (#644), until
+     the Welcome page's Feature offers them by folder (#651). */
+  .deck-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; overflow-x: auto; }
   .deck-tile {
     display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
     padding: 15px 18px; border: 0; border-radius: 12px; background: var(--fill); text-align: left; cursor: default;
@@ -263,6 +266,9 @@
   .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
   .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
   .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
+  /* A formatted back draws as the review panel draws it: its own colors
+     where its HTML names one, and the text's color elsewhere. */
+  .one-card .back.formatted { color: var(--label); }
   /* The Welcome page's preview of one of Ficha's decks, in the page in place of its decks, at the page's size (#598,
      #640): the deck's emoji, name and count at the top; the same grid at the leading side, three tiles a row in its 390,
      four rows in view, and the card chosen, whole, 250 wide, at the trailing side, its picture 200 tall at most, as
@@ -430,8 +436,8 @@
   // ---------------------------------------------------------------------
   /**
    * 'welcome': a Mac where Ficha just opened for the first time, with no
-   * decks, at 9:40. 'weeks': 25 days in at Steady, Flores de Buenos Aires
-   * all met, Palabras lindas under way, Arte argentino next; Ficha quiet
+   * decks, at 9:40. 'weeks': 25 days in at Steady, Flores de florería
+   * all met, Palabras lindas under way, Pinturas next; Ficha quiet
    * until its next appearance. 'break': 'weeks', then thirteen weeks away,
    * back at 10:00 with today's 20 reviews had, each rated good, and the
    * other cards due waiting for another day (ADR 0046, #580): Review now
@@ -464,7 +470,7 @@
       return app;
     }
     const app = new E.ToyFicha({ decks: FichaDecks, now: morning.getTime() - 25 * E.DAY, speed: 60 });
-    ['flores-de-buenos-aires', 'palabras-lindas', 'arte-argentino'].forEach((id) => app.addDeck(id));
+    ['flores-de-floreria', 'palabras-lindas', 'pinturas'].forEach((id) => app.addDeck(id));
     app.fastForward(morning.getTime());
     // A card flagged in the panel a few days ago, which waits in its deck.
     const flagged = app.deckCards('palabras-lindas').find((c) => c.state !== 'new');
@@ -522,22 +528,40 @@
   // One of Ficha's decks not added, seen whole (#598), in the Cards window
   // and the Welcome page's preview (#640): its cards as tiles, in its file's
   // order, with no dot, since they aren't the user's yet, and the card
-  // chosen, front and back, with nothing to edit.
+  // chosen, front and back, with nothing to edit. Each side's text shows
+  // its formatting, as the app's preview does (#644).
   // ---------------------------------------------------------------------
   function PreviewGrid({ deck, cards, cardId, setCardId }) {
     return html`<div className="gridwrap"><div className="grid" role="list" aria-label=${`Cards in ${deck.name}, one of Ficha's decks`}>
       ${cards.map((c) => html`<button type="button" role="listitem" key=${c.id} aria-pressed=${c.id === cardId}
         className=${['tile', c.picture && 'picture'].filter(Boolean).join(' ')} onClick=${() => setCardId(c.id)}>
-        ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<span className="f">${c.front}</span>`}</button>`)}
+        ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<${SideText} className="f" text=${c.front} sideHTML=${c.frontHTML} />`}</button>`)}
     </div></div>`;
   }
 
   function PreviewCard({ card }) {
     return card
       ? html`<div className="one-card">${card.picture ? html`<${CardPicture} card=${card} />` : null}
-          ${card.front ? html`<div className="front">${card.front}</div>` : null}
-          <${Divider} /><div className="back">${card.back}</div></div>`
+          ${card.front ? html`<${SideText} className="front" text=${card.front} sideHTML=${card.frontHTML} />` : null}
+          <${Divider} /><${SideText} className=${card.backHTML ? 'back formatted' : 'back'} text=${card.back} sideHTML=${card.backHTML} /></div>`
       : html`<p className="none">No card selected</p>`;
+  }
+
+  // A side's text, as `SideText` in App/FormattedSideText.swift draws it:
+  // with its formatting, from Ficha's canonical HTML (ADR 0052), when it has
+  // some, else as plain text. The HTML names Title and Small large and
+  // small, which the app draws 1.3 and 0.85 times Body, and Serif serif,
+  // which it draws in New York (App/FormattingAttributes.swift), so the
+  // mock does too. Only the HTML of Ficha's decks' files, from
+  // kit/decks.js, comes here. A color shows as the file holds it, in dark
+  // mode too, where the app lightens it.
+  function SideText({ className, text, sideHTML }) {
+    if (!sideHTML) return html`<span className=${className}>${text}</span>`;
+    const drawn = sideHTML
+      .replace(/font-size: large/g, 'font-size: 1.3em')
+      .replace(/font-size: small/g, 'font-size: 0.85em')
+      .replace(/font-family: serif/g, 'font-family: var(--font-serif)');
+    return html`<span className=${className} dangerouslySetInnerHTML=${{ __html: drawn }} />`;
   }
 
   // ---------------------------------------------------------------------
@@ -547,10 +571,11 @@
   // with prefers-reduced-motion; under it "Welcome to Ficha", what Ficha is
   // and how it works, naming FSRS, and, smaller, where to look for the icon,
   // and Next (#638). Then "What do you want to remember?", that these decks
-  // come with Ficha, while it offers one (#638), and Ficha's decks,
-  // each with its emoji, name and description, under them those whose cards
+  // come with Ficha, while it offers one (#638), and Ficha's decks, in a
+  // row that scrolls sideways (#644), each with its emoji, name and
+  // description, under them those whose cards
   // the mock's "iCloud brings" made the user's while the page was open,
-  // which it no longer offers: "You already have Flores de Buenos Aires."
+  // which it no longer offers: "You already have Flores de florería."
   // (#641), or a deck of one's own, named here, or Skip, with no deck; How
   // fast?, which one of them becoming the user's leaves as it was, until
   // Back offers the decks again without it, naming it (#641); then whether
@@ -1590,7 +1615,7 @@
         decks come with it (#638), and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
         opens the review panel on the deck's first card, and Later opens the Cards window, the card coming in an
         appearance (#597). No appearance comes while the page is open.</li>
-      <li>Ficha's three decks, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
+      <li>Ficha's eight decks, in three folders, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
         window, Open Deck… stands for its open panel, on a made-up Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
         .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips. At the
         first launch, "iCloud brings" in this bar makes one of them the user's, as iCloud would from another Mac: the

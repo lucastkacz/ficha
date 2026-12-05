@@ -499,7 +499,7 @@
   const isTyping = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
 
   /**
-   * A card's image, such as a painting's in Arte argentino. The mock's decks
+   * A card's image, such as a painting's in Pinturas. The mock's decks
    * carry no images, so it draws a stand-in where one goes; a page that
    * publishes a mock with the decks' pictures, small, sets `FichaPictures`
    * (each deck's id to its cards' image URLs, in the deck's order), and then

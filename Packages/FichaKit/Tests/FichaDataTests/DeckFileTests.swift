@@ -223,11 +223,12 @@ final class DeckFileTests {
         #expect(try engine.cards() == [])
     }
 
-    // Pinturas.ficha's deck.json names no deck, as Ficha's own decks' files,
-    // and both its cards are in Arte::Pintura. An older Ficha, whose decks
-    // sat inside decks, shared Arte with Arte::Pintura's cards: one file
-    // names Arte, the other none, and each holds a card in Arte and one in
-    // Arte::Pintura, two decks since folders (ADR 0052).
+    // Pintura.ficha's deck.json names no deck, as the first edition of
+    // Ficha's own decks' files, and both its cards are in Arte::Pintura. An
+    // older Ficha, whose decks sat inside decks, shared Arte with
+    // Arte::Pintura's cards: one file names Arte, the other none, and each
+    // holds a card in Arte and one in Arte::Pintura, two decks since folders
+    // (ADR 0052).
     @Test(
         "a .ficha holds the one deck every card of it is in, named in its deck.json or not, and one whose cards are in several decks, such as a deck and a deck of the folder named as it, is refused as a damaged deck's file",
         .bug(id: 620))
@@ -235,11 +236,11 @@ final class DeckFileTests {
         let columns = "#separator:tab\n#html:false\n#columns:Front\tBack\tDeck\n"
         let unnamed = Data(#"{"description": null, "emoji": null}"#.utf8)
         let namingArte = Data(#"{"deck": "Arte", "description": null, "emoji": null}"#.utf8)
-        let pinturas = folder.appending(path: "Pinturas.ficha")
+        let pintura = folder.appending(path: "Pintura.ficha")
         try makeZip(
-            at: pinturas,
+            at: pintura,
             holding: [
-                ("Pinturas.txt", Data((columns + "La Gioconda\tDe Leonardo.\tArte::Pintura\n").utf8)),
+                ("Pintura.txt", Data((columns + "La Gioconda\tDe Leonardo.\tArte::Pintura\n").utf8)),
                 ("deck.json", unnamed),
             ])
         let twoDecks = Data(
@@ -249,7 +250,7 @@ final class DeckFileTests {
         let unnamedTwoDecks = folder.appending(path: "Arte sin nombre.ficha")
         try makeZip(at: unnamedTwoDecks, holding: [("Arte.txt", twoDecks), ("deck.json", unnamed)])
 
-        let read = try await engine.readDeckFile(at: pinturas)
+        let read = try await engine.readDeckFile(at: pintura)
 
         #expect(read.deck == "Arte::Pintura")
         for file in [named, unnamedTwoDecks] {
@@ -263,7 +264,8 @@ final class DeckFileTests {
 
 /// What a deck's file's `deck.json` holds, as the tests read it: the deck's
 /// emoji and description, each nil when the deck has none, and its whole
-/// name, nil when the file names none, as Ficha's own decks' files.
+/// name, nil when the file names none, as the first edition of Ficha's own
+/// decks' files.
 struct DeckJSON: Decodable, Equatable {
     let emoji: String?
     let description: String?

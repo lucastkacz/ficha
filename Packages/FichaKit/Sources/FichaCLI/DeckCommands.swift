@@ -217,7 +217,7 @@ struct DeckDescriptionCommand: EngineCommand {
             One or two lines on what the deck holds, at most \(Deck.longestDescription) characters, which travel \
             with it in its .ficha, as `ficha deck export` writes it. No other deck takes it. For example:
 
-              ficha deck description "Arte argentino" "50 pinturas argentinas, del siglo XIX a hoy."
+              ficha deck description "Historia" "Roma, Grecia y Egipto: quién, cuándo y dónde."
             """
     )
 
@@ -351,7 +351,7 @@ struct ExportDeckCommand: FileCommand {
             Deck…. It prints no JSON: the file goes to standard output, and on a terminal, with nothing \
             redirected, it refuses. A deck with no card has no file. For example:
 
-              ficha deck export "Arte argentino" > "Arte argentino.ficha"
+              ficha deck export "Historia" > "Historia.ficha"
             """
     )
 

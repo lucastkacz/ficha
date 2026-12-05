@@ -1,12 +1,14 @@
 import FichaCore
 import Foundation
+import ImageIO
 import Testing
 
-// For `Engine.edit(_:with:deck:bothWays:)`, an edit with a card's whole
-// content, which only the tests make.
+// For a deck's file's cards and images, which only the tests read whole, and
+// `Engine.edit(_:with:deck:bothWays:)`, an edit with a card's whole content,
+// which only the tests make.
 @testable import FichaData
 
-/// The painters Arte argentino's paintings may be by, each with the year
+/// The painters Pinturas' paintings may be by, each with the year
 /// they died.
 private let painters: [String: Int] = [
     "Cándido López": 1902,
@@ -26,13 +28,15 @@ private let painters: [String: Int] = [
     "Valentín Thibon de Libian": 1931,
 ]
 
-/// Tests on Ficha's decks (ADR 0040, #458), the three decks' `.ficha` files
-/// in the repo's `App/FichaDecks/` (ADR 0044), which the app bundles: how
-/// each comes in, what their pictures credit, how an update of the app
-/// leaves one the user added, how the Cards window offers them, and what How
-/// fast? says of one before it comes in (#491). They start at 9 in the
-/// morning in Buenos Aires, when active hours start, on a new install, at
-/// Steady, with engines in memory, or, for an update, on a database in a
+/// Tests on Ficha's decks (ADR 0040, ADR 0054, #458, #644), the eight decks'
+/// `.ficha` files in the repo's `App/FichaDecks/` (ADR 0044), which the app
+/// bundles: how each comes in, into its folder, what their pictures credit,
+/// a picture card's question on its front and its back with formatting,
+/// every image 4:3, how an update of the app leaves one the user added, and
+/// a deck of the first edition too, how the Cards window offers them, and
+/// what How fast? says of one before it comes in (#491). They start at 9 in
+/// the morning in Buenos Aires, when active hours start, on a new install,
+/// at Steady, with engines in memory, or, for an update, on a database in a
 /// folder of the test's own. Each fails while a file it reads isn't in the
 /// repo.
 final class FichaDecksTests {
@@ -58,10 +62,10 @@ final class FichaDecksTests {
     }
 
     @Test(
-        "each of Ficha's decks comes in through the same import as any deck's .ficha, into its deck, with no tag, each picture's front its image alone, and the emoji its file holds, and adding it again adds nothing",
-        .bug(id: 458), .bug(id: 542),
-        arguments: [(FichaDeck.palabrasLindas, 40), (FichaDeck.arteArgentino, 50), (FichaDeck.floresDeBuenosAires, 30)])
-    func eachDeckComesInThroughTheImport(deck: FichaDeck, cardCount: Int) async throws {
+        "each of Ficha's decks comes in through the same import as any deck's .ficha, into its deck, with no tag, each card's front with its text, under its picture when it has one, and the emoji its file holds, and adding it again adds nothing",
+        .bug(id: 458), .bug(id: 542), .bug(id: 644), arguments: FichaDeck.allCases)
+    func eachDeckComesInThroughTheImport(deck: FichaDeck) async throws {
+        let cardCount = try #require(fichaDeckSizes[deck])
         let shipped = try fichaDeckFileInTheRepo(of: deck)
         let imported = try await cardsAsTheImportBringsThem(from: shipped)
         let file = try await engine.readFichaDeck(deck, at: shipped)
@@ -71,12 +75,12 @@ final class FichaDecksTests {
         let fileAgain = try await engine.readFichaDeck(deck, at: shipped)
         let addedAgain = try engine.addFichaDeck(fileAgain)
 
-        let hasPictures = deck != .palabrasLindas
+        let hasPictures = fichaDeckPictures[deck] != 0
         #expect(file.cardCount == cardCount)
         #expect(added.added == cardCount)
         #expect(cards.map(content(of:)) == imported.map(content(of:)))
         #expect(cards.allSatisfy { $0.deck == deck.name && $0.tags.isEmpty })
-        #expect(cards.allSatisfy { ($0.frontImage != nil) == hasPictures && $0.front.isEmpty == hasPictures })
+        #expect(cards.allSatisfy { ($0.frontImage != nil) == hasPictures && !$0.front.isEmpty })
         #expect(try engine.decks().first { $0.name == deck.name }?.emoji == deckJSON(inZip: shipped)?.emoji)
         #expect(addedAgain.added == 0)
         #expect(try engine.cards() == cards)
@@ -84,11 +88,12 @@ final class FichaDecksTests {
 
     // As Wikimedia Commons credits them: "Imagen: Google Art Project ·
     // Dominio público · Wikimedia Commons", or "Imagen: Jane Doe · CC BY-SA
-    // 4.0 · Wikimedia Commons". Arte argentino's 50 paintings and Flores de
-    // Buenos Aires' 30 flowers have pictures.
+    // 4.0 · Wikimedia Commons", the author followed by "(recortada)" when the
+    // photo was cut (ADR 0054). Every card of the decks of flowers, Pinturas
+    // and Esculturas has a picture.
     @Test(
         "every picture of Ficha's decks credits its author and its license on its card's back's last line, public domain, CC0, CC BY or CC BY-SA, and has its Wikimedia Commons page as its source",
-        .bug(id: 458))
+        .bug(id: 458), .bug(id: 644))
     func everyPictureIsCredited() async throws {
         var pictures: [Card] = []
         for deck in FichaDeck.allCases {
@@ -98,7 +103,7 @@ final class FichaDecksTests {
 
         let uncredited = pictures.filter { !isCredit($0.back.components(separatedBy: "\n").last ?? "") }
         let withoutPage = pictures.filter { $0.source?.hasPrefix("https://commons.wikimedia.org/wiki/File:") != true }
-        #expect(pictures.count == 80)
+        #expect(pictures.count == fichaDeckPictures.values.reduce(0, +))
         #expect(uncredited.map(\.back) == [])
         #expect(withoutPage.map(\.source) == [])
     }
@@ -109,10 +114,10 @@ final class FichaDecksTests {
     // painting's back says its title, its painter, then its year and museum,
     // such as "1894 · Museo Nacional de Bellas Artes, Buenos Aires".
     @Test(
-        "every painting of Arte argentino is by a painter who died before 1956, and from a year before 1931",
+        "every painting of Pinturas is by a painter who died before 1956, and from a year before 1931",
         .bug(id: 458))
     func everyPaintingIsInThePublicDomain() async throws {
-        let paintings = try await cardsAsTheImportBringsThem(from: try fichaDeckFileInTheRepo(of: .arteArgentino))
+        let paintings = try await cardsAsTheImportBringsThem(from: try fichaDeckFileInTheRepo(of: .pinturas))
 
         let lines = paintings.map { $0.back.components(separatedBy: "\n") }
         let byOthers = lines.filter { $0.count < 2 || painters[$0[1]] == nil }
@@ -123,20 +128,20 @@ final class FichaDecksTests {
         #expect(fromLater == [])
     }
 
-    // The user added Arte argentino and reviewed two of its cards. Then an
+    // The user added Pinturas and reviewed two of its cards. Then an
     // update of the app brings a newer file of it, and the app opens the
     // same database again.
     @Test(
         "an update of the app leaves a deck the user added, and its progress, as they were: a newer file of it, with a card's back changed and one card more, finds it added, and the Cards window doesn't offer it",
         .bug(id: 458))
     func anUpdateLeavesAnAddedDeckAsItWas() async throws {
-        let shipped = try fichaDeckFileInTheRepo(of: .arteArgentino)
+        let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
         let data = folder.appending(path: "Ficha", directoryHint: .isDirectory)
-        let before = try await addArte(from: shipped, in: data)
-        let newer = try await newerArte(than: shipped)
+        let before = try await addPinturas(from: shipped, in: data)
+        let newer = try await newerPinturas(than: shipped)
 
         let updated = try Engine(location: .folder(data), time: time, ids: CountingIDSource(), calendar: calendar)
-        let file = try await updated.readFichaDeck(.arteArgentino, at: newer)
+        let file = try await updated.readFichaDeck(.pinturas, at: newer)
         var window = updated.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
         window.offerFichaDecks([file.deck: .success(file)])
@@ -148,7 +153,7 @@ final class FichaDecksTests {
     }
 
     // The user has a deck of their own, Lenguaje, with a new card that came
-    // in a minute before, so Arte argentino comes in after it.
+    // in a minute before, so Pinturas comes in after it.
     @Test(
         "the Cards window lists Ficha's decks the user hasn't added after Your Decks, shows the card chosen in one front and back, and once Add Deck… and How fast?'s Start add it, lists it no longer and chooses the deck",
         .bug(id: 458))
@@ -170,8 +175,8 @@ final class FichaDecksTests {
         window.chooseFichaDeckCard(0)
         let words = try #require(window.fichaDeckPreview)
         let word = try #require(words.chosenCard)
-        window.choose(.fichaDeck(.arteArgentino))
-        let arte = try #require(window.shownFichaDeck)
+        window.choose(.fichaDeck(.pinturas))
+        let pinturas = try #require(window.shownFichaDeck)
         window.chooseFichaDeckCard(0)
         let painting = try #require(window.fichaDeckPreview?.chosenCard)
         let image = try #require(painting.frontImage)
@@ -186,53 +191,53 @@ final class FichaDecksTests {
         #expect(!word.front.isEmpty)
         #expect(word.frontImage == nil)
         #expect(word.back.components(separatedBy: "\n").count == 2)
-        #expect(arte.cardCount == 50)
-        #expect(painting.front == "")
+        #expect(pinturas.cardCount == 50)
+        #expect(painting.front == "¿Qué cuadro es?")
         #expect(painting.back.components(separatedBy: "\n").count == 4)
         #expect(picture?.isEmpty == false)
-        #expect(asked?.subject == .fichaDeck(.arteArgentino))
+        #expect(asked?.subject == .fichaDeck(.pinturas))
         #expect(asked?.line == .fichaDeck(cardCount: 50))
         #expect(asked?.decksAhead == ["Lenguaje"])
         #expect(window.question == nil)
-        #expect(window.offeredFichaDecks == [.palabrasLindas, .floresDeBuenosAires])
-        #expect(window.sidebarItem == .cards(.deck(FichaDeck.arteArgentino.name)))
-        #expect(try engine.cards().count { $0.deck == FichaDeck.arteArgentino.name } == 50)
+        #expect(window.offeredFichaDecks == FichaDeck.allCases.filter { $0 != .pinturas })
+        #expect(window.sidebarItem == .cards(.deck(FichaDeck.pinturas.name)))
+        #expect(try engine.cards().count { $0.deck == FichaDeck.pinturas.name } == 50)
     }
 
-    // Neither Palabras lindas, whose fronts are words, nor Arte argentino,
+    // Neither Palabras lindas, whose fronts are words, nor Pinturas,
     // whose fronts are paintings, is added. The user chooses Palabras
-    // lindas, then Arte argentino and its eighth painting.
+    // lindas, then Pinturas and its eighth painting.
     @Test(
         "the Cards window shows one of Ficha's decks not added as all its cards, in its file's order, each tile its front's picture or else its text, and choosing one shows it whole with its picture, writing nothing to the database",
         .bug(id: 598))
     func theCardsWindowShowsAFichaDeckWhole() async throws {
         let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
-        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         let wordsInTheFile = words.preview.cards.map(\.content)
-        let arteInTheFile = arte.preview.cards.map(\.content)
-        let painting = try #require(arteInTheFile.dropFirst(7).first)
+        let paintingsInTheFile = pinturas.preview.cards.map(\.content)
+        let painting = try #require(paintingsInTheFile.dropFirst(7).first)
         let image = try #require(painting.frontImage)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.palabrasLindas: .success(words), .arteArgentino: .success(arte)])
+        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(pinturas)])
 
         window.choose(.fichaDeck(.palabrasLindas))
         let wordTiles = window.fichaDeckPreview?.tiles ?? []
-        window.choose(.fichaDeck(.arteArgentino))
+        window.choose(.fichaDeck(.pinturas))
         let before = try #require(window.fichaDeckPreview)
         window.chooseFichaDeckCard(7)
         let chosen = try #require(window.fichaDeckPreview)
         let picture = try? window.images[image]?.get()
         let wordFaces = wordTiles.map(\.face)
-        let arteFaces = before.tiles.map(\.face)
-        let arteIDs = before.tiles.map(\.id)
+        let paintingFaces = before.tiles.map(\.face)
+        let paintingIDs = before.tiles.map(\.id)
 
         #expect(wordsInTheFile.count == 40)
         #expect(wordFaces == wordsInTheFile.map { face(of: $0) })
-        #expect(arteInTheFile.count == 50)
-        #expect(before.deck == .arteArgentino)
-        #expect(arteIDs == Array(0..<50))
-        #expect(arteFaces == arteInTheFile.map { face(of: $0) })
+        #expect(paintingsInTheFile.count == 50)
+        #expect(before.deck == .pinturas)
+        #expect(paintingIDs == Array(0..<50))
+        #expect(paintingFaces == paintingsInTheFile.map { face(of: $0) })
         #expect(before.chosenIndex == nil)
         #expect(before.chosenCard == nil)
         #expect(chosen.chosenIndex == 7)
@@ -240,26 +245,66 @@ final class FichaDecksTests {
         #expect(chosen.chosenCard?.back == painting.back)
         #expect(chosen.chosenCard?.frontImage == image)
         #expect(picture?.isEmpty == false)
-        #expect(window.sidebarItem == .fichaDeck(.arteArgentino))
+        #expect(window.sidebarItem == .fichaDeck(.pinturas))
         #expect(try engine.cards() == [])
-        #expect(try !engine.hasAdded(arte))
+        #expect(try !engine.hasAdded(pinturas))
         #expect(try !engine.hasAdded(words))
     }
 
+    // Neither deck is added. The user chooses Palabras lindas' first word,
+    // then Pinturas' first painting, as the Cards window and the Welcome
+    // page's preview both do.
+    @Test(
+        "one of Ficha's decks not added shows its cards with the formatting its file holds: each tile's front, a word in Serif, and both sides of the card chosen, a painting's question in Small and its title in bold at Title",
+        .bug(id: 644))
+    func aFichaDeckNotAddedShowsItsFormatting() async throws {
+        let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let wordFronts = words.preview.cards.map { $0.content.frontHTML.map { Formatting(html: $0) } }
+        let paintingFronts = pinturas.preview.cards.map { $0.content.frontHTML.map { Formatting(html: $0) } }
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(pinturas)])
+
+        window.choose(.fichaDeck(.palabrasLindas))
+        window.chooseFichaDeckCard(0)
+        let onWords = try #require(window.fichaDeckPreview)
+        window.choose(.fichaDeck(.pinturas))
+        window.chooseFichaDeckCard(0)
+        let onPaintings = try #require(window.fichaDeckPreview)
+        let word = try #require(onWords.chosenCard)
+        let painting = try #require(onPaintings.chosenCard)
+        let wordTile = lineMarks(try #require(onWords.tiles.first?.frontFormatting).html)
+        let question = lineMarks(try #require(painting.textFormatting(on: .front)).html)
+        let paintingBack = try #require(painting.textFormatting(on: .back))
+        let backLines = lineMarks(paintingBack.html)
+
+        #expect(onWords.tiles.map(\.frontFormatting) == wordFronts)
+        #expect(onPaintings.tiles.map(\.frontFormatting) == paintingFronts)
+        #expect(wordTile.map(\.font) == [.serif])
+        #expect(word.textFormatting(on: .front) == onWords.tiles.first?.frontFormatting)
+        #expect(word.textFormatting(on: .back)?.plainText == word.back)
+        #expect(question.map(\.size) == [.small])
+        #expect(paintingBack.plainText == painting.back)
+        #expect(backLines.first?.isBold == true)
+        #expect(backLines.first?.size == .title)
+        #expect(try engine.cards() == [])
+    }
+
     // Neither deck is added; the grid lays Palabras lindas' 40 cards 4 a row.
-    // Arte argentino's eighth and ninth paintings each have a picture.
+    // Pinturas' eighth and ninth paintings each have a picture.
     @Test(
         "in one of Ficha's decks not added, an arrow key chooses its first card while none is chosen and then moves in its grid, a card the file doesn't hold isn't chosen, the card chosen stays with its deck while the sidebar chooses another, and only the chosen card's pictures are read",
         .bug(id: 598))
     func choosingTheCardsOfAFichaDeck() async throws {
         let words = try await engine.readFichaDeck(.palabrasLindas, at: try fichaDeckFileInTheRepo(of: .palabrasLindas))
-        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
-        let paintings = arte.preview.cards.map(\.content)
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let paintings = pinturas.preview.cards.map(\.content)
         let eighth = try #require(paintings.dropFirst(7).first?.frontImage)
         let ninth = try #require(paintings.dropFirst(8).first?.frontImage)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.palabrasLindas: .success(words), .arteArgentino: .success(arte)])
+        window.offerFichaDecks([.palabrasLindas: .success(words), .pinturas: .success(pinturas)])
         window.choose(.fichaDeck(.palabrasLindas))
 
         var moves: [Int?] = []
@@ -269,18 +314,18 @@ final class FichaDecksTests {
         }
         window.chooseFichaDeckCard(40)
         let afterOutOfRange = window.fichaDeckPreview?.chosenIndex
-        window.choose(.fichaDeck(.arteArgentino))
-        let onArte = try #require(window.fichaDeckPreview)
+        window.choose(.fichaDeck(.pinturas))
+        let onPinturas = try #require(window.fichaDeckPreview)
         window.choose(.fichaDeck(.palabrasLindas))
         let backOnWords = window.fichaDeckPreview?.chosenIndex
-        window.choose(.fichaDeck(.arteArgentino))
+        window.choose(.fichaDeck(.pinturas))
         window.chooseFichaDeckCard(7)
         let painting = try #require(window.fichaDeckPreview)
 
         #expect(moves == [0, 4, 5, 1])
         #expect(afterOutOfRange == 1)
-        #expect(onArte.chosenIndex == nil)
-        #expect(onArte.image(eighth) == nil)
+        #expect(onPinturas.chosenIndex == nil)
+        #expect(onPinturas.image(eighth) == nil)
         #expect(backOnWords == 1)
         #expect(painting.image(eighth) != nil)
         #expect(painting.image(ninth) == nil)
@@ -298,25 +343,29 @@ final class FichaDecksTests {
         return .text(content.front)
     }
 
-    // Flores de Buenos Aires' file is missing, as from a damaged copy of the
-    // app, and Palabras lindas' wasn't read.
+    // Flores de florería's file is missing, as from a damaged copy of the
+    // app: the app reads it where it isn't. Palabras lindas' wasn't read.
     @Test(
-        "the Cards window lists those of Ficha's decks the app could read, in their order, and says why the one it couldn't read isn't there",
-        .bug(id: 458))
+        "the Cards window lists those of Ficha's decks the app could read, in their order, and says why the one it couldn't read isn't there, a missing file naming its deck by its name past its folder",
+        .bug(id: 458), .bug(id: 644))
     func aDeckThatCouldNotBeReadIsNotListed() async throws {
-        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
-        let missing = EngineError.fichaDeckMissing(FichaDeck.floresDeBuenosAires.name)
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let gone = folder.appending(path: "\(FichaDeck.floresDeFloreria.fileName).ficha")
+        let missing = try await #require(throws: EngineError.self) {
+            try await self.engine.readFichaDeck(.floresDeFloreria, at: gone)
+        }
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
 
-        window.offerFichaDecks([.floresDeBuenosAires: .failure(missing), .arteArgentino: .success(arte)])
+        window.offerFichaDecks([.floresDeFloreria: .failure(missing), .pinturas: .success(pinturas)])
 
-        #expect(window.offeredFichaDecks == [.arteArgentino])
-        #expect(window.failure?.action == .readFichaDeck(.floresDeBuenosAires))
+        #expect(missing == .fichaDeckMissing("Flores de florería"))
+        #expect(window.offeredFichaDecks == [.pinturas])
+        #expect(window.failure?.action == .readFichaDeck(.floresDeFloreria))
         #expect(window.failure?.error == missing)
     }
 
-    // The review panel asks for Arte argentino twice while the window asks
+    // The review panel asks for Pinturas twice while the window asks
     // for a new deck's name: once Lucas cancels it, and once its OK makes
     // Historia, which How fast? asks about first, with the sidebar on
     // Lenguaje, where it was.
@@ -324,53 +373,53 @@ final class FichaDecksTests {
         "the review panel's ask for one of Ficha's decks waits while the Cards window asks something else, and How fast? asks for it as soon as that closes, after a new deck's own How fast?, with the sidebar where it was meanwhile",
         .bug(id: 458))
     func anAskForOneOfFichasDecksWaits() async throws {
-        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.arteArgentino: .success(arte)])
+        window.offerFichaDecks([.pinturas: .success(pinturas)])
 
         window.askToMakeDeck()
-        window.askToAddFichaDeck(.arteArgentino)
+        window.askToAddFichaDeck(.pinturas)
         let whileNaming = window.question
         window.cancelQuestion()
         let afterCancel = window.howFast?.subject
         window.cancelQuestion()
         window.choose(.cards(.deck("Lenguaje")))
         window.askToMakeDeck()
-        window.askToAddFichaDeck(.arteArgentino)
+        window.askToAddFichaDeck(.pinturas)
         window.chooseNewDeck("Historia")
         let forTheNewDeck = (window.howFast?.subject, window.sidebarItem)
         window.startHowFast()
         let afterStart = window.howFast?.subject
 
         #expect(whileNaming == .makeDeck)
-        #expect(afterCancel == .fichaDeck(.arteArgentino))
+        #expect(afterCancel == .fichaDeck(.pinturas))
         #expect(forTheNewDeck.0 == .deck("Historia"))
         #expect(forTheNewDeck.1 == .cards(.deck("Lenguaje")))
-        #expect(afterStart == .fichaDeck(.arteArgentino))
-        #expect(window.sidebarItem == .fichaDeck(.arteArgentino))
+        #expect(afterStart == .fichaDeck(.pinturas))
+        #expect(window.sidebarItem == .fichaDeck(.pinturas))
     }
 
     // Lenguaje has serendipia, which the card form's front repeats, while
-    // the sidebar chose Historia; the review panel asks for Arte argentino
+    // the sidebar chose Historia; the review panel asks for Pinturas
     // meanwhile.
     @Test(
         "the review panel's ask for one of Ficha's decks waits while the card form is open, so Show Card shows the card the front repeats, and How fast? asks for it at the window's next read",
         .bug(id: 458))
     func anAskForOneOfFichasDecksWaitsForShowCard() async throws {
-        let arte = try await engine.readFichaDeck(.arteArgentino, at: try fichaDeckFileInTheRepo(of: .arteArgentino))
+        let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         let serendipia = try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
         try engine.makeDeck(named: "Historia")
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
-        window.offerFichaDecks([.arteArgentino: .success(arte)])
+        window.offerFichaDecks([.pinturas: .success(pinturas)])
         window.choose(.cards(.deck("Historia")))
         window.openNewCardForm()
         var draft = try #require(window.cardForm?.draft)
         draft.front.text = "Serendipia"
         window.changeDraft(draft)
-        window.askToAddFichaDeck(.arteArgentino)
+        window.askToAddFichaDeck(.pinturas)
 
         window.showRepeatedCard()
         let shown = (window.sidebarItem, window.selectedRows.map(\.id), window.cardToReveal, window.question)
@@ -381,8 +430,8 @@ final class FichaDecksTests {
         #expect(shown.1 == [serendipia.id])
         #expect(shown.2 == serendipia.id)
         #expect(shown.3 == nil)
-        #expect(window.howFast?.subject == .fichaDeck(.arteArgentino))
-        #expect(window.sidebarItem == .fichaDeck(.arteArgentino))
+        #expect(window.howFast?.subject == .fichaDeck(.pinturas))
+        #expect(window.sidebarItem == .fichaDeck(.pinturas))
     }
 
     // The user is meeting Lenguaje: ubuntu, which goes both ways, was met
@@ -395,8 +444,8 @@ final class FichaDecksTests {
         "How fast? for one of Ficha's decks says when it's all met at each pace, last in the queue and, ticked, first, ahead of every deck, and Start with Faster and Put it first adds it and sets the pace and its place as ficha pace and ficha deck queue --first do",
         .bug(id: 458), .bug(id: 491))
     func howFastForOneOfFichasDecks() async throws {
-        let shipped = try fichaDeckFileInTheRepo(of: .arteArgentino)
-        let name = FichaDeck.arteArgentino.name
+        let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
+        let name = FichaDeck.pinturas.name
         let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
         for each in [engine, ficha] {
             let ubuntu = try newCardInDeck("ubuntu", deck: "Lenguaje", in: each)
@@ -409,11 +458,11 @@ final class FichaDecksTests {
             try newCardInDeck("Bach", deck: "Música", in: each)
         }
         time.advance(by: minutes(1))
-        let file = try await engine.readFichaDeck(.arteArgentino, at: shipped)
+        let file = try await engine.readFichaDeck(.pinturas, at: shipped)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
         window.offerFichaDecks([file.deck: .success(file)])
-        window.choose(.fichaDeck(.arteArgentino))
+        window.choose(.fichaDeck(.pinturas))
 
         window.askToAddFichaDeck()
         let asked = try #require(window.howFast)
@@ -424,7 +473,7 @@ final class FichaDecksTests {
         // What Add Deck… does in the other Ficha, with each pace's finish
         // date there, last, and then first, as `ficha deck queue --first`
         // puts it, and `ficha pace faster`.
-        try ficha.addFichaDeck(try await ficha.readFichaDeck(.arteArgentino, at: shipped))
+        try ficha.addFichaDeck(try await ficha.readFichaDeck(.pinturas, at: shipped))
         let last = try Pace.allCases.map { try finish(of: name, at: $0, in: ficha) }
         try ficha.moveInQueue(deck: name, to: .first)
         let first = try Pace.allCases.map { try finish(of: name, at: $0, in: ficha) }
@@ -433,7 +482,7 @@ final class FichaDecksTests {
         faster.newCardsPerDay = Pace.faster.newCardsPerDay
         try ficha.saveProgressSettings(faster, changedFrom: old)
 
-        #expect(asked.subject == .fichaDeck(.arteArgentino))
+        #expect(asked.subject == .fichaDeck(.pinturas))
         #expect(asked.line == .fichaDeck(cardCount: 50))
         #expect(asked.pace == .steady)
         #expect(asked.decksAhead == ["Lenguaje", "Música"])
@@ -490,7 +539,35 @@ final class FichaDecksTests {
         #expect(try ficha.queue(.defaults).map(\.deck) == [name, "Historia"])
     }
 
-    // The Cards window shows Flores de Buenos Aires, not added, when its
+    // How fast? asks for Pinturas, after its Add Deck…; meanwhile the app
+    // reads Ficha's decks again, and Pinturas' file is gone, as from a copy
+    // of the app damaged while it ran, so Start has no file to add.
+    @Test(
+        "Start in How fast? for one of Ficha's decks whose file the app no longer has adds nothing, keeps asking, and says the deck's file is missing, by its name past its folder",
+        .bug(id: 458), .bug(id: 644))
+    func startWithTheFichaDecksFileGone() async throws {
+        let file = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
+        let gone = folder.appending(path: "\(FichaDeck.pinturas.fileName).ficha")
+        let missing = try await #require(throws: EngineError.self) {
+            try await self.engine.readFichaDeck(.pinturas, at: gone)
+        }
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks([.pinturas: .success(file)])
+        window.choose(.fichaDeck(.pinturas))
+        window.askToAddFichaDeck()
+        window.offerFichaDecks([.pinturas: .failure(missing)])
+        window.dismissFailure()
+
+        window.startHowFast()
+
+        #expect(window.howFast?.subject == .fichaDeck(.pinturas))
+        #expect(window.failure?.action == .addFichaDeck(.pinturas))
+        #expect(window.failure?.error == .fichaDeckMissing("Pinturas"))
+        #expect(try engine.cards() == [])
+    }
+
+    // The Cards window shows Flores de florería, not added, when its
     // cards come into the engine, before the window reads them again, as
     // iCloud would bring them from another Mac where the user added it;
     // then Add Deck… asks How fast?, as the Welcome page's Next does.
@@ -499,19 +576,226 @@ final class FichaDecksTests {
         .bug(id: 641))
     func howFastForAFichaDeckWhoseCardsAreAllTheUsers() async throws {
         let file = try await engine.readFichaDeck(
-            .floresDeBuenosAires, at: try fichaDeckFileInTheRepo(of: .floresDeBuenosAires))
+            .floresDeFloreria, at: try fichaDeckFileInTheRepo(of: .floresDeFloreria))
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
         window.offerFichaDecks([file.deck: .success(file)])
-        window.choose(.fichaDeck(.floresDeBuenosAires))
+        window.choose(.fichaDeck(.floresDeFloreria))
         try engine.addFichaDeck(file)
 
         window.askToAddFichaDeck()
         let asked = try #require(window.howFast)
 
         #expect(file.cardCount == 30)
-        #expect(asked.subject == .fichaDeck(.floresDeBuenosAires))
+        #expect(asked.subject == .fichaDeck(.floresDeFloreria))
         #expect(asked.line == .allYours(cardCount: 30))
+    }
+
+    @Test(
+        "App/FichaDecks holds the eight decks' files, each read with no line left out, with its emoji and its description, and FichaDeck lists them by folder: Flores, Arte argentino, Palabras",
+        .bug(id: 644))
+    func eightDecksByFolder() async throws {
+        let decks = RepoText.repo.appending(path: "App/FichaDecks", directoryHint: .isDirectory)
+        let names = try FileManager.default.contentsOfDirectory(atPath: decks.path(percentEncoded: false))
+            .filter { $0.hasSuffix(".ficha") }.sorted()
+        var leftOut: [String] = []
+        var undescribed: [FichaDeck] = []
+        for deck in FichaDeck.allCases {
+            let file = try await engine.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
+            leftOut += file.file.leftOut.map { "\(deck.fileName): \($0)" }
+            if file.emoji == nil || (file.description ?? "").isEmpty {
+                undescribed.append(deck)
+            }
+        }
+
+        #expect(names == FichaDeck.allCases.map { "\($0.fileName).ficha" }.sorted())
+        #expect(leftOut == [])
+        #expect(undescribed == [])
+        #expect(
+            FichaDeck.allCases.map { "\($0.folder) › \($0.shownName)" } == [
+                "Flores › Flores de Argentina", "Flores › Flores de florería", "Flores › Flores del mundo",
+                "Arte argentino › Pinturas", "Arte argentino › Esculturas",
+                "Palabras › Palabras lindas", "Palabras › Lunfardo", "Palabras › Originarias",
+            ])
+    }
+
+    // The user has no folder yet: a deck of their own, Lenguaje, with a card.
+    @Test(
+        "each of Ficha's decks' cards name its whole name with its folder, so adding it brings it into its folder, made when the user has none by that name, and its tile and its head show its name past the folder",
+        .bug(id: 644), arguments: FichaDeck.allCases)
+    func eachDeckComesIntoItsFolder(deck: FichaDeck) async throws {
+        try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
+        let file = try await engine.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
+        let foldersBefore = try engine.decks().compactMap(\.folder)
+        let preview = FichaDeckPreview(file)
+
+        try engine.addFichaDeck(file)
+        let added = try #require(try engine.decks().first { $0.name == deck.name })
+
+        #expect(deck.name == "\(deck.folder)::\(deck.shownName)")
+        #expect(file.preview.cards.allSatisfy { $0.deck == deck.name })
+        #expect(foldersBefore == [])
+        #expect(added.folder == deck.folder)
+        #expect(added.titleInFolder == deck.shownName)
+        #expect(preview.title == [file.emoji, deck.shownName].compactMap(\.self).joined(separator: " "))
+    }
+
+    @Test("Flores de Argentina holds 30 cards, and its first is the ceibo, Erythrina crista-galli", .bug(id: 644))
+    func theCeiboComesFirst() async throws {
+        let file = try await engine.readFichaDeck(
+            .floresDeArgentina, at: try fichaDeckFileInTheRepo(of: .floresDeArgentina))
+        let first = try #require(file.preview.cards.first?.content)
+
+        #expect(file.cardCount == 30)
+        #expect(first.back.components(separatedBy: "\n").prefix(2) == ["Ceibo", "Erythrina crista-galli"])
+    }
+
+    // A picture card's back: its name, in bold at Title; a flower's scientific
+    // name, in italics, in green, at Body; the lines that go with it, plain at
+    // Body; and its credit, in Small italics, gray. A word card's front: the
+    // word, in Serif at Title; its back what it means, plain at Body, then
+    // where it comes from in italics. Each side's formatting reads as its
+    // text.
+    @Test(
+        "every card with a picture has its deck's question as its front's text, in Small and gray, and a back in ADR 0054's order, with its formatting, its middle lines plain but a flower's scientific name, and every word card its word in Serif at Title, what it means plain, and where it comes from in italics",
+        .bug(id: 644), arguments: FichaDeck.allCases)
+    func everyCardHasItsQuestionAndItsFormattedBack(deck: FichaDeck) async throws {
+        let file = try await engine.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
+        let cards = file.preview.cards.map(\.content)
+        let isFlower = [FichaDeck.floresDeArgentina, .floresDeFloreria, .floresDelMundo].contains(deck)
+        let question: String? =
+            switch deck {
+            case .floresDeArgentina, .floresDeFloreria, .floresDelMundo: "¿Qué flor es?"
+            case .pinturas: "¿Qué cuadro es?"
+            case .esculturas: "¿Qué escultura es?"
+            case .palabrasLindas, .lunfardo, .originarias: nil
+            }
+        // A line with no mark: Body, in the system's font and the text's
+        // own color.
+        let plain = Formatting.Marks()
+        var wrong: [String] = []
+
+        for card in cards {
+            let front = lineMarks(card.frontHTML)
+            let back = lineMarks(card.backHTML)
+            let frontReads = card.frontHTML.map { Formatting(html: $0).plainText } == card.front
+            let backReads = card.backHTML.map { Formatting(html: $0).plainText } == card.back
+            if let question {
+                let frontIsQuestion =
+                    card.front == question && card.frontImage != nil && front.count == 1
+                    && front.first.map { $0.size == .small && isGray($0.color) && !$0.isBold } == true
+                let scientificName = Formatting.Marks(isItalic: true, color: back.dropFirst().first?.color)
+                let backIsInOrder =
+                    back.count == 4 && back[0].isBold && back[0].size == .title
+                    && (isFlower ? back[1] == scientificName && isGreen(back[1].color) : back[1] == plain)
+                    && back[2] == plain
+                    && back[3].isItalic && back[3].size == .small && isGray(back[3].color)
+                if !frontIsQuestion || !backIsInOrder || !frontReads || !backReads {
+                    wrong.append(card.back.components(separatedBy: "\n").first ?? card.back)
+                }
+            } else {
+                let frontIsWord =
+                    front.count == 1 && front.first.map { $0.font == .serif && $0.size == .title } == true
+                let backIsInOrder = back.count == 2 && back[0] == plain && back[1].isItalic
+                if !frontIsWord || !backIsInOrder || !frontReads || !backReads {
+                    wrong.append(card.front)
+                }
+            }
+        }
+
+        #expect(cards.count == fichaDeckSizes[deck])
+        #expect(wrong == [])
+    }
+
+    @Test(
+        "every image of the decks of flowers, Pinturas and Esculturas is 4:3, within a hundredth, at most 1200 px wide, with no location in its metadata",
+        .bug(id: 644))
+    func everyImageIsFourByThree() async throws {
+        var wrong: [String] = []
+        var count = 0
+        for deck in FichaDeck.allCases where fichaDeckPictures[deck] != 0 {
+            let file = try await engine.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
+            for (name, image) in file.preview.images {
+                count += 1
+                let properties =
+                    CGImageSourceCreateWithData(image.data as CFData, nil)
+                    .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any] ?? [:]
+                let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+                let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+                let isFourByThree = height > 0 && abs(Double(width) / Double(height) - 4.0 / 3.0) <= 0.01
+                if !isFourByThree || width > 1200 || properties[kCGImagePropertyGPSDictionary] != nil {
+                    wrong.append("\(deck.fileName) \(name.rawValue): \(width)×\(height)")
+                }
+            }
+        }
+
+        #expect(count == fichaDeckPictures.values.reduce(0, +))
+        #expect(wrong == [])
+    }
+
+    // The user added Arte argentino, the first edition of Pinturas, with its
+    // paintings alone on their fronts and their backs as plain text, and
+    // reviewed its first card. The second edition's fronts carry its
+    // question, so none of its cards repeats one of theirs.
+    @Test(
+        "a user who added Arte argentino, the first edition of Pinturas, keeps it as it is, and the second edition's Pinturas, whose fronts changed, is offered as not added, and comes in whole beside it",
+        .bug(id: 644))
+    func aFirstEditionDeckWhoseFrontsChangedStaysAsItIs() async throws {
+        let shipped = try fichaDeckFileInTheRepo(of: .pinturas)
+        try await engine.addDeck(at: try await firstEdition(of: shipped, as: "Arte argentino"))
+        try engine.meet(try #require(try engine.cards().first))
+        let before = try engine.cards()
+        let file = try await engine.readFichaDeck(.pinturas, at: shipped)
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+
+        window.offerFichaDecks([.pinturas: .success(file)])
+        let offered = window.sidebarSections.compactMap { section -> [FichaDeck]? in
+            guard case .fichaDecks(let files) = section else { return nil }
+            return files.map(\.deck)
+        }
+        let isAdded = try engine.hasAdded(file)
+        let added = try engine.addFichaDeck(file)
+
+        #expect(before.count == 50)
+        #expect(before.allSatisfy { $0.deck == "Arte argentino" && $0.front.isEmpty })
+        #expect(offered == [[.pinturas]])
+        #expect(!isAdded)
+        #expect(added.added == 50)
+        #expect(try engine.cards().filter { $0.deck == "Arte argentino" } == before)
+        #expect(try engine.cards().count { $0.deck == FichaDeck.pinturas.name } == 50)
+    }
+
+    // The user added Palabras lindas' first edition, out of any folder, with
+    // its words and their backs as plain text, and reviewed its first card.
+    // The second edition keeps its words and their backs, and adds their
+    // formatting beside them, so each of its cards repeats one of theirs, and
+    // the deck counts as added: Lucas starts his cards over rather than keep
+    // the first edition (#644).
+    @Test(
+        "a user who added the first edition of Palabras lindas, whose words and backs the second edition keeps, has the second edition counted as added: the Cards window doesn't offer it, and adding it brings none of its cards",
+        .bug(id: 644))
+    func theFirstEditionOfPalabrasLindasCountsAsAdded() async throws {
+        let shipped = try fichaDeckFileInTheRepo(of: .palabrasLindas)
+        try await engine.addDeck(at: try await firstEdition(of: shipped, as: "Palabras lindas"))
+        try engine.meet(try #require(try engine.cards().first))
+        let before = try engine.cards()
+        let file = try await engine.readFichaDeck(.palabrasLindas, at: shipped)
+        let lunfardo = try await engine.readFichaDeck(.lunfardo, at: try fichaDeckFileInTheRepo(of: .lunfardo))
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+
+        window.offerFichaDecks([.palabrasLindas: .success(file), .lunfardo: .success(lunfardo)])
+        let offered = window.offeredFichaDecks
+        let isAdded = try engine.hasAdded(file)
+        let added = try engine.addFichaDeck(file)
+
+        #expect(before.count == 40)
+        #expect(before.allSatisfy { $0.deck == "Palabras lindas" && $0.frontHTML == nil && $0.backHTML == nil })
+        #expect(offered == [.lunfardo])
+        #expect(isAdded)
+        #expect(added.added == 0)
+        #expect(try engine.cards() == before)
     }
 
     /// When the new cards of `deck` in `engine`'s queue are all met at
@@ -531,13 +815,13 @@ final class FichaDecksTests {
         return try ficha.cards()
     }
 
-    /// Adds Arte argentino from `shipped` to a Ficha on the database in the
+    /// Adds Pinturas from `shipped` to a Ficha on the database in the
     /// folder `data`, as Add Deck… does, meets its first two cards, and
     /// reviews the first again once it's due; and returns its cards and the
     /// review log as they are then, once that Ficha is gone.
-    private func addArte(from shipped: URL, in data: URL) async throws -> (cards: [Card], log: [ReviewLogEntry]) {
+    private func addPinturas(from shipped: URL, in data: URL) async throws -> (cards: [Card], log: [ReviewLogEntry]) {
         let ficha = try Engine(location: .folder(data), time: time, ids: CountingIDSource(), calendar: calendar)
-        let file = try await ficha.readFichaDeck(.arteArgentino, at: shipped)
+        let file = try await ficha.readFichaDeck(.pinturas, at: shipped)
         try ficha.addFichaDeck(file)
         let cards = try ficha.cards()
         try #require(cards.count == 50)
@@ -547,10 +831,10 @@ final class FichaDecksTests {
         return (try ficha.cards(), try ficha.reviewLog())
     }
 
-    /// A newer file of Arte argentino than `shipped`, as an update of the app
+    /// A newer file of Pinturas than `shipped`, as an update of the app
     /// could bring: its cards, with the first one's back changed, and one
     /// card more, exported as Ficha exports a deck, from a Ficha of its own.
-    private func newerArte(than shipped: URL) async throws -> URL {
+    private func newerPinturas(than shipped: URL) async throws -> URL {
         let ficha = try Engine(location: .inMemory, time: time, calendar: calendar)
         try await ficha.addDeck(at: shipped)
         let first = try #require(try ficha.cards().first)
@@ -559,13 +843,46 @@ final class FichaDecksTests {
             frontImage: first.frontImage, backImage: first.backImage)
         try ficha.edit(first.id, with: changed)
         let more = try card(nil, front: "Una pintura más", back: "De alguien.")
-        try ficha.create(more, deck: FichaDeck.arteArgentino.name)
+        try ficha.create(more, deck: FichaDeck.pinturas.name)
         let newer = folder.appending(path: "Newer", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: newer, withIntermediateDirectories: true)
-        let file = newer.appending(path: "\(FichaDeck.arteArgentino.fileName).ficha")
-        try ficha.export(.deck(FichaDeck.arteArgentino.name), to: file)
+        let file = newer.appending(path: "\(FichaDeck.pinturas.fileName).ficha")
+        try ficha.export(.deck(FichaDeck.pinturas.name), to: file)
         return file
     }
+
+    /// A first edition of the one of Ficha's decks `shipped` holds, as the
+    /// app brought it before ADR 0054: the deck `name`, out of any folder,
+    /// its sides as plain text, with no formatting, and a picture card's
+    /// front its picture alone, with no question, made from `shipped`'s
+    /// cards in a Ficha of its own and exported as Ficha exports a deck.
+    private func firstEdition(of shipped: URL, as name: String) async throws -> URL {
+        let ficha = try Engine(location: .inMemory, time: time, calendar: calendar)
+        try await ficha.addDeck(at: shipped)
+        for old in try ficha.cards() {
+            let content = try card(
+                old.type, front: old.frontImage == nil ? old.front : "", back: old.back, source: old.source,
+                frontImage: old.frontImage)
+            try ficha.edit(old.id, with: content, deck: name)
+        }
+        let file = folder.appending(path: "\(name).ficha")
+        try ficha.export(.deck(name), to: file)
+        return file
+    }
+}
+
+/// How many cards each of Ficha's decks holds (ADR 0054): thirty to a new
+/// deck but Esculturas, whose sculptures the copyright's rule limits, and
+/// the first edition's forty words and fifty paintings.
+let fichaDeckSizes: [FichaDeck: Int] = [
+    .floresDeArgentina: 30, .floresDeFloreria: 30, .floresDelMundo: 30, .pinturas: 50, .esculturas: 14,
+    .palabrasLindas: 40, .lunfardo: 30, .originarias: 30,
+]
+
+/// How many of each deck's cards have a picture: all of a deck of flowers,
+/// Pinturas and Esculturas, none of a deck of words.
+let fichaDeckPictures: [FichaDeck: Int] = fichaDeckSizes.reduce(into: [:]) { pictures, size in
+    pictures[size.key] = [.palabrasLindas, .lunfardo, .originarias].contains(size.key) ? 0 : size.value
 }
 
 /// Whether `line` credits a picture as Ficha's decks do: "Imagen: <author> ·
@@ -595,6 +912,41 @@ private func isLicense(_ license: String) -> Bool {
     return false
 }
 
+/// The marks of each line of the side `html` holds, a line's runs all with
+/// the same marks, as Ficha's decks write them, which the line's first run
+/// with text gives: none for a side with no HTML.
+private func lineMarks(_ html: String?) -> [Formatting.Marks] {
+    guard let html else { return [] }
+    var lines: [Formatting.Marks?] = [nil]
+    for block in Formatting(html: html).blocks {
+        guard case .paragraph(let runs) = block else { continue }
+        for run in runs {
+            for (index, piece) in run.text.components(separatedBy: "\n").enumerated() {
+                if index > 0 {
+                    lines.append(nil)
+                }
+                if !piece.isEmpty, lines[lines.count - 1] == nil {
+                    lines[lines.count - 1] = run.marks
+                }
+            }
+        }
+    }
+    return lines.map { $0 ?? Formatting.Marks() }
+}
+
+/// Whether `color` is a gray: its three channels within 8 of one another.
+private func isGray(_ color: Formatting.Color?) -> Bool {
+    guard let color else { return false }
+    let channels = [Int(color.red), Int(color.green), Int(color.blue)]
+    return (channels.max() ?? 0) - (channels.min() ?? 0) <= 8
+}
+
+/// Whether `color` is a green: its green channel above its red and its blue.
+private func isGreen(_ color: Formatting.Color?) -> Bool {
+    guard let color else { return false }
+    return color.green > color.red && color.green > color.blue
+}
+
 /// The file of `deck`, one of Ficha's decks, in the repo's `App/FichaDecks/`,
 /// five folders up from this file, which the app bundles: the test fails
 /// while it isn't there.
@@ -605,7 +957,7 @@ func fichaDeckFileInTheRepo(of deck: FichaDeck) throws -> URL {
         .appending(path: "App/FichaDecks/\(deck.fileName).ficha")
     try #require(
         FileManager.default.fileExists(atPath: file.path(percentEncoded: false)),
-        "App/FichaDecks/\(deck.fileName).ficha isn't in the repo: add the file of \(deck.name).")
+        "App/FichaDecks/\(deck.fileName).ficha isn't in the repo: add the file of \(deck.shownName).")
     return file
 }
 

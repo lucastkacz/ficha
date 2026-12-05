@@ -1,30 +1,60 @@
 import FichaCore
 import Foundation
 
-// Ficha's decks (ADR 0040, #458): three small decks that come inside the app,
-// in Spanish for now, each a deck's `.ficha` in its resources, as Ficha
-// writes one (ADR 0044, `DeckFile.swift`), whose `deck.json` holds its emoji
-// and description, which comes in as any deck's file does, and never from
-// the network (ADR 0017). The app gives FichaData each file's URL, from its
-// bundle; the render tool and the tests find them in the repo's
-// `App/FichaDecks/`. Opening the app never imports, updates or touches one:
-// only Add Deck… does, so an update of the app leaves a deck the user added,
-// and its progress, as they were.
+// Ficha's decks (ADR 0040, #458; ADR 0054, #644): eight small decks that
+// come inside the app, in three folders, in Spanish for now, each a deck's
+// `.ficha` in its resources, as Ficha writes one (ADR 0044, `DeckFile.swift`),
+// whose `deck.json` holds its whole name, emoji and description, which comes
+// in as any deck's file does, and never from the network (ADR 0017). The app
+// gives FichaData each file's URL, from its bundle; the render tool and the
+// tests find them in the repo's `App/FichaDecks/`. Opening the app never
+// imports, updates or touches one: only Add Deck… does, so an update of the
+// app leaves a deck the user added, and its progress, as they were, a deck of
+// the first edition too (ADR 0054).
 
-/// One of Ficha's decks, in the order the Cards window offers them.
+/// One of Ficha's decks, in the order the Cards window, the Welcome page and
+/// the review panel offer them: by folder, Flores, Arte argentino and
+/// Palabras, each folder's decks in its order (ADR 0054).
 public enum FichaDeck: String, Sendable, CaseIterable {
+    case floresDeArgentina = "flores-de-argentina"
+    case floresDeFloreria = "flores-de-floreria"
+    case floresDelMundo = "flores-del-mundo"
+    case pinturas = "pinturas"
+    case esculturas = "esculturas"
     case palabrasLindas = "palabras-lindas"
-    case arteArgentino = "arte-argentino"
-    case floresDeBuenosAires = "flores-de-buenos-aires"
+    case lunfardo = "lunfardo"
+    case originarias = "originarias"
 
-    /// The deck's whole name, which each of its cards names in its file's
-    /// Deck column, and which it comes into.
-    public var name: String {
+    /// The folder it comes into, its whole name's first level (ADR 0052),
+    /// which an import makes when the user has none by that name.
+    public var folder: String {
         switch self {
-        case .palabrasLindas: "Palabras lindas"
-        case .arteArgentino: "Arte argentino"
-        case .floresDeBuenosAires: "Flores de Buenos Aires"
+        case .floresDeArgentina, .floresDeFloreria, .floresDelMundo: "Flores"
+        case .pinturas, .esculturas: "Arte argentino"
+        case .palabrasLindas, .lunfardo, .originarias: "Palabras"
         }
+    }
+
+    /// Its name past the folder, as its tile, its head and the Welcome page
+    /// show it: "Flores de Argentina".
+    public var shownName: String {
+        switch self {
+        case .floresDeArgentina: "Flores de Argentina"
+        case .floresDeFloreria: "Flores de florería"
+        case .floresDelMundo: "Flores del mundo"
+        case .pinturas: "Pinturas"
+        case .esculturas: "Esculturas"
+        case .palabrasLindas: "Palabras lindas"
+        case .lunfardo: "Lunfardo"
+        case .originarias: "Originarias"
+        }
+    }
+
+    /// The deck's whole name, its folder's and its own, as
+    /// "Flores::Flores de Argentina", which each of its cards names in its
+    /// file's Deck column, and which it comes into.
+    public var name: String {
+        [folder, shownName].joined(separator: TagPath.separator)
     }
 
     /// Its file's name in the app's resources, `App/FichaDecks/` in the repo,
@@ -114,6 +144,10 @@ public struct FichaDeckPreview: Sendable {
         /// The front's text, empty when it has none, which names the tile
         /// for VoiceOver, a picture's too.
         public let front: String
+        /// The formatting of the front's text, which a tile of its text
+        /// shows it with, as an added deck's tile does, or nil when it has
+        /// none (`CardContent.textFormatting(on:)`, #644).
+        public let frontFormatting: Formatting?
     }
 
     /// The deck.
@@ -126,10 +160,10 @@ public struct FichaDeckPreview: Sendable {
     private let file: FichaDeckFile
 
     /// What names it above its cards, at the top of the Welcome page's
-    /// preview: its emoji, when its file has one, and its name, as its file
-    /// writes them, in Spanish for now (ADR 0040), so verbatim.
+    /// preview: its emoji, when its file has one, and its name past its
+    /// folder, in Spanish for now (ADR 0040), so verbatim.
     public var title: String {
-        [file.emoji, deck.name].compactMap(\.self).joined(separator: " ")
+        [file.emoji, deck.shownName].compactMap(\.self).joined(separator: " ")
     }
 
     /// How many cards its file holds, which the Welcome page's preview says
@@ -138,7 +172,9 @@ public struct FichaDeckPreview: Sendable {
         file.cardCount
     }
 
-    /// The chosen card, whole, or nil until one is chosen.
+    /// The chosen card, whole, its sides' formatting too, which shows as an
+    /// added card's does (`CardContent.textFormatting(on:)`, #644), or nil
+    /// until one is chosen.
     public var chosenCard: CardContent? {
         chosenIndex.map { file.preview.cards[$0].content }
     }
@@ -170,7 +206,8 @@ public struct FichaDeckPreview: Sendable {
             let content = card.content
             let face = CardsWindowState.Tile.Face(
                 front: content.front, image: content.frontImage, sound: content.frontSound)
-            return Tile(id: index, face: face, front: content.front)
+            return Tile(
+                id: index, face: face, front: content.front, frontFormatting: content.textFormatting(on: .front))
         }
     }
 
@@ -210,7 +247,7 @@ extension Engine {
     public func readFichaDeck(_ deck: FichaDeck, at file: URL) async throws(EngineError) -> FichaDeckFile {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
             logger.error("The file of one of Ficha's decks isn't there: \(deck.fileName, privacy: .public).ficha")
-            throw .fichaDeckMissing(deck.name)
+            throw .fichaDeckMissing(deck.shownName)
         }
         return FichaDeckFile(deck: deck, file: try await readDeckFile(at: file))
     }
@@ -223,7 +260,10 @@ extension Engine {
     /// repeats one (`repeatedCards(of:in:)`), with its back as the file has
     /// it: so a card of the user's own with a word of Palabras lindas on its
     /// front, such as "serendipia", doesn't count, and an update of the app
-    /// that changes a card's back still finds the deck by the others.
+    /// that changes a card's back still finds the deck by the others. A deck
+    /// of the first edition whose cards the second keeps, as Palabras lindas'
+    /// words and backs, counts the second as added; one whose fronts changed,
+    /// as a picture card's, which now asks its question, doesn't (#644).
     public func hasAdded(_ file: FichaDeckFile) throws(EngineError) -> Bool {
         try !fichaDecks(among: [file], added: true).isEmpty
     }
