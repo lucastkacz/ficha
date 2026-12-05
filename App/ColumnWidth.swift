@@ -1,4 +1,5 @@
 import AppKit
+import FichaCore
 import SwiftUI
 
 /// The width a table's column needs for its header and the texts of its cells
@@ -13,15 +14,18 @@ import SwiftUI
 enum ColumnWidth {
     /// The width that fits `header`, semibold and with the sort indicator
     /// after it as when the table is sorted by the column, if the column
-    /// `sorts`, and each of `cells`. Every column that sorts has that room
-    /// from the start, since a table keeps a column's width when its order
-    /// changes.
-    static func fitting(header: String, cells: [String] = [], sorts: Bool = true) -> CGFloat {
+    /// `sorts`, and each of `cells`, which draw at the app's size, `size`,
+    /// in Body scaled, as a window's root sets it (`sizedAsTheApp(_:)`), while
+    /// the header is AppKit's and keeps macOS's size (ADR 0056). Every column
+    /// that sorts has that room from the start, since a table keeps a
+    /// column's width when its order changes.
+    static func fitting(header: String, cells: [String] = [], sorts: Bool = true, at size: CardSize) -> CGFloat {
         let headerWidth =
             sorts
             ? header.width(in: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)) + 24
             : header.width(in: .systemFont(ofSize: NSFont.smallSystemFontSize)) + 6
-        let cellWidth = (cells.map { $0.width(in: .systemFont(ofSize: NSFont.systemFontSize)) }.max() ?? 0) + 6
+        let cellFont = NSFont.systemFont(ofSize: CGFloat(size.scaled(NSFont.systemFontSize)))
+        let cellWidth = (cells.map { $0.width(in: cellFont) }.max() ?? 0) + CGFloat(size.scaled(6))
         return max(headerWidth, cellWidth).rounded(.up)
     }
 
@@ -62,14 +66,15 @@ struct FittedColumn {
     let max: CGFloat?
 
     /// `header`'s column, whose cells show `cells`, the longest texts they
-    /// show in the app's language, and which `sorts` or not, with English's
-    /// widths, `min`, `ideal` and `max`: a width not given stays SwiftUI's,
-    /// but the least, which is the fitted width then.
+    /// show in the app's language, at the app's size, `size`, and which
+    /// `sorts` or not, with English's widths, `min`, `ideal` and `max`: a
+    /// width not given stays SwiftUI's, but the least, which is the fitted
+    /// width then.
     init(
-        _ header: String, cells: [String] = [], sorts: Bool = true, min: CGFloat = 0, ideal: CGFloat? = nil,
-        max: CGFloat? = nil
+        _ header: String, cells: [String] = [], sorts: Bool = true, at size: CardSize, min: CGFloat = 0,
+        ideal: CGFloat? = nil, max: CGFloat? = nil
     ) {
-        let fitted = ColumnWidth.fitting(header: header, cells: cells, sorts: sorts)
+        let fitted = ColumnWidth.fitting(header: header, cells: cells, sorts: sorts, at: size)
         self.header = header
         self.min = Swift.max(min, fitted)
         self.ideal = ideal.map { Swift.max($0, fitted) }

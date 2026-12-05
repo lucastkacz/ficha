@@ -291,6 +291,8 @@ private struct TwoLineRow<Title: View, Detail: View, Control: View>: View {
 struct CopiesTable: View {
     let model: AppModel
     let width: CGFloat
+    /// The app's size, which the table's cells draw at.
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         switch model.backups.copies {
@@ -299,7 +301,7 @@ struct CopiesTable: View {
                 .foregroundStyle(.secondary)
         case .success(let copies)?:
             // The grouped form puts the table 20 points in from each side.
-            let columns = CopyTableColumns(now: model.now, tableWidth: width - 2 * 20)
+            let columns = CopyTableColumns(now: model.now, tableWidth: width - 2 * 20, at: appSize)
             Table(copies, selection: selection) {
                 TableColumn(Text(columns.saved.header)) {
                     Text($0.savedAt.formatted(CopyTableColumns.savedAt))
@@ -318,7 +320,7 @@ struct CopiesTable: View {
                 }
                 .width(fitting: columns.size)
             }
-            .frame(height: 200)
+            .frame(height: CGFloat(appSize.scaled(200)))
         case nil:
             EmptyView()
         }
