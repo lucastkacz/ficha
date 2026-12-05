@@ -716,6 +716,47 @@ final class FichaDecksTests {
         #expect(try engine.cards().count == 1)
     }
 
+    // Two decks' .ficha files, as a folder's decks come in one after another:
+    // Viajes repeats Capitales' Roma, with another back, which Ficha's decks
+    // don't do today. Another Ficha adds them one after another.
+    @Test(
+        "How fast? counts once a card two of a folder's decks hold, as adding them one after another brings it once",
+        .bug(id: 645))
+    func howFastCountsOnceACardTwoDecksHold() async throws {
+        let capitales = folder.appending(path: "Capitales.ficha")
+        let viajes = folder.appending(path: "Viajes.ficha")
+        let capitalesText = """
+            #separator:tab
+            #html:false
+            #columns:Front\tBack\tDeck
+            París\tEn Francia.\tCapitales
+            Roma\tEn Italia.\tCapitales
+
+            """
+        let viajesText = """
+            #separator:tab
+            #html:false
+            #columns:Front\tBack\tDeck
+            Roma\tLa ciudad eterna.\tViajes
+            Lima\tEn Perú.\tViajes
+
+            """
+        try writeDeckFile(at: capitales, text: capitalesText)
+        try writeDeckFile(at: viajes, text: viajesText)
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        var added = 0
+        for file in [capitales, viajes] {
+            added += try ficha.addDeck(try await ficha.readDeckFile(at: file)).added
+        }
+        let files = [try await engine.readDeckFile(at: capitales), try await engine.readDeckFile(at: viajes)]
+
+        let counted = try engine.cardsForHowFast(adding: files)
+
+        #expect(added == 3)
+        #expect(counted.cardCount == added)
+        #expect(try engine.cards().isEmpty)
+    }
+
     // As above, serendipia is new in Lenguaje, a minute before. Another
     // Ficha adds the three decks, puts them first in the folder's order, the
     // last first, as `ficha deck queue <deck> --first` does for each, and
