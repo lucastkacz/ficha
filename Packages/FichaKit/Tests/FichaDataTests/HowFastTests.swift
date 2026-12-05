@@ -193,6 +193,32 @@ final class HowFastTests {
         #expect(try engine.queue(settings).map(\.deck) == ["Historia", "Arte"])
     }
 
+    // The user is meeting Arte, and Coliseo came into Historia, a deck of
+    // theirs, a minute later, so Historia is behind Arte in the queue.
+    @Test(
+        "the New Deck sheet's Create with Put it first ticked and the name of a deck the sidebar lists chooses that deck and leaves the queue as it was",
+        .bug(id: 662))
+    func createWithTheNameOfADeckListedMovesNothing() throws {
+        try meetArte(in: engine)
+        time.advance(by: minutes(1))
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let queue = try engine.queue(settings)
+        var window = openWindow()
+
+        window.askToMakeDeck()
+        let asked = window.newDeckSheet
+        window.putNewDeckFirst(true)
+        let ticked = window.newDeckSheet
+        window.chooseNewDeck("Historia")
+
+        #expect(queue.map(\.deck) == ["Arte", "Historia"])
+        #expect(asked?.decksAhead == ["Arte", "Historia"])
+        #expect(ticked?.putsFirst == true)
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.queue(settings) == queue)
+    }
+
     // Historia's .ficha opens first while the user has no deck, and again
     // once Arte is theirs: the foot's sentence said it only then.
     @Test(
