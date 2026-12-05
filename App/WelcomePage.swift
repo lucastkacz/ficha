@@ -28,7 +28,7 @@ final class WelcomeWindow: NSWindow {
 
     /// The window for `app`'s page, closed, drawing `page`, which the engine
     /// opened, 732 by 590 points on every step, larger only when a step's
-    /// text, tiles or buttons need more in the app's language (#639), with
+    /// text or buttons need more in the app's language (#639), with
     /// its animation moving as `animation` says, which only `make render`
     /// stills, and taking Ficha's decks once `readFichaDecks` read them, away
     /// from the main actor, nil when `make render` gave `page` them itself.
@@ -399,10 +399,10 @@ private struct WelcomePage: View {
                             """))
             }
             // As wide as the step, with the tiles' room for their rings, and
-            // no wider, so the tiles' text wraps in them; and taking the
-            // height the page leaves them, asking for none, so the page's
-            // least size, not how many tiles there are, sets the page's: 732
-            // by 590.
+            // wider only when the step's buttons make it so, the tiles kept
+            // at its leading edge; and taking the height the page leaves
+            // them, asking for none, so the page's least size, not how many
+            // tiles there are, sets the page's: 732 by 590.
             .frame(
                 minWidth: Self.stepSize.width + 8, idealWidth: Self.stepSize.width + 8, maxWidth: .infinity,
                 minHeight: 0, idealHeight: 0, maxHeight: .infinity, alignment: .top
@@ -526,6 +526,8 @@ private struct WelcomePage: View {
         let rows = stride(from: 0, to: items.count, by: perRow).map { start in
             Array(start..<min(start + perRow, items.count))
         }
+        // At the step's leading edge, under its title, also when a row is
+        // short, as a folder of two decks or Make my own deck alone.
         return VStack(alignment: .leading, spacing: spacing) {
             ForEach(rows, id: \.self) { row in
                 HStack(alignment: .top, spacing: spacing) {
@@ -539,6 +541,8 @@ private struct WelcomePage: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(width: Self.stepSize.width, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// One folder of Ficha's decks as a tile, which a click opens (#651):

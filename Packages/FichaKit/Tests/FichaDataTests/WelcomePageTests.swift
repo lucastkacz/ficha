@@ -890,9 +890,10 @@ struct WelcomePageTests {
 
     // The user opens the folder Flores, tries a deck of Palabras, Make my
     // own deck and Skip there, picks Flores del mundo, tries the folder
-    // Palabras, goes Back, and tries Make my own deck with the folders.
+    // Palabras, goes Back, and picks Make my own deck with the folders,
+    // where Back does nothing.
     @Test(
-        "choosing a folder on the Welcome page shows its decks not added, in order, a deck is picked only from the folder open, Next is off until one is, another folder opens only from the folders, Back returns to them with no pick, and Skip and Make my own deck stay with the folders",
+        "choosing a folder on the Welcome page shows its decks not added, in order, a deck is picked only from the folder open, Next is off until one is, another folder opens only from the folders, Back returns to them with no pick and does nothing there, and Skip and Make my own deck stay with the folders",
         .bug(id: 651))
     func choosingAFolderShowsItsDecksAndBackReturnsToTheFolders() async throws {
         let decks = try await fichaDecksInTheRepo()
@@ -928,6 +929,7 @@ struct WelcomePageTests {
         page.chooseFolder("Esculturas")
         let openOnANameNotAFolder = page.openFolder
         page.chooseOwnDeck(true)
+        page.goBack()
 
         #expect(open == "Flores")
         #expect(shown == [.floresDeArgentina, .floresDelMundo])

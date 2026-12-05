@@ -257,8 +257,8 @@ enum Window: String, CaseIterable {
     /// category, or make your own deck." (#638, #651), with the folders of
     /// Ficha's decks, read from the repo's `App/FichaDecks/`, as tiles, two a
     /// row, Flores, Arte argentino and Palabras, each with its decks' emoji,
-    /// its name and "3 decks · 90 cards", then Make my own deck, Skip, and
-    /// Next, off until a pick.
+    /// its name and how many decks and cards it brings, as Flores' "3 decks
+    /// · 90 cards", then Make my own deck, Skip, and Next, off until a pick.
     case welcomeDecks = "welcome-decks"
     /// The same once Flores de florería's cards came into the tool's
     /// engine while the page was open, as iCloud brings them from another
@@ -925,10 +925,11 @@ func newUsersEngine() throws -> Engine {
 /// the folders with Make my own deck picked and named Mis palabras, when
 /// `makingOwnDeck`; the folders of a user who has all of Ficha's decks
 /// already, when `allAdded`; or the preview in the folder's place, open on
-/// `previewing` with its first card chosen, when it names a deck, or, when `choosingTallestCard`, the card that draws tallest at its
-/// trailing side, by its picture and its text (`tallestCard(in:)`); How
-/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the
-/// user's own deck, named Mis palabras, was picked and Next went on; whether
+/// `previewing` with its first card chosen, when it names a deck, or, when
+/// `choosingTallestCard`, the card that draws tallest at its trailing side,
+/// by its picture and its text (`tallestCard(in:)`); How fast?, once
+/// `picking`, one of Ficha's decks, or, when it's nil, the user's own deck,
+/// named Mis palabras, was picked and Next went on; whether
 /// Ficha opens at login, once Next went on from How fast?, when the page
 /// asks; or Shall we begin?, once Not Now added the deck picked. A button's
 /// keyboard shortcut prints what the page did, as the app would take it. The
