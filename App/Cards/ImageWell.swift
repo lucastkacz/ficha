@@ -43,7 +43,7 @@ struct ImageWell: View {
                         Image(systemName: "xmark.circle.fill")
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .black.opacity(0.6))
-                            .font(.title3)
+                            .scaledFont(.title3)
                     }
                     .buttonStyle(.plain)
                     .padding(4)
@@ -62,7 +62,7 @@ struct ImageWell: View {
                 } icon: {
                     Image(systemName: "photo.badge.plus")
                 }
-                .font(.callout)
+                .scaledFont(.callout)
                 .foregroundStyle(isTargeted || isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background {

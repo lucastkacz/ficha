@@ -174,12 +174,16 @@ struct FormattedTextEditor: View {
     let submit: () -> Void
     let cancel: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    /// The app's size, which the text shows at.
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         TextEditor(text: $side.text, selection: $side.selection)
-            .attributedTextFormattingDefinition(FichaTextFormatting(isDark: colorScheme == .dark))
+            .attributedTextFormattingDefinition(
+                FichaTextFormatting(
+                    isDark: colorScheme == .dark, bodySize: appSize.scaled(FichaTextFormatting.normalBodySize)))
             .textInputFormattingControlVisibility(.hidden, for: .all)
-            .font(.system(size: FichaTextFormatting.bodySize))
+            .scaledFont(size: FichaTextFormatting.normalBodySize)
             .scrollContentBackground(.hidden)
             .padding(.vertical, 4)
             .padding(.horizontal, 2)
@@ -270,12 +274,14 @@ struct FormattedTextEditor: View {
 /// night variant (`Formatting.Color.nightVariant`), as the review panel and
 /// the Cards window show it, and the marks keep the color itself.
 nonisolated struct FichaTextFormatting: AttributedTextFormattingDefinition {
-    /// The size of the editor's text at Body, in points, as the card form's
-    /// fields had it.
-    static let bodySize: CGFloat = 13
+    /// The size of the editor's text at Body at 100%, in points, as the card
+    /// form's fields had it.
+    static let normalBodySize: CGFloat = 13
 
     /// Whether the editor is in dark mode.
     let isDark: Bool
+    /// The size of the editor's text at Body, in points, at the app's size.
+    let bodySize: CGFloat
 
     nonisolated struct Scope: AttributeScope {
         let marks: FichaMarksAttribute
@@ -287,7 +293,7 @@ nonisolated struct FichaTextFormatting: AttributedTextFormattingDefinition {
 
     var body: some AttributedTextFormattingDefinition<Scope> {
         NoMarksAreNone()
-        FontFollowsMarks()
+        FontFollowsMarks(bodySize: bodySize)
         ColorFollowsMarks(isDark: isDark)
     }
 }
@@ -311,10 +317,13 @@ private nonisolated struct FontFollowsMarks: AttributedTextValueConstraint {
     typealias Scope = FichaTextFormatting.Scope
     typealias AttributeKey = AttributeScopes.SwiftUIAttributes.FontAttribute
 
+    /// The size of the editor's text at Body, in points.
+    let bodySize: CGFloat
+
     func constrain(_ container: inout Attributes) {
         let marks = container[FichaMarksAttribute.self]
         container[AttributeScopes.SwiftUIAttributes.FontAttribute.self] = marks.map {
-            $0.swiftUIFont(bodySize: FichaTextFormatting.bodySize, weight: .regular)
+            $0.swiftUIFont(bodySize: bodySize, weight: .regular)
         }
     }
 }

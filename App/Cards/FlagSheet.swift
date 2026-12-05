@@ -24,7 +24,7 @@ struct FlagSheet: View {
                     "Flag “\(card.front)”",
                     comment: "The title of the Cards window's sheet that flags a card, with the card's front."
                 )
-                .font(.headline)
+                .scaledFont(.headline)
                 Text(
                     "It waits in its deck, out of your reviews, until it's fixed.",
                     comment: "Under the title of the Cards window's sheet that flags a card."

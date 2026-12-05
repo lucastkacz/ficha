@@ -261,7 +261,7 @@ struct CardEditor: View {
 /// What's missing, under a field Lucas left blank in the editor.
 private func missing(_ text: Text) -> some View {
     text
-        .font(.caption)
+        .scaledFont(.caption)
         .foregroundStyle(.red)
 }
 

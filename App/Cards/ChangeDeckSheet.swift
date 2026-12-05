@@ -62,7 +62,7 @@ struct ChangeDeckSheet: View {
                     "Add to Deck",
                     comment: "The title of the Cards window's sheet that puts cards in another deck too."
                 )
-                .font(.headline)
+                .scaledFont(.headline)
                 Text(
                     "Put \(count) cards in the deck you choose too, keeping them where they are.",
                     comment: """
@@ -73,7 +73,7 @@ struct ChangeDeckSheet: View {
                 .foregroundStyle(.secondary)
             } else {
                 Text("Change Deck", comment: "The title of the Cards window's sheet that moves cards to another deck.")
-                    .font(.headline)
+                    .scaledFont(.headline)
                 Text(
                     "Move \(count) cards to the deck you choose.",
                     comment:

@@ -31,7 +31,7 @@ struct BothWaysToggle: View {
                 "Also review it back first: its back, then its front once you flip it.",
                 comment: "In the Cards window, under a card's Both ways checkbox."
             )
-            .font(.caption)
+            .scaledFont(.caption)
             .foregroundStyle(.secondary)
         }
     }

@@ -42,7 +42,7 @@ struct SoundWell: View {
                     ProgressView()
                         .controlSize(.small)
                 }
-                .font(.callout)
+                .scaledFont(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background(dashedBorder)
@@ -78,7 +78,7 @@ struct SoundWell: View {
                 } icon: {
                     Image(systemName: "waveform.badge.plus")
                 }
-                .font(.callout)
+                .scaledFont(.callout)
                 .foregroundStyle(isTargeted || isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background(dashedBorder)

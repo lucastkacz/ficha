@@ -142,20 +142,29 @@ enum Preferences {
         set { write(newValue, for: .showsDueCount, unless: false) }
     }
 
-    /// How large a card's text and images show in each window: 100% by
-    /// default, each stored as its percent. The review panel's keeps the key
-    /// both windows shared before #605, so the size Lucas chose carries over
-    /// to it, and the Cards window's starts at 100%.
-    static var cardSizes: CardSizes {
+    /// The app's one size, its text, rows and cards in every window (ADR
+    /// 0056): 100% by default, stored as its percent. On the first run of a
+    /// build with one size, it starts at the review panel's card size an
+    /// older build kept, and the Cards window's goes, as FichaKit decides
+    /// (`CardSize.moved(from:)`): reading it keeps what that says, so the two
+    /// older keys are read once.
+    static var size: CardSize {
         get {
-            CardSizes(
-                reviewPanel: read(.cardSize, as: Int.self, CardSize.init(percent:)) ?? .normal,
-                cardsWindow: read(.cardsWindowCardSize, as: Int.self, CardSize.init(percent:)) ?? .normal)
+            let moved = CardSize.moved(
+                from: KeptSizes(
+                    app: read(.size, as: Int.self) { $0 },
+                    reviewPanel: read(.cardSize, as: Int.self) { $0 },
+                    cardsWindow: read(.cardsWindowCardSize, as: Int.self) { $0 }))
+            if let app = moved.kept.app {
+                store.set(app, forKey: Key.size.rawValue)
+            } else {
+                store.removeObject(forKey: Key.size.rawValue)
+            }
+            store.removeObject(forKey: Key.cardSize.rawValue)
+            store.removeObject(forKey: Key.cardsWindowCardSize.rawValue)
+            return moved.size
         }
-        set {
-            write(newValue.reviewPanel.percent, for: .cardSize, unless: CardSize.normal.percent)
-            write(newValue.cardsWindow.percent, for: .cardsWindowCardSize, unless: CardSize.normal.percent)
-        }
+        set { write(newValue.percent, for: .size, unless: CardSize.normal.percent) }
     }
 
     /// The tab Settings opens on: the one Lucas left it on last, or, for one
@@ -233,7 +242,10 @@ enum Preferences {
         case backupFrequency = "BackupFrequency"
         case backupsKept = "BackupsKept"
         case showsDueCount = "ShowsDueCount"
-        /// The review panel's card size.
+        /// The app's one size (ADR 0056).
+        case size = "SizePercent"
+        /// The review panel's and the Cards window's card sizes, an older
+        /// build's (#605), read once, for the app's size to move from.
         case cardSize = "CardSizePercent"
         case cardsWindowCardSize = "CardsWindowCardSizePercent"
         case startsAtLoginIsSetUp = "StartsAtLoginIsSetUp"

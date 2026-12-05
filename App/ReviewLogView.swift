@@ -187,7 +187,7 @@ struct ReviewLogView: View {
             entryGrid(datesAbove: false)
             entryGrid(datesAbove: true)
         }
-        .font(.callout)
+        .scaledFont(.callout)
     }
 
     /// The entries in columns, each date beside what Lucas answered, or above
@@ -281,7 +281,7 @@ private struct ChartKey: View {
                 }
             }
         }
-        .font(.caption)
+        .scaledFont(.caption)
         // The secondary label color, as Swift Charts' key has it, not the
         // chart's own style, which is the accent color.
         .foregroundStyle(Color.secondary)

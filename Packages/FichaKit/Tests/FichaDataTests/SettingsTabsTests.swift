@@ -1,4 +1,3 @@
-import FichaCore
 import FichaData
 import Testing
 
@@ -93,23 +92,6 @@ struct SettingsTabsTests {
     @Test("Advanced ends with Backups, the copies and Diagnostics, which its foot shows", .bug(id: 492))
     func advancedEndsWithBackups() {
         #expect(Array(SettingsTab.advanced.sections.suffix(3)) == [.backups, .copies, .diagnostics])
-    }
-
-    @Test(
-        "Settings' Card size row reads and sets the review panel's card size, and leaves the Cards window's",
-        .bug(id: 605))
-    func theCardSizeRowIsTheReviewPanels() throws {
-        let window = try #require(SettingsRow.cardSize.cardSizeWindow)
-        let cardsWindow = try #require(CardSize(percent: 90))
-        var sizes = CardSizes(reviewPanel: try #require(CardSize(percent: 150)), cardsWindow: cardsWindow)
-
-        let read = sizes[window]
-        sizes[window] = try #require(CardSize(percent: 120))
-
-        #expect(read.percent == 150)
-        #expect(sizes.reviewPanel.percent == 120)
-        #expect(sizes.cardsWindow == cardsWindow)
-        #expect(SettingsRow.allCases.filter { $0.cardSizeWindow != nil } == [.cardSize])
     }
 
     @Test("Settings shows its Sync tab only in an app that syncs", .bug(id: 492))

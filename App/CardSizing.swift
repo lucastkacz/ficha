@@ -3,11 +3,11 @@ import FichaCore
 import SwiftUI
 
 extension EnvironmentValues {
-    /// The size a card's text and images show at, which the review panel's
-    /// window, and the Cards window's grid and detail, set as the user chose
-    /// each window's, and 100% everywhere else, as in the editor and the card
-    /// form.
-    @Entry var cardSize = CardSize.normal
+    /// The app's one size (ADR 0056), which every window's root sets as the
+    /// app keeps it (`sizedAsTheApp(_:)`), and its text, rows, symbols and
+    /// cards show at: 100% where no window set it, as in `make render`'s
+    /// views drawn alone.
+    @Entry var appSize = CardSize.normal
 }
 
 /// The styles of the user's text on a card.
@@ -58,7 +58,7 @@ enum CardTextStyle {
 }
 
 extension View {
-    /// Draws the user's text on a card in `style` at the card size: at 100% as
+    /// Draws the user's text on a card in `style` at the app's size: at 100% as
     /// the style's own font, whose lines a font of its size doesn't quite match,
     /// and at any other size as a font scaled from it, never as a scaled bitmap,
     /// so it stays sharp.
@@ -69,81 +69,204 @@ extension View {
 
 private struct CardFont: ViewModifier {
     let style: CardTextStyle
-    @Environment(\.cardSize) private var cardSize
+    @Environment(\.appSize) private var appSize
 
     func body(content: Content) -> some View {
-        content.font(cardSize == .normal ? style.normalFont : style.font(at: cardSize))
+        content.font(appSize == .normal ? style.normalFont : style.font(at: appSize))
     }
 }
 
-/// The keys that change the card size, ⌘+, ⌘=, ⌘− and ⌘0, as hidden buttons in
-/// a window's background, as ⌘F is in the Cards window. Each changes the card
-/// size `model` keeps for `window`, the window they're in, alone (#605), which
-/// it shows at once, and at a limit nothing happens. The window's
-/// `performKeyEquivalent(with:)` passes them what a press stands for
-/// (`asCardSizeShortcut`), so they turn off SwiftUI's own remapping, which moves
-/// a shortcut to another key on some layouts.
-struct CardSizeKeys: View {
-    let model: AppModel
-    /// The window the keys are in, whose card size they change.
-    let window: CardSizeWindow
-    /// What else a press does in this window, at a limit too.
-    var pressed: () -> Void = {}
-
-    var body: some View {
-        ForEach(CardSizeKey.allCases, id: \.self) { key in
-            Button {
-                model.cardSizes.apply(key, in: window)
-                pressed()
-            } label: {
-                title(of: key)
-            }
-            .keyboardShortcut(KeyEquivalent(key.rawValue), modifiers: .command, localization: .custom)
-            .hidden()
+extension Font {
+    /// The font of the text style `style` at `size`, with `weight` and
+    /// `design` when given: at 100% the style's own, whose lines a font of
+    /// its size doesn't quite match, and at any other size a system font of
+    /// the size AppKit gives the style, scaled, in the style's own weight
+    /// unless given another, never a scaled bitmap, so it stays sharp (ADR
+    /// 0056).
+    static func scaled(
+        _ style: Font.TextStyle, weight: Font.Weight? = nil, design: Font.Design? = nil, at size: CardSize
+    ) -> Font {
+        guard size != .normal else {
+            return .system(style, design: design, weight: weight)
         }
+        let points = size.scaled(NSFont.preferredFont(forTextStyle: style.appKitStyle).pointSize)
+        return .system(size: points, weight: weight ?? style.weight, design: design)
+    }
+}
+
+extension Font.TextStyle {
+    /// The style as AppKit names it, whose size AppKit gives: Body for a
+    /// style the Mac doesn't draw.
+    fileprivate var appKitStyle: NSFont.TextStyle {
+        let styles: [Font.TextStyle: NSFont.TextStyle] = [
+            .largeTitle: .largeTitle, .title: .title1, .title2: .title2, .title3: .title3, .headline: .headline,
+            .subheadline: .subheadline, .body: .body, .callout: .callout, .footnote: .footnote, .caption: .caption1,
+            .caption2: .caption2,
+        ]
+        return styles[self] ?? .body
     }
 
-    /// What `key`'s button is called, though it never shows.
-    private func title(of key: CardSizeKey) -> Text {
-        switch key {
-        case .plus, .equals:
-            Text(
-                "Make Card Larger",
-                comment:
-                    "A hidden button of the review panel and the Cards window: ⌘+, which makes a card's text and images larger."
-            )
-        case .minus:
-            Text(
-                "Make Card Smaller",
-                comment:
-                    "A hidden button of the review panel and the Cards window: ⌘−, which makes a card's text and images smaller."
-            )
-        case .zero:
-            Text(
-                "Normal Card Size",
-                comment:
-                    "A hidden button of the review panel and the Cards window: ⌘0, which returns a card's text and images to their normal size, 100%."
-            )
+    /// The style's own weight on the Mac: bold for the headline, as macOS
+    /// draws it, and regular for every other.
+    fileprivate var weight: Font.Weight {
+        self == .headline ? .bold : .regular
+    }
+}
+
+extension View {
+    /// Draws text and symbols in the text style `style` at the app's size,
+    /// with `weight` and `design` when given (`Font.scaled`). Every view of
+    /// the app sets its font through this, or `scaledFont(size:weight:design:)`
+    /// or `cardFont(_:)`, so it grows with the app (ADR 0056).
+    func scaledFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, design: Font.Design? = nil) -> some View {
+        modifier(ScaledFont(style: .textStyle(style), weight: weight, design: design))
+    }
+
+    /// Draws text and symbols in a system font of `points` at 100%, with
+    /// `weight` and `design` when given, scaled with the app's size.
+    func scaledFont(size points: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> some View {
+        modifier(ScaledFont(style: .points(points), weight: weight, design: design))
+    }
+
+    /// Draws text in the font of `marks` on a card's side in `style`, at the
+    /// app's size, as a side's formatting draws its runs
+    /// (`FormattedSideText`).
+    func sideFont(_ marks: Formatting.Marks, style: CardTextStyle) -> some View {
+        modifier(SideFont(marks: marks, style: style))
+    }
+
+    /// Draws the view at the app's size, `size`, as each window's root does
+    /// (ADR 0056): its cards (`\.appSize`), its text with no font of its own
+    /// in Body scaled, and its controls a step larger from 130% up
+    /// (`CardSize.controlsStepUp`), as large as SwiftUI's controls get off
+    /// visionOS. A sheet takes it from the window it's over.
+    func sizedAsTheApp(_ size: CardSize) -> some View {
+        modifier(RootFont(size: size))
+            .controlSize(size.controlsStepUp ? .large : .regular)
+            .environment(\.appSize, size)
+    }
+}
+
+extension SizedWindow {
+    /// The window's size at `size`, grown with it but never past the visible
+    /// frame of `screen` (`CardSize.windowSize(_:within:)`), or grown alone
+    /// with no screen to fit.
+    func size(at size: CardSize, on screen: NSScreen?) -> CGSize {
+        let visible = screen.map { WindowArea(width: $0.visibleFrame.width, height: $0.visibleFrame.height) }
+        let area = size.windowSize(normal, within: visible ?? WindowArea(width: .infinity, height: .infinity))
+        return CGSize(width: area.width, height: area.height)
+    }
+}
+
+extension View {
+    /// Frames the view at `window`'s size at the app's size, within the
+    /// visible frame of the screen in front (ADR 0056), as Diagnostics and
+    /// Photo credits are: what doesn't fit, scrolls.
+    func frame(of window: SizedWindow) -> some View {
+        modifier(WindowFrame(window: window))
+    }
+}
+
+/// A window's frame at the app's size, within the screen in front.
+private struct WindowFrame: ViewModifier {
+    let window: SizedWindow
+    @Environment(\.appSize) private var appSize
+
+    func body(content: Content) -> some View {
+        let size = window.size(at: appSize, on: NSScreen.main)
+        content.frame(width: size.width, height: size.height)
+    }
+}
+
+/// A font at the app's size: a text style's, or one of a number of points.
+private struct ScaledFont: ViewModifier {
+    enum Style {
+        case textStyle(Font.TextStyle)
+        case points(CGFloat)
+    }
+
+    let style: Style
+    let weight: Font.Weight?
+    let design: Font.Design?
+    @Environment(\.appSize) private var appSize
+
+    func body(content: Content) -> some View {
+        switch style {
+        case .textStyle(let textStyle):
+            content.font(.scaled(textStyle, weight: weight, design: design, at: appSize))
+        case .points(let points):
+            content.font(.system(size: appSize.scaled(points), weight: weight, design: design))
+        }
+    }
+}
+
+/// The font of a side's formatting marks, at the app's size.
+private struct SideFont: ViewModifier {
+    let marks: Formatting.Marks
+    let style: CardTextStyle
+    @Environment(\.appSize) private var appSize
+
+    func body(content: Content) -> some View {
+        content.font(marks.swiftUIFont(bodySize: style.pointSize(at: appSize), weight: style.weight))
+    }
+}
+
+/// A window root's font: Body at `size`, or none at 100%, where text with no
+/// font draws as Body, since a text with `.body` takes taller lines than one
+/// without a font in Arabic.
+private struct RootFont: ViewModifier {
+    let size: CardSize
+
+    func body(content: Content) -> some View {
+        content.font(size == .normal ? nil : Font.scaled(.body, at: size))
+    }
+}
+
+/// The keys that change the app's size, ⌘+, ⌘=, ⌘− and ⌘0, in any of the
+/// app's windows (ADR 0056): a monitor of the app's own key presses, Apple's
+/// documented way to see them before any window does, so they need no
+/// window's shortcuts, whose matching moves a shortcut to another key on some
+/// layouts. A press that stands for one of the keys (`cardSizeKey`) changes
+/// the size `model` keeps, which every open window shows at once, and goes no
+/// further, at a limit too, where the size stays; in the review panel it
+/// counts as Lucas touching it (`ReviewPanelWindow.cardSizeKeyPressed()`).
+/// Any other press passes on.
+enum SizeKeys {
+    /// Starts watching the app's key presses for the keys, for as long as
+    /// the app runs: what it returns is the monitor, which the app keeps.
+    static func start(model: AppModel) -> Any? {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard let key = event.cardSizeKey else { return event }
+            let windowNumber = event.windowNumber
+            // The app's own events come on the main thread.
+            let handled = MainActor.assumeIsolated { () -> Bool in
+                guard let window = NSApplication.shared.window(withWindowNumber: windowNumber) else {
+                    return false
+                }
+                model.size = key.applied(to: model.size)
+                (window as? ReviewPanelWindow)?.cardSizeKeyPressed()
+                return true
+            }
+            return handled ? nil : event
         }
     }
 }
 
 extension NSEvent {
-    /// This key press as the press of the card size's shortcut it stands for
-    /// (`CardSizeKey`), held with ⌘ alone, however its layout types it, or nil
-    /// when it stands for none.
-    var asCardSizeShortcut: NSEvent? {
+    /// The key that changes the app's size this key press stands for
+    /// (`CardSizeKey`), held with ⌘ alone or with ⌘ and Shift, however its
+    /// layout types it, or nil when it stands for none.
+    nonisolated var cardSizeKey: CardSizeKey? {
         guard type == .keyDown else { return nil }
         let modifiers = modifierFlags.intersection([.shift, .control, .option, .command])
         guard modifiers == .command || modifiers == [.command, .shift],
             let typed = charactersIgnoringModifiers,
-            let typedWithCommand = characters(byApplyingModifiers: .command),
-            let key = CardSizeKey(
-                typed: typed, typedWithCommand: typedWithCommand, isShiftHeld: modifiers.contains(.shift))
+            let typedWithCommand = characters(byApplyingModifiers: .command)
         else {
             return nil
         }
-        return asPress(of: String(key.rawValue), modifierFlags: .command)
+        return CardSizeKey(
+            typed: typed, typedWithCommand: typedWithCommand, isShiftHeld: modifiers.contains(.shift))
     }
 
     /// This key press as one of a key that types `key`, with `modifierFlags`

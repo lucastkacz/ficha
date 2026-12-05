@@ -67,8 +67,8 @@ private struct SetAsideIcon: View {
 /// Details, closed until he opens it, where it stands as Anki's Card Info
 /// says it, and its review log, in a chart and in full (#537). Details is a
 /// disclosure triangle, which Tab reaches while macOS's Keyboard navigation
-/// is on and Space opens, and VoiceOver reads and opens as one. Its front, back and images show at the
-/// card size, and the rest stays its size.
+/// is on and Space opens, and VoiceOver reads and opens as one. It shows at
+/// the app's size, its front, back and images too (ADR 0056).
 struct CardDetail: View {
     let row: CardRow
     /// Where the card is, in words, as the window says it.
@@ -84,7 +84,7 @@ struct CardDetail: View {
     @Binding var isDetailsOpen: Bool
     /// The ▶ and the length of a side's sound, which the window fills.
     let soundControls: (CardSide) -> SoundControls
-    @Environment(\.cardSize) private var cardSize
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         ScrollView {
@@ -92,7 +92,7 @@ struct CardDetail: View {
                 FlagAndSetAside(standing: row.cardStanding)
                 BothWaysMark(card: row.card)
                 if let image = row.card.frontImage {
-                    SideImage(image: images[image], maximumHeight: cardSize.scaled(320))
+                    SideImage(image: images[image], maximumHeight: appSize.scaled(320))
                 }
                 if !row.card.front.isEmpty {
                     SideText(text: row.card.front, formatting: row.card.textFormatting(on: .front), style: .title)
@@ -108,7 +108,7 @@ struct CardDetail: View {
                     Divider()
                 }
                 if let image = row.card.backImage {
-                    SideImage(image: images[image], maximumHeight: cardSize.scaled(320))
+                    SideImage(image: images[image], maximumHeight: appSize.scaled(320))
                 }
                 if !row.card.back.isEmpty {
                     SideText(text: row.card.back, formatting: row.card.textFormatting(on: .back), style: .body)
@@ -442,7 +442,7 @@ private struct BothWaysMark: View {
                 // forward.
                 Image(systemName: "arrow.left.arrow.right")
             }
-            .font(.caption)
+            .scaledFont(.caption)
             .foregroundStyle(.secondary)
         }
     }
@@ -509,7 +509,7 @@ struct FlagAndSetAside: View {
                         "Saving fixes it, and it keeps its progress.",
                         comment: "In the Cards window, under Lucas's note on a flagged card, while he edits it."
                     )
-                    .font(.callout)
+                    .scaledFont(.callout)
                     .foregroundStyle(.secondary)
                 }
             }

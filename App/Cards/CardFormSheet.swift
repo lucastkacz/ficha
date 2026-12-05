@@ -113,7 +113,7 @@ private struct CardFormSheet: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: spacing) {
                                 Text("New Card", comment: "The title of the Cards window's card form.")
-                                    .font(.headline)
+                                    .scaledFont(.headline)
                                 fields(form)
                             }
                             .padding([.horizontal, .top], padding)
@@ -392,7 +392,7 @@ private struct FrontWarningView: View {
                         "Show Card (⌘R)",
                         comment: "The tooltip of the card form's button that shows the card the front repeats."))
             }
-            .font(.callout)
+            .scaledFont(.callout)
         case .uncheckable(let error):
             Label {
                 Text(
@@ -401,7 +401,7 @@ private struct FrontWarningView: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle")
             }
-            .font(.callout)
+            .scaledFont(.callout)
             .foregroundStyle(.secondary)
         }
     }

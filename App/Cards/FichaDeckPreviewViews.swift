@@ -11,7 +11,7 @@ import SwiftUI
 // (`App/WelcomePage.swift`, #640). `FichaDeckPreview`, in FichaData, decides
 // what they show.
 
-/// The cards of one of Ficha's decks not added, as tiles at the card size,
+/// The cards of one of Ficha's decks not added, as tiles at the app's size,
 /// as many a row as fit, each its front's picture or else its text, with
 /// its formatting (#644), the chosen one ringed in the accent color. A click
 /// chooses a tile, and the arrow keys move the choice while the grid has the
@@ -37,7 +37,7 @@ struct FichaDeckGrid: View {
     @State private var thumbnails = TileThumbnails()
     @FocusState private var isFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
-    @Environment(\.cardSize) private var cardSize
+    @Environment(\.appSize) private var appSize
 
     init(
         preview: FichaDeckPreview, takesFocus: Bool = false, choose: @escaping (Int) -> Void,
@@ -52,7 +52,7 @@ struct FichaDeckGrid: View {
     var body: some View {
         let images = preview.tileImages
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: cardSize.tileWidth), spacing: CardSize.tileSpacing)],
+            columns: [GridItem(.adaptive(minimum: appSize.tileWidth), spacing: CardSize.tileSpacing)],
             spacing: CardSize.tileSpacing
         ) {
             ForEach(preview.tiles) { tile in
@@ -61,7 +61,7 @@ struct FichaDeckGrid: View {
                 CardTile(
                     face: tile.face, front: tile.front, mark: nil, isSelected: preview.chosenIndex == tile.id,
                     thumbnails: thumbnails, images: images, readAt: .distantPast,
-                    thumbnailSide: thumbnailLongestSide(at: cardSize), frontFormatting: tile.frontFormatting
+                    thumbnailSide: thumbnailLongestSide(at: appSize), frontFormatting: tile.frontFormatting
                 )
                 .onTapGesture {
                     isFocused = true
@@ -90,7 +90,7 @@ struct FichaDeckGrid: View {
         .focused($isFocused)
         .focusEffectDisabled()
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-            move(tileMove(for: press.key), cardSize.tilesPerRow(width: width))
+            move(tileMove(for: press.key), appSize.tilesPerRow(width: width))
             return .handled
         }
         .task {
@@ -117,7 +117,7 @@ struct FichaDeckGrid: View {
 
 /// A card of one of Ficha's decks not added, whole, in a box of its own, as
 /// the mock draws it: its front, its image above its text when it has both,
-/// then a line, and its back the same way, at the card size, each side's
+/// then a line, and its back the same way, at the app's size, each side's
 /// text with its formatting, drawn as the Cards window's detail draws an
 /// added card's (`SideText`, #644), a plain back in the secondary color, as
 /// the mock draws it, scrolling when it's taller than its place. It offers
@@ -133,20 +133,20 @@ struct FichaDeckCardView: View {
     var imageHeight: CGFloat = 320
     /// The image named a name on the card's sides, as the file holds it.
     let image: (ImageName) -> Result<Data, EngineError>?
-    @Environment(\.cardSize) private var cardSize
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 if let name = card.frontImage {
-                    SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
+                    SideImage(image: image(name), maximumHeight: appSize.scaled(imageHeight))
                 }
                 if !card.front.isEmpty {
                     SideText(text: card.front, formatting: card.textFormatting(on: .front), style: .title3)
                 }
                 Divider()
                 if let name = card.backImage {
-                    SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
+                    SideImage(image: image(name), maximumHeight: appSize.scaled(imageHeight))
                 }
                 let backFormatting = card.textFormatting(on: .back)
                 // A formatted back draws as the review panel draws it, its

@@ -1,9 +1,9 @@
-/// How large a card's text and images show in the review panel or the Cards
-/// window, from 80% to 200% by 10%, as Anki's zoom goes by 10% a step. Each
-/// window has a size of its own, this Mac's own (`CardSizes`). The limits, the
-/// panel widening with the card and the grid's tiles growing with it are our
-/// own. The app keeps it and draws with it; its arithmetic is here so it's
-/// tested.
+/// The app's size: how large the text, the rows, the symbols and the cards
+/// show in every window, from 80% to 200% by 10%, as Anki's zoom goes by 10%
+/// a step (ADR 0056). The app has one, this Mac's own, which ⌘+, ⌘− and ⌘0
+/// change from any of its windows. The limits, the panel widening with it and
+/// the grid's tiles growing with it are our own. The app keeps it and draws
+/// with it; its arithmetic is here so it's tested.
 public struct CardSize: Sendable, Hashable {
     private static let smallest = 80
     private static let largest = 200
@@ -13,7 +13,7 @@ public struct CardSize: Sendable, Hashable {
     /// The space between two tiles of the grid, at every size.
     public static let tileSpacing = 10.0
 
-    /// The size a card shows at until the user changes it.
+    /// The size the app shows at until the user changes it.
     public static let normal = CardSize(step: 100)
     /// Every size, smallest first.
     public static let steps = stride(from: smallest, through: largest, by: gap).map(CardSize.init(step:))
@@ -85,51 +85,7 @@ public struct CardSize: Sendable, Hashable {
     }
 }
 
-/// A window that shows cards at a card size of its own.
-public enum CardSizeWindow: Sendable, CaseIterable {
-    /// The review panel.
-    case reviewPanel
-    /// The Cards window.
-    case cardsWindow
-}
-
-/// The card sizes of this Mac's two windows, the review panel's and the
-/// Cards window's: a key pressed in one window changes that window's alone.
-public struct CardSizes: Sendable, Hashable {
-    /// The review panel's size.
-    public var reviewPanel: CardSize
-    /// The Cards window's size.
-    public var cardsWindow: CardSize
-
-    /// The two sizes, each 100% unless given.
-    public init(reviewPanel: CardSize = .normal, cardsWindow: CardSize = .normal) {
-        self.reviewPanel = reviewPanel
-        self.cardsWindow = cardsWindow
-    }
-
-    /// The size of `window`.
-    public subscript(window: CardSizeWindow) -> CardSize {
-        get {
-            switch window {
-            case .reviewPanel: reviewPanel
-            case .cardsWindow: cardsWindow
-            }
-        }
-        set {
-            switch window {
-            case .reviewPanel: reviewPanel = newValue
-            case .cardsWindow: cardsWindow = newValue
-            }
-        }
-    }
-
-    /// Applies `key`, pressed in `window`, to that window's size alone.
-    public mutating func apply(_ key: CardSizeKey, in window: CardSizeWindow) {
-        self[window] = key.applied(to: self[window])
-    }
-}
-
-/// A key that changes the card size, held with ⌘: + and = make a card larger,
+/// A key that changes the app's size, held with ⌘: + and = make it larger,
 /// since + takes Shift on a keyboard like the US one, - makes it smaller, and
 /// 0 returns it to normal, as Anki's Zoom In, Zoom Out and Reset Zoom. AppKit
 /// and SwiftUI match a shortcut by what its key types without ⌘, which is ٠ on
@@ -140,7 +96,7 @@ public struct CardSizes: Sendable, Hashable {
 /// one, and 0 on a French or an Italian one, where ⌘ alone still types à or é.
 /// macOS's own layouts for the twelve languages Ficha came in before ADR 0036
 /// type all four keys this way, as `UCKeyTranslate` read them. This rule is
-/// our own. The windows keep the shortcuts themselves; this rule is here so
+/// our own. The app watches for the keys itself; this rule is here so
 /// it's tested.
 public enum CardSizeKey: Character, CaseIterable, Sendable {
     case plus = "+"

@@ -36,7 +36,7 @@ struct EmojiSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 title
-                    .font(.headline)
+                    .scaledFont(.headline)
                 explanation
                     .foregroundStyle(.secondary)
             }
@@ -44,7 +44,7 @@ struct EmojiSheet: View {
             EmojiField(emoji: $emoji, isFocused: $fieldIsFocused, submit: submit)
             if let refusal {
                 Text(refusal.localizedDescription)
-                    .font(.callout)
+                    .scaledFont(.callout)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }

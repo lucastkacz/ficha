@@ -1,3 +1,4 @@
+import FichaCore
 import SwiftUI
 
 extension View {
@@ -76,9 +77,9 @@ private struct SheetWithinWindow<Sheet: View>: ViewModifier {
 
     /// The tallest the sheet's content gets: what the window has under its
     /// toolbar, or until that's known, as when the window opens with the
-    /// sheet, the least it can have, less the margin, so that the sheet fits
-    /// from the moment it opens.
+    /// sheet, the least it can have at 100%, less the margin, so that the
+    /// sheet fits from the moment it opens.
     private var maximumHeight: CGFloat {
-        (windowHeight ?? CardsWindow.minimumSize.height) - bottomMargin
+        (windowHeight ?? CGFloat(SizedWindow.cardsWindowLeast.normal.height)) - bottomMargin
     }
 }
