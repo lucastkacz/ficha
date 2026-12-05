@@ -264,9 +264,10 @@ enum Window: String, CaseIterable {
     /// author, its license and its links (#610).
     case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
-    /// Mac, on its first step (#597), 732 by 590 points, as each of the
-    /// page's windows is, or the tool stops and says which step isn't
-    /// (#639): its animation, 660 by 300, at its first frame, the storm and
+    /// Mac, on its first step (#597), 732 by 590 points at 100%, as each of
+    /// the page's windows is, grown with `--size` within the tool's screen,
+    /// or the tool stops and says which step isn't (#639, ADR 0056): its
+    /// animation, 660 by 300 at 100%, at its first frame, the storm and
     /// the strip like the menu bar with Ficha's icon, the panel still up in
     /// it, or at the time `--frame` gives, which names the PNG, under it
     /// "Welcome to Ficha", what Ficha is and how it works, naming FSRS, and,
@@ -535,6 +536,8 @@ struct Request {
     /// `welcome-answers` draws it at, `--frame`'s, or nil for the window's
     /// own.
     var frame: Double?
+    /// The app's size the window draws at, `--size`'s (ADR 0056).
+    var size = CardSize.normal
     /// What to do in the window before its picture, in order.
     var actions: [Action] = []
     /// Where the PNG goes.
@@ -735,7 +738,7 @@ struct KeyPress {
 }
 
 /// The letters, digits, = and - the tool presses, with their keys' codes on a
-/// US keyboard: ⌘= and ⌘- change a window's card size.
+/// US keyboard: ⌘= and ⌘- change the app's one size, from any window.
 let characterKeyCodes = [
     "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E, "f": kVK_ANSI_F,
     "g": kVK_ANSI_G, "h": kVK_ANSI_H, "i": kVK_ANSI_I, "j": kVK_ANSI_J, "k": kVK_ANSI_K, "l": kVK_ANSI_L,
@@ -786,12 +789,16 @@ struct RenderError: Error, CustomStringConvertible {
 /// asks, which they don't on the macOS the tool was written for.
 let whenMacOSRefuses = "This doesn't fail on macOS 26, which the tool was written for: open an issue with this message."
 
+/// The app's sizes, which `--size` takes, as the usage lists them.
+let sizeSteps = CardSize.steps.map { String($0.percent) }.joined(separator: ", ")
+
 let usage = """
-    Usage: make render ARGS="<window> [--dark] [--frame <seconds>] [--click <point> | --key <keys> | --type <text>]...
-                             [--out <file.png>]"
+    Usage: make render ARGS="<window> [--dark] [--size <percent>] [--frame <seconds>]
+                             [--click <point> | --key <keys> | --type <text>]... [--out <file.png>]"
       <window>   one of these, which "A window's picture" in docs/development.md describes:
     \(indentedLines(listing: Window.allCases.map(\.rawValue), indent: 13, width: 118))
       --dark     dark mode instead of light
+      --size     the app's size to draw the window at, a percent: \(sizeSteps), by default 100
       --frame    with welcome or welcome-answers, the seconds into its animation to draw, like 2.5, which wraps
                  past its loop, instead of its first frame
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
@@ -803,7 +810,8 @@ let usage = """
       --copy-image  a picture, flag, sun or upright, copied to the tool's own pasteboard, for --key cmd+v to paste
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
       --out      the PNG, by default .build/render/<window>-<light|dark>.png, or, with --frame,
-                 .build/render/<window>-<seconds>-<light|dark>.png, so each frame keeps its own
+                 .build/render/<window>-<seconds>-<light|dark>.png, so each frame keeps its own, and with a
+                 --size other than 100, -size-<percent> before -<light|dark>, so each size keeps its own
     --click, --key, --type, --copy-image and --copy-sound run in the order given, and after each one the tool
     prints what holds the focus.
     While the window has a sheet, an alert or a confirmation open, they go to it.
@@ -894,6 +902,13 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
         switch argument {
         case "--dark":
             request.isDark = true
+        case "--size":
+            guard let text = arguments.popFirst(), let percent = Int(text), let size = CardSize(percent: percent)
+            else {
+                throw RenderError(
+                    description: "--size takes one of the app's sizes, a percent: \(sizeSteps), like 200.\n\(usage)")
+            }
+            request.size = size
         case "--frame":
             guard let text = arguments.popFirst(), let seconds = Double(text), seconds.isFinite, seconds >= 0 else {
                 throw RenderError(
@@ -976,8 +991,9 @@ func newUsersEngine() throws -> Engine {
 /// asks; or Shall we begin?, once Not Now added the deck picked. A button's
 /// keyboard shortcut prints what the page did, as the app would take it. The
 /// page hears of no change to the cards but those the tool tells it of. It
-/// stops when the window isn't 732 by 590 points, as every step of the page
-/// is (#639).
+/// stops when the window isn't 732 by 590 points grown with `model`'s size
+/// within the tool's screen, as every step of the page is
+/// (`SizedWindow.welcomePage`, #639, ADR 0056).
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
@@ -1136,7 +1152,7 @@ func welcomeWindow(
             }
         }
     }
-    let window = WelcomeWindow(app: .real, page: page, animation: animation) {
+    let window = WelcomeWindow(app: .real, model: model, page: page, animation: animation) {
         AsyncStream { $0.finish() }
     } readFichaDecks: {
         nil
@@ -1159,16 +1175,21 @@ func welcomeWindow(
         }
     }
     // The size the window took from the page as it made it, its fitting
-    // size, which SwiftUI lays out the same below the desktop picture.
+    // size, which SwiftUI lays out the same below the desktop picture: the
+    // page's at the app's size, within the screen the window opens on, to
+    // the point, since a size such as 80% gives a fraction of one.
     let size = window.contentView?.frame.size ?? .zero
-    guard size == CGSize(width: 732, height: 590) else {
+    let expected = SizedWindow.welcomePage.size(at: model.size, on: NSScreen.main)
+    guard abs(size.width - expected.width) < 1, abs(size.height - expected.height) < 1 else {
         let shown = page.preview.map { "preview of \($0.deck.shownName)" } ?? "step \(page.step)"
+        let points = { (area: CGSize) in String(format: "%g by %g", area.width, area.height) }
         throw RenderError(
             description: """
-                The Welcome page's \(shown) is \(String(format: "%g by %g", size.width, size.height)) points, not \
-                732 by 590, as each of its steps is (#639): shorten what the step shows, or its spacing, until it \
-                fits in stepSize, in App/WelcomePage.swift; or, when the page's size changed on purpose, change \
-                stepSize and this check in the render tool's welcomeWindow together.
+                The Welcome page's \(shown) is \(points(size)) points at \(model.size.percent)%, not \
+                \(points(expected)), 732 by 590 grown with the size within the tool's screen, as each of its steps \
+                is (#639, ADR 0056): shorten what the step shows, or its spacing, until it fits in stepSize, in \
+                App/WelcomePage.swift; or, when the page's size changed on purpose, change SizedWindow.welcomePage \
+                in FichaCore, which stepSize and this check both follow.
                 """)
     }
     return window
@@ -1189,11 +1210,12 @@ func openFolder(of deck: FichaDeck, on page: inout WelcomePageState) throws(Rend
 
 /// The place, in the deck `page`'s preview shows, of the card that draws
 /// tallest at the preview's trailing side, as `FichaDeckCardView` stacks it
-/// there at 100%, the page's card size: the first of the cards that draw as
-/// tall when several do. A card's height is what it stacks and the spacing
-/// between them: each side's image, fitted to the card's width, never wider
-/// than `NSImage` reads it nor taller than the preview's tallest, keeping its
-/// proportions, as `SideImage` fits it; and each side's text, as
+/// there at 100%, which the page grows as a whole with the app's size: the
+/// first of the cards that draw as tall when several do. A card's height is
+/// what it stacks and the spacing between them: each side's image, fitted to
+/// the card's width, never wider than `NSImage` reads it nor taller than the
+/// preview's tallest, keeping its proportions, as `SideImage` fits it; and
+/// each side's text, as
 /// `NSAttributedString` measures it wrapped at that width, as `SideText`
 /// draws it at the size and weight of the side's style, the front's
 /// `.title3` semibold and the back's the body's: with its formatting when it
@@ -2305,7 +2327,8 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .general: return settingsTabWindow(model: model, openingOn: .general)
     case .photoCredits:
         let credits = PhotoCredits(try fichaDecksInTheRepo(readBy: model.engine))
-        let window = AppWindow(title: "Photo credits", content: PhotoCreditsView(credits: credits))
+        let window = AppWindow(
+            title: "Photo credits", content: PhotoCreditsView(credits: credits).sizedAsTheApp(model.size))
         if let content = window.contentView {
             window.setContentSize(content.fittingSize)
         }
@@ -2364,7 +2387,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
                     backAfterABreakModel(reviewed:).
                     """)
         }
-        return panelWindow(showing: panel)
+        return panelWindow(showing: panel, at: model.size)
     case .cardsBothWays:
         return try cardsWindow(
             of: model, selectingFirst: { $0.backFirst != nil }, openingDetails: true,
@@ -2380,7 +2403,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         guard let card = try model.engine.cards().first(where: { $0.deck == deck.name }) else {
             throw RenderError(description: "No card of \(deck.shownName) came in: fix Engine.addFichaDeck(_:).")
         }
-        return panelWindow(showing: model.startAppearance(with: [.new(card)]))
+        return panelWindow(showing: model.startAppearance(with: [.new(card)]), at: model.size)
     case .cardsFormatted:
         let front = try sampleFormattedCard().front
         return try cardsWindow(
@@ -2393,7 +2416,7 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         guard let alone else {
             throw RenderError(description: "No card's front is a picture alone: fix addSamplePictureCards(in:).")
         }
-        return panelWindow(showing: model.startAppearance(with: [.new(alone)]))
+        return panelWindow(showing: model.startAppearance(with: [.new(alone)]), at: model.size)
     case .cardsPicture:
         return try cardsWindow(
             of: model, selectingFirst: { $0.card.front == samplePictureFront },
@@ -2666,7 +2689,7 @@ func panelWindow(
         throw RenderError(
             description: "No card's front is “\(front)”: fix SampleCards.swift, or the tool's function that adds it.")
     }
-    return panelWindow(showing: model.startAppearance(with: [panelCard(card)]))
+    return panelWindow(showing: model.startAppearance(with: [panelCard(card)]), at: model.size)
 }
 
 /// The review panel as `panel` shows it, on a gradient in a window, as
@@ -2677,10 +2700,11 @@ func panelWindow(
 /// doesn't reach: Flip, Got it and the done panel's See more or Done in the
 /// accent color and Kind of in yellow, as with the keyboard.
 func panelWindow(
-    showing panel: Result<ReviewPanelModel, EngineError>,
+    showing panel: Result<ReviewPanelModel, EngineError>, at size: CardSize,
     readingFichaDecks fichaDecks: [FichaDeck: Result<FichaDeckFile, EngineError>]? = nil
 ) -> NSWindow {
     let content = ReviewPanelView(model: panel, player: SoundPlayer(), closeWindow: {}, readFichaDecks: { fichaDecks })
+        .sizedAsTheApp(size)
         .environment(\.appearsActive, true)
         .padding(32)
         .background(LinearGradient(colors: [.teal, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -2743,7 +2767,7 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
                     the sample's cards to bring: fix sampleEngine(at:).
                     """)
         }
-        return panelWindow(showing: panel)
+        return panelWindow(showing: panel, at: model.size)
     }
     guard opened.state.asksForFichaDecks else {
         throw RenderError(
@@ -2752,7 +2776,7 @@ func metThemAllPanelWindow(model: AppModel, offersFichaDeck: Bool = false) throw
                 \(String(describing: opened.state.metThemAll)). Fix model(for:), so that Arte holds the only cards.
                 """)
     }
-    return panelWindow(showing: panel, readingFichaDecks: try fichaDecksInTheRepo(readBy: model.engine))
+    return panelWindow(showing: panel, at: model.size, readingFichaDecks: try fichaDecksInTheRepo(readBy: model.engine))
 }
 
 /// Makes a card in Default with `front` and `back`, as the Cards window's
@@ -2851,7 +2875,7 @@ func donePanelWindow(model: AppModel, answering rating: Rating) throws -> NSWind
                 donePanelWindow(model:answering:).
                 """)
     }
-    return panelWindow(showing: panel)
+    return panelWindow(showing: panel, at: model.size)
 }
 
 /// The review panel at its plain end, on `model`, at 21:00 with three new
@@ -2882,7 +2906,7 @@ func doneForTodayPanelWindow(model: AppModel) throws -> NSWindow {
                 doneForTodayPanelWindow(model:).
                 """)
     }
-    return panelWindow(showing: panel)
+    return panelWindow(showing: panel, at: model.size)
 }
 
 /// The review panel at its plain end, on `model`, a Mac whose only card,
@@ -2907,7 +2931,7 @@ func allForNowPanelWindow(model: AppModel) throws -> NSWindow {
                 \(String(describing: opened.state.nextCard)). Fix allForNowPanelWindow(model:).
                 """)
     }
-    return panelWindow(showing: panel)
+    return panelWindow(showing: panel, at: model.size)
 }
 
 /// The app's model on a Mac back from thirteen weeks away, as FichaKit's
@@ -2984,7 +3008,7 @@ func waitingPanelWindow(model: AppModel) throws -> NSWindow {
                 reviewed: it says \(String(describing: opened.state.nextCard)). Fix backAfterABreakModel(reviewed:).
                 """)
     }
-    return panelWindow(showing: panel)
+    return panelWindow(showing: panel, at: model.size)
 }
 
 /// The menu under Ficha's icon, its content in a window, as SwiftUI lays it
@@ -3561,6 +3585,10 @@ do {
     // The tool has no bundle with Ficha's decks: a window that shows them
     // reads them from the repo itself, so every other picture shows none.
     model.readsFichaDecks = false
+    // The app's size, which every window draws at, as Settings' Size row
+    // and ⌘+ and ⌘− set it, and the review panel, drawn alone, takes from
+    // the model too (`panelWindow(showing:at:readingFichaDecks:)`).
+    model.size = request.size
     let window = try window(name, model: model, frame: request.frame)
     window.level = belowDesktop
     window.ignoresMouseEvents = true
@@ -3597,12 +3625,12 @@ do {
         try wait(0.5)
         print("\(action): the focus is on \(focus(in: window))")
     }
-    // A frame of the animation names the PNG, so that each frame keeps its
-    // own picture.
+    // A frame of the animation, and a size other than 100%, name the PNG, so
+    // that each frame and each size keeps its own picture.
     let frameName = request.frame.map { "-\($0)" } ?? ""
-    let output =
-        request.output
-        ?? URL(filePath: ".build/render/\(name.rawValue)\(frameName)-\(request.isDark ? "dark" : "light").png")
+    let sizeName = request.size == .normal ? "" : "-size-\(request.size.percent)"
+    let fileName = "\(name.rawValue)\(frameName)\(sizeName)-\(request.isDark ? "dark" : "light").png"
+    let output = request.output ?? URL(filePath: ".build/render/\(fileName)")
     try savePicture(of: window, to: output)
     print(
         "\(output.path(percentEncoded: false)): a \(Int(window.frame.width)) × \(Int(window.frame.height)) pt window"
