@@ -112,6 +112,24 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   const app = new ToyFicha({ decks: [], now: start, speed: 0 });
   check('a new install starts at Steady and 85%', app.perDay() === 2 && app.scheduler.retention === 0.85, [app.perDay(), app.scheduler.retention]);
 }
+// CardSizeTests.stepsStopAtTheLimits, anythingElseDoesNotBuild and
+// CardSizeKeyTests.eachKeyChangesTheSize: the app's one size starts at 100%,
+// ⌘+ and ⌘− move it by 10% up to 200% and down to 80%, ⌘0 brings it back,
+// and Settings' Size takes only one of its steps (ADR 0056, #661).
+{
+  const app = new ToyFicha({ decks: [], now: start, speed: 0 });
+  const after = (...keys) => (keys.forEach((k) => app.setSize(k)), app.state.size);
+  const first = app.state.size;
+  const steps = [after('+'), after('-'), after('-')];
+  const largest = [after(150), after('+'), after('-'), after('0')];
+  const top = after(200, '+');
+  const bottom = after(80, '-');
+  const others = [85, 0, 300, 70, 210, 101].map((p) => after(120, p));
+  check("the app's size starts at 100% and each key moves it by 10%, ⌘0 back to 100%",
+    first === 100 && steps.join() === '110,100,90' && largest.join() === '150,160,150,100', [first, steps, largest]);
+  check("the size stops at 200% and 80%", top === 200 && bottom === 80, [top, bottom]);
+  check("a percent that isn't one of the steps changes nothing", others.every((s) => s === 120), others);
+}
 // PaceAndQueueTests.newCardsComeFromTheFirstDeckAlone: at Steady, new cards
 // come from the first deck in the queue alone, 2 a day, and then from the next.
 {
