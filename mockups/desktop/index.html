@@ -1847,6 +1847,11 @@
     // centers it. Ficha's windows grow with the app's size, within the
     // screen (Window's `size`, ADR 0056).
     const welcomeSize = { width: 732, height: Math.min(590, free - 30) };
+    // The Welcome page grows up to the largest size at which it fits the
+    // screen whole, the size or a step below it, 80% at least, as
+    // CardSize.largestFitting does (ADR 0056): its steps don't scroll.
+    let welcomeGrowth = state.size;
+    while (welcomeGrowth > 80 && (732 * welcomeGrowth / 100 > w || 590 * welcomeGrowth / 100 > free)) welcomeGrowth -= 10;
     const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
     // Settings opens at most three quarters of the screen tall, and its tab
     // scrolls past that; its corner drags it taller or shorter alone (#603).
@@ -1868,7 +1873,7 @@
         z=${z('call')} active=${front === 'call'} onFocus=${focus} onLeave=${() => app.setSuppression(null)} />`}
       ${isOpen('welcome') &&
       html`<${WelcomePage} id="welcome" app=${app} state=${state} ...${centered(welcomeSize.width, welcomeSize.height)} ...${welcomeSize}
-        size=${state.size} z=${z('welcome')} active=${front === 'welcome'} onFocus=${focus}
+        size=${welcomeGrowth} z=${z('welcome')} active=${front === 'welcome'} onFocus=${focus}
         onDone=${(done) => {
           close('welcome');
           // The Cards window on the deck the page names, or on the queue's
