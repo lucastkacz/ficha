@@ -171,9 +171,22 @@ private struct SettingsSectionView: View {
             Section {
                 rows
             } header: {
-                Text(
-                    "How fast?",
-                    comment: "A heading of Settings' Pace tab, over the paces: how fast new cards come.")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(
+                        "How fast?",
+                        comment: "A heading of Settings' Pace tab, over the paces: how fast new cards come.")
+                    Text(
+                        "One pace for all your decks. You'll see this same choice when you add a deck.",
+                        comment: """
+                            Settings, under How fast?, in the Pace tab, over the paces: the pace is the same for every \
+                            deck, and How fast? asks it again as a deck with cards comes in.
+                            """
+                    )
+                    .font(.callout)
+                    .fontWeight(.regular)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             } footer: {
                 HowFastFooter(pace: model.pace)
             }

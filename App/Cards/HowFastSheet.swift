@@ -28,9 +28,9 @@ extension View {
 }
 
 /// How fast? (ADR 0034, #491), the sheet over the Cards window as a deck
-/// comes in, as the mock draws it: the question (`HowFastQuestion`), and
-/// Cancel, with esc, and Start, or Create after New Deck…, with ↩. It's
-/// never narrower than the mock's, and widens so that a label fits whole.
+/// with cards comes in, as the mock draws it: the question
+/// (`HowFastQuestion`), and Cancel, with esc, and Start, with ↩. It's never
+/// narrower than the mock's, and widens so that a label fits whole.
 /// `CardsWindowState` decides all of it (`HowFast.swift`).
 struct HowFastSheet: View {
     let howFast: CardsWindowState.HowFast
@@ -55,7 +55,12 @@ struct HowFastSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
                 Button(action: start) {
-                    KeyLabel(title: startTitle, key: "↩")
+                    KeyLabel(
+                        title: Text(
+                            "Start",
+                            comment: "The button of How fast? that sets the pace, and puts the deck first when ticked."
+                        ),
+                        key: "↩")
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
@@ -65,27 +70,20 @@ struct HowFastSheet: View {
         .padding(.vertical, 18)
         .frame(minWidth: 440, idealWidth: 440, alignment: .leading)
     }
-
-    /// The main button's title: Create after New Deck…, for the deck it made
-    /// with no card, as the mock's sheet makes it, and Start otherwise.
-    private var startTitle: Text {
-        howFast.line == .noCards
-            ? Text("Create", comment: "The button of How fast? after New Deck…: sets the pace for the new deck.")
-            : Text("Start", comment: "The button of How fast? that sets the pace, and puts the deck first when ticked.")
-    }
 }
 
 /// How fast?'s question, as the mock draws it, in the Cards window's sheet
 /// and on the Welcome page's step after the deck is picked, its text a step
 /// larger there (#639): the deck's emoji and name, and a line under them,
 /// "40 cards · one of Ficha's decks", "12 cards · from Capitales.ficha",
-/// "You already have all 30 cards" or "No cards yet"; the three paces,
-/// Chill, Steady and Faster, each a tile with its radio, its new cards a day
-/// and, when the deck has new cards, when they're all met at it, the chosen
-/// one in the accent; where the deck goes in the queue new cards come from,
-/// while a deck with new cards is ahead of it, with Put it first; and that
-/// one pace is for all the user's decks, while they have others. The state
-/// that holds `howFast` decides all of it (`HowFast.swift`).
+/// "You already have all 30 cards" or "No cards yet"; under "How fast?",
+/// that one pace is for all the user's decks, and that changing it here
+/// changes it for all of them, always (#662); the three paces, Chill, Steady
+/// and Faster, each a tile with its radio, its new cards a day and, when the
+/// deck has new cards, when they're all met at it, the chosen one in the
+/// accent; and where the deck goes in the queue new cards come from, while a
+/// deck with new cards is ahead of it, with Put it first (`WhereItGoes`).
+/// The state that holds `howFast` decides all of it (`HowFast.swift`).
 struct HowFastQuestion: View {
     let howFast: CardsWindowState.HowFast
     /// Whether its text is a step larger than in the Cards window's sheet,
@@ -113,8 +111,9 @@ struct HowFastQuestion: View {
         isLarge ? .title3 : .body
     }
 
-    /// The font of what it says under the paces: where the deck goes in the
-    /// queue, Put it first, and that one pace is for all the user's decks.
+    /// The font of what it says under its title, that one pace is for all
+    /// the user's decks, and under the paces: where the deck goes in the
+    /// queue, and Put it first.
     private var hintFont: Font {
         isLarge ? .body : .callout
     }
@@ -131,6 +130,18 @@ struct HowFastQuestion: View {
                         """
                 )
                 .font(titleFont)
+                if howFast.saysOnePaceForAllDecks {
+                    Text(
+                        "One pace for all your decks. Changing it here changes it for all of them.",
+                        comment: """
+                            Under the title of How fast?, the Cards window's sheet as a deck comes in, and of the \
+                            Welcome page's step after the deck is picked: the pace is the same for every deck.
+                            """
+                    )
+                    .font(hintFont)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 VStack(spacing: 6) {
                     ForEach(howFast.paces, id: \.pace) { option in
                         paceTile(option)
@@ -140,28 +151,9 @@ struct HowFastQuestion: View {
                 .accessibilityLabel(
                     Text("Pace", comment: "The name of How fast?'s group of paces, which VoiceOver reads."))
                 if howFast.offersPutItFirst {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            whereItGoesText
-                            putItFirst
-                        }
-                        VStack(alignment: .leading, spacing: 6) {
-                            whereItGoesText
-                            putItFirst
-                        }
-                    }
-                }
-                if howFast.hasOtherDecks {
-                    Text(
-                        """
-                        One pace for all your decks. A deck waits its turn for new cards, so what Ficha asks a day \
-                        stays the same.
-                        """,
-                        comment: "At the foot of How fast?, while the user has other decks."
-                    )
-                    .font(hintFont)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    WhereItGoes(
+                        decksAhead: howFast.decksAhead, putsFirst: howFast.putsFirst, putFirst: putFirst,
+                        font: hintFont)
                 }
             }
         }
@@ -192,20 +184,22 @@ struct HowFastQuestion: View {
         }
     }
 
-    /// The emoji of the deck it asks about, or nil while it shows none.
+    /// The emoji of the deck it asks about, or of a folder's first deck, or nil
+    /// while it shows none.
     private var emoji: String? {
         switch howFast.subject {
         case .deck: howFast.decks.first?.shownEmoji
-        case .fichaDeck, .deckFile: howFast.emoji
+        case .fichaDeck, .deckFile, .fichaFolder: howFast.emoji
         }
     }
 
-    /// The name of the deck it asks about.
+    /// The name of the deck it asks about, or of the folder.
     private var name: String {
         switch howFast.subject {
         case .deck(let deck): Deck.shownName(deck)
         case .fichaDeck(let deck): deck.shownName
         case .deckFile(let file): Deck.shownName(file.deck)
+        case .fichaFolder(let name, _): name
         }
     }
 
@@ -258,53 +252,83 @@ struct HowFastQuestion: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(isChosen ? [.isSelected] : [])
     }
+}
+
+/// Where a deck coming in goes in the queue new cards come from, while a
+/// deck with new cards is ahead of it, with Put it first beside it, or under
+/// it when the two don't fit in a line: in How fast? and in the New Deck
+/// sheet after New Deck… in the sidebar, as the mock draws them (#662). The
+/// state decides whether it shows, and what it says (`HowFast.swift`,
+/// `CardsWindowDecks.swift`).
+struct WhereItGoes: View {
+    /// The decks with new cards ahead of the deck in the queue, in its
+    /// order, by their whole names.
+    let decksAhead: [String]
+    /// Whether Put it first is ticked.
+    let putsFirst: Bool
+    /// Ticks Put it first, or unticks it.
+    let putFirst: (Bool) -> Void
+    /// The font of what it says, and of Put it first.
+    var font: Font = .callout
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                whereItGoesText
+                putItFirst
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                whereItGoesText
+                putItFirst
+            }
+        }
+    }
 
     /// Where the deck goes in the queue, as `whereItGoes` says it.
     private var whereItGoesText: some View {
         Text(verbatim: whereItGoes)
-            .font(hintFont)
+            .font(font)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Put it first, after where the deck goes, as the mock's checkbox is.
     private var putItFirst: some View {
-        Toggle(isOn: Binding(get: { howFast.putsFirst }, set: { putFirst($0) })) {
-            Text("Put it first", comment: "A checkbox of How fast?: the deck coming in goes first in the queue.")
+        Toggle(isOn: Binding(get: { putsFirst }, set: { putFirst($0) })) {
+            Text(
+                "Put it first",
+                comment: """
+                    A checkbox of How fast? and of the New Deck sheet: the deck coming in, or the one the sheet \
+                    makes, goes first in the queue.
+                    """)
         }
-        .font(hintFont)
+        .font(font)
         .fixedSize()
     }
 
     /// Where the deck goes in the queue, as Put it first says: after the
-    /// decks ahead of it; or first, with the decks it passes waiting. How
-    /// many decks wait, or are ahead, picks the words, "waits" or "wait", "now" or "first", as
-    /// the String Catalog's plural variations say, and doesn't show.
+    /// decks ahead of it, "Arte, Historia and Lenguaje"; or first, with the
+    /// decks it passes waiting. How many decks wait, or are ahead, picks the
+    /// words, "waits" or "wait", "now" or "first", as the String Catalog's
+    /// plural variations say, and doesn't show.
     private var whereItGoes: String {
-        guard howFast.putsFirst else {
-            let ahead = Self.names(howFast.decksAhead)
-            let count = howFast.decksAhead.count
+        let names = decksAhead.map(Deck.shownName).formatted(.list(type: .and))
+        let count = decksAhead.count
+        guard putsFirst else {
             return String(
-                localized: "Goes after \(ahead), which you're meeting \(count).",
+                localized: "Goes after \(names), which you're meeting \(count).",
                 comment: """
-                    In How fast?, with the names of the decks ahead of the one coming in, in the queue, and how many \
-                    they are, which says “now” for one and “first” for several, and doesn't show.
+                    In How fast? and the New Deck sheet, with the names of the decks ahead of the one coming in, in \
+                    the queue, and how many they are, which says “now” for one and “first” for several, and \
+                    doesn't show.
                     """)
         }
-        let passed = Self.names(howFast.decksAhead)
-        let count = howFast.decksAhead.count
         return String(
-            localized: "Goes first: \(passed) \(count) until you've met it all.",
+            localized: "Goes first: \(names) \(count) until you've met it all.",
             comment: """
-                In How fast?, with Put it first ticked, with the names of the decks it goes ahead of, and how \
-                many they are, which says “waits” or “wait” and doesn't show.
+                In How fast? and the New Deck sheet, with Put it first ticked, with the names of the decks it goes \
+                ahead of, and how many they are, which says “waits” or “wait” and doesn't show.
                 """)
-    }
-
-    /// `decks`, by their whole names, as a list: "Arte, Historia and
-    /// Lenguaje".
-    private static func names(_ decks: [String]) -> String {
-        decks.map(Deck.shownName).formatted(.list(type: .and))
     }
 }
 
@@ -382,8 +406,15 @@ extension CardsWindowState.HowFast.Line {
             String(
                 localized: "You already have all \(cardCount) cards",
                 comment: """
-                    In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its \
-                    cards repeat the user's, so none would come in: how many cards the file holds.
+                    In How fast?, under the name of one of Ficha's decks or folders, or of a deck's .ficha file, \
+                    when all their cards repeat the user's, so none would come in: how many cards the files hold.
+                    """)
+        case .fichaFolder(let name, let deckCount, let cardCount):
+            String(
+                localized: "\(name) · \(deckCount) decks · \(cardCount) cards",
+                comment: """
+                    In How fast?, under the name of one of Ficha's folders, after its Add All…: the folder's name, how \
+                    many of its decks the user hasn't added, and how many cards would come in from them.
                     """)
         }
     }

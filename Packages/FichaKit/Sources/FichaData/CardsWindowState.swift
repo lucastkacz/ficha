@@ -32,20 +32,25 @@ import Foundation
 /// come, and where the deck goes in the queue new cards come from
 /// (`HowFast.swift`), and each deck says under its title how far it is and
 /// when it's all met (`CardsWindowDecks.swift`). It
-/// offers Ficha's decks the user hasn't added, each with all its cards, which
-/// Add Deck… adds after How fast? (`CardsWindowFichaDecks.swift`). A deck's
+/// offers Ficha's decks the user hasn't added, by folder, each with all its
+/// cards, which Add Deck… adds after How fast?, and a folder's Add All… adds
+/// all of (`CardsWindowFichaDecks.swift`). A deck's
 /// description shows above its cards, and Description… edits it in place
 /// (`CardsWindowDeckDescription.swift`); Share Deck… writes its `.ficha` for
 /// macOS's Share menu (`CardsWindowShareDeck.swift`).
 public struct CardsWindowState: Sendable {
     /// What the sidebar offers, one at a time: a deck's cards, or one of
-    /// Ficha's decks.
+    /// Ficha's decks or folders.
     public enum SidebarItem: Sendable, Hashable {
         case cards(CardGroup)
         /// One of Ficha's decks the user hasn't added, which the window shows
         /// in the grid's and the detail's place, with Add Deck…:
         /// `CardsWindowFichaDecks.swift`.
         case fichaDeck(FichaDeck)
+        /// One of Ficha's folders, by its name, whose decks the user hasn't
+        /// all added, which the window shows in the grid's place, with its
+        /// decks and Add All… (#645): `CardsWindowFichaDecks.swift`.
+        case fichaFolder(String)
     }
 
     /// A section of the sidebar, as `sidebarSections` lists them, with what
@@ -54,9 +59,10 @@ public struct CardsWindowState: Sendable {
         /// The Your Decks section: the folders and the decks in none, as
         /// `sidebarRows` lists them (`CardsWindowDecks.swift`).
         case decks([SidebarRow])
-        /// The Ficha's Decks section: the decks of Ficha's the user hasn't
-        /// added, in `FichaDeck`'s order (`CardsWindowFichaDecks.swift`).
-        case fichaDecks([FichaDeckFile])
+        /// The Ficha's Decks section: Ficha's folders, each with its decks
+        /// the user hasn't added, folders and decks in `FichaDeck`'s order,
+        /// as `fichaFolders` lists them (#645, `CardsWindowFichaDecks.swift`).
+        case fichaDecks([FichaFolder])
 
         /// Which section it is, whatever it lists.
         public enum ID: Sendable, Hashable {
@@ -71,11 +77,12 @@ public struct CardsWindowState: Sendable {
             }
         }
 
-        /// What it offers, in its order.
+        /// What it offers, in its order: each folder before its decks.
         public var items: [SidebarItem] {
             switch self {
             case .decks(let rows): rows.flatMap(\.items)
-            case .fichaDecks(let files): files.map(\.deck).map(SidebarItem.fichaDeck)
+            case .fichaDecks(let folders):
+                folders.flatMap { folder in [folder.item] + folder.decks.map { SidebarItem.fichaDeck($0.deck) } }
             }
         }
     }
@@ -175,7 +182,8 @@ public struct CardsWindowState: Sendable {
         /// `CardsWindowDeckField.swift`.
         case newDeck(CardFields)
         /// A new deck's whole name, in the New Deck sheet, after New Deck… in
-        /// the sidebar, whose OK makes the deck: `CardsWindowDecks.swift`.
+        /// the sidebar, whose Create makes the deck, first in the queue when
+        /// Put it first is ticked (`newDeckSheet`): `CardsWindowDecks.swift`.
         case makeDeck
         /// A new folder's name and its first deck's, in the New Folder sheet,
         /// after New Folder… in the sidebar, whose OK makes the deck in the
@@ -320,6 +328,9 @@ public struct CardsWindowState: Sendable {
         /// He chose Add Deck… on this one of Ficha's decks, which reads the
         /// queue for How fast?, or Start in How fast?, which adds it.
         case addFichaDeck(FichaDeck)
+        /// He chose Add All… on this one of Ficha's folders, by its name,
+        /// which reads the queue for How fast? (#645).
+        case addFichaFolder(String)
         /// He opened the window, which reads Ficha's decks from the app, and
         /// the file of this one couldn't be read.
         case readFichaDeck(FichaDeck)
@@ -476,6 +487,10 @@ public struct CardsWindowState: Sendable {
     public internal(set) var playingSound: PlayingSound?
     /// What the window asks before it acts, while it asks.
     public internal(set) var question: Question?
+    /// Where a new deck goes in the queue, and whether Put it first is
+    /// ticked, as the New Deck sheet opens after New Deck… in the sidebar,
+    /// which `newDeckSheet` shows while it asks (`CardsWindowDecks.swift`).
+    var newDeckAsked: NewDeckSheet?
     /// What Lucas did that couldn't be saved, while the window says so.
     public private(set) var failure: Failure?
     /// Ficha's decks as the app read them from its bundle, in `FichaDeck`'s
@@ -484,6 +499,11 @@ public struct CardsWindowState: Sendable {
     /// Those of them the user hasn't added, as last read, which the sidebar's
     /// Ficha's Decks section lists.
     var fichaDecksNotAdded: [FichaDeckFile] = []
+    /// The folders of Ficha's Decks Lucas closed in the sidebar, by name,
+    /// which each start open, and the window remembers while it's open:
+    /// apart from Your Decks' `closedFolders`, since one of his may have the
+    /// same name (#645).
+    var closedFichaFolders: Set<String> = []
     /// The one of Ficha's decks the review panel asked to add, while the
     /// window waits to ask How fast? for it: until the app gives it Ficha's
     /// decks, and until what's open closes
@@ -520,15 +540,16 @@ public struct CardsWindowState: Sendable {
     }
 
     /// The sidebar's sections, in its order: the folders and decks, and Ficha's
-    /// decks the user hasn't added, while there are some. No group of cards by
+    /// decks the user hasn't added, by folder, while there are some. No group of cards by
     /// where they stand, such as every card, the new ones or those set aside: a
     /// deck's cards show where each stands on its tile (ADR 0041). Nor by what
     /// labels them: the cards' tags and types stay in the database, which the
     /// sidebar no longer lists (#538).
     public var sidebarSections: [SidebarSection] {
         var sections: [SidebarSection] = [.decks(sidebarRows)]
-        if !fichaDecksNotAdded.isEmpty {
-            sections.append(.fichaDecks(fichaDecksNotAdded))
+        let folders = fichaFolders
+        if !folders.isEmpty {
+            sections.append(.fichaDecks(folders))
         }
         return sections
     }
@@ -988,6 +1009,9 @@ public struct CardsWindowState: Sendable {
             if case .fichaDeck(let deck) = sidebarItem, !fichaDecksNotAdded.contains(where: { $0.deck == deck }) {
                 sidebarItem = listedDeck(deck.name) != nil ? .cards(.deck(deck.name)) : nil
             }
+            if case .fichaFolder(let folder) = sidebarItem, !fichaFolders.contains(where: { $0.name == folder }) {
+                sidebarItem = offers(.folder(folder)) ? .cards(.folder(folder)) : nil
+            }
             if sidebarItem == nil {
                 // As the window opens, and once what it chose is gone, as
                 // soon as Your Decks lists a deck.
@@ -996,8 +1020,8 @@ public struct CardsWindowState: Sendable {
             if case .cards(let group) = sidebarItem {
                 listing = .success(.cards(try engine.cardRows(in: group, matching: search, with: scheduler)))
             } else {
-                // One of Ficha's decks shows in the grid's place
-                // (`shownFichaDeck`), and while the sidebar chose nothing,
+                // One of Ficha's decks or folders shows in the grid's place
+                // (`shownFichaDeck`, `shownFichaFolder`), and while the sidebar chose nothing,
                 // New Card and Open Deck… may.
                 listing = .success(.cards([]))
                 if sidebarItem == nil, !hasSearch {

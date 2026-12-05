@@ -70,21 +70,23 @@ extension ReviewSettings {
         }
     }
 
-    /// When the user will have met every new card of `deck`, by its whole
-    /// name, out of `cards`, at `now`, by `calendar`, as
-    /// `queue(of:now:calendar:)` says it (ADR 0034): where the deck is in the
-    /// queue, or, when `first`, once it's first, at the places
-    /// `CardsInReviews.places(putting:at:now:)` gives it and the decks it
-    /// passes, as `Engine.moveInQueue(deck:to:)` saves them, with the decks
-    /// the move doesn't count where they were. Nil when the deck has no new
-    /// card, or with no new cards a day. How fast? reads it at each pace, for
-    /// a deck as it comes in, and for one of Ficha's decks before it comes
-    /// in, with `cards` holding its cards as they'd come in (#458).
+    /// When the user will have met every new card of the last of `decks` in
+    /// the queue, each by its whole name, a deck alone or a folder's decks,
+    /// out of `cards`, at `now`, by `calendar`, as `queue(of:now:calendar:)`
+    /// says it (ADR 0034): where the decks are in the queue, or, when
+    /// `first`, once they're first, in `decks`' order, at the places
+    /// `CardsInReviews.places(putting:first:now:)` gives them and the decks
+    /// they pass, as `Engine.moveInQueue(decks:first:)` saves them, with the
+    /// decks the moves don't count where they were. Nil when none of them has
+    /// a new card, or with no new cards a day. How fast? reads it at each
+    /// pace, for a deck as it comes in, for one of Ficha's decks before it
+    /// comes in, with `cards` holding its cards as they'd come in (#458), and
+    /// for one of Ficha's folders before its decks come in (#645).
     public func finishDate(
-        of deck: String, first: Bool, in cards: CardsInReviews, now: Date, calendar: Calendar
+        ofTheLastOf decks: [String], first: Bool, in cards: CardsInReviews, now: Date, calendar: Calendar
     ) -> FinishDate? {
-        let decks = first ? cards.decksWithNewWays(putting: deck, at: .first, now: now) : cards.decksWithNewWays()
-        guard let through = decks.first(where: { $0.deck == deck })?.through else {
+        let placed = first ? cards.placing(cards.places(putting: decks, first: true, now: now)) : cards
+        guard let through = placed.decksWithNewWays().last(where: { decks.contains($0.deck) })?.through else {
             return nil
         }
         return finishDate(after: through, in: cards, now: now, calendar: calendar)
@@ -146,19 +148,6 @@ extension CardsInReviews {
     /// another's is listed where they come, after that one (#622).
     func decksWithNewWays() -> [(deck: String, newWays: Int, through: Int)] {
         decksWithNewWays(queuedAs: queue)
-    }
-
-    /// The decks that have new ways, as `decksWithNewWays()` lists them, once
-    /// `deck`, by its whole name, is at `position` in the queue, at the places
-    /// `places(putting:at:now:)` gives it and the decks it passes or parts, as
-    /// `Engine.moveInQueue(deck:to:)` saves them, and the other decks at
-    /// theirs.
-    func decksWithNewWays(
-        putting deck: String, at position: QueuePosition, now: Date
-    ) -> [(deck: String, newWays: Int, through: Int)] {
-        let moved = places(putting: deck, at: position, now: now)
-        return decksWithNewWays(
-            queuedAs: queue.map { PlacedDeck(deck: $0.deck, place: moved[$0.deck] ?? $0.place) }.sorted())
     }
 
     /// The decks met in full: those that hold cards in
@@ -292,6 +281,28 @@ extension CardsInReviews {
         var places: [String: Date] = [:]
         for (name, place) in zip(order, parted) where place != held[name] {
             places[name] = place
+        }
+        return places
+    }
+
+    /// The places that put `decks`, by their whole names, first in the
+    /// queue in their order, or, when `first` is false, last in their order,
+    /// as one move after another of `places(putting:at:now:)` would, each on
+    /// the places the last left: first, the last of them first, then the one
+    /// before it; last, the first of them first, each after the one before.
+    /// A deck with no new way in Lucas's reviews as its turn comes takes no
+    /// move. One of Ficha's folders comes in in its order so (#645), since
+    /// decks that came in at once would go by name. Only the places that
+    /// change, by deck.
+    public func places(putting decks: [String], first: Bool, now: Date) -> [String: Date] {
+        let moves = first ? Array(decks.reversed()) : decks
+        let position: QueuePosition = first ? .first : .last
+        var cards = self
+        var places: [String: Date] = [:]
+        for deck in moves where cards.decksWithNewWays().contains(where: { $0.deck == deck }) {
+            let moved = cards.places(putting: deck, at: position, now: now)
+            places.merge(moved) { _, later in later }
+            cards = cards.placing(moved)
         }
         return places
     }

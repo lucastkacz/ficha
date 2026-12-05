@@ -24,7 +24,9 @@ import SwiftUI
 enum Window: String, CaseIterable {
     /// The Cards window as it opens, on Default, the first deck of the queue
     /// new cards come from, with its four cards as tiles: petricor, which
-    /// Lucas met, and the three made by hand, the flag's picture first.
+    /// Lucas met, and the three made by hand, the flag's picture first. The
+    /// bar above them says "In your reviews", after a green dot, under the
+    /// deck's name, with Set Aside beside the Actions menu (#665).
     case cards
     /// The Cards window on the sample's graduated card that waits longest,
     /// selected in its deck, its detail saying in words when it's back, on a
@@ -37,9 +39,14 @@ enum Window: String, CaseIterable {
     case cardsCardDetails = "cards-card-details"
     /// The Cards window with no cards at all, as a new user's opens: it
     /// offers New Card and Open Deck… in plain sight, and its
-    /// sidebar's Ficha's Decks section lists the eight, read from the repo's
-    /// `App/FichaDecks/`.
+    /// sidebar's Ficha's Decks section lists the eight by folder, read from
+    /// the repo's `App/FichaDecks/`.
     case cardsEmpty = "cards-empty"
+    /// The Cards window on Recetas, a deck with no card the tool makes beside
+    /// the sample's: "No cards in Recetas", "Add its first card." and New
+    /// Card, prominent, in the grid's place, and at the sidebar's foot, under
+    /// New Deck… and New Folder…, the row Open Deck… with ⌘O (#660).
+    case cardsEmptyDeck = "cards-empty-deck"
     /// The Cards window on the folder Idiomas, which holds three of the
     /// decks the sample's cards sit in, with its sidebar's Your Decks
     /// section: Default first, then every deck with cards in the reviews in
@@ -73,11 +80,19 @@ enum Window: String, CaseIterable {
     /// which would come in last, behind the decks they're meeting: each pace
     /// with when Arte's all met, where it goes in the queue, and Put it first.
     case cardsHowFast = "cards-how-fast"
-    /// The Cards window with How fast? over it, once New Deck… in the
-    /// sidebar made Música, a deck the sample cards don't have, with no
-    /// cards: "No cards yet", the paces alone, with their new cards a day,
-    /// and Create.
-    case cardsHowFastNewDeck = "cards-how-fast-new-deck"
+    /// The Cards window with the New Deck sheet over it, as New Deck… in the
+    /// sidebar opens it, which the tool can't press (#662): its name field,
+    /// with the focus, where the new deck goes in the queue, after the decks
+    /// with new cards the sample cards are meeting, Put it first, and
+    /// Create, off while the name is blank.
+    case cardsSidebarNewDeck = "cards-sidebar-new-deck"
+    /// The Cards window with How fast? over it, once Add Deck… on Pinturas,
+    /// one of Ficha's decks, which the sidebar's Ficha's Decks section
+    /// listed, read from the repo's `App/FichaDecks/`: "One pace for all your
+    /// decks." under its title, each pace's finish date, where the deck goes
+    /// in the queue, behind the decks the sample cards are meeting, and Put
+    /// it first (#662).
+    case cardsHowFastFichaDeck = "cards-how-fast-ficha-deck"
     /// The Cards window with How fast? over it, once Open Deck… read a
     /// deck's `.ficha` the tool writes in its scratch home, Capitales.ficha,
     /// as another Ficha shares one, with its emoji and five cards, which the
@@ -127,9 +142,16 @@ enum Window: String, CaseIterable {
     /// The same once Description… in its menu, which the tool can't open,
     /// opened the field in the description's place, with Cancel and Done.
     case cardsDescriptionField = "cards-description-field"
+    /// The Cards window on Default once the Set Aside button above its
+    /// cards, which the tool's clicks don't press, set it aside, as `cards`
+    /// opens on it while it's in the reviews: "Set aside" in gray under its
+    /// name, Put Back, prominent, beside the Actions menu, and the line that
+    /// says Ficha doesn't show its cards and keeps their progress (#665).
+    case cardsDeckSetAside = "cards-deck-set-aside"
     /// The Cards window on Palabras lindas, one of Ficha's decks, which its
-    /// sidebar's Ficha's Decks section lists after Your Decks with the other
-    /// seven, all eight read from the repo's `App/FichaDecks/`, its sidebar
+    /// sidebar's Ficha's Decks section lists after Your Decks under its
+    /// folder, Palabras, with the other seven under theirs, all eight read
+    /// from the repo's `App/FichaDecks/`, its sidebar
     /// scrolled to the deck's row: its emoji, its name and how many cards it
     /// brings in the grid's place, with Add Deck…, which `--key return` asks
     /// How fast? for, and under them all its cards as tiles, in its file's
@@ -150,13 +172,30 @@ enum Window: String, CaseIterable {
     /// flower's name in bold, its scientific name in green italics, a line
     /// about it and the photo's credit, small and gray.
     case cardsFichaDeckFlower = "cards-ficha-deck-flower"
+    /// The Cards window on Arte argentino, one of Ficha's folders, which its
+    /// sidebar's Ficha's Decks section lists by folder, each folder with a
+    /// disclosure, open, Finder's folder symbol and its first deck's emoji
+    /// before its name, and its decks under it, all eight read from the
+    /// repo's `App/FichaDecks/`, its sidebar scrolled to the folder's row
+    /// (#645): its name in the grid's place, with "2 decks · " and the cards
+    /// of Pinturas and Esculturas, which the sample cards haven't added, Add
+    /// All…, which `--key return` asks How fast? for, and its two decks as
+    /// tiles, each with its emoji, name and cards.
+    case cardsFichaFolder = "cards-ficha-folder"
+    /// The same with How fast? over it, once Add All… on Arte argentino:
+    /// "Arte argentino · 2 decks · " and its cards, one pace for all decks, each
+    /// pace's finish date, the folder's last deck's, behind the decks the
+    /// sample cards are meeting, where its decks go in the queue, and Put it
+    /// first.
+    case cardsHowFastFichaFolder = "cards-how-fast-ficha-folder"
     /// Settings, on its Advanced tab, scrolled to its foot, where Backups
     /// shows, as "Last backup failed" in the menu opens it.
     case backups
     /// The same once a backup failed.
     case backupsFailed = "backups-failed"
-    /// Settings, on its Pace tab, at Steady, on the sample cards, with How
-    /// fast?'s paces and the queue of decks new cards come from.
+    /// Settings, on its Pace tab, at Steady, on the sample cards, with the
+    /// line that says one pace is for all decks under How fast? (#662), its
+    /// paces and the queue of decks new cards come from.
     case pace
     /// Settings, on its Interruptions tab.
     case interruptions
@@ -286,15 +325,18 @@ enum Window: String, CaseIterable {
     /// on to How fast?.
     case welcomeFolder = "welcome-folder"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
-    /// at login, once Make my own deck was picked and named Mis palabras: its
-    /// Continue makes the deck and ends the page, since no question is left
-    /// to ask and no Shall we begin? follows the user's own deck.
+    /// at login, once Make my own deck was picked and named Mis palabras,
+    /// with "One pace for all your decks. Changing it here changes it for all
+    /// of them." under its title (#662): its Continue makes the deck and ends
+    /// the page, since no question is left to ask and no Shall we begin?
+    /// follows the user's own deck.
     case welcomeOneButton = "welcome-one-button"
     /// The Welcome page on How fast?, once Palabras lindas was picked: its
-    /// emoji, name and "N cards · one of Ficha's decks", the three paces,
-    /// each with when the deck's all met, the hint that Settings' Pace tab
-    /// changes it, and Back and Next, which `--key return` presses, on to
-    /// whether Ficha opens at login.
+    /// emoji, name and "N cards · one of Ficha's decks", "One pace for all
+    /// your decks. Changing it here changes it for all of them." under its
+    /// title (#662), the three paces, each with when the deck's all met, the
+    /// hint that Settings' Pace tab changes it, and Back and Next, which
+    /// `--key return` presses, on to whether Ficha opens at login.
     case welcomeHowFast = "welcome-how-fast"
     /// The Welcome page past How fast?, once Flores de florería was
     /// picked and Next went on: "Open Ficha when you log in?", under it that
@@ -1515,6 +1557,63 @@ func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
+/// The Cards window's state once Add Deck… on Pinturas, one of Ficha's
+/// decks, read from the repo's `App/FichaDecks/`, asked How fast? for it,
+/// before it comes in, behind the decks the sample cards are meeting, with
+/// Put it first (#662).
+func fichaDeckHowFastState(of model: AppModel) throws -> CardsWindowState {
+    let deck = FichaDeck.pinturas
+    var state = model.openCardsWindow()
+    state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
+    state.choose(.fichaDeck(deck))
+    state.askToAddFichaDeck()
+    guard case .fichaDeck(_)? = state.howFast?.line, state.howFast?.offersPutItFirst == true else {
+        let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
+        throw RenderError(
+            description: """
+                Add Deck… on \(deck.shownName) didn't ask How fast? with its cards and Put it first: it says \
+                \(String(describing: state.howFast)), and the window \(failure). Fix fichaDeckHowFastState(of:), so \
+                that the deck comes in behind decks the sample cards are meeting.
+                """)
+    }
+    return state
+}
+
+/// The Cards window's state on Arte argentino, one of Ficha's folders, which
+/// the sidebar's Ficha's Decks section lists, read from the repo's
+/// `App/FichaDecks/`, with its two decks, which the sample cards haven't
+/// added, and Add All… (#645); and, when `askingHowFast`, once Add All…
+/// asked How fast? for them, behind the decks the sample cards are meeting,
+/// with Put it first.
+func fichaFolderState(of model: AppModel, askingHowFast: Bool) throws -> CardsWindowState {
+    let folder = FichaDeck.pinturas.folder
+    let decks = FichaDeck.allCases.filter { $0.folder == folder }
+    var state = model.openCardsWindow()
+    state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
+    state.choose(.fichaFolder(folder))
+    guard let shown = state.shownFichaFolder, shown.decks.map(\.deck) == decks, shown.offersAddAll else {
+        throw RenderError(
+            description: """
+                The Cards window doesn't show \(folder), one of Ficha's folders, with its \(decks.count) decks and \
+                Add All…: it shows \(String(describing: state.shownFichaFolder?.decks.map(\.deck))). Fix fichaFolders \
+                or shownFichaFolder, or sampleEngine(at:), so that the sample cards add none of its decks.
+                """)
+    }
+    guard askingHowFast else { return state }
+    state.askToAddFichaFolder()
+    guard case .fichaFolder? = state.howFast?.line, state.howFast?.offersPutItFirst == true else {
+        let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
+        throw RenderError(
+            description: """
+                Add All… on \(folder) didn't ask How fast? with its decks' cards and Put it first: it says \
+                \(String(describing: state.howFast)), and the window \(failure). Fix askToAddFichaFolder(), or \
+                fichaFolderState(of:askingHowFast:), so that the folder comes in behind decks the sample cards are \
+                meeting.
+                """)
+    }
+    return state
+}
+
 /// The menu of the sample's Idiomas › Español in the Cards window, its
 /// content in a window, as SwiftUI lays it out there, as `menuWindow(model:)`
 /// draws the menu under Ficha's icon: its items as buttons and checkboxes,
@@ -1847,6 +1946,10 @@ func runSQLite(_ sql: String, in file: URL, writing what: String) throws {
     }
 }
 
+/// The deck with no card `cards-empty-deck` makes beside the sample's and
+/// opens the Cards window on.
+let emptyDeckName = "Recetas"
+
 /// A span of whole hours, in seconds.
 func hours(_ count: Int) -> TimeInterval {
     TimeInterval(count * 60 * 60)
@@ -1866,9 +1969,9 @@ func hours(_ count: Int) -> TimeInterval {
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
-        .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours, .cardsDeckMenu, .cardsFichaDeckWords,
-        .cardsFichaDeckPicture, .cardsFichaDeckFlower,
-        .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
+        .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
+        .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
+        .cardsHowFastFichaFolder, .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -1904,7 +2007,11 @@ func model(for name: Window) throws -> AppModel {
         try engine.addFichaDeck(pinturas)
         return try AppModel(engine: engine)
     case .cardsBothWays: return try bothWaysModel()
-    case .cardsSetAside, .cardsFlagged, .cardsAddToDeck:
+    case .cardsEmptyDeck:
+        let engine = try sampleEngine(at: .inMemory).engine
+        try engine.makeDeck(named: emptyDeckName)
+        return try AppModel(engine: engine)
+    case .cardsSetAside, .cardsFlagged, .cardsAddToDeck, .cardsDeckSetAside:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .cardsTwoDecks:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -2038,23 +2145,39 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
-    case .cardsHowFast:
-        let window = CardsWindow(model: model)
-        window.makeContent(opening: try howFastState(of: model))
-        return window
-    case .cardsHowFastNewDeck:
-        var state = model.openCardsWindow()
-        state.askToMakeDeck()
-        state.chooseNewDeck("Música")
-        guard state.howFast?.line == .noCards else {
+    case .cardsEmptyDeck:
+        let state = cardsWindow(on: .deck(emptyDeckName), of: model)
+        guard state.offersNewCardInPlace else {
             throw RenderError(
                 description: """
-                    New Deck… didn't ask How fast? about Música: it says \(String(describing: state.howFast)). Fix \
-                    the window's case in window(_:model:frame:), with a name no deck of the sample cards has at the top.
+                    The Cards window on \(emptyDeckName), a deck with no card, doesn't offer New Card in the grid's \
+                    place: fix offersNewCardInPlace or model(for:).
                     """)
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
+        return window
+    case .cardsHowFast:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try howFastState(of: model))
+        return window
+    case .cardsSidebarNewDeck:
+        var state = model.openCardsWindow()
+        state.askToMakeDeck()
+        guard state.newDeckSheet?.offersPutItFirst == true else {
+            throw RenderError(
+                description: """
+                    The New Deck sheet didn't say where the new deck goes, with Put it first: it says \
+                    \(String(describing: state.newDeckSheet)). Fix sampleEngine(at:), so that the sample cards have \
+                    decks with new cards.
+                    """)
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
+    case .cardsHowFastFichaDeck:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try fichaDeckHowFastState(of: model))
         return window
     case .cardsHowFastDeckFile:
         let window = CardsWindow(model: model)
@@ -2081,6 +2204,20 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
         return window
+    case .cardsDeckSetAside:
+        var state = cardsWindow(on: .deck(Deck.defaultName), of: model)
+        // As the bar's Set Aside button does.
+        state.chooseSetAside(onDeck: Deck.defaultName)
+        guard state.chosenDeckMenu?.standing == .setAside else {
+            throw RenderError(
+                description: """
+                    The Cards window doesn't say Default is set aside once its Set Aside button set it aside: fix \
+                    chooseSetAside(onDeck:) or DeckMenu.standing.
+                    """)
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
     case .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower:
         let deck: FichaDeck =
             switch name {
@@ -2101,6 +2238,10 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
+        return window
+    case .cardsFichaFolder, .cardsHowFastFichaFolder:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try fichaFolderState(of: model, askingHowFast: name == .cardsHowFastFichaFolder))
         return window
     case .cardsDecks:
         var state = cardsWindow(on: .folder("Idiomas"), of: model)
@@ -3427,9 +3568,9 @@ do {
     try makeKeyWindowOfApp(window)
     window.orderFrontRegardless()
     try wait(1.5)
-    // The chosen one of Ficha's decks, in its sidebar's Ficha's Decks
-    // section, below Your Decks.
-    if [.cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower].contains(name) {
+    // The chosen one of Ficha's decks or folders, in its sidebar's Ficha's
+    // Decks section, below Your Decks.
+    if [.cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder].contains(name) {
         try scrollSidebarToSelection(of: window)
         try wait(0.5)
     }

@@ -81,7 +81,7 @@ extension CardsWindowState {
         else { return }
         deckFileOpened = nil
         do throws(EngineError) {
-            let cards = try engine.cardsForHowFast(adding: file)
+            let cards = try engine.cardsForHowFast(adding: [file])
             let settings = try engine.cardsWindowQueueSettings(activeHours: activeHours)
             // A deck the user has keeps its own emoji, and one that comes in
             // new takes the file's.

@@ -2,8 +2,8 @@ import FichaData
 import SwiftUI
 
 /// New Deck…, in the menu of the sidebar's Your Decks title: it asks for a
-/// new deck's name, in the New Deck sheet, and OK makes the deck, as the
-/// sidebar's New Deck… button (`NewDeckButton`) and ⇧⌘N do.
+/// new deck's name, in the New Deck sheet, and Create makes the deck, as the
+/// sidebar's New Deck… button (`SidebarFoot`) and ⇧⌘N do.
 struct NewDeckItem: View {
     @Binding var state: CardsWindowState
 
@@ -15,7 +15,7 @@ struct NewDeckItem: View {
                 "New Deck…",
                 comment: """
                     An item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new \
-                    deck's name, and OK makes the deck.
+                    deck's name, and Create makes the deck.
                     """)
         }
     }
@@ -42,14 +42,16 @@ struct NewFolderItem: View {
     }
 }
 
-/// The New Deck… and New Folder… buttons at the foot of the Cards window's
-/// sidebar, side by side, always in sight below its sections, whatever they
-/// list, no deck too: a plus and its name, as at the foot of Finder's and
+/// The foot of the Cards window's sidebar, always in sight below its
+/// sections, whatever they list, no deck too: the New Deck… and New Folder…
+/// buttons side by side, a plus and its name, as at the foot of Finder's and
 /// Mail's sidebars (#606), and a folder with a plus, as Finder draws New
-/// Folder, its name in its help (ADR 0052). They do what New Deck… and New
-/// Folder… in the Your Decks title's menu do, and ⇧⌘N presses New Deck…, as
-/// it does Finder's New Folder: a deck is what Lucas makes most.
-struct NewDeckButton: View {
+/// Folder, its name in its help (ADR 0052); and under them a row Open Deck…,
+/// with ⌘O shown as a menu item shows its shortcut (#660). They do what New
+/// Deck…, New Folder… and Open Deck… in the Your Decks title's menu do, ⇧⌘N
+/// presses New Deck…, as it does Finder's New Folder, since a deck is what
+/// Lucas makes most, and ⌘O is the window's own (`OpenDeck.swift`).
+struct SidebarFoot: View {
     @Binding var state: CardsWindowState
 
     var body: some View {
@@ -57,14 +59,44 @@ struct NewDeckButton: View {
         // the list scrolls under it don't show through.
         VStack(spacing: 0) {
             Divider()
-            HStack(spacing: 8) {
-                button
-                folderButton
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    button
+                    folderButton
+                }
+                openDeckButton
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
         .background(.bar)
+    }
+
+    /// Open Deck…, a row under New Deck…, with ⌘O at its trailing side, as a
+    /// menu item shows its shortcut: the window's hidden button presses it.
+    private var openDeckButton: some View {
+        Button {
+            state.askToOpenDeck()
+        } label: {
+            HStack(spacing: 8) {
+                Label {
+                    OpenDeckItem.title
+                } icon: {
+                    Image(systemName: "square.and.arrow.down")
+                }
+                Spacer(minLength: 8)
+                Text(
+                    "⌘O",
+                    comment: """
+                        Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the \
+                        foot of the Cards window's sidebar.
+                        """
+                )
+                .foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
     }
 
     private var folderButton: some View {
@@ -97,7 +129,7 @@ struct NewDeckButton: View {
                     "New Deck…",
                     comment: """
                         A button at the foot of the Cards window's sidebar, always in sight, on ⇧⌘N: it asks for a \
-                        new deck's name, and OK makes the deck.
+                        new deck's name, and Create makes the deck.
                         """)
             } icon: {
                 Image(systemName: "plus")
@@ -110,9 +142,10 @@ struct NewDeckButton: View {
 }
 
 /// Open Deck…, beside New Deck… in the menu of the sidebar's Your Decks
-/// title, on ⌘O, and beside New Card while the user has no cards: it opens an
-/// open panel for a deck's `.ficha`, and the deck it holds comes in after How
-/// fast? (ADR 0044, `CardsWindowOpenDeck.swift`).
+/// title, on ⌘O, beside New Card while the user has no cards, and a row at
+/// the sidebar's foot (`SidebarFoot`, #660): it opens an open panel for a
+/// deck's `.ficha`, and the deck it holds comes in after How fast? (ADR 0044,
+/// `CardsWindowOpenDeck.swift`).
 struct OpenDeckItem: View {
     @Binding var state: CardsWindowState
 
@@ -129,9 +162,9 @@ struct OpenDeckItem: View {
         Text(
             "Open Deck…",
             comment: """
-                An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, and a button of \
-                the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks \
-                how fast new cards come before the deck comes in.
+                An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, a row at the \
+                sidebar's foot, and a button of the window while the user has no cards: it opens an open panel for \
+                a deck's .ficha file, and asks how fast new cards come before the deck comes in.
                 """)
     }
 }
@@ -158,7 +191,8 @@ struct YourDecksTitleMenuItems: View {
 /// the sidebar's Your Decks section and in the Actions menu above the grid
 /// while the sidebar chose it, as the state lists them (`DeckMenu.items`):
 /// only what acts on that deck (#606). Set Aside, ticked while the deck is
-/// set aside (ADR 0024); Rename…, which opens the rename sheet on the deck's
+/// set aside (ADR 0024), as `DeckBar`'s Set Aside button, or Put Back, does
+/// (#665); Rename…, which opens the rename sheet on the deck's
 /// whole name; Move to Folder ▸, with None and the folders Your Decks lists,
 /// the deck's ticked (ADR 0052); Color, with None and Finder's seven colors,
 /// each
@@ -339,13 +373,20 @@ extension CardsWindowState.DeckMenuItem {
 
 /// The bar above the grid while the sidebar chose a deck, Default too:
 /// the deck's whole name, after its emoji and its symbol in its color, and
+/// under it where the deck stands, as the state says it (`DeckMenu.standing`):
+/// "In your reviews", after a green dot, or "Set aside", in gray (#665).
+/// Beside them, the Set Aside button, which does what the deck's menu's Set
+/// Aside does, and, while the deck is set aside, is Put Back, prominent; and
 /// the Actions menu, which holds the deck's menu, as its row's context menu
-/// in the sidebar does, and under them the deck's description, as the state
-/// says it, or the field Description… opens in its place (ADR 0044). Share
-/// Deck…'s Share menu opens from the Actions menu. It's the keyboard's way to
-/// that menu: the arrow keys
-/// choose the deck in the sidebar, Tab goes on to the Actions menu while
-/// Keyboard navigation is on in System Settings, and Space opens it.
+/// in the sidebar does. Under them, the deck's description, as the state
+/// says it, or the field Description… opens in its place (ADR 0044), and,
+/// while the deck is set aside, a line that says Ficha doesn't show its
+/// cards and keeps their progress, with cards or none. Share Deck…'s Share
+/// menu opens from the Actions menu. It's the keyboard's way to that menu
+/// and to the button: the arrow keys choose the deck in the sidebar, Tab
+/// goes on to Set Aside, or Put Back, and to the Actions menu while
+/// Keyboard navigation is on in System Settings, and Space presses the
+/// button or opens the menu.
 struct DeckBar: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
@@ -353,16 +394,22 @@ struct DeckBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Label {
-                    Text(verbatim: menu.deck.title)
-                } icon: {
-                    menu.deck.symbol
+                VStack(alignment: .leading, spacing: 2) {
+                    Label {
+                        Text(verbatim: menu.deck.title)
+                    } icon: {
+                        menu.deck.symbol
+                    }
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    // Its whole name, which a narrow pane may cut short.
+                    .help(Text(verbatim: menu.deck.title))
+                    standing
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .lineLimit(1)
-                .truncationMode(.middle)
-                // Its whole name, which a narrow pane may cut short.
-                .help(Text(verbatim: menu.deck.title))
                 Spacer()
+                setAsideButton
                 Menu {
                     DeckMenuItems(menu: menu, state: $state)
                 } label: {
@@ -393,9 +440,89 @@ struct DeckBar: View {
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
             }
+            if menu.standing == .setAside {
+                Label {
+                    Text(
+                        "Set aside. Ficha doesn't show these cards. Their progress is kept.",
+                        comment: """
+                            A line above a deck's cards in the Cards window, while the deck is set aside: its cards \
+                            are out of the user's reviews, and keep their progress until the user puts the deck back.
+                            """)
+                } icon: {
+                    Image(systemName: "eye.slash")
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+            }
             Divider()
         }
         .background(.bar)
+    }
+
+    /// Where the deck stands, under its name: "In your reviews", after a
+    /// green dot, which is decoration, since the words say it, or "Set
+    /// aside", in gray.
+    @ViewBuilder
+    private var standing: some View {
+        switch menu.standing {
+        case .inReviews:
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(.green)
+                    .frame(width: 6, height: 6)
+                    .accessibilityHidden(true)
+                Text(
+                    "In your reviews",
+                    comment: """
+                        Under a deck's name above its cards in the Cards window, after a green dot: the deck's cards \
+                        show up in the user's reviews.
+                        """)
+            }
+        case .setAside:
+            Text(
+                "Set aside",
+                comment: """
+                    Under a deck's name above its cards in the Cards window, in gray: the user set the deck aside, \
+                    out of their reviews until they put it back.
+                    """)
+        }
+    }
+
+    /// Set Aside, beside the Actions menu, which does what the deck's menu's
+    /// Set Aside does, through the same call, so the menu stays ticked in
+    /// step; while the deck is set aside, Put Back, prominent.
+    @ViewBuilder
+    private var setAsideButton: some View {
+        switch menu.standing {
+        case .inReviews:
+            Button {
+                state.chooseSetAside(onDeck: menu.deck.name)
+            } label: {
+                Text(
+                    "Set Aside",
+                    comment: """
+                        A button beside the Actions menu above a deck's cards in the Cards window, as the deck's \
+                        menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.
+                        """)
+            }
+            .fixedSize()
+        case .setAside:
+            Button {
+                state.chooseSetAside(onDeck: menu.deck.name)
+            } label: {
+                Text(
+                    "Put Back",
+                    comment: """
+                        A button beside the Actions menu above a deck's cards in the Cards window, while the deck is \
+                        set aside: it puts the deck's cards back in the user's reviews.
+                        """)
+            }
+            .buttonStyle(.borderedProminent)
+            .fixedSize()
+        }
     }
 }
 

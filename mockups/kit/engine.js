@@ -854,16 +854,18 @@
     /**
      * Each queued deck's finish date (ADR 0034): when the user will have met
      * all its cards, as a range of days, from the pace and the decks ahead
-     * of it. `add` places a deck not yet added, last or `first`, to answer
-     * How fast?; `pace` tries another pace. Days without appearances move
-     * the dates later, since they count from today's cards not met.
+     * of it. `add` places a deck not yet added, or a list of them in their
+     * order, as one of Ficha's folders' decks (#645), last or `first`, to
+     * answer How fast?; `pace` tries another pace. Days without appearances
+     * move the dates later, since they count from today's cards not met.
      */
     finishDates({ pace = this.state.pace, add = null, first = false } = {}) {
       let ids = this.queueDecks().map((d) => d.id);
       if (add) {
-        ids = ids.filter((x) => x !== add);
-        if (first) ids.unshift(add);
-        else ids.push(add);
+        const adding = [].concat(add);
+        ids = ids.filter((x) => !adding.includes(x));
+        if (first) ids.unshift(...adding);
+        else ids.push(...adding);
       }
       const decks = ids.filter((id) => this.newLeft(id) > 0);
       const s = this.state;

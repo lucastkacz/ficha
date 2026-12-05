@@ -101,6 +101,27 @@ public struct CardsInReviews: Sendable, Equatable {
         log = cards.log
     }
 
+    /// The same cards as `cards`, with the decks in the queue at `queue`'s
+    /// places.
+    private init(_ cards: CardsInReviews, queue: [PlacedDeck]) {
+        ways = cards.ways
+        waysInReviews = cards.waysInReviews
+        backFirstWaysToCome = cards.backFirstWaysToCome
+        decks = cards.decks
+        self.queue = queue
+        log = cards.log
+    }
+
+    /// The same cards, with each deck in `places`, by its whole name, at
+    /// its place there in the queue, as `Engine.moveInQueue(deck:to:)` saves
+    /// a move's, and the other decks at theirs.
+    func placing(_ places: [String: Date]) -> CardsInReviews {
+        let held = Set(queue.map(\.deck))
+        let moved = queue.map { PlacedDeck(deck: $0.deck, place: places[$0.deck] ?? $0.place) }
+        let added = places.filter { !held.contains($0.key) }.map { PlacedDeck(deck: $0.key, place: $0.value) }
+        return CardsInReviews(self, queue: (moved + added).sorted())
+    }
+
     /// The same cards as if none went both ways: their front-first ways
     /// alone.
     var frontFirstOnly: CardsInReviews {
