@@ -332,7 +332,9 @@ private struct WelcomePage: View {
                     // As tall as the tallest tile, which each fills.
                     .fixedSize(horizontal: false, vertical: true)
                     // Room for a focused tile's ring, which the scroll
-                    // view's edges would cut.
+                    // view's edges would cut, and which the scroll view
+                    // takes back from the page's margin, so the tiles line
+                    // up with the title.
                     .padding(4)
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(
@@ -340,6 +342,7 @@ private struct WelcomePage: View {
                             "Ficha's decks",
                             comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
                 }
+                .padding(.horizontal, -4)
                 .onAppear {
                     if case .fichaDeck(let deck)? = page.pick {
                         scroller.scrollTo(deck)

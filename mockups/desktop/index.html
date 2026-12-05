@@ -266,6 +266,9 @@
   .one-card { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
   .one-card .front { font-size: calc(var(--text-title3) * var(--card-scale, 1)); font-weight: 600; }
   .one-card .back { color: var(--secondary-label); white-space: pre-line; font-size: calc(var(--text-body) * var(--card-scale, 1)); }
+  /* A formatted back draws as the review panel draws it: its own colors
+     where its HTML names one, and the text's color elsewhere. */
+  .one-card .back.formatted { color: var(--label); }
   /* The Welcome page's preview of one of Ficha's decks, in the page in place of its decks, at the page's size (#598,
      #640): the deck's emoji, name and count at the top; the same grid at the leading side, three tiles a row in its 390,
      four rows in view, and the card chosen, whole, 250 wide, at the trailing side, its picture 200 tall at most, as
@@ -540,7 +543,7 @@
     return card
       ? html`<div className="one-card">${card.picture ? html`<${CardPicture} card=${card} />` : null}
           ${card.front ? html`<${SideText} className="front" text=${card.front} sideHTML=${card.frontHTML} />` : null}
-          <${Divider} /><${SideText} className="back" text=${card.back} sideHTML=${card.backHTML} /></div>`
+          <${Divider} /><${SideText} className=${card.backHTML ? 'back formatted' : 'back'} text=${card.back} sideHTML=${card.backHTML} /></div>`
       : html`<p className="none">No card selected</p>`;
   }
 

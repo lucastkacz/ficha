@@ -119,8 +119,8 @@ struct FichaDeckGrid: View {
 /// the mock draws it: its front, its image above its text when it has both,
 /// then a line, and its back the same way, at the card size, each side's
 /// text with its formatting, drawn as the Cards window's detail draws an
-/// added card's (`SideText`, #644), its back in the secondary color, as the
-/// mock draws it, scrolling when it's taller than its place. It offers
+/// added card's (`SideText`, #644), a plain back in the secondary color, as
+/// the mock draws it, scrolling when it's taller than its place. It offers
 /// nothing to do with it: the card isn't the user's until Add Deck….
 struct FichaDeckCardView: View {
     let card: CardContent
@@ -148,8 +148,12 @@ struct FichaDeckCardView: View {
                 if let name = card.backImage {
                     SideImage(image: image(name), maximumHeight: cardSize.scaled(imageHeight))
                 }
-                SideText(text: card.back, formatting: card.textFormatting(on: .back), style: .body)
-                    .foregroundStyle(.secondary)
+                let backFormatting = card.textFormatting(on: .back)
+                // A formatted back draws as the review panel draws it, its
+                // own colors where its runs name one and the text's color
+                // elsewhere; a plain one in the secondary color, as the mock.
+                SideText(text: card.back, formatting: backFormatting, style: .body)
+                    .foregroundStyle(backFormatting == nil ? HierarchicalShapeStyle.secondary : .primary)
             }
             .textSelection(.enabled)
             .padding(.vertical, 14)
