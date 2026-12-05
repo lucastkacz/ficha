@@ -1,4 +1,5 @@
 import AppKit
+import FichaCore
 import FichaData
 import Observation
 import SwiftUI
@@ -70,17 +71,35 @@ final class SettingsScroll {
     }
 }
 
+/// How wide Settings' tabs are, and so the window, at the app's size, which
+/// each tab's content follows as the size changes while Settings is open.
+@Observable
+final class SettingsWidth {
+    /// The width, in points.
+    var points: CGFloat = 500
+}
+
 /// The Settings window's content, as a Mac's usual settings window: its five
 /// tabs in the toolbar (#492), each as tall as its settings up to a cap,
 /// past which it scrolls, three quarters of the screen until Lucas drags
 /// the window's corner, and then the height he dragged it to, for every tab,
 /// as `SettingsHeight` decides (#603); and the window as tall as the
-/// selected tab and as wide as its toolbar's tabs need, 500 points at least.
-/// It opens on the tab Lucas left it on last, unless it's asked to open on
-/// another.
+/// selected tab and as wide as its toolbar's tabs need, 500 points at least,
+/// grown with the app's one size (ADR 0056), within its screen. Each tab
+/// draws at that size, and follows it at once as it changes while Settings
+/// is open, from the keys or from General's Size row. It opens on the tab
+/// Lucas left it on last, unless it's asked to open on another.
 final class SettingsTabViewController: NSTabViewController {
-    /// How wide every tab is, and so the window.
-    private var width: CGFloat = 500
+    /// The app's model, whose size the tabs draw at.
+    private var model: AppModel?
+    /// How wide the toolbar needs to be to show every tab's name, which keeps
+    /// macOS's size (ADR 0056), so it's the least the tabs are at any size.
+    private var toolbarWidth: CGFloat = 500
+    /// How wide every tab is at 100%, as wide as the toolbar needs, 500
+    /// points at least.
+    private var normalWidth: CGFloat = 500
+    /// How wide every tab is at the app's size, and so the window.
+    private let width = SettingsWidth()
     /// Whether the window has shown, and so been centered once.
     private var hasShown = false
     /// Where a tab scrolls to, as Settings is asked to show a section.
@@ -101,8 +120,11 @@ final class SettingsTabViewController: NSTabViewController {
         // Read before adding the tabs, since adding the first one selects it.
         let firstTab = tab ?? Preferences.settingsTab
         tabStyle = .toolbar
+        self.model = model
         let tabs = SettingsTab.shown(syncing: model.sync != nil)
-        width = Self.width(showing: tabs)
+        toolbarWidth = Self.toolbarWidth(showing: tabs)
+        normalWidth = max(500, toolbarWidth)
+        followTheSize()
         for shown in tabs {
             add(
                 shown,
@@ -113,20 +135,51 @@ final class SettingsTabViewController: NSTabViewController {
         select(firstTab, at: section)
     }
 
-    /// How wide Settings is with `tabs` in its toolbar: 500 points, or as
-    /// wide as the toolbar needs to show every tab's name, since a name can't
-    /// wrap and AppKit hides the tabs that don't fit behind ». The forms
-    /// inside keep wrapping their texts, and Advanced's table of copies fits
-    /// by narrowing its Kind column, whose texts wrap too
+    /// How wide the toolbar needs to be with `tabs` in it to show every
+    /// tab's name, since a name can't wrap and AppKit hides the tabs that
+    /// don't fit behind ». Settings is 500 points wide at 100%, or as wide as
+    /// this. The forms inside keep wrapping their texts, and Advanced's table
+    /// of copies fits by narrowing its Kind column, whose texts wrap too
     /// (`CopyTableColumns`). Our own sum of AppKit's toolbar, as `make
     /// render`'s pictures measure it: each name in the toolbar's font, at
     /// least as wide as an icon, the room between two tabs and at the
     /// window's edges.
-    private static func width(showing tabs: [SettingsTab]) -> CGFloat {
+    private static func toolbarWidth(showing tabs: [SettingsTab]) -> CGFloat {
         let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         let names = tabs.map { max($0.name.width(in: font), 32) }
         let toolbar = names.reduce(0, +) + 14 * CGFloat(tabs.count - 1) + 2 * 24
-        return max(500, toolbar.rounded(.up))
+        return toolbar.rounded(.up)
+    }
+
+    /// How wide the tabs are at `size`: as wide as at 100%, grown with the
+    /// size, but never wider than `visible`, the width the window's screen
+    /// shows, when there's one (`CardSize.windowSize(_:within:)`), nor
+    /// narrower than the toolbar's tabs need, which keep macOS's size.
+    private func scaledWidth(at size: CardSize, within visible: CGFloat?) -> CGFloat {
+        let area = size.windowSize(
+            WindowArea(width: Double(normalWidth), height: 0),
+            within: WindowArea(width: visible.map { Double($0) } ?? .infinity, height: 0))
+        return max(toolbarWidth, CGFloat(area.width))
+    }
+
+    /// Follows the app's size, as the keys or General's Size row change it
+    /// while Settings is open: the tabs' width, the window's, and each tab's
+    /// height, at once. Observation calls back before the size changes, so
+    /// it follows a turn later, as `WidgetReloads` does.
+    private func followTheSize() {
+        guard let model else { return }
+        let size = withObservationTracking {
+            model.size
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.followTheSize() }
+        }
+        // Before the tabs' view loads, as Settings is made, or while it's
+        // closed, there's no window to follow: it follows as it shows.
+        if let window = viewIfLoaded?.window, window.isVisible {
+            follow(window)
+        } else {
+            width.points = scaledWidth(at: size, within: NSScreen.main.map { $0.visibleFrame.width })
+        }
     }
 
     /// Shows `tab`, scrolled to its foot when `section` is one of the tab's
@@ -140,12 +193,13 @@ final class SettingsTabViewController: NSTabViewController {
         }
     }
 
-    /// Adds `tab`, which shows `content`, as wide as every tab, and as tall
-    /// as its content up to the cap. It follows its content's height as it
-    /// changes, as Sync does when Lucas picks to sync only the cards in
-    /// chosen decks.
+    /// Adds `tab`, which shows `content`, as tall as its content up to the
+    /// cap: the content is as wide as every tab (`SettingsTabContent`). It
+    /// follows its content's height as it changes, as Sync does when Lucas
+    /// picks to sync only the cards in chosen decks, or as the app's size
+    /// changes.
     private func add(_ tab: SettingsTab, content: some View) {
-        let controller = CappedHostingController(rootView: content.frame(width: width))
+        let controller = CappedHostingController(rootView: content)
         controller.sizingOptions = .preferredContentSize
         controller.title = tab.name
         let item = NSTabViewItem(viewController: controller)
@@ -213,12 +267,16 @@ final class SettingsTabViewController: NSTabViewController {
         }
     }
 
-    /// Sizes the tabs for the screen `window` is on, and lets Lucas drag it
-    /// taller or shorter alone, within what `SettingsHeight` lets him.
+    /// Sizes the tabs for the screen `window` is on, as wide as the app's
+    /// size makes them within it, and lets Lucas drag it taller or shorter
+    /// alone, within what `SettingsHeight` lets him.
     private func follow(_ window: NSWindow) {
         let screen = screenHeight(of: window)
-        window.contentMinSize = NSSize(width: width, height: SettingsHeight.floor)
-        window.contentMaxSize = NSSize(width: width, height: SettingsHeight.tallest(screen: screen))
+        if let model {
+            width.points = scaledWidth(at: model.size, within: screenWidth(of: window))
+        }
+        window.contentMinSize = NSSize(width: width.points, height: SettingsHeight.floor)
+        window.contentMaxSize = NSSize(width: width.points, height: SettingsHeight.tallest(screen: screen))
         show(SettingsHeight(stored: Preferences.settingsHeight, screen: screen))
     }
 
@@ -233,15 +291,23 @@ final class SettingsTabViewController: NSTabViewController {
     }
 
     /// Shows each tab as `height` decides, and the window as tall as the
-    /// selected one, its top where it was.
+    /// selected one and as wide as every tab, its top where it was.
     private func show(_ height: SettingsHeight) {
         for tab in tabViewItems.compactMap({ $0.viewController as? any CappedHosting }) {
             tab.show(height)
         }
         guard let window = view.window, let selected = tabView.selectedTabViewItem?.viewController else { return }
-        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: selected.preferredContentSize))
+        let content = NSSize(width: width.points, height: selected.preferredContentSize.height)
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: content))
         frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
         window.setFrame(frame, display: true)
+    }
+
+    /// How wide a tab can be on the screen `window` is on, its visible
+    /// width, or nil on no screen, where it grows with the size alone.
+    private func screenWidth(of window: NSWindow) -> CGFloat? {
+        guard let screen = window.screen ?? NSScreen.main else { return nil }
+        return window.contentRect(forFrameRect: screen.visibleFrame).width
     }
 
     /// How tall a tab can be on the screen `window` is on: its visible

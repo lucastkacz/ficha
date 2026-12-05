@@ -276,7 +276,7 @@ private struct TwoLineRow<Title: View, Detail: View, Control: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 title
                 detail
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()

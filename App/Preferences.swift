@@ -153,14 +153,14 @@ enum Preferences {
             let moved = CardSize.moved(
                 from: KeptSizes(
                     app: read(.size, as: Int.self) { $0 },
-                    reviewPanel: read(.cardSize, as: Int.self) { $0 },
+                    reviewPanel: read(.reviewPanelCardSize, as: Int.self) { $0 },
                     cardsWindow: read(.cardsWindowCardSize, as: Int.self) { $0 }))
             if let app = moved.kept.app {
                 store.set(app, forKey: Key.size.rawValue)
             } else {
                 store.removeObject(forKey: Key.size.rawValue)
             }
-            store.removeObject(forKey: Key.cardSize.rawValue)
+            store.removeObject(forKey: Key.reviewPanelCardSize.rawValue)
             store.removeObject(forKey: Key.cardsWindowCardSize.rawValue)
             return moved.size
         }
@@ -246,7 +246,7 @@ enum Preferences {
         case size = "SizePercent"
         /// The review panel's and the Cards window's card sizes, an older
         /// build's (#605), read once, for the app's size to move from.
-        case cardSize = "CardSizePercent"
+        case reviewPanelCardSize = "CardSizePercent"
         case cardsWindowCardSize = "CardsWindowCardSizePercent"
         case startsAtLoginIsSetUp = "StartsAtLoginIsSetUp"
         /// The raw value of the tab Settings opens on.

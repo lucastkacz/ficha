@@ -13,9 +13,9 @@ import SwiftUI
 struct SettingsTabContent: View {
     let tab: SettingsTab
     @Bindable var model: AppModel
-    /// How wide the tab is, as wide as Settings, which Advanced's table of
-    /// copies fits.
-    let width: CGFloat
+    /// How wide the tab is, as wide as Settings at the app's size, which
+    /// Advanced's table of copies fits.
+    let width: SettingsWidth
     /// Closes the review panel, if it's open, before a restore.
     let closeReviewPanel: () -> Void
     /// Opens the Diagnostics window.
@@ -31,7 +31,8 @@ struct SettingsTabContent: View {
     var body: some View {
         Form {
             ForEach(tab.sections, id: \.self) { section in
-                SettingsSectionView(section: section, model: model, width: width, openDiagnostics: openDiagnostics)
+                SettingsSectionView(
+                    section: section, model: model, width: width.points, openDiagnostics: openDiagnostics)
             }
         }
         .formStyle(.grouped)
@@ -40,6 +41,8 @@ struct SettingsTabContent: View {
             follow(scroll)
         }
         .settingsTabActions(tab, model: model, closeReviewPanel: closeReviewPanel)
+        .frame(width: width.points)
+        .sizedAsTheApp(model.size)
     }
 
     /// Scrolls to the form's foot when `scroll` asked last for one of the
@@ -148,15 +151,15 @@ private struct SettingsSectionView: View {
 
     var body: some View {
         switch section {
-        case .cardSize:
+        case .size:
             Section {
                 rows
             } footer: {
                 Text(
-                    "In the review panel, ⌘+ and ⌘− make a card larger or smaller, and ⌘0 returns it to its normal size. In the Cards window, the same keys change the size of its cards alone.",
+                    "Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back.",
                     comment: """
-                        Under the Card size row of Settings, which sets the review panel's size: the keys that change \
-                        it, and that the same keys change the Cards window's own size. ⌘+, ⌘− and ⌘0 stay as they are.
+                        Under the Size row of Settings, which sets the app's one size: what it grows, and the keys \
+                        that change it from any of the app's windows. ⌘+, ⌘− and ⌘0 stay as they are.
                         """
                 )
             }
@@ -342,10 +345,8 @@ private struct SettingsRowView: View {
             StartAtLoginRow()
         case .dueCountInMenuBar:
             Toggle("Show how many cards are due in the menu bar", isOn: $model.showsDueCount)
-        case .cardSize:
-            if let window = row.cardSizeWindow {
-                cardSize(in: window)
-            }
+        case .size:
+            size
         case .version:
             VersionRow()
         case .privacyPolicy:
@@ -404,19 +405,20 @@ private struct SettingsRowView: View {
         }
     }
 
-    /// How large a card's text and images show in `window`, the one
-    /// `SettingsRow.cardSizeWindow` names for the row, as the Mac's locale
-    /// writes a percent, which follows the keys while Settings is open (#605).
-    /// Ficha has no View menu, so this is what says the size can change, and
-    /// the footer which keys change it in each window.
-    private func cardSize(in window: CardSizeWindow) -> some View {
+    /// The app's one size (ADR 0056), as the Mac's locale writes a percent,
+    /// which follows the keys while Settings is open. Ficha has no View menu,
+    /// so this is what says the size can change, and the footer which keys
+    /// change it.
+    private var size: some View {
         Picker(
             String(
-                localized: "Card size",
-                comment:
-                    "A row of Settings that picks how large a card's text and images show in the review panel, from 80% to 200%."
+                localized: "Size",
+                comment: """
+                    A row of Settings, in General, that picks the app's one size, from 80% to 200%: its text, rows \
+                    and cards in every window.
+                    """
             ),
-            selection: $model.cardSizes[window]
+            selection: $model.size
         ) {
             ForEach(CardSize.steps, id: \.percent) { size in
                 Text(size.percent.formatted(.percent)).tag(size)
@@ -485,21 +487,24 @@ private struct StartAtLoginRow: View {
 /// Which version of the app this is, at General's foot, as macOS's About
 /// panel says it: beside the app's icon, its name, its version, "Version",
 /// the release version, then the build in parentheses, and its copyright
-/// line, from its Info.plist. Lucas can select the text, to copy it.
+/// line, from its Info.plist. Lucas can select the text, to copy it. The
+/// icon grows with the app's size, as the text beside it.
 private struct VersionRow: View {
+    @Environment(\.appSize) private var appSize
+
     var body: some View {
         HStack(spacing: 12) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
-                .frame(width: 40, height: 40)
+                .frame(width: CGFloat(appSize.scaled(40)), height: CGFloat(appSize.scaled(40)))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: AppVariant.current.name)
-                    .font(.headline)
+                    .scaledFont(.headline)
                 Text(versionLine)
                 if let copyright = infoPlistValue("NSHumanReadableCopyright") {
                     Text(verbatim: copyright)
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -563,7 +568,7 @@ private struct PaceRows: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: option.pace.name)
                         Text(verbatim: line(option))
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
@@ -637,6 +642,7 @@ private struct HowFastFooter: View {
 /// or that no deck waits, or why the queue couldn't be read.
 private struct QueueRows: View {
     @Bindable var model: AppModel
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         if let error = model.pace.unreadable {
@@ -659,12 +665,12 @@ private struct QueueRows: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .frame(width: 22)
+                    .frame(width: CGFloat(appSize.scaled(22)))
                     .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: Deck.shownName(deck.deck.name))
                         Text(verbatim: line(deck))
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
@@ -915,7 +921,7 @@ private struct FichasDayBarRow: View {
                 Text(hourOfDay(hour))
             }
         }
-        .font(.caption)
+        .scaledFont(.caption)
         .monospacedDigit()
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
@@ -1179,6 +1185,7 @@ private let noLimit = String(
 /// writes and reads it (#604).
 private struct LongestIntervalRow: View {
     @Binding var scheduler: Scheduler
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         LabeledContent {
@@ -1208,13 +1215,14 @@ private struct LongestIntervalRow: View {
     }
 
     /// How wide the field is: as wide as the widest it shows, No limit or
-    /// the most days below it, in its font, so neither is cut, and 12 points
-    /// for its bezel and insets, our own number, which the picture of
-    /// Advanced checks.
+    /// the most days below it, in its font at the app's size, so neither is
+    /// cut, and 12 points at 100% for its bezel and insets, our own number,
+    /// which the picture of Advanced checks.
     private var fieldWidth: CGFloat {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let font = NSFont.monospacedDigitSystemFont(
+            ofSize: CGFloat(appSize.scaled(NSFont.systemFontSize)), weight: .regular)
         let most = (Scheduler.longestIntervalsInDays.upperBound - 1).formatted()
-        return (max(noLimit.width(in: font), most.width(in: font)) + 12).rounded(.up)
+        return (max(noLimit.width(in: font), most.width(in: font)) + CGFloat(appSize.scaled(12))).rounded(.up)
     }
 
     /// The longest interval's name.
