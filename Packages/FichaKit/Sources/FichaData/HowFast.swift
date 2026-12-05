@@ -355,7 +355,7 @@ extension Engine {
     /// (`saveProgressSettings(_:changedFrom:)`), and puts the deck first as
     /// `ficha deck queue --first` does (`moveInQueue(deck:to:)`), or the
     /// folder's decks first in its order, as that would for each, the last
-    /// first (`moveInQueue(decks:to:)`), when Put it first is ticked; else
+    /// first (`moveInQueue(decks:first:)`), when Put it first is ticked; else
     /// it puts the folder's decks that came in new (`decksComingInNew`)
     /// last in its order, since decks that came in at once would go by name
     /// (#645). The Cards window's Start does it, and so does the Welcome
@@ -369,9 +369,9 @@ extension Engine {
         if howFast.putsFirst, decks.count == 1 {
             try moveInQueue(deck: decks[0], to: .first)
         } else if howFast.putsFirst {
-            try moveInQueue(decks: decks, to: .first)
+            try moveInQueue(decks: decks, first: true)
         } else if !howFast.decksComingInNew.isEmpty {
-            try moveInQueue(decks: howFast.decksComingInNew, to: .last)
+            try moveInQueue(decks: howFast.decksComingInNew, first: false)
         }
     }
 }

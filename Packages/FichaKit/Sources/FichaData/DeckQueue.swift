@@ -50,16 +50,16 @@ extension Engine {
         }
     }
 
-    /// Moves `decks`, by their whole names, to `position` in the queue new
-    /// cards come from, in their order, in one write, as `moveInQueue(deck:to:)`
-    /// would move one after another, the last first for `.first`
-    /// (`CardsInReviews.places(putting:at:now:)`): how one of Ficha's
-    /// folders comes in in its order (#645). A deck with no new card in the
-    /// user's reviews takes no move.
-    func moveInQueue(decks: [String], to position: QueuePosition) throws(EngineError) {
+    /// Moves `decks`, by their whole names, first in the queue new cards
+    /// come from, or, when `first` is false, last, in their order, in one
+    /// write, as `moveInQueue(deck:to:)` would move one after another, the
+    /// last first to put them first (`CardsInReviews.places(putting:first:now:)`):
+    /// how one of Ficha's folders comes in in its order (#645). A deck with
+    /// no new card in the user's reviews takes no move.
+    func moveInQueue(decks: [String], first: Bool) throws(EngineError) {
         let now = time.now
         try write { db in
-            let places = try cardsThatShowUp(in: db).inReviews.places(putting: decks, at: position, now: now)
+            let places = try cardsThatShowUp(in: db).inReviews.places(putting: decks, first: first, now: now)
             for (name, place) in places.sorted(by: { $0.key < $1.key }) {
                 try changeOwnDecks([name], in: db) { $0.queuePlace = place }
             }
