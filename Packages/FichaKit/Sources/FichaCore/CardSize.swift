@@ -188,14 +188,21 @@ public struct KeptSizes: Sendable, Hashable {
 }
 
 extension CardSize {
-    /// The app's size from what this Mac kept, and what it keeps from now on.
+    /// The app's size from what this Mac kept, and what it keeps from now on:
+    /// the app's own, once it kept one; before, on the first run of a build
+    /// with one size, the review panel's card size an older build kept, while
+    /// the Cards window's goes (ADR 0056, provisional). A kept percent that
+    /// isn't a step reads as 100%, which keeps nothing.
     public static func moved(from kept: KeptSizes) -> (size: CardSize, kept: KeptSizes) {
-        (.normal, kept)
+        let size = (kept.app ?? kept.reviewPanel).flatMap(CardSize.init(percent:)) ?? .normal
+        return (size, KeptSizes(app: size == .normal ? nil : size.percent))
     }
 
-    /// Whether the app's controls show a step larger at this size.
+    /// Whether the app's controls show a step larger, at `ControlSize.large`,
+    /// from 130% up (ADR 0056, provisional): one step alone, since
+    /// `extraLarge` is large off visionOS.
     public var controlsStepUp: Bool {
-        false
+        percent >= 130
     }
 }
 
@@ -240,8 +247,11 @@ public enum SizedWindow: Sendable, CaseIterable {
 }
 
 extension CardSize {
-    /// A window's size at this size, from `normal`, its size at 100%.
+    /// A window's size at this size, from `normal`, its size at 100%: grown
+    /// with it, but never past `visible`, the visible frame of the window's
+    /// screen, on either side, where its content scrolls (ADR 0056).
     public func windowSize(_ normal: WindowArea, within visible: WindowArea) -> WindowArea {
-        WindowArea(width: scaled(normal.width), height: scaled(normal.height))
+        WindowArea(
+            width: min(scaled(normal.width), visible.width), height: min(scaled(normal.height), visible.height))
     }
 }
