@@ -347,11 +347,11 @@ private struct WelcomePage: View {
                             decks, which VoiceOver reads.
                             """))
             }
-            // As wide as the step, with the tiles' room for their rings, so
-            // the tiles' text wraps in them, and wider only when the step's
-            // buttons make it so; and taking the height the page leaves them,
-            // asking for none, so the page's least size, not how many tiles
-            // there are, sets the page's: 732 by 590.
+            // As wide as the step, with the tiles' room for their rings, and
+            // wider only when the step's buttons make it so, the tiles kept
+            // at its leading edge; and taking the height the page leaves
+            // them, asking for none, so the page's least size, not how many
+            // tiles there are, sets the page's: 732 by 590.
             .frame(
                 minWidth: Self.stepSize.width + 8, idealWidth: Self.stepSize.width + 8, maxWidth: .infinity,
                 minHeight: 0, idealHeight: 0, maxHeight: .infinity, alignment: .top
@@ -491,6 +491,7 @@ private struct WelcomePage: View {
             }
         }
         .frame(width: Self.stepSize.width, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// One folder of Ficha's decks as a tile, which a click opens (#651):

@@ -911,9 +911,9 @@ func newUsersEngine() throws -> Engine {
 /// already, when `allAdded`; or the preview in the folder's place, open on
 /// `previewing` with its first card chosen, when it names a deck, or, when
 /// `choosingTallestCard`, the card that draws tallest at its trailing side,
-/// by its picture and its text (`tallestCard(in:)`); How
-/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the
-/// user's own deck, named Mis palabras, was picked and Next went on; whether
+/// by its picture and its text (`tallestCard(in:)`); How fast?, once
+/// `picking`, one of Ficha's decks, or, when it's nil, the user's own deck,
+/// named Mis palabras, was picked and Next went on; whether
 /// Ficha opens at login, once Next went on from How fast?, when the page
 /// asks; or Shall we begin?, once Not Now added the deck picked. A button's
 /// keyboard shortcut prints what the page did, as the app would take it. The
