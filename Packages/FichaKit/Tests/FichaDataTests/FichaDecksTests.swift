@@ -618,6 +618,34 @@ final class FichaDecksTests {
             ])
     }
 
+    // The user added Flores de Argentina, so Your Decks has a folder Flores,
+    // and Ficha's Decks one too, with its two other decks.
+    @Test(
+        "each of Ficha's folders starts open in Ficha's Decks, and opens and closes apart from a folder of the user's by the same name in Your Decks",
+        .bug(id: 645))
+    func fichasFoldersOpenApartFromTheUsers() async throws {
+        let files = try await fichaDeckFilesInTheRepo()
+        try engine.addFichaDeck(try #require(files[.floresDeArgentina]))
+        var window = openWindow(offering: files)
+        let names = window.fichaFolders.map(\.name)
+        let openAtFirst = names.map { window.isFichaFolderOpen($0) }
+
+        window.setFichaFolderOpen(false, "Flores")
+        let fichasClosedFicha = window.isFichaFolderOpen("Flores")
+        let fichasClosedYours = window.isFolderOpen("Flores")
+        window.setFichaFolderOpen(true, "Flores")
+        window.setFolderOpen(false, "Flores")
+        let yoursClosedFicha = window.isFichaFolderOpen("Flores")
+        let yoursClosedYours = window.isFolderOpen("Flores")
+
+        #expect(names == ["Flores", "Arte argentino", "Palabras"])
+        #expect(openAtFirst == [true, true, true])
+        #expect(!fichasClosedFicha)
+        #expect(fichasClosedYours)
+        #expect(yoursClosedFicha)
+        #expect(!yoursClosedYours)
+    }
+
     // The user added Pinturas, so Arte argentino has Esculturas alone left.
     @Test(
         "choosing one of Ficha's folders shows its decks not added and the cards they hold, with Add All… only while two or more of them are left, which asks How fast? for those",
