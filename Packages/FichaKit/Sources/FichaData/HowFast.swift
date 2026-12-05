@@ -71,10 +71,10 @@ extension CardsWindowState {
             /// Ficha's decks, never 0, and the file's name.
             case deckFile(cardCount: Int, fileName: String)
             /// "You already have all 30 cards" (#641): one of Ficha's decks,
-            /// or the deck of a `.ficha`, none of whose cards would come in,
-            /// since they all repeat the user's, as when iCloud brought them
-            /// from another device, with the count of the file's cards, in
-            /// place of "0 cards".
+            /// the deck of a `.ficha`, or one of Ficha's folders (#645), none
+            /// of whose cards would come in, since they all repeat the
+            /// user's, as when iCloud brought them from another device, with
+            /// the count of the files' cards, in place of "0 cards".
             case allYours(cardCount: Int)
             /// "Flores · 3 decks · 90 cards" (#645): one of Ficha's folders,
             /// with how many of its decks the user hasn't added, and how

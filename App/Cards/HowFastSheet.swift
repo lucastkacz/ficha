@@ -406,8 +406,8 @@ extension CardsWindowState.HowFast.Line {
             String(
                 localized: "You already have all \(cardCount) cards",
                 comment: """
-                    In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its \
-                    cards repeat the user's, so none would come in: how many cards the file holds.
+                    In How fast?, under the name of one of Ficha's decks or folders, or of a deck's .ficha file, \
+                    when all their cards repeat the user's, so none would come in: how many cards the files hold.
                     """)
         case .fichaFolder(let name, let deckCount, let cardCount):
             String(
