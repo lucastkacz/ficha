@@ -252,7 +252,7 @@ enum Window: String, CaseIterable {
     /// without turning the setting on: the line of time, the card at now,
     /// and each answer's line with its arrow.
     case welcomeAnswersStill = "welcome-answers-still"
-    /// The Welcome page past its animation: "What do you want to
+    /// The Welcome page past its animation and what each answer does: "What do you want to
     /// remember?", "These decks come with Ficha, ready to start. Pick a
     /// category, or make your own deck." (#638, #651), with the folders of
     /// Ficha's decks, read from the repo's `App/FichaDecks/`, as tiles, two a

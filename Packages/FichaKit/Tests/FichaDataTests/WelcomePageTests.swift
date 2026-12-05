@@ -4,7 +4,7 @@ import Foundation
 import Testing
 
 /// Tests on the Welcome page's state (ADR 0035, ADR 0041, ADR 0044, #467,
-/// #597): after its animation, it offers Ficha's decks, read from the repo's
+/// #597, #664): after its animation and what each answer does, it offers Ficha's decks, read from the repo's
 /// `App/FichaDecks/` as the app reads them from its bundle, or a deck of
 /// one's own; then How fast?; then whether Ficha opens at login, whose
 /// answer adds the deck picked or makes the user's own; and after one of
