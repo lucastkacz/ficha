@@ -20,6 +20,7 @@ public enum SettingsTab: String, Sendable, CaseIterable {
     case general
     case pace
     case interruptions
+    case panel
     case sync
     case advanced
 
@@ -49,6 +50,7 @@ public enum SettingsTab: String, Sendable, CaseIterable {
         case .general: [.general, .size, .about]
         case .pace: [.howFast, .upNext]
         case .interruptions: [.whenFichaShowsUp, .holdAppearancesBack, .reviewPanel]
+        case .panel: []
         case .sync: [.sync, .decksToSync]
         case .advanced:
             [
@@ -220,4 +222,33 @@ public enum SettingsRow: Sendable, CaseIterable {
     case copies
     /// The button that opens the Diagnostics window.
     case diagnostics
+}
+
+/// How a row of Settings says what it does (ADR 0056, #663).
+public enum SettingsRowExplanation: Sendable, Hashable {
+    /// A line under its name, `SettingsLine`, which the app words.
+    case line
+    /// Its own line under its name, from before #663.
+    case itsOwnLine
+    /// Its section's footer.
+    case itsSectionsFooter
+    /// It holds no setting.
+    case holdsNoSetting
+}
+
+/// The line under a row's name that says what its setting does, which the
+/// app words (ADR 0056, #663).
+public enum SettingsLine: Sendable, Hashable {
+    /// The row's one line.
+    case of(SettingsRow)
+    /// Take the keyboard's line, which says what the option chosen does.
+    case takeTheKeyboard(FocusMode)
+}
+
+extension SettingsRow {
+    /// How the row says what it does. A stub until #663 is built.
+    public var explanation: SettingsRowExplanation { .holdsNoSetting }
+
+    /// The line under the row's name. A stub until #663 is built.
+    public func line(with settings: ReviewSettings) -> SettingsLine? { nil }
 }

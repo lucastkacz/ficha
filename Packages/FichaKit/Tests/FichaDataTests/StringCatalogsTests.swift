@@ -117,6 +117,30 @@ struct StringCatalogsTests {
         }
     }
 
+    // Take the keyboard's line in Settings' Panel tab, one for each of its
+    // options, which says what the option chosen does (ADR 0056), as
+    // `SettingsRow.line(with:)` picks it: each key is the text as Xcode
+    // extracts it from the code.
+    @Test("the app's String Catalog holds Take the keyboard's line for each of its three options", .bug(id: 663))
+    func theCatalogHoldsTakeTheKeyboardsLines() throws {
+        let catalog = try StringCatalog.read(at: "App/Localizable.xcstrings")
+        let lines = [
+            "The keys stay with what you were doing until you click the panel",
+            "The panel waits until you stop typing. Then the keys answer the card, with no click",
+            "The keys answer the card the moment it shows up, even mid-sentence",
+        ]
+
+        for line in lines {
+            #expect(
+                catalog.strings[line] != nil,
+                """
+                App/Localizable.xcstrings has no “\(line)”, a line Settings' Panel tab shows under Take the keyboard \
+                (#663): write it in the app's words for SettingsLine.takeTheKeyboard, add it to the catalog, and run \
+                the test again.
+                """)
+        }
+    }
+
     // The words: "bury", "buries", "buried", "burying", "unbury" and its
     // forms, and "burial", in any case, as a whole word, in a text's key and
     // in its English values, its plural variations and its substitutions'
