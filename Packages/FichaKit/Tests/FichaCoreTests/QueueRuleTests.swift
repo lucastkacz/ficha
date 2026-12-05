@@ -54,6 +54,58 @@ struct QueueRuleTests {
             #expect(notSetAside.allSatisfy { queued.contains($0) }, "seed \(seed): card \(card.id)")
         }
     }
+
+    // Some of the case's decks, in an order the seed picks, go first, then
+    // last, as one of Ficha's folders comes in (#645). A card in several
+    // decks comes with the first of them whose turn comes, so where a deck
+    // is listed follows the cards it shares, not its place alone (#622):
+    // where each deck goes is checked with each card in its home alone, and
+    // the rest with the cards as the case made them too.
+    @Test(
+        "in every generated case, decks put first or last in their order come so among the decks with new cards, the others keeping their order, as one move after another of each would put them, and when they go first, the finish date of the last of them is that deck's in the queue after the move",
+        .bug(id: 645), .timeLimit(.minutes(1)), arguments: 0..<300)
+    func decksPutFirstOrLastComeInTheirOrder(seed: Int) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Argentina/Buenos_Aires"))
+        let now = start + 2 * day
+        let settings = ReviewSettings.defaults
+        let generated = GeneratedQueueCase(seed: seed)
+        var random = SeededGenerator(seed: seed + 1_000)
+        let picked = GeneratedQueueCase.decks.filter { _ in Bool.random(using: &random) }.shuffled(using: &random)
+        let homesAlone: [(id: Int64, standing: CardStanding, decks: [String], bothWays: Bool, createdAt: Date)] =
+            generated.cards.map { card in (card.id, card.standing, [card.decks[0]], card.bothWays, card.createdAt) }
+
+        for inHomesAlone in [false, true] {
+            let cards = CardsInReviews(
+                inHomesAlone ? homesAlone : generated.cards, queuePlaces: generated.queuePlaces,
+                setAsideDecks: generated.setAsideDecks, log: generated.log)
+            let before = cards.decksWithNewWays().map(\.deck)
+            let moved = picked.filter(before.contains)
+            let others = before.filter { !moved.contains($0) }
+            for first in [true, false] {
+                let label = "seed \(seed), \(inHomesAlone ? "homes alone" : "as made"), \(first ? "first" : "last")"
+                let placed = cards.placing(cards.places(putting: picked, first: first, now: now))
+                var stepped = cards
+                for deck in first ? Array(moved.reversed()) : moved {
+                    stepped = stepped.placing(stepped.places(putting: deck, at: first ? .first : .last, now: now))
+                }
+                let after = placed.decksWithNewWays().map(\.deck)
+
+                #expect(placed == stepped, "\(label): picked \(picked)")
+                if inHomesAlone {
+                    let expected = first ? moved + others : others + moved
+                    #expect(after == expected, "\(label): picked \(picked), before \(before)")
+                }
+                if first {
+                    let finish = settings.finishDate(
+                        ofTheLastOf: picked, first: true, in: cards, now: now, calendar: calendar)
+                    let lastOfThem = settings.queue(of: placed, now: now, calendar: calendar)
+                        .last { moved.contains($0.deck) }
+                    #expect(finish == lastOfThem?.finish, "\(label): picked \(picked)")
+                }
+            }
+        }
+    }
 }
 
 /// A case the seed makes, with the new ways the test expects of it worked
