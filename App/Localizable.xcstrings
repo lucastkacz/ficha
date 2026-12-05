@@ -340,6 +340,29 @@
         }
       }
     },
+    "%lld decks" : {
+      "comment" : "On the Welcome page, on the tile of a folder of the decks that come with the app: how many of its decks it offers, before how many cards they bring.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld deck"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld decks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more are waiting." : {
       "comment" : "In the review panel, under its title when review now brings no card, since the user had all of today's reviews a day: how many due cards wait for another day, which See more brings.",
       "localizations" : {
@@ -2176,6 +2199,12 @@
     "Pick This Deck" : {
       "comment" : "The default button of the Welcome page's preview of one of Ficha's decks: picks the deck it shows, back to the decks to pick from."
     },
+    "Pick a category, or make your own deck." : {
+      "comment" : "On the Welcome page, under What do you want to remember?, when it offers none of the decks that come with the app: over the tile that makes the user's own deck."
+    },
+    "Pick your first deck. The others wait in the Cards window, for whenever you want them." : {
+      "comment" : "On the Welcome page, under the name of a folder of the decks that come with the app, over its decks, to pick one from."
+    },
     "Play Sound" : {
       "comment" : "The button that plays the sound on a side of a card.\nThe tooltip of the button that plays the sound on a card's side."
     },
@@ -2582,8 +2611,8 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "These decks come with %@, ready to start. Pick one, or make your own." : {
-      "comment" : "On the Welcome page, under What do you want to remember? and over the decks that come with the app, to pick from, while it offers one. The name is the app's."
+    "These decks come with %@, ready to start. Pick a category, or make your own deck." : {
+      "comment" : "On the Welcome page, under What do you want to remember? and over the folders of the decks that come with the app, which it calls categories, while it offers one of those decks. The name is the app's."
     },
     "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends all your cards to your iCloud." : {
       "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends every card."
@@ -2894,6 +2923,18 @@
     },
     "welcome.back" : {
       "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "welcome.folder.back" : {
+      "comment" : "A button of the Welcome page's decks of one folder of Ficha's decks: back to the folders, with nothing picked.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
