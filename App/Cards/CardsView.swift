@@ -622,8 +622,10 @@ struct CardsView: View {
             return Failure(
                 title: LocalizedStringResource(
                     "Couldn't save the pace or the deck's place in the queue",
-                    comment: "An alert's title over How fast?, the Cards window's sheet as a deck comes in, on Start."
-                ),
+                    comment: """
+                        An alert's title over How fast?, the Cards window's sheet as a deck or one of Ficha's folders \
+                        comes in, on Start.
+                        """),
                 error: error)
         case .addFichaDeck(let deck):
             return Failure(

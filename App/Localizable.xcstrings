@@ -1122,7 +1122,7 @@
       "comment" : "An alert's title in Settings, when a change to the pace, the scheduling settings or the forgotten-often count couldn't be saved; the alert says why under it."
     },
     "Couldn't save the pace or the deck's place in the queue" : {
-      "comment" : "An alert's title over How fast?, the Cards window's sheet as a deck comes in, on Start."
+      "comment" : "An alert's title over How fast?, the Cards window's sheet as a deck or one of Ficha's folders comes in, on Start."
     },
     "Couldn't save your answer" : {
 
