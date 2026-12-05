@@ -118,6 +118,20 @@ extension CardsWindowState {
         readFrontsInUse()
     }
 
+    /// Whether the grid's place offers New Card, under "No cards in <deck>"
+    /// and "Add its first card." (#660): while the sidebar chose a deck,
+    /// Default too, or a folder, with no card, and no search is on.
+    // Stub for #660's tests first; the code replaces it.
+    public var offersNewCardInPlace: Bool {
+        false
+    }
+
+    /// The New Card the grid's place offers: opens the card form on the deck
+    /// the sidebar chose, or on a folder's first deck as the sidebar lists
+    /// it, while `offersNewCardInPlace` says so.
+    // Stub for #660's tests first; the code replaces it.
+    public mutating func openNewCardFormInPlace() {}
+
     /// Reads the cards' fronts, while the form is open, and checks again
     /// whether its front repeats one: when the form opens, and each time the
     /// window reads the cards.

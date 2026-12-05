@@ -59,6 +59,81 @@ struct CardsWindowStateTests {
         #expect(!window.offersFirstCards)
     }
 
+    // Arte holds La Gioconda; Historia and the folder Idiomas, with Inglés
+    // and Francés, hold none. Default holds petricor until it's set aside and
+    // petricor moves to Arte: then Default is listed with no card, as a deck
+    // set aside stays. Coliseo is in no deck, so its search finds nothing.
+    @Test(
+        "the window offers New Card in the grid's place while the sidebar chose a deck, Default too, or a folder with no card, and no search is on, and not while a search is on, nor for a deck with cards",
+        .bug(id: 660))
+    func theWindowOffersNewCardInAnEmptyDecksPlace() throws {
+        let petricor = try newCard("petricor", in: engine)
+        try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.makeDeck(named: "Historia")
+        try engine.makeDeck(named: "Idiomas::Inglés")
+        try engine.makeDeck(named: "Idiomas::Francés")
+        var window = openWindow()
+
+        window.choose(.cards(.deck("Historia")))
+        let onHistoria = window.offersNewCardInPlace
+        window.search(for: "Coliseo")
+        let onHistoriaSearching = window.offersNewCardInPlace
+        window.search(for: "")
+        window.choose(.cards(.folder("Idiomas")))
+        let onIdiomas = window.offersNewCardInPlace
+        window.search(for: "Coliseo")
+        let onIdiomasSearching = window.offersNewCardInPlace
+        window.search(for: "")
+        window.choose(.cards(.deck("Arte")))
+        let onArte = window.offersNewCardInPlace
+        window.search(for: "Coliseo")
+        let onArteFindingNothing = window.offersNewCardInPlace
+        window.search(for: "")
+        window.choose(.cards(.deck(Deck.defaultName)))
+        let onDefaultWithACard = window.offersNewCardInPlace
+        window.chooseSetAside(onDeck: Deck.defaultName)
+        try engine.changeDeck(of: [petricor.id], to: "Arte")
+        window.read(with: scheduler)
+        let onDefaultWithNoCard = window.offersNewCardInPlace
+
+        #expect(onHistoria)
+        #expect(!onHistoriaSearching)
+        #expect(onIdiomas)
+        #expect(!onIdiomasSearching)
+        #expect(!onArte)
+        #expect(!onArteFindingNothing)
+        #expect(!onDefaultWithACard)
+        #expect(window.sidebarItem == .cards(.deck(Deck.defaultName)))
+        #expect(onDefaultWithNoCard)
+    }
+
+    // Lucas last added a card to Default, which the toolbar's + would start
+    // in while the sidebar chose a folder. Idiomas' first deck, as the
+    // sidebar lists them, is Francés.
+    @Test(
+        "New Card in the grid's place opens the card form on the deck the sidebar chose, and for a folder on its first deck as the sidebar lists it",
+        .bug(id: 660))
+    func newCardInAnEmptyDecksPlaceOpensTheFormOnIt() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.makeDeck(named: "Historia")
+        try engine.makeDeck(named: "Idiomas::Inglés")
+        try engine.makeDeck(named: "Idiomas::Francés")
+        var window = openWindow()
+
+        window.choose(.cards(.deck("Historia")))
+        window.openNewCardFormInPlace()
+        let onHistoria = window.cardForm?.draft.deck
+        window.closeCardForm()
+        window.choose(.cards(.folder("Idiomas")))
+        let firstInIdiomas = window.folderRow("Idiomas")?.decks.first?.deck.name
+        window.openNewCardFormInPlace()
+        let onIdiomas = window.cardForm?.draft.deck
+
+        #expect(onHistoria == "Historia")
+        #expect(firstInIdiomas == "Idiomas::Francés")
+        #expect(onIdiomas == "Idiomas::Francés")
+    }
+
     // So that Lucas can undo it, and a card that moves in later is set aside
     // too.
     @Test("a set-aside deck stays listed without cards, and choosing it lists no cards rather than another deck's")
