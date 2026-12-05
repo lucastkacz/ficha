@@ -189,6 +189,24 @@ extension CardsWindowState {
         public var isSetAsideTicked: Bool {
             deck.isSetAside
         }
+
+        /// Where a deck stands, which the bar above its cards says under its
+        /// name (#665).
+        public enum Standing: Sendable, Equatable {
+            /// "In your reviews", with a green dot, and the Set Aside button.
+            case inReviews
+            /// "Set aside", in gray, the Put Back button, and a line above the
+            /// cards that says Ficha doesn't show them and keeps their
+            /// progress.
+            case setAside
+        }
+
+        /// Where the deck stands, Default too: in the user's reviews, or set
+        /// aside.
+        // Stub for #665's tests first; the code replaces it.
+        public var standing: Standing {
+            .inReviews
+        }
     }
 
     /// An item of a deck's Move to Folder ▸ submenu (ADR 0052).

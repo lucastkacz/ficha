@@ -121,6 +121,63 @@ struct CardsWindowDeckSwitchesTests {
         #expect(whileEditing?.deck.name == Deck.defaultName)
     }
 
+    // Arte is set aside; then Default is too.
+    @Test(
+        "the bar above a deck's cards says whether the deck is in the user's reviews or set aside, as the deck is, Default too",
+        .bug(id: 665))
+    func theBarSaysWhereTheDeckStands() throws {
+        try newCardInDeck("petricor", deck: Deck.defaultName, in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+        try newCardInDeck("Revolución de Mayo", deck: "Historia", in: engine)
+        try engine.setAside(deck: "Arte")
+        var window = openWindow()
+
+        var standings: [CardsWindowState.DeckMenu.Standing?] = []
+        for deck in [Deck.defaultName, "Arte", "Historia"] {
+            window.choose(.cards(.deck(deck)))
+            standings.append(window.chosenDeckMenu?.standing)
+        }
+        try engine.setAside(deck: Deck.defaultName)
+        window.read(with: scheduler)
+        window.choose(.cards(.deck(Deck.defaultName)))
+        let defaultSetAside = window.chosenDeckMenu?.standing
+
+        #expect(standings == [.inReviews, .setAside, .inReviews])
+        #expect(defaultSetAside == .setAside)
+    }
+
+    // The bar's button does what the menu's Set Aside does, through the same
+    // call, on Arte and on Default.
+    @Test(
+        "the bar's Set Aside button sets the deck aside and its Put Back puts it back, as the menu's Set Aside does, Default too, with the menu ticked in step",
+        .bug(id: 665))
+    func theBarsButtonSetsTheDeckAsideAndPutsItBack() throws {
+        try newCardInDeck("petricor", deck: Deck.defaultName, in: engine)
+        try newCardInDeck("Las Meninas", deck: "Arte", in: engine)
+        var window = openWindow()
+
+        for deck in ["Arte", Deck.defaultName] {
+            window.choose(.cards(.deck(deck)))
+            let before = window.chosenDeckMenu
+            window.chooseSetAside(onDeck: deck)
+            let setAside = window.chosenDeckMenu
+            let setAsideInTheEngine = try engine.decks().first { $0.name == deck }?.isSetAside
+            window.chooseSetAside(onDeck: deck)
+            let putBack = window.chosenDeckMenu
+            let putBackInTheEngine = try engine.decks().first { $0.name == deck }?.isSetAside
+
+            #expect(before?.standing == .inReviews)
+            #expect(before?.isSetAsideTicked == false)
+            #expect(setAside?.standing == .setAside)
+            #expect(setAside?.isSetAsideTicked == true)
+            #expect(setAsideInTheEngine == true)
+            #expect(putBack?.standing == .inReviews)
+            #expect(putBack?.isSetAsideTicked == false)
+            #expect(putBackInTheEngine != true)
+        }
+        #expect(window.failure == nil)
+    }
+
     /// The window as it opens, on the first deck of the queue new cards come
     /// from, with the cards read.
     private func openWindow() -> CardsWindowState {
