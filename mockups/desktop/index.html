@@ -127,10 +127,16 @@
   }
   .welcome .hello svg { vertical-align: -2px; }
   .welcome h3 { font-size: var(--text-title2); font-weight: 600; }
-  /* Ficha's decks on the Welcome page, in one row that scrolls sideways, each tile 200 wide and as tall as the
-     tallest: three show whole in the step's 660, and the fourth's edge, so the row shows there's more (#644), until
-     the Welcome page's Feature offers them by folder (#651). */
-  .deck-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; overflow-x: auto; }
+  /* The decks step, in two levels (#651), keeps the page's 552 under the title bar, as the preview does, and its grid
+     takes the height left and scrolls down, never sideways: first the folders of Ficha's decks not added, two to a
+     row, each with its decks' emojis, its name and what it holds not added, and Make my own deck after them; then a
+     folder's decks, three to a row, each tile with its emoji, name, description, count and Preview…. */
+  .welcome.decks-step { height: 552px; }
+  .deck-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; margin: -4px; padding: 4px; }
+  .deck-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .deck-grid.folders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deck-tile .emojis { display: flex; gap: 6px; font-size: 32px; }
+  .deck-tile .own-icon { display: grid; place-items: center; height: 43px; color: var(--accent); }
   .deck-tile {
     display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
     padding: 15px 18px; border: 0; border-radius: 12px; background: var(--fill); text-align: left; cursor: default;
@@ -139,7 +145,7 @@
   .deck-tile .name { font-size: var(--text-title3); font-weight: 600; }
   .deck-tile .description { color: var(--secondary-label); font-size: var(--text-body); }
   .deck-tile .count { color: var(--tertiary-label); font-size: var(--text-callout); }
-  .own-deck { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .own-deck { display: flex; }
   .own-deck input { flex: 1 1 200px; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .deck-tile[aria-checked='true'] { background: var(--selection); box-shadow: inset 0 0 0 1px var(--accent); }
   .doors { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -291,8 +297,7 @@
      #640): the deck's emoji, name and count at the top; the same grid at the leading side, three tiles a row in its 390,
      four rows in view, and the card chosen, whole, 250 wide, at the trailing side, its picture 200 tall at most, as
      App/WelcomePage.swift's previewImageHeight; Done and Pick This Deck at the bottom trailing corner. The page keeps
-     its 552 under the title bar, and the grid scrolls. */
-  .welcome.previewing { height: 552px; }
+     its 552 under the title bar, as the decks step does, and the grid scrolls. */
   .welcome-preview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 15px; }
   .welcome-preview .preview-head { display: flex; flex-direction: column; gap: 2px; }
   .welcome-preview .preview-head .count { color: var(--secondary-label); font-size: var(--text-title3); }
@@ -600,23 +605,30 @@
   // bordeaux storm, has Got it pressed and goes back up, in a loop, still
   // with prefers-reduced-motion; under it "Welcome to Ficha", what Ficha is
   // and how it works, naming FSRS, and, smaller, where to look for the icon,
-  // and Next (#638). Then "What do you want to remember?", that these decks
-  // come with Ficha, while it offers one (#638), and Ficha's decks, in a
-  // row that scrolls sideways (#644), each with its emoji, name and
-  // description, under them those whose cards
-  // the mock's "iCloud brings" made the user's while the page was open,
-  // which it no longer offers: "You already have Flores de florería."
-  // (#641), or a deck of one's own, named here, or Skip, with no deck; How
-  // fast?, which one of them becoming the user's leaves as it was, until
-  // Back offers the decks again without it, naming it (#641); then whether
-  // it opens at login (#467), whose answer brings in the deck picked, or
-  // makes the user's own, empty, at the pace chosen. Each of Ficha's decks
-  // has Preview…, which shows the deck in the page, in place of its decks
-  // (#598, #640): its emoji, name and count, its cards as tiles beside the
-  // one chosen, the first as it opens, whole, and Done, on Esc, which picks
-  // nothing, and Pick This Deck, on Return, which picks it. A deck's .ficha
-  // comes in through the Cards window's Open Deck… or a double-click, not
-  // here (ADR 0044).
+  // and Next (#638). Then the decks step, in two levels (#651). First
+  // "What do you want to remember?", that these decks come with Ficha,
+  // while it offers one (#638), and the folders of Ficha's decks not added,
+  // in the decks' order, in a grid of two that scrolls down, each with its
+  // decks' emojis, its name and how many of its decks and cards it offers,
+  // and Make my own deck after them, which opens the name field under the
+  // grid, or Skip, with no deck. A click on a folder shows, in their place,
+  // its name, "Pick your first deck…" and its decks not added, in a grid of
+  // three that scrolls down, each with its emoji, name, description and
+  // count; Back, on Esc, returns to the folders with no pick. Under either
+  // grid, those whose cards the mock's "iCloud brings" made the user's
+  // while the page was open, which it no longer offers: "You already have
+  // Flores de florería." (#641), with a folder open those of that folder;
+  // a folder left with none sends the page back to the folders. How fast?,
+  // which one of them becoming the user's leaves as it was, until Back
+  // offers the folder's decks again without it, naming it (#641); then
+  // whether it opens at login (#467), whose answer brings in the deck
+  // picked, or makes the user's own, empty, at the pace chosen. Each of
+  // Ficha's decks has Preview…, which shows the deck in the page, in place
+  // of its folder's decks (#598, #640): its emoji, name and count, its cards
+  // as tiles beside the one chosen, the first as it opens, whole, and Done,
+  // on Esc, which picks nothing, and Pick This Deck, on Return, which picks
+  // it. A deck's .ficha comes in through the Cards window's Open Deck… or a
+  // double-click, not here (ADR 0044).
   // After one of Ficha's decks, when a review now would bring its first
   // card, Shall we begin?: Show Me a Card ends the page and opens the review
   // panel at once on a review now that starts with that card, and Later ends
@@ -634,9 +646,13 @@
     const [ownName, setOwnName] = useState('');
     const [pace, setPace] = useState(state.pace);
     const [previewing, setPreviewing] = useState(null);
+    // The folder whose decks the decks step shows, or null for the folders,
+    // as FichaData's WelcomePageState.openFolder (#651).
+    const [openFolder, setOpenFolder] = useState(null);
     const [previewCardId, setPreviewCardId] = useState(null);
     // Preview… opens on the deck's first card (#640); Done leaves the pick
-    // as it was, and Pick This Deck picks the deck, each back to the decks.
+    // as it was, and Pick This Deck picks the deck, each back to the
+    // folder's decks.
     const openPreview = (id) => (setPreviewing(id), setPreviewCardId(app.deckCards(id)[0]?.id ?? null));
     const closePreview = () => setPreviewing(null);
     const pickPreviewed = () => (setChoice(previewing), setPreviewing(null));
@@ -658,8 +674,28 @@
       setAlreadyYours(state.decks.filter((d) => alreadyYours.includes(d.id) || left.includes(d.id)).map((d) => d.id));
       if (left.includes(choice)) setChoice(null);
       if (left.includes(previewing)) setPreviewing(null);
+      // A folder left with none sends the page back to the folders, which
+      // name the deck (#651).
+      if (openFolder && !offered.some((id) => !left.includes(id) && app.deck(id).folder === openFolder)) setOpenFolder(null);
     }, [added, step]);
     const fichaDecks = state.decks.filter((d) => offered.includes(d.id));
+    // The folders of the decks the page offers, in the decks' order, none
+    // empty, as WelcomePageState.folders (#651).
+    const folders = [];
+    fichaDecks.forEach((d) => {
+      const f = folders.find((f) => f.name === d.folder);
+      if (f) f.decks.push(d);
+      else folders.push({ name: d.folder, decks: [d] });
+    });
+    const folder = folders.find((f) => f.name === openFolder) || null;
+    // A click on a folder opens it, dropping a pick of the user's own deck
+    // and keeping the name typed; Back closes it, with no pick.
+    const chooseFolder = (name) => (setOpenFolder(name), choice === 'own' && setChoice(null));
+    const closeFolder = () => (setOpenFolder(null), setChoice(null));
+    // What the step names under its tiles: all of them with the folders, a
+    // folder's alone with it open, as WelcomePageState.namedAlreadyYours.
+    const namedAlreadyYours = alreadyYours.map((id) => app.deck(id)).filter((d) => !folder || d.folder === folder.name);
+    const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
     // How fast?'s line, as Next made it, which stays until Back and Next
     // make it again, as the app's How fast? does.
     const [line, setLine] = useState(null);
@@ -728,13 +764,14 @@
         }
         if (e.key === 'Enter') (e.preventDefault(), next());
         if (e.key === 'Escape' && step === 'begin') (e.preventDefault(), later());
+        if (e.key === 'Escape' && step === 'start' && folder) (e.preventDefault(), closeFolder());
       };
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);
     });
     const close = () => (step === 'begin' ? later() : finish(false, true));
     return html`<${Window} title="" resizable=${false} fitsContent onClose=${close} ...${win}>
-      <div className=${previewDeck ? 'welcome previewing' : 'welcome'}>
+      <div className=${step === 'start' ? 'welcome decks-step' : 'welcome'}>
         ${step === 'intro' && html`
           <div className="welcome-stage" role="img" aria-label="A card drops from Ficha's icon in the menu bar, and is answered.">
             <div className="strip"><i /><i /><i />${Icon.ficha(22.5)}</div>
@@ -762,29 +799,46 @@
           </div>
           <div className="actions"><${Button} title="Done" k="esc" onClick=${closePreview} />
             <${Button} prominent title="Pick This Deck" k="↩" onClick=${pickPreviewed} /></div>`}
-        ${step === 'start' && !previewDeck && html`
+        ${step === 'start' && !previewDeck && !folder && html`
           <div className="question"><h3>What do you want to remember?</h3>
-            ${fichaDecks.length > 0 && html`<p>These decks come with Ficha, ready to start. Pick one, or make your own.</p>`}
+            <p>${fichaDecks.length > 0 && 'These decks come with Ficha, ready to start. '}Pick a category, or make your own deck.</p>
           </div>
-          <div className="deck-grid" role="radiogroup" aria-label="Ficha's decks">
-            ${fichaDecks.map((d) => html`<div className="deck-tile-wrap" key=${d.id}>
-              <button type="button" role="radio" aria-checked=${choice === d.id}
-                className="deck-tile" onClick=${() => setChoice(d.id)}>
-                <span className="emoji">${d.emoji}</span><span className="name">${d.name}</span>
-                <span className="description">${d.description}</span>
-                <span className="count">${cardsIn(app, d.id)} cards</span></button>
-              <button type="button" className="linkish preview-link" aria-label=${`Preview ${d.name}`}
-                onClick=${() => openPreview(d.id)}>Preview…</button></div>`)}
+          <div className="deck-scroll">
+            <div className="deck-grid folders" role="group" aria-label="Ficha's decks">
+              ${folders.map((f) => html`<button type="button" key=${f.name} className="deck-tile" onClick=${() => chooseFolder(f.name)}>
+                <span className="emojis">${f.decks.filter((d) => d.emoji).map((d) => html`<span key=${d.id}>${d.emoji}</span>`)}</span>
+                <span className="name">${f.name}</span>
+                <span className="count">${plural(f.decks.length, 'deck')} · ${plural(f.decks.reduce((n, d) => n + cardsIn(app, d.id), 0), 'card')}</span>
+              </button>`)}
+              <button type="button" role="radio" aria-checked=${own} className="deck-tile" onClick=${() => setChoice(own ? null : 'own')}>
+                <span className="own-icon">${Icon.plus(30)}</span><span className="name">Make my own deck</span></button>
+            </div>
           </div>
-          ${alreadyYours.length > 0 && html`<p className="hint">You already have ${nameList(alreadyYours.map((id) => app.deck(id)))}.</p>`}
-          <div className="own-deck">
-            <button type="button" className="linkish" aria-pressed=${own} onClick=${() => setChoice(own ? null : 'own')}>
-              Make my own deck</button>
-            ${own && html`<input type="text" aria-label="Deck name" placeholder="Deck name" autoFocus value=${ownName}
-              onInput=${(e) => setOwnName(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && (e.preventDefault(), next())} />`}
-          </div>
+          ${own && html`<div className="own-deck"><input type="text" aria-label="Deck name" placeholder="Deck name" autoFocus
+            value=${ownName} onInput=${(e) => setOwnName(e.target.value)}
+            onKeyDown=${(e) => e.key === 'Enter' && (e.preventDefault(), next())} /></div>`}
+          ${namedAlreadyYours.length > 0 && html`<p className="hint">You already have ${nameList(namedAlreadyYours)}.</p>`}
           <div className="actions"><${Button} title="Skip" onClick=${() => (setChoice(null), setStep('login'))} />
             <${Button} prominent title="Next" k="↩" disabled=${!canGoOn} onClick=${next} /></div>`}
+        ${step === 'start' && !previewDeck && folder && html`
+          <div className="question"><h3>${folder.name}</h3>
+            <p>Pick your first deck. The others wait in the Cards window, for whenever you want them.</p>
+          </div>
+          <div className="deck-scroll">
+            <div className="deck-grid" role="radiogroup" aria-label="Ficha's decks">
+              ${folder.decks.map((d) => html`<div className="deck-tile-wrap" key=${d.id}>
+                <button type="button" role="radio" aria-checked=${choice === d.id}
+                  className="deck-tile" onClick=${() => setChoice(d.id)}>
+                  <span className="emoji">${d.emoji}</span><span className="name">${d.name}</span>
+                  <span className="description">${d.description}</span>
+                  <span className="count">${plural(cardsIn(app, d.id), 'card')}</span></button>
+                <button type="button" className="linkish preview-link" aria-label=${`Preview ${d.name}`}
+                  onClick=${() => openPreview(d.id)}>Preview…</button></div>`)}
+            </div>
+          </div>
+          ${namedAlreadyYours.length > 0 && html`<p className="hint">You already have ${nameList(namedAlreadyYours)}.</p>`}
+          <div className="actions"><${Button} title="Back" k="esc" onClick=${closeFolder} />
+            <${Button} prominent title="Next" k="↩" disabled=${!chosen} onClick=${next} /></div>`}
         ${step === 'pace' && html`
           ${chosen
             ? html`<div className="deck-head"><span className="deck-emoji">${chosen.emoji}</span>
@@ -1736,15 +1790,18 @@
         saying where it goes in the queue, with Put it first.</li>
       <li>The Welcome page opens on Ficha at work, a card dropping from its icon in the menu bar on the app icon's
         bordeaux, still with Reduce Motion, says welcome, what Ficha is and how it works, naming FSRS, and that Ficha's
-        decks come with it (#638), and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card
+        decks come with it (#638), offers them by folder, two to a row, with Make my own deck after them, and a
+        folder's decks once it's clicked, with Back to the folders (#651), and ends, after one of Ficha's decks, on
+        Shall we begin?: Show Me a Card
         opens the review panel on the deck's first card, and Later opens the Cards window, the card coming in an
         appearance (#597). No appearance comes while the page is open.</li>
       <li>Ficha's eight decks, in three folders, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
         window, Open Deck… stands for its open panel, on a made-up Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
         .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips. At the
         first launch, "iCloud brings" in this bar makes one of them the user's, as iCloud would from another Mac: the
-        Welcome page, on its decks, or once Back leaves How fast?, offers it no more and says "You already have Flores
-        de Buenos Aires.", and How fast? says "You already have all 30 cards", never "0 cards" (#641).</li>
+        Welcome page, on its folders or a folder's decks, or once Back leaves How fast?, offers it no more and says
+        "You already have Flores de florería.", going back to the folders when its folder has no other deck left (#651),
+        and How fast? says "You already have all 30 cards", never "0 cards" (#641).</li>
       <li>Folders that hold decks, one level (ADR 0052): New Folder…, beside New Deck… at the sidebar's foot, asks for a
         folder's name and its first deck's; a folder sits in Your Decks where its first deck would be, and opens and
         closes; Move to Folder, on a deck, puts it in a folder or in none. Each deck keeps its own place in the queue,

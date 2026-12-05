@@ -2,11 +2,14 @@ import FichaCore
 import Foundation
 
 // The Welcome page's state (ADR 0035, ADR 0041, ADR 0044, ADR 0052, ADR 0053,
-// #467, #597, #638, #640, #641): the page opens on an animation of Ficha at
+// #467, #597, #638, #640, #641, ADR 0055, #651): the page opens on an animation of Ficha at
 // work, which the app draws, under which it says welcome, what Ficha is and
 // how it works; its Next goes on to Ficha's decks, which it says come with
-// Ficha while it offers one, each with its emoji, name and description, or a
-// deck of one's own, which asks for its name, with the New Deck sheet's
+// Ficha while it offers one, first by folder, each folder with its decks'
+// emoji and how many decks and cards it brings, then, once one is chosen,
+// the folder's decks, each with its emoji, name and description, to pick one
+// (#651), with Back to the folders; or a deck of one's own, from the
+// folders, which asks for its name, with the New Deck sheet's
 // checks (`CardsWindowState.NewDeckEntry`). A deck whose cards become the
 // user's while the page is open, as iCloud brings them from another device,
 // leaves the decks it offers, picked or not, and the decks step names it
@@ -45,18 +48,21 @@ public struct WelcomePageState: Sendable {
     /// The page's steps, in their order: the animation, the decks, How fast?
     /// for the deck picked, whether Ficha opens at login, and Shall we
     /// begin? after one of Ficha's decks. Skip goes from the decks to
-    /// whether Ficha opens at login; there's no Back but How fast?'s.
+    /// whether Ficha opens at login; there's no Back but How fast?'s and a
+    /// folder's decks'.
     public enum Step: Sendable, Equatable {
         /// The first step (#597): an animation of Ficha at work, a card
         /// dropping from its menu-bar icon and answered, with welcome, what
         /// Ficha is and how it works (#638), where to look for the icon, and
         /// Next.
         case intro
-        /// The decks step, "What do you want to remember?": that Ficha's
-        /// decks come with it, while it offers one (#638), Ficha's decks,
-        /// those that became the user's while the page was open, under them
-        /// (#641), Make my own deck, and Skip; or, in its place while
-        /// `preview` holds one, the preview of one of Ficha's decks (#640).
+        /// The decks step, in two levels (#651): first "What do you want to
+        /// remember?", that Ficha's decks come with it, while it offers one
+        /// (#638), the folders of Ficha's decks, those decks that became the
+        /// user's while the page was open, under them (#641), Make my own
+        /// deck, and Skip; then, once a folder is chosen (`openFolder`), its
+        /// decks, with Back; or, in its place while `preview` holds one, the
+        /// preview of one of the folder's decks (#640).
         case start
         /// How fast?, for the deck picked.
         case howFast
@@ -69,6 +75,29 @@ public struct WelcomePageState: Sendable {
         /// Me a Card, which ends the page for a review now that starts with
         /// that card, and Later.
         case shallWeBegin
+    }
+
+    /// A folder of Ficha's decks, as the decks step offers it, first,
+    /// before its decks (#651): its name and its decks the page offers.
+    public struct Folder: Sendable, Equatable {
+        /// The folder's name, as each of its decks names it
+        /// (`FichaDeck.folder`): "Flores".
+        public let name: String
+        /// Its decks the page offers, those the user hasn't added, in
+        /// `FichaDeck`'s order.
+        public let decks: [FichaDeckFile]
+
+        /// Each of its decks' emoji, in their order, those with one, which
+        /// its tile shows.
+        public var emojis: [String] {
+            decks.compactMap(\.emoji)
+        }
+
+        /// How many cards its decks bring, all of them, which its tile says
+        /// after how many decks: "3 decks · 90 cards".
+        public var cardCount: Int {
+            decks.map(\.cardCount).reduce(0, +)
+        }
     }
 
     /// What the user picked on the page's decks step.
@@ -97,14 +126,18 @@ public struct WelcomePageState: Sendable {
     /// decks (`cardsChanged()`) and once Back returns to them (`goBack()`),
     /// and none whose file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
+    /// The folder whose decks the decks step shows, in place of the folders,
+    /// by its name, or nil while it shows the folders (#651).
+    public internal(set) var openFolder: String?
     /// The preview, which the page shows in place of the decks step, at the
     /// page's size (#598, #640): one of Ficha's decks the page offers, seen
     /// whole, with the card chosen in it, or nil while it's closed.
     public internal(set) var preview: FichaDeckPreview?
     /// Ficha's decks the page offered until their cards became the user's
     /// while it was open, as iCloud brings them (#641), in `FichaDeck`'s
-    /// order, each once, which the decks step names under the tiles: "You
-    /// already have Flores de florería."
+    /// order, each once, which the decks step names under its tiles, those
+    /// of the folder open while one is (`namedAlreadyYours`): "You already
+    /// have Flores de florería."
     public internal(set) var alreadyYours: [FichaDeck] = []
     /// Ficha's decks as the app read them from its bundle, every file it
     /// could read, in `FichaDeck`'s order, which `cardsChanged()` offers
@@ -169,6 +202,32 @@ public struct WelcomePageState: Sendable {
     /// offers one of Ficha's decks.
     public var saysDecksComeWithFicha: Bool {
         !fichaDecks.isEmpty
+    }
+
+    /// The folders of Ficha's decks the decks step offers first (#651), in
+    /// `FichaDeck`'s order, each with its decks the page offers, and none
+    /// whose decks the user all has.
+    public var folders: [Folder] {
+        var names: [String] = []
+        for file in fichaDecks where !names.contains(file.deck.folder) {
+            names.append(file.deck.folder)
+        }
+        return names.map { name in Folder(name: name, decks: fichaDecks.filter { $0.deck.folder == name }) }
+    }
+
+    /// The folder open on the decks step, as `folders` has it, or nil while
+    /// the step shows the folders.
+    public var folder: Folder? {
+        guard let openFolder else { return nil }
+        return folders.first { $0.name == openFolder }
+    }
+
+    /// Ficha's decks the decks step names under its tiles, those whose cards
+    /// became the user's while the page was open: all of `alreadyYours`
+    /// with the folders, and those of the open folder with its decks.
+    public var namedAlreadyYours: [FichaDeck] {
+        guard let openFolder else { return alreadyYours }
+        return alreadyYours.filter { $0.folder == openFolder }
     }
 
     /// Whether the page asks for the name of the user's own deck: once Make
@@ -260,8 +319,13 @@ public struct WelcomePageState: Sendable {
     }
 
     /// Unpicks the one of Ficha's decks picked, and closes the preview of
-    /// one, once the page no longer offers it.
+    /// one, once the page no longer offers it, and the folder open once it
+    /// offers none of its decks, back to the folders, which name them
+    /// (#651).
     private mutating func dropWhatItNoLongerOffers() {
+        if let openFolder, !fichaDecks.contains(where: { $0.deck.folder == openFolder }) {
+            self.openFolder = nil
+        }
         if case .fichaDeck(let deck) = pick, !fichaDecks.contains(where: { $0.deck == deck }) {
             pick = nil
         }
@@ -270,17 +334,35 @@ public struct WelcomePageState: Sendable {
         }
     }
 
-    /// Picks `deck`, one of Ficha's decks the page offers.
+    /// A folder's tile, on the decks step's folders: shows the folder's
+    /// decks, in place of the folders (#651), while no folder is open. A
+    /// pick of the user's own deck is dropped, since Make my own deck stays
+    /// with the folders and Next is off until a deck of the folder is
+    /// picked; the name typed is kept.
+    public mutating func chooseFolder(_ name: String) {
+        guard step == .start, openFolder == nil, folders.contains(where: { $0.name == name }) else { return }
+        openFolder = name
+        if pick == .ownDeck {
+            pick = nil
+        }
+    }
+
+    /// Picks `deck`, one of Ficha's decks the page offers, in the folder
+    /// open (#651).
     public mutating func pickFichaDeck(_ deck: FichaDeck) {
-        guard step == .start, fichaDecks.contains(where: { $0.deck == deck }) else { return }
+        guard step == .start, openFolder == deck.folder, fichaDecks.contains(where: { $0.deck == deck }) else {
+            return
+        }
         pick = .fichaDeck(deck)
     }
 
     /// Ticks Make my own deck, which picks it and asks for its name, or
     /// unticks it when `isOn` is false, which leaves nothing picked while it
     /// was, and keeps the name typed.
+    /// Make my own deck stays with the folders (#651): with a folder open,
+    /// it does nothing.
     public mutating func chooseOwnDeck(_ isOn: Bool) {
-        guard step == .start else { return }
+        guard step == .start, openFolder == nil else { return }
         if isOn {
             pick = .ownDeck
         } else if pick == .ownDeck {
@@ -329,7 +411,7 @@ public struct WelcomePageState: Sendable {
     /// when the page doesn't ask, ends it, as Continue would, with no deck
     /// for the Cards window to open on and no Shall we begin?.
     public mutating func skip() {
-        guard step == .start, !isOver else { return }
+        guard step == .start, openFolder == nil, !isOver else { return }
         pick = nil
         howFast = nil
         step = .openAtLogin
@@ -338,16 +420,25 @@ public struct WelcomePageState: Sendable {
         }
     }
 
-    /// Back, on How fast?: goes back to the decks step and offers Ficha's
-    /// decks again there, as a change to the user's cards does
-    /// (`offerAgain()`), keeping what was picked while the page still offers
-    /// it: a deck whose cards became the user's while How fast? was open
-    /// leaves the tiles, is no longer picked, and the decks step names it
-    /// (#641). The other steps have no Back.
+    /// Back, on How fast?: goes back to the decks step, on the folder it
+    /// left (#651), and offers Ficha's decks again there, as a change to the
+    /// user's cards does (`offerAgain()`), keeping what was picked while the
+    /// page still offers it: a deck whose cards became the user's while How
+    /// fast? was open leaves the tiles, is no longer picked, and the decks
+    /// step names it (#641), and a folder left with none goes back to the
+    /// folders. On a folder's decks, with no preview open, Back goes back to
+    /// the folders, with nothing picked (#651). The other steps have no Back.
     public mutating func goBack() {
-        guard step == .howFast else { return }
-        step = .start
-        offerAgain()
+        switch step {
+        case .howFast:
+            step = .start
+            offerAgain()
+        case .start where openFolder != nil && preview == nil:
+            openFolder = nil
+            pick = nil
+        default:
+            return
+        }
     }
 
     /// Chooses `pace` in How fast?'s radio group, which the login step's
@@ -417,11 +508,13 @@ public struct WelcomePageState: Sendable {
     }
 
     /// Preview…, on a tile of the decks step: opens the preview on `deck`,
-    /// one of Ficha's decks the page offers, in place of the decks step,
-    /// with the deck's first card chosen, so the card's side of the preview
-    /// is never empty (#640), picking and adding nothing.
+    /// one of Ficha's decks the page offers in the folder open (#651), in
+    /// place of the folder's decks, with the deck's first card chosen, so
+    /// the card's side of the preview is never empty (#640), picking and
+    /// adding nothing.
     public mutating func previewFichaDeck(_ deck: FichaDeck) {
-        guard step == .start, let file = fichaDecks.first(where: { $0.deck == deck }) else { return }
+        guard step == .start, openFolder == deck.folder, let file = fichaDecks.first(where: { $0.deck == deck })
+        else { return }
         var opened = FichaDeckPreview(file)
         opened.choose(0)
         preview = opened
@@ -440,7 +533,7 @@ public struct WelcomePageState: Sendable {
         preview?.move(move, tilesPerRow: tilesPerRow)
     }
 
-    /// The preview's Done: closes it, back on the decks step, which it
+    /// The preview's Done: closes it, back on the folder's decks, which it
     /// opened from, with the pick as it was.
     public mutating func closePreview() {
         preview = nil
@@ -448,7 +541,7 @@ public struct WelcomePageState: Sendable {
 
     /// The preview's Pick This Deck (#640): picks the deck it shows, in
     /// place of what was picked, as `pickFichaDeck(_:)` does, and closes it,
-    /// back on the decks step, adding nothing.
+    /// back on the folder's decks, adding nothing.
     public mutating func pickPreviewedDeck() {
         guard let deck = preview?.deck else { return }
         pickFichaDeck(deck)
