@@ -132,32 +132,37 @@ public enum CardSizeKey: Character, CaseIterable, Sendable {
     }
 }
 
-/// The app's size as this Mac's preferences kept it, each as its percent, or
-/// nil where nothing is kept: the app's own, and the two card sizes a build
-/// before ADR 0056 kept, the review panel's and the Cards window's (#605).
+/// The app's size as this Mac's preferences kept it, as its percent, or nil
+/// where nothing is kept or what is can't be read: the app's own, and the
+/// review panel's card size a build before ADR 0056 kept. The Cards window's
+/// an older build kept (#605) goes unread.
 public struct KeptSizes: Sendable, Hashable {
     /// The app's size.
     public var app: Int?
+    /// Whether this Mac keeps the app's own size, whether it can be read or
+    /// not.
+    public var keepsApp: Bool
     /// The review panel's card size, an older build's.
     public var reviewPanel: Int?
-    /// The Cards window's card size, an older build's.
-    public var cardsWindow: Int?
 
-    public init(app: Int? = nil, reviewPanel: Int? = nil, cardsWindow: Int? = nil) {
+    /// What this Mac kept, `keepsApp` being whether `app` is there unless
+    /// given.
+    public init(app: Int? = nil, keepsApp: Bool? = nil, reviewPanel: Int? = nil) {
         self.app = app
+        self.keepsApp = keepsApp ?? (app != nil)
         self.reviewPanel = reviewPanel
-        self.cardsWindow = cardsWindow
     }
 }
 
 extension CardSize {
     /// The app's size from what this Mac kept, and what it keeps from now on:
-    /// the app's own, once it kept one; before, on the first run of a build
-    /// with one size, the review panel's card size an older build kept, while
-    /// the Cards window's goes (ADR 0056, provisional). A kept percent that
-    /// isn't a step reads as 100%, which keeps nothing.
+    /// the app's own, once it kept one, even one that can't be read; before,
+    /// on the first run of a build with one size, the review panel's card
+    /// size an older build kept (ADR 0056, provisional). A kept percent that
+    /// can't be read, or isn't a step, reads as 100%, which keeps nothing.
     public static func moved(from kept: KeptSizes) -> (size: CardSize, kept: KeptSizes) {
-        let size = (kept.app ?? kept.reviewPanel).flatMap(CardSize.init(percent:)) ?? .normal
+        let percent = kept.keepsApp ? kept.app : kept.reviewPanel
+        let size = percent.flatMap(CardSize.init(percent:)) ?? .normal
         return (size, KeptSizes(app: size == .normal ? nil : size.percent))
     }
 

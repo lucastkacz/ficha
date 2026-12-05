@@ -145,22 +145,21 @@ enum Preferences {
     /// The app's one size, its text, rows and cards in every window (ADR
     /// 0056), as this Mac kept it: 100% by default, stored as its percent.
     /// On the first run of a build with one size, it starts at the review
-    /// panel's card size an older build kept, and the Cards window's goes, as
-    /// FichaKit decides (`AppSize.opening(from:)`): opening keeps what that
-    /// says, so the two older keys are read once, and go. Once the app's own
-    /// key is kept, it alone says the size, and an older key left beside it
-    /// is never read. A key reads as the card size did before #661, so a
-    /// stored percent that isn't a step is unreadable, for the app to say so:
-    /// the app's own stays as it was until a size is chosen, and meanwhile
-    /// the app shows at 100%.
+    /// panel's card size an older build kept, as FichaKit decides
+    /// (`AppSize.opening(from:)`), and opening keeps what that says: the
+    /// review panel's older key is read once, the Cards window's goes
+    /// unread, and both go. Once the app's own key is kept, it alone says the
+    /// size, even when it can't be read. A key reads as the card size did
+    /// before #661, so a stored percent that isn't a step is unreadable, for
+    /// the app to say so: the app's own stays as it was until a size is
+    /// chosen, 100% too, and meanwhile the app shows at 100%.
     static func appSize() -> AppSize {
-        let kept: KeptSizes
-        if store.object(forKey: Key.size.rawValue) != nil {
-            kept = KeptSizes(app: read(.size, as: Int.self, CardSize.init(percent:))?.percent)
-        } else {
-            kept = KeptSizes(reviewPanel: read(.reviewPanelCardSize, as: Int.self, CardSize.init(percent:))?.percent)
-        }
-        let opened = AppSize.opening(from: kept)
+        // The review panel's older key is read only while FichaKit would
+        // use it, so the launch's alert never names one it doesn't.
+        let keepsApp = store.object(forKey: Key.size.rawValue) != nil
+        let app = read(.size, as: Int.self, CardSize.init(percent:))?.percent
+        let reviewPanel = keepsApp ? nil : read(.reviewPanelCardSize, as: Int.self, CardSize.init(percent:))?.percent
+        let opened = AppSize.opening(from: KeptSizes(app: app, keepsApp: keepsApp, reviewPanel: reviewPanel))
         if !unreadable.contains(Key.size.rawValue) {
             if let app = opened.kept.app {
                 store.set(app, forKey: Key.size.rawValue)
@@ -257,7 +256,8 @@ enum Preferences {
         /// The app's one size (ADR 0056).
         case size = "SizePercent"
         /// The review panel's and the Cards window's card sizes, an older
-        /// build's (#605), read once, for the app's size to move from.
+        /// build's (#605): the review panel's is read once, for the app's size
+        /// to move from, and both go.
         case reviewPanelCardSize = "CardSizePercent"
         case cardsWindowCardSize = "CardsWindowCardSizePercent"
         case startsAtLoginIsSetUp = "StartsAtLoginIsSetUp"

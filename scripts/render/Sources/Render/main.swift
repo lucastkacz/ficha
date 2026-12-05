@@ -740,8 +740,8 @@ struct KeyPress {
 
 /// The letters, digits, = and - the tool presses, with their keys' codes on a
 /// US keyboard: ⌘= and ⌘- change the app's one size, which the Cards
-/// window, Settings and the Welcome page follow at once; the review panel and
-/// Photo credits draw at the size `--size` gave them.
+/// window, Settings, Diagnostics and the Welcome page follow at once; the
+/// review panel and Photo credits draw at the size `--size` gave them.
 let characterKeyCodes = [
     "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E, "f": kVK_ANSI_F,
     "g": kVK_ANSI_G, "h": kVK_ANSI_H, "i": kVK_ANSI_I, "j": kVK_ANSI_J, "k": kVK_ANSI_K, "l": kVK_ANSI_L,

@@ -47,12 +47,12 @@ final class AppModel {
     /// (ADR 0056), as Lucas left it with ⌘+, ⌘− and ⌘0 or in Settings, this
     /// Mac's own, since it decides no progress (ADR 0017): the one value
     /// every window reads its size from, through `\.appSize`, so no two
-    /// disagree. A change applies at once, in every open window too.
+    /// disagree. A change applies at once, in every open window too. Each
+    /// size chosen or stepped to is kept, the one it already was too, so a
+    /// kept size that couldn't be read goes once any is chosen, 100% too.
     var appSize = Preferences.appSize() {
         didSet {
-            if appSize.size != oldValue.size {
-                Preferences.save(appSize.size)
-            }
+            Preferences.save(appSize.size)
         }
     }
     /// The size every window shows at, `appSize`'s.

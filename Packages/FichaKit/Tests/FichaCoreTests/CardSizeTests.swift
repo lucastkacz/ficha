@@ -147,15 +147,15 @@ struct AppSizeTests {
     private static let smallScreen = WindowArea(width: 1440, height: 875)
 
     @Test(
-        "an older build's review-panel card size becomes the app's size, once, and the Cards window's is dropped",
+        "an older build's review-panel card size becomes the app's size, once, and the app's own, once kept, alone says it, even when it can't be read",
         .bug(id: 661))
     func anOlderBuildsCardSizeMovesOnce() {
-        let first = CardSize.moved(from: KeptSizes(reviewPanel: 150, cardsWindow: 90))
+        let first = CardSize.moved(from: KeptSizes(reviewPanel: 150))
         #expect(first.size.percent == 150)
         #expect(first.kept == KeptSizes(app: 150))
 
         // The next run reads the app's own, whatever an older build left.
-        let next = CardSize.moved(from: KeptSizes(app: 120, reviewPanel: 150, cardsWindow: 90))
+        let next = CardSize.moved(from: KeptSizes(app: 120, reviewPanel: 150))
         #expect(next.size.percent == 120)
         #expect(next.kept == KeptSizes(app: 120))
 
@@ -163,9 +163,15 @@ struct AppSizeTests {
         let none = CardSize.moved(from: KeptSizes())
         #expect(none.size == .normal)
         #expect(none.kept == KeptSizes())
-        let unreadable = CardSize.moved(from: KeptSizes(reviewPanel: 85, cardsWindow: 150))
+        let unreadable = CardSize.moved(from: KeptSizes(reviewPanel: 85))
         #expect(unreadable.size == .normal)
         #expect(unreadable.kept == KeptSizes())
+
+        // The app's own, kept but unreadable, is 100%: an older build's
+        // card size doesn't come back.
+        let unreadableApp = CardSize.moved(from: KeptSizes(keepsApp: true, reviewPanel: 150))
+        #expect(unreadableApp.size == .normal)
+        #expect(unreadableApp.kept == KeptSizes())
     }
 
     @Test("a window grows with the size where its screen leaves room", .bug(id: 661))

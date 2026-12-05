@@ -274,8 +274,8 @@ private struct ChartKey: View {
                 HStack(spacing: 4) {
                     // A level line, the same mirrored.
                     Path { path in
-                        path.move(to: CGPoint(x: 0, y: 1))
-                        path.addLine(to: CGPoint(x: appSize.scaled(16), y: 1))
+                        path.move(to: CGPoint(x: 0, y: appSize.scaled(1)))
+                        path.addLine(to: CGPoint(x: appSize.scaled(16), y: appSize.scaled(1)))
                     }
                     .stroke(.gray, style: way.lineStyle)
                     .scaledFrame(width: 16, height: 2)
