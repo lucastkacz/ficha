@@ -8,7 +8,9 @@ import Testing
 /// #664), apart from the page's: its stops when two spans round to the same
 /// word, and the page passing the step when its spans couldn't be worked out.
 struct WelcomeAnswersTests {
-    @Test("two hops whose spans round to the same word land on the same stop, which the line of time has once", .bug(id: 664))
+    @Test(
+        "two hops whose spans round to the same word land on the same stop, which the line of time has once",
+        .bug(id: 664))
     func twoHopsOnTheSameStop() throws {
         let scheduler = try #require(
             Scheduler(
