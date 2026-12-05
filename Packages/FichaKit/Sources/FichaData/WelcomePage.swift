@@ -132,8 +132,8 @@ public struct WelcomePageState: Sendable {
     /// Ficha's decks the page offers, as the app read them from its bundle,
     /// in `FichaDeck`'s order, each with its emoji, name and description:
     /// those the user hasn't added, as another device may have, also while
-    /// the page is open, as it offers them again on its animation and its
-    /// decks (`cardsChanged()`) and once Back returns to them (`goBack()`),
+    /// the page is open, as it offers them again on its animation, what each
+    /// answer does and its decks (`cardsChanged()`) and once Back returns to them (`goBack()`),
     /// and none whose file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
     /// The folder whose decks the decks step shows, in place of the folders,
@@ -641,7 +641,10 @@ public struct WelcomePageState: Sendable {
 
 extension Engine {
     /// Opens the Welcome page as `opening` shows it, on its animation, with
-    /// Ficha's decks as the app read them from its bundle
+    /// the step on what each answer does worked out from the spans the
+    /// scheduler gives a new card at a new install's settings
+    /// (`WelcomeAnswers`), or, when it can't work them out, none, which the
+    /// log says and the page passes; with Ficha's decks as the app read them from its bundle
     /// (`readFichaDeck(_:at:)`), as `WelcomePageState.offerFichaDecks(_:)`
     /// takes them, none while it hasn't read them yet, and `settings`, the
     /// app's, whose active hours How fast? counts with, and with which Shall

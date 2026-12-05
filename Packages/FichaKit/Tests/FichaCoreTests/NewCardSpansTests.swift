@@ -35,6 +35,17 @@ struct NewCardSpansTests {
         #expect(spans.last == .minutes(20))
     }
 
+    @Test("the graduated spans stop at the longest interval", .bug(id: 664))
+    func theSpansStopAtTheLongestInterval() throws {
+        let short = try scheduler(desiredRetention: 0.85, longestIntervalInDays: 3)
+
+        let spans = try short.spans(ofANewCardAnswered: answered)
+
+        try #require(spans.count == 4)
+        #expect(spans[1] <= .days(3))
+        #expect(spans[2] == .days(3))
+    }
+
     // Generated cases: 200 cards, each with its own first entry, which seeds
     // the fuzz, from the fixtures' fixed IDs, so a failure reproduces. Each
     // card is answered as the step answers, each answer the span before it

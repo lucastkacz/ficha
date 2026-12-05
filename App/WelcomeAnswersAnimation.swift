@@ -105,12 +105,9 @@ struct WelcomeAnswersView: View {
             .background(WelcomeAnimationView.storm, in: .rect(cornerRadius: 18))
             .clipShape(.rect(cornerRadius: 18))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                answers.hops.indices.map { line(of: $0) }.reduce(Text(verbatim: "")) { all, line in
-                    // One line after another, as the still drawing lists
-                    // them: each is a sentence of its own.
-                    all + line + Text(verbatim: "\n")
-                })
+            // One line after another, as the still drawing lists them: each
+            // is a sentence of its own.
+            .accessibilityLabel(answers.hops.indices.map { line(of: $0) }.joined(separator: "\n"))
     }
 
     /// The drawing as `motion` and Reduce Motion move it.
@@ -140,7 +137,7 @@ struct WelcomeAnswersView: View {
             track(cardAt: moment.position)
             Group {
                 if let index = moment.line {
-                    line(of: index)
+                    Text(line(of: index))
                 } else {
                     Text(verbatim: " ")
                 }
@@ -170,7 +167,7 @@ struct WelcomeAnswersView: View {
                         Image(
                             systemName: answers.hops[index].button == .forgot
                                 ? "arrow.uturn.backward" : "arrow.forward")
-                        line(of: index)
+                        Text(line(of: index))
                     }
                 }
             }
@@ -237,39 +234,91 @@ struct WelcomeAnswersView: View {
     }
 
     /// The line of the hop at `index`: what its answer does, with its span
-    /// in words.
-    private func line(of index: Int) -> Text {
+    /// in words, each line and unit one sentence of the String Catalog, with
+    /// its plural variations, as "Forgot → back in an hour".
+    private func line(of index: Int) -> String {
         let hop = answers.hops[index]
-        let span = Self.inWords(hop.words)
-        switch hop.line {
-        case .gotIt:
-            return Text(
-                "Got it → back \(span)",
-                comment: """
-                    On the Welcome page's step on what each answer does: a new card answered Got it comes back after \
-                    the span, written as “in 4 hours”.
-                    """)
-        case .gotItAgain:
-            return Text(
-                "Got it again → \(span)",
-                comment: """
-                    On the Welcome page's step on what each answer does: the card answered Got it a second time comes \
-                    back after the span, written as “in 5 days”.
-                    """)
-        case .andAgain:
-            return Text(
-                "And again → \(span)",
-                comment: """
-                    On the Welcome page's step on what each answer does: the card answered Got it a third time comes \
-                    back after the span, written as “in a month”.
-                    """)
-        case .forgot:
-            return Text(
-                "Forgot → back \(span)",
-                comment: """
-                    On the Welcome page's step on what each answer does: the card answered Forgot comes back after \
-                    the span, written as “in an hour”.
-                    """)
+        switch (hop.line, hop.words) {
+        case (.gotIt, .minutes(let count)):
+            return String(
+                localized: "Got it → back in \(count) minutes",
+                comment: "The Welcome page's step on the answers: Got it on a new card brings it back in minutes.")
+        case (.gotIt, .hours(let count)):
+            return String(
+                localized: "Got it → back in \(count) hours",
+                comment: "The Welcome page's step on the answers: Got it on a new card brings it back in hours.")
+        case (.gotIt, .days(let count)):
+            return String(
+                localized: "Got it → back in \(count) days",
+                comment: "The Welcome page's step on the answers: Got it on a new card brings it back in days.")
+        case (.gotIt, .months(let count)):
+            return String(
+                localized: "Got it → back in \(count) months",
+                comment: "The Welcome page's step on the answers: Got it on a new card brings it back in months.")
+        case (.gotIt, .years(let count)):
+            return String(
+                localized: "Got it → back in \(count) years",
+                comment: "The Welcome page's step on the answers: Got it on a new card brings it back in years.")
+        case (.gotItAgain, .minutes(let count)):
+            return String(
+                localized: "Got it again → in \(count) minutes",
+                comment: "The Welcome page's step on the answers: a second Got it brings the card back in minutes.")
+        case (.gotItAgain, .hours(let count)):
+            return String(
+                localized: "Got it again → in \(count) hours",
+                comment: "The Welcome page's step on the answers: a second Got it brings the card back in hours.")
+        case (.gotItAgain, .days(let count)):
+            return String(
+                localized: "Got it again → in \(count) days",
+                comment: "The Welcome page's step on the answers: a second Got it brings the card back in days.")
+        case (.gotItAgain, .months(let count)):
+            return String(
+                localized: "Got it again → in \(count) months",
+                comment: "The Welcome page's step on the answers: a second Got it brings the card back in months.")
+        case (.gotItAgain, .years(let count)):
+            return String(
+                localized: "Got it again → in \(count) years",
+                comment: "The Welcome page's step on the answers: a second Got it brings the card back in years.")
+        case (.andAgain, .minutes(let count)):
+            return String(
+                localized: "And again → in \(count) minutes",
+                comment: "The Welcome page's step on the answers: a third Got it brings the card back in minutes.")
+        case (.andAgain, .hours(let count)):
+            return String(
+                localized: "And again → in \(count) hours",
+                comment: "The Welcome page's step on the answers: a third Got it brings the card back in hours.")
+        case (.andAgain, .days(let count)):
+            return String(
+                localized: "And again → in \(count) days",
+                comment: "The Welcome page's step on the answers: a third Got it brings the card back in days.")
+        case (.andAgain, .months(let count)):
+            return String(
+                localized: "And again → in \(count) months",
+                comment: "The Welcome page's step on the answers: a third Got it brings the card back in months.")
+        case (.andAgain, .years(let count)):
+            return String(
+                localized: "And again → in \(count) years",
+                comment: "The Welcome page's step on the answers: a third Got it brings the card back in years.")
+        case (.forgot, .minutes(let count)):
+            return String(
+                localized: "Forgot → back in \(count) minutes",
+                comment: "The Welcome page's step on the answers: Forgot brings the card back in minutes.")
+        case (.forgot, .hours(let count)):
+            return String(
+                localized: "Forgot → back in \(count) hours",
+                comment: "The Welcome page's step on the answers: Forgot brings the card back in hours.")
+        case (.forgot, .days(let count)):
+            return String(
+                localized: "Forgot → back in \(count) days",
+                comment: "The Welcome page's step on the answers: Forgot brings the card back in days.")
+        case (.forgot, .months(let count)):
+            return String(
+                localized: "Forgot → back in \(count) months",
+                comment: "The Welcome page's step on the answers: Forgot brings the card back in months.")
+        case (.forgot, .years(let count)):
+            return String(
+                localized: "Forgot → back in \(count) years",
+                comment: "The Welcome page's step on the answers: Forgot brings the card back in years.")
         }
     }
 
@@ -286,33 +335,6 @@ struct WelcomeAnswersView: View {
             String(localized: "\(count) months", comment: "A stop on the Welcome page's line of time, in months.")
         case .years(let count):
             String(localized: "\(count) years", comment: "A stop on the Welcome page's line of time, in years.")
-        }
-    }
-
-    /// A span as a line of the step says it, after an answer: "in an hour",
-    /// "in 5 days", "in a month".
-    static func inWords(_ span: RoundedSpan) -> String {
-        switch span {
-        case .minutes(let count):
-            String(
-                localized: "in \(count) minutes",
-                comment: "On the Welcome page's step on what each answer does: when a card comes back, in minutes.")
-        case .hours(let count):
-            String(
-                localized: "in \(count) hours",
-                comment: "On the Welcome page's step on what each answer does: when a card comes back, in hours.")
-        case .days(let count):
-            String(
-                localized: "in \(count) days",
-                comment: "On the Welcome page's step on what each answer does: when a card comes back, in days.")
-        case .months(let count):
-            String(
-                localized: "in \(count) months",
-                comment: "On the Welcome page's step on what each answer does: when a card comes back, in months.")
-        case .years(let count):
-            String(
-                localized: "in \(count) years",
-                comment: "On the Welcome page's step on what each answer does: when a card comes back, in years.")
         }
     }
 }

@@ -1879,8 +1879,8 @@ func model(for name: Window) throws -> AppModel {
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeStill, .welcomeAnswers, .welcomeAnswersStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeDecksNone, .welcomeOwnDeck,
-        .welcomeFolder, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview, .welcomePreviewTallest,
+    case .welcome, .welcomeStill, .welcomeAnswers, .welcomeAnswersStill, .welcomeDecks, .welcomeDecksAlreadyYours,
+        .welcomeDecksNone, .welcomeOwnDeck, .welcomeFolder, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview, .welcomePreviewTallest,
         .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:

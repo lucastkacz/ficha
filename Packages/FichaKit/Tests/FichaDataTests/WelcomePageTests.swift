@@ -704,7 +704,7 @@ struct WelcomePageTests {
 
     // Flores de florería's cards come into the page's engine while the
     // page is on its animation, as iCloud would bring them; then Next goes
-    // on to the decks.
+    // on to what each answer does, and Next again to the decks.
     @Test(
         "once the cards of a deck the Welcome page offers become the user's while it's on its animation, its decks step offers it no more and names it",
         .bug(id: 641))
@@ -1119,6 +1119,32 @@ struct WelcomePageTests {
         #expect(steps == [.intro, .answers, .start])
         #expect(stepAfterBackOnTheAnimation == .intro)
         #expect(stepAfterBack == .intro)
+    }
+
+    // Flores de florería's cards come into the page's engine while the
+    // page is on what each answer does, as iCloud would bring them; then
+    // Next goes on to the decks.
+    @Test(
+        "once the cards of a deck the Welcome page offers become the user's while it's on what each answer does, its decks step offers it no more and names it",
+        .bug(id: 664))
+    func aDeckWhoseCardsBecameTheUsersOnTheAnswersLeavesTheDecks() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeFloreria]?.get())
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        let stepWhenTheCardsCame = page.step
+        try engine.addFichaDeck(flores)
+
+        page.cardsChanged()
+        let offeredOnTheAnswers = page.fichaDecks.map(\.deck)
+        page.goOn()
+
+        #expect(stepWhenTheCardsCame == .answers)
+        #expect(offeredOnTheAnswers == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
+        #expect(page.step == .start)
+        #expect(page.alreadyYours == [.floresDeFloreria])
+        #expect(page.failure == nil)
     }
 
     /// The real Ficha's first launch, by hand, which shows the Welcome page:
