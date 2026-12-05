@@ -1103,7 +1103,7 @@
       "comment" : "What VoiceOver names the Cards window's grid while it lists a folder's cards, with its name."
     },
     "Cards per appearance" : {
-
+      "comment" : "Settings, under Interruptions: how many cards the review panel brings each time."
     },
     "Cards to sync" : {
       "comment" : "Settings, under Sync: the choice of which cards sync."
@@ -1928,7 +1928,7 @@
       "comment" : "A detector in Diagnostics: the app in front in full screen."
     },
     "Full-screen apps" : {
-
+      "comment" : "Settings, under Hold appearances back during: whether a full-screen app holds them back."
     },
     "General" : {
       "comment" : "A tab of the Settings window."
@@ -3146,7 +3146,7 @@
       "comment" : "The default button of the Welcome page's last step, Shall we begin?: closes the page and opens the review panel on the first card of the deck the page added."
     },
     "Show how many cards are due in the menu bar" : {
-
+      "comment" : "Settings, in General: whether the menu bar shows how many cards are due beside the icon."
     },
     "Show in Finder" : {
       "comment" : "Settings, under Backups: shows the Backups folder in Finder."

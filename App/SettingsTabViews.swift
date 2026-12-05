@@ -356,7 +356,9 @@ private struct SettingsRowView: View {
     var body: some View {
         let line = row.line(with: model.settings)?.text
         content(line: line)
-            .settingsLineHelp(line)
+            // Start at login gives its line as help itself, only where it
+            // draws it: Ficha Dev's says it never starts at login instead.
+            .settingsLineHelp(row == .startAtLogin ? nil : line)
     }
 
     /// The row, with `line` under its name.
@@ -367,7 +369,9 @@ private struct SettingsRowView: View {
             StartAtLoginRow(line: line)
         case .dueCountInMenuBar:
             Toggle(isOn: $model.showsDueCount) {
-                Text("Show how many cards are due in the menu bar")
+                Text(
+                    "Show how many cards are due in the menu bar",
+                    comment: "Settings, in General: whether the menu bar shows how many cards are due beside the icon.")
                 line
             }
         case .size:
@@ -486,6 +490,7 @@ private struct StartAtLoginRow: View {
                         Text("Allow it in System Settings, in Login Items.")
                     }
                 }
+                .settingsLineHelp(line)
                 if startAtLogin == .requiresApproval {
                     Button("Open Login Items", action: StartAtLogin.openLoginItems)
                 }
@@ -819,7 +824,9 @@ private struct InterruptionRow: View {
             Picker(selection: $model.settings.cardsPerAppearance) {
                 counts(1...10, including: model.settings.cardsPerAppearance)
             } label: {
-                Text("Cards per appearance")
+                Text(
+                    "Cards per appearance",
+                    comment: "Settings, under Interruptions: how many cards the review panel brings each time.")
                 line
             }
         case .reviewsADay:
@@ -871,7 +878,9 @@ private struct InterruptionRow: View {
             }
         case .fullScreenApps:
             Toggle(isOn: applies(.fullScreen)) {
-                Text("Full-screen apps")
+                Text(
+                    "Full-screen apps",
+                    comment: "Settings, under Hold appearances back during: whether a full-screen app holds them back.")
                 line
             }
         case .waitAfterSuppression:

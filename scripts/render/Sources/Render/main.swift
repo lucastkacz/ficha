@@ -198,7 +198,7 @@ enum Window: String, CaseIterable {
     /// paces and the queue of decks new cards come from.
     case pace
     /// Settings, on its Interruptions tab, with When Ficha shows up and
-    /// Hold appearances back during, a line under each row's name but
+    /// Hold appearances back during, a line under each setting's name but
     /// Meetings' and Videos', which say theirs (#663).
     case interruptions
     /// The same with active hours from 20:00 to 3:00, which End at says are
