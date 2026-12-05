@@ -221,36 +221,56 @@ extension ImportReading {
 /// has the very image of. A front with neither text nor an image, which
 /// holds only a sound, repeats none.
 func repeatedCards(of cards: [ImportedCard], in db: Database) throws -> [Card?] {
-    var cardsByFront = Dictionary(grouping: try allCards(in: db)) { duplicateKey($0.front) }
-    var repeated = [Card?](repeating: nil, count: cards.count)
+    let theirs = try allCards(in: db)
+    let fronts = theirs.map { (text: $0.front, image: $0.frontImage) }
+    return repeatedFronts(of: cards, among: fronts).map { found in found.map { theirs[$0] } }
+}
+
+/// For each card in `cards`, in order, the place in `fronts`, the user's
+/// cards' fronts, each with its image, of the one it repeats by the
+/// duplicate rule, as `repeatedCards(of:in:)` finds it, or nil when it
+/// repeats none.
+private func repeatedFronts(of cards: [ImportedCard], among fronts: [(text: String, image: ImageName?)]) -> [Int?] {
+    var frontsByKey = Dictionary(grouping: fronts.indices) { duplicateKey(fronts[$0].text) }
+    var repeated = [Int?](repeating: nil, count: cards.count)
     for match in FrontImageMatch.allCases {
         for (index, card) in cards.enumerated() where repeated[index] == nil {
             let (front, image) = (card.content.front, card.content.frontImage)
             let key = duplicateKey(front)
             guard !CardContent.isBlank(front, image: image, sound: nil),
-                let found = cardsByFront[key]?.firstIndex(where: {
-                    match.matches(image, $0.frontImage, frontHasText: !CardContent.isBlank(front))
+                let found = frontsByKey[key]?.firstIndex(where: {
+                    match.matches(image, fronts[$0].image, frontHasText: !CardContent.isBlank(front))
                 })
             else {
                 continue
             }
-            repeated[index] = cardsByFront[key]?.remove(at: found)
+            repeated[index] = frontsByKey[key]?.remove(at: found)
         }
     }
     return repeated
 }
 
-/// The cards of `preview` that importing it would bring in new at `now`, out
-/// of the cards in `db`, as `Engine.importCards(_:)` adds them: those that
-/// repeat none of the user's, in their order, each with the deck it comes
-/// into and whether it goes both ways. How fast? counts a deck's `.ficha` by
-/// them, before it comes in (#458, #554), and, when there are none, says the
-/// user already has all the file's cards (#641).
-func cardsComingIn(_ preview: ImportPreview, at now: Date, in db: Database) throws -> [CardComingIn] {
+/// The cards of `previews`, each a file's, that importing them one after
+/// another would bring in new at `now`, out of the cards in `db`, as
+/// `Engine.importCards(_:)` adds them: those that repeat none of the user's,
+/// nor one an earlier file brought, which that import would find among the
+/// user's by then, in their order, each with the deck it comes into and
+/// whether it goes both ways. How fast? counts a deck's `.ficha` by them,
+/// before it comes in (#458, #554), and one of Ficha's folders' decks
+/// (#645), and, when there are none, says the user already has all the
+/// files' cards (#641).
+func cardsComingIn(_ previews: [ImportPreview], at now: Date, in db: Database) throws -> [CardComingIn] {
+    var fronts = try allCards(in: db).map { (text: $0.front, image: $0.frontImage) }
     var coming: [CardComingIn] = []
-    for (card, repeated) in zip(preview.cards, try repeatedCards(of: preview.cards, in: db)) where repeated == nil {
-        coming.append(
-            CardComingIn(deck: try deckComingIn(proposed: card.deck), bothWays: card.bothWays, createdAt: now))
+    for preview in previews {
+        var cameIn: [(text: String, image: ImageName?)] = []
+        let repeated = repeatedFronts(of: preview.cards, among: fronts)
+        for (card, found) in zip(preview.cards, repeated) where found == nil {
+            coming.append(
+                CardComingIn(deck: try deckComingIn(proposed: card.deck), bothWays: card.bothWays, createdAt: now))
+            cameIn.append((text: card.content.front, image: card.content.frontImage))
+        }
+        fronts += cameIn
     }
     return coming
 }

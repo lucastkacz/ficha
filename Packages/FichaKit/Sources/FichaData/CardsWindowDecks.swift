@@ -21,7 +21,9 @@ import Foundation
 // and choosing a folder lists those of its decks. A deck's menu, Default's
 // too, the same in its row's context menu and in the Actions menu above the
 // grid while the sidebar chose it, which is its keyboard path, sets it aside
-// (`DeckSwitches.swift`), and gives it a color or an emoji
+// (`DeckSwitches.swift`), as the Set Aside button beside the Actions menu
+// does, which the bar, saying where the deck stands, makes Put Back while
+// it's set aside (#665), and gives it a color or an emoji
 // (`DeckColorAndEmoji.swift`), which its row shows, edits its description
 // (`CardsWindowDeckDescription.swift`) and shares its `.ficha`
 // (`CardsWindowShareDeck.swift`); a set-aside deck is grayed, last in its
@@ -188,6 +190,24 @@ extension CardsWindowState {
         /// choosing it again undoes it.
         public var isSetAsideTicked: Bool {
             deck.isSetAside
+        }
+
+        /// Where a deck stands, which the bar above its cards says under its
+        /// name (#665).
+        public enum Standing: Sendable, Equatable {
+            /// "In your reviews", with a green dot, and the Set Aside button.
+            case inReviews
+            /// "Set aside", in gray, the Put Back button, and a line above the
+            /// cards that says Ficha doesn't show them and keeps their
+            /// progress.
+            case setAside
+        }
+
+        /// Where the deck stands, Default too: in the user's reviews, or set
+        /// aside, as the deck is, which ticks Set Aside too, so the bar and
+        /// the menu say it in step.
+        public var standing: Standing {
+            deck.isSetAside ? .setAside : .inReviews
         }
     }
 
@@ -438,9 +458,10 @@ extension CardsWindowState {
         return menu(forDeck: deck)
     }
 
-    /// Chooses Set Aside in the menu of the deck `deck`: sets it aside, or
-    /// undoes it while it's ticked, and reads the cards again, or records why
-    /// it couldn't.
+    /// Chooses Set Aside in the menu of the deck `deck`, or the Set Aside
+    /// button, or Put Back, beside the Actions menu above its cards: sets it
+    /// aside, or undoes it while it's ticked, and reads the cards again, or
+    /// records why it couldn't.
     public mutating func chooseSetAside(onDeck deck: String) {
         guard let menu = menu(forDeck: deck) else { return }
         if menu.isSetAsideTicked {
@@ -626,8 +647,8 @@ extension CardsWindowState {
 
     /// Chooses OK in the New Folder sheet, whose fields hold `folder` and
     /// `deck`: makes the deck in the folder, with no card, as New Deck…
-    /// makes one (`makeDeck(named:)`), and How fast? then asks about it. A
-    /// deck already listed is chosen. While OK doesn't take them, as
+    /// makes one (`makeDeck(named:)`), last in the queue, with no How fast?
+    /// (#662). A deck already listed is chosen. While OK doesn't take them, as
     /// `newFolderEntry(folder:deck:)` says, it does nothing, and the sheet
     /// says why.
     public mutating func chooseNewFolder(folder: String, deck: String) {
@@ -639,16 +660,68 @@ extension CardsWindowState {
     /// Asks for a new deck's name, in the New Deck sheet, after New Deck… in
     /// the sidebar: its button at the sidebar's foot, ⇧⌘N, or the menu of the
     /// Your Decks title. The deck goes where its name says, in no folder for a
-    /// name of one level, whatever the sidebar chose.
+    /// name of one level, whatever the sidebar chose. The sheet says where it
+    /// goes in the queue, with Put it first unticked (`newDeckSheet`).
     public mutating func askToMakeDeck() {
         question = .makeDeck
+        newDeckAsked = NewDeckSheet(decksAhead: decksAheadOfANewDeck(), putsFirst: false)
+    }
+
+    /// The New Deck sheet after New Deck… in the sidebar (#662): where the
+    /// new deck goes in the queue new cards come from, and Put it first. Its
+    /// button says Create, since it makes the deck, while the New Deck
+    /// sheet a card's Deck field opens, which has none of this, says OK.
+    public struct NewDeckSheet: Sendable, Equatable {
+        /// The decks with new cards ahead of the new deck in the queue, in
+        /// its order, the first the one the user is meeting now: "Goes after
+        /// Arte." A new deck, with no card, goes last.
+        public let decksAhead: [String]
+        /// Whether Put it first is ticked: unticked as the sheet opens.
+        public internal(set) var putsFirst: Bool
+
+        /// Whether the sheet says where the deck goes, and offers Put it
+        /// first: while some deck with new cards is ahead of it.
+        public var offersPutItFirst: Bool {
+            !decksAhead.isEmpty
+        }
+    }
+
+    /// The New Deck sheet, while the window asks for a new deck's name after
+    /// New Deck… in the sidebar.
+    public var newDeckSheet: NewDeckSheet? {
+        guard question == .makeDeck else { return nil }
+        return newDeckAsked
+    }
+
+    /// Ticks the New Deck sheet's Put it first, or unticks it when `isFirst`
+    /// is false, while it's offered: Create then puts the deck first in the
+    /// queue, as `ficha deck queue --first` does.
+    public mutating func putNewDeckFirst(_ isFirst: Bool) {
+        guard var sheet = newDeckSheet, sheet.offersPutItFirst else { return }
+        sheet.putsFirst = isFirst
+        newDeckAsked = sheet
+    }
+
+    /// The decks with new cards, in the queue's order, as the window reads
+    /// it with its active hours: those a new deck, with no card, goes after.
+    /// When the queue can't be read, none, so the New Deck sheet says
+    /// nothing of where the deck goes, and says why in the log.
+    private func decksAheadOfANewDeck() -> [String] {
+        do throws(EngineError) {
+            let settings = try engine.cardsWindowQueueSettings(activeHours: activeHours)
+            return try engine.queue(settings).map(\.deck)
+        } catch {
+            logger.error(
+                "Couldn't read the queue for the New Deck sheet: \(String(describing: error), privacy: .public)")
+            return []
+        }
     }
 
     /// Chooses OK after New Deck…, whose name field holds `text`: the
     /// sheet's list holds the deck, and chooses it, for Move to make it as it moves the cards there; in the
     /// New Deck sheet, the Deck field it was asked from holds the deck
-    /// (`CardsWindowDeckField.swift`), or, when the sidebar asked, the deck
-    /// is made at once (`makeDeck(named:)`). A deck already listed is
+    /// (`CardsWindowDeckField.swift`), or, when the sidebar asked, Create
+    /// makes the deck at once (`makeDeck(named:)`). A deck already listed is
     /// chosen. While OK doesn't take `text`, as `newDeckEntry(_:)` says, it
     /// does nothing, and the sheet says why.
     public mutating func chooseNewDeck(_ text: String) {
@@ -672,31 +745,33 @@ extension CardsWindowState {
         askForTheFichaDeckAskedToAdd()
     }
 
-    /// Makes the deck `name`, a name OK takes, with no card, which the sidebar
-    /// asked for, for `action`, New Deck… or New Folder…: it opens its
-    /// folder, if any, so it shows, leaves the sidebar where it was, and
-    /// reads the cards again, and How fast? then asks about the deck, which
-    /// takes its own turn in the queue, a deck in a folder too, while the
-    /// sidebar didn't list it before (`HowFast.swift`); or records why it
+    /// Makes the deck `name`, a name OK or Create takes, with no card, which
+    /// the sidebar asked for, for `action`, New Deck… or New Folder…, with no
+    /// How fast?, since a deck with no card has nothing to meet (#662, ADR
+    /// 0055): last in the queue, where a deck takes its own turn, a deck in a
+    /// folder too, or first, as `ficha deck queue --first` puts it, when the
+    /// New Deck sheet's Put it first is ticked and the sidebar didn't list
+    /// it before. It opens its folder, if any, so it shows, leaves the
+    /// sidebar where it was, and reads the cards again; or records why it
     /// couldn't and goes on asking. One of Ficha's decks the review panel
     /// asked for meanwhile waits until the deck is made, as
-    /// `chooseNewDeck(_:)` asks for it then, and, while How fast? asks, until
-    /// it closes.
+    /// `chooseNewDeck(_:)` asks for it then.
     private mutating func makeDeck(named name: String, as action: FailedAction) {
-        let isNew = listedDeck(name) == nil
+        let putsFirst = action == .makeDeck && listedDeck(name) == nil && newDeckSheet?.putsFirst == true
         let done = perform(action) { engine throws(EngineError) in
             try engine.makeDeck(named: name)
+            if putsFirst {
+                try engine.moveInQueue(deck: name, to: .first)
+            }
         }
         guard done else { return }
         question = nil
+        newDeckAsked = nil
         decksMadeInWindow.insert(name)
         if let folder = Deck.folder(of: name) {
             closedFolders.remove(folder)
         }
         readAgain()
-        if isNew {
-            askHowFast(about: name)
-        }
     }
 
     /// Goes back from the name New Deck… asked for, which Lucas cancelled,

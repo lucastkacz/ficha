@@ -118,6 +118,39 @@ extension CardsWindowState {
         readFrontsInUse()
     }
 
+    /// Whether the grid's place offers New Card, under "No cards in <deck>"
+    /// and "Add its first card." (#660): while the sidebar chose a deck,
+    /// Default too, or a folder, with no card, and no search is on. A search
+    /// that finds nothing says so instead.
+    public var offersNewCardInPlace: Bool {
+        guard !hasSearch, deckForNewCardInPlace != nil, case .success(.cards(let rows)) = listing else {
+            return false
+        }
+        return rows.isEmpty
+    }
+
+    /// The New Card the grid's place offers: opens the card form on the deck
+    /// the sidebar chose, or on a folder's first deck as the sidebar lists
+    /// it, while `offersNewCardInPlace` says so, as the toolbar's + opens it
+    /// on the deck the sidebar chose. A form Show Card set aside comes back
+    /// on that deck.
+    public mutating func openNewCardFormInPlace() {
+        guard cardForm == nil, offersNewCardInPlace, let deck = deckForNewCardInPlace else { return }
+        openNewCardForm()
+        cardForm?.draft.deck = deck
+    }
+
+    /// The deck New Card in the grid's place opens the form on: the deck the
+    /// sidebar chose, or the first deck of the folder it chose, as the
+    /// sidebar lists them; nil while it chose neither.
+    private var deckForNewCardInPlace: String? {
+        switch sidebarItem {
+        case .cards(.deck(let deck)): deck
+        case .cards(.folder(let folder)): folderRow(folder)?.decks.first?.deck.name
+        default: nil
+        }
+    }
+
     /// Reads the cards' fronts, while the form is open, and checks again
     /// whether its front repeats one: when the form opens, and each time the
     /// window reads the cards.

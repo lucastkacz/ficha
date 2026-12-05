@@ -63,6 +63,59 @@
         }
       }
     },
+    "%@ · %lld decks · %lld cards" : {
+      "comment" : "In How fast?, under the name of one of Ficha's folders, after its Add All…: the folder's name, how many of its decks the user hasn't added, and how many cards would come in from them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %#@decks@ · %#@cards@"
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            },
+            "decks" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg deck"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg decks"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ · %lld front first, %lld back first" : {
       "comment" : "In the Cards window's detail, for a card that goes both ways: how many times Lucas reviewed it, either way, then how many of those went front first and back first, like “14 · 9 front first, 5 back first”. The first value is the number, and for VoiceOver the number with its noun, like “14 reviews”.",
       "localizations" : {
@@ -154,7 +207,7 @@
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
     "%lld cards" : {
-      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar: how many cards it brings.",
+      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -364,7 +417,7 @@
       }
     },
     "%lld decks · %lld cards" : {
-      "comment" : "On the Welcome page, on the tile of a folder of the decks that come with the app: how many of its decks it offers, and how many cards they bring.",
+      "comment" : "In the Cards window while its sidebar chose one of Ficha's folders, under its name: how many of its decks the user hasn't added, and how many cards they hold.\nOn the Welcome page, on the tile of a folder of the decks that come with the app: how many of its decks it offers, and how many cards they bring.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -646,6 +699,12 @@
     "Add" : {
       "comment" : "The button of the Cards window's Add to Deck sheet that puts the cards in the chosen deck too.\nThe button of the Cards window's card form that saves the card."
     },
+    "Add All…" : {
+      "comment" : "A button of the Cards window, beside one of Ficha's folders with two or more decks the user hasn't added: it asks how fast new cards come, and Start adds them all."
+    },
+    "Add All… (↩)" : {
+      "comment" : "The tooltip of the Cards window's button that adds all the decks of one of Ficha's folders."
+    },
     "Add Deck…" : {
       "comment" : "A button of the Cards window, beside one of Ficha's decks the user hasn't added: it asks how fast new cards come, and Start adds the deck."
     },
@@ -654,6 +713,9 @@
     },
     "Add Step" : {
       "comment" : "Settings, under Advanced: adds a learning or relearning step at the end."
+    },
+    "Add its first card." : {
+      "comment" : "In the Cards window, under the words that say a deck or a folder has no cards, above its New Card button."
     },
     "Add to Deck" : {
       "comment" : "The title of the Cards window's sheet that puts cards in another deck too."
@@ -1090,6 +1152,9 @@
     "Couldn't add the card" : {
       "comment" : "An alert's title over the Cards window's card form."
     },
+    "Couldn't add the folder “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Add All… on one of Ficha's folders, with its name."
+    },
     "Couldn't add the image" : {
       "comment" : "An alert's title in the Cards window, after dragging or pasting onto a side of a card."
     },
@@ -1162,7 +1227,7 @@
 
     },
     "Couldn't make the deck" : {
-      "comment" : "An alert's title in the Cards window's New Deck sheet, after New Deck… in the sidebar and OK."
+      "comment" : "An alert's title in the Cards window's New Deck sheet, after New Deck… in the sidebar and Create, which may put the deck first in the queue."
     },
     "Couldn't make the folder" : {
       "comment" : "An alert's title in the Cards window's New Folder sheet, after New Folder… in the sidebar and OK."
@@ -1287,7 +1352,7 @@
       "comment" : "An alert's title in Settings, when a change to the pace, the scheduling settings or the forgotten-often count couldn't be saved; the alert says why under it."
     },
     "Couldn't save the pace or the deck's place in the queue" : {
-      "comment" : "An alert's title over How fast?, the Cards window's sheet as a deck comes in, on Start."
+      "comment" : "An alert's title over How fast?, the Cards window's sheet as a deck or one of Ficha's folders comes in, on Start."
     },
     "Couldn't save your answer" : {
 
@@ -1389,7 +1454,7 @@
       "comment" : "An alert's title in the Cards window, after choosing a ticked Set Aside in a deck's menu, with the deck."
     },
     "Create" : {
-      "comment" : "The button of How fast? after New Deck…: sets the pace for the new deck."
+      "comment" : "The button of the Cards window's New Deck sheet, after New Deck… in the sidebar: makes the deck."
     },
     "Created" : {
       "comment" : "In the Cards window's detail: when the card was made."
@@ -1842,7 +1907,7 @@
       "comment" : "A tab of the Settings window."
     },
     "Goes after %@, which you're meeting %lld." : {
-      "comment" : "In How fast?, with the names of the decks ahead of the one coming in, in the queue, and how many they are, which says “now” for one and “first” for several, and doesn't show.",
+      "comment" : "In How fast? and the New Deck sheet, with the names of the decks ahead of the one coming in, in the queue, and how many they are, which says “now” for one and “first” for several, and doesn't show.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1875,7 +1940,7 @@
       }
     },
     "Goes first: %@ %lld until you've met it all." : {
-      "comment" : "In How fast?, with Put it first ticked, with the names of the decks it goes ahead of, and how many they are, which says “waits” or “wait” and doesn't show.",
+      "comment" : "In How fast? and the New Deck sheet, with Put it first ticked, with the names of the decks it goes ahead of, and how many they are, which says “waits” or “wait” and doesn't show.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2215,6 +2280,9 @@
     "In use: %@" : {
       "comment" : "What a detector sees in Diagnostics."
     },
+    "In your reviews" : {
+      "comment" : "Under a deck's name above its cards in the Cards window, after a green dot: the deck's cards show up in the user's reviews."
+    },
     "Interruptions" : {
       "comment" : "A tab of the Settings window: when the review panel shows up on its own, what holds it back, and how it behaves once it's up."
     },
@@ -2474,7 +2542,7 @@
       "comment" : "In the Cards window: a card that hasn't had its first review yet, or its back-first way, when it goes both ways."
     },
     "New Card" : {
-      "comment" : "A button in the Cards window while the user has no cards.\nA hidden button of the Cards window: ⌘N, which opens the card form.\nThe Cards window's toolbar button that opens the card form.\nThe title of the Cards window's card form."
+      "comment" : "A button in the Cards window while the user has no cards.\nA button where the Cards window lists a deck's or a folder's cards, while it has none: it opens the card form on that deck, or on the folder's first.\nA hidden button of the Cards window: ⌘N, which opens the card form.\nThe Cards window's toolbar button that opens the card form.\nThe title of the Cards window's card form."
     },
     "New Card (⌘N)" : {
       "comment" : "The tooltip of the Cards window's toolbar button that opens the card form."
@@ -2483,7 +2551,7 @@
       "comment" : "The title of the Cards window's sheet that names a new deck, after New Deck…, or of the Change Deck sheet while it names one."
     },
     "New Deck…" : {
-      "comment" : "A button at the foot of the Cards window's sidebar, always in sight, on ⇧⌘N: it asks for a new deck's name, and OK makes the deck.\nA button of the Cards window's Change Deck sheet: it asks for a new deck's name.\nAn item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new deck's name, and OK makes the deck.\nThe last item of a menu of decks in the Cards window, a card's Deck field: it asks for a new deck's name."
+      "comment" : "A button at the foot of the Cards window's sidebar, always in sight, on ⇧⌘N: it asks for a new deck's name, and Create makes the deck.\nA button of the Cards window's Change Deck sheet: it asks for a new deck's name.\nAn item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new deck's name, and Create makes the deck.\nThe last item of a menu of decks in the Cards window, a card's Deck field: it asks for a new deck's name."
     },
     "New Deck… (⌘N)" : {
       "comment" : "The tooltip of the Change Deck sheet's button that asks for a new deck's name."
@@ -2755,8 +2823,11 @@
         }
       }
     },
-    "One pace for all your decks. A deck waits its turn for new cards, so what Ficha asks a day stays the same." : {
-      "comment" : "At the foot of How fast?, while the user has other decks."
+    "One pace for all your decks. Changing it here changes it for all of them." : {
+      "comment" : "Under the title of How fast?, the Cards window's sheet as a deck comes in, and of the Welcome page's step after the deck is picked: the pace is the same for every deck."
+    },
+    "One pace for all your decks. You'll see this same choice when you add a deck." : {
+      "comment" : "Settings, under How fast?, in the Pace tab, over the paces: the pace is the same for every deck, and How fast? asks it again as a deck with cards comes in."
     },
     "Only cards in the decks you choose" : {
       "comment" : "Settings, under Sync: the choice that syncs only the cards in ticked decks."
@@ -2768,7 +2839,7 @@
       "comment" : "The question on the Welcome page. The name is the app's."
     },
     "Open Deck…" : {
-      "comment" : "An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, and a button of the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks how fast new cards come before the deck comes in."
+      "comment" : "An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, a row at the sidebar's foot, and a button of the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks how fast new cards come before the deck comes in."
     },
     "Open Diagnostics" : {
       "comment" : "Settings, under Advanced: opens the Diagnostics window."
@@ -2864,13 +2935,13 @@
       }
     },
     "Put Back" : {
-      "comment" : "A button of the Cards window that puts the selected cards back: each goes back where it was."
+      "comment" : "A button beside the Actions menu above a deck's cards in the Cards window, while the deck is set aside: it puts the deck's cards back in the user's reviews.\nA button of the Cards window that puts the selected cards back: each goes back where it was."
     },
     "Put Back (⌘E)" : {
       "comment" : "The tooltip of the Cards window's button that puts the cards back."
     },
     "Put it first" : {
-      "comment" : "A button of Settings' Pace tab, beside a deck in the queue: its new cards come first.\nA checkbox of How fast?: the deck coming in goes first in the queue."
+      "comment" : "A button of Settings' Pace tab, beside a deck in the queue: its new cards come first.\nA checkbox of How fast? and of the New Deck sheet: the deck coming in, or the one the sheet makes, goes first in the queue."
     },
     "Quit" : {
 
@@ -3001,13 +3072,13 @@
       "comment" : "In the card form's and the editor's font menu: the system's serif font."
     },
     "Set Aside" : {
-      "comment" : "A button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
+      "comment" : "A button beside the Actions menu above a deck's cards in the Cards window, as the deck's menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.\nA button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
     },
     "Set Aside (⌘E)" : {
       "comment" : "The tooltip of the Cards window's button that sets the cards aside."
     },
     "Set aside" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nThe icon beside a card set aside on its own, in the Cards window."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
     },
     "Set aside on %@" : {
       "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
@@ -3025,6 +3096,9 @@
           }
         }
       }
+    },
+    "Set aside. Ficha doesn't show these cards. Their progress is kept." : {
+      "comment" : "A line above a deck's cards in the Cards window, while the deck is set aside: its cards are out of the user's reviews, and keep their progress until the user puts the deck back."
     },
     "Settings…" : {
 
@@ -3346,7 +3420,7 @@
       "extractionState" : "manual"
     },
     "You already have all %lld cards" : {
-      "comment" : "In How fast?, under the name of one of Ficha's decks or of a deck's .ficha file, when all its cards repeat the user's, so none would come in: how many cards the file holds.",
+      "comment" : "In How fast?, under the name of one of Ficha's decks or folders, or of a deck's .ficha file, when all their cards repeat the user's, so none would come in: how many cards the files hold.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -3623,6 +3697,9 @@
     "“%@” isn't pinned, maybe since another of your devices unpinned it, so nothing moved. Pin it first." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "⌘O" : {
+      "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
     }
   },
   "version" : "1.0"

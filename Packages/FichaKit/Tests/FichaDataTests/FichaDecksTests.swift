@@ -366,12 +366,12 @@ final class FichaDecksTests {
     }
 
     // The review panel asks for Pinturas twice while the window asks
-    // for a new deck's name: once Lucas cancels it, and once its OK makes
-    // Historia, which How fast? asks about first, with the sidebar on
-    // Lenguaje, where it was.
+    // for a new deck's name: once Lucas cancels it, and once its Create
+    // makes Historia, which asks no How fast? of its own (#662), with the
+    // sidebar on Lenguaje, where it was, until then.
     @Test(
-        "the review panel's ask for one of Ficha's decks waits while the Cards window asks something else, and How fast? asks for it as soon as that closes, after a new deck's own How fast?, with the sidebar where it was meanwhile",
-        .bug(id: 458))
+        "the review panel's ask for one of Ficha's decks waits while the Cards window asks something else, and How fast? asks for it as soon as that closes, Cancel or a new deck's Create",
+        .bug(id: 458), .bug(id: 662))
     func anAskForOneOfFichasDecksWaits() async throws {
         let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
         try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
@@ -388,17 +388,16 @@ final class FichaDecksTests {
         window.choose(.cards(.deck("Lenguaje")))
         window.askToMakeDeck()
         window.askToAddFichaDeck(.pinturas)
+        let whileNamingAgain = window.sidebarItem
         window.chooseNewDeck("Historia")
-        let forTheNewDeck = (window.howFast?.subject, window.sidebarItem)
-        window.startHowFast()
-        let afterStart = window.howFast?.subject
+        let afterCreate = window.howFast?.subject
 
         #expect(whileNaming == .makeDeck)
         #expect(afterCancel == .fichaDeck(.pinturas))
-        #expect(forTheNewDeck.0 == .deck("Historia"))
-        #expect(forTheNewDeck.1 == .cards(.deck("Lenguaje")))
-        #expect(afterStart == .fichaDeck(.pinturas))
+        #expect(whileNamingAgain == .cards(.deck("Lenguaje")))
+        #expect(afterCreate == .fichaDeck(.pinturas))
         #expect(window.sidebarItem == .fichaDeck(.pinturas))
+        #expect(try engine.decks().contains { $0.name == "Historia" })
     }
 
     // Lenguaje has serendipia, which the card form's front repeats, while
@@ -591,6 +590,346 @@ final class FichaDecksTests {
         #expect(asked.line == .allYours(cardCount: 30))
     }
 
+    // The user added Flores de Argentina, and Pinturas and Esculturas, all of
+    // Arte argentino.
+    @Test(
+        "Ficha's Decks lists the decks not added by folder, in FichaDeck's order, each folder before its decks with the emoji of its first deck not added, and leaves out a folder with none left",
+        .bug(id: 645))
+    func fichasDecksByFolder() async throws {
+        let files = try await fichaDeckFilesInTheRepo()
+        for deck in [FichaDeck.floresDeArgentina, .pinturas, .esculturas] {
+            try engine.addFichaDeck(try #require(files[deck]))
+        }
+
+        let window = openWindow(offering: files)
+        let folders = window.fichaFolders
+        let items = window.sidebarSections.filter { $0.id == .fichaDecks }.flatMap(\.items)
+        let emoji = folders.map(\.emoji)
+
+        #expect(
+            folders.map(\.outline) == [
+                "Flores: Flores de florería, Flores del mundo", "Palabras: Palabras lindas, Lunfardo, Originarias",
+            ])
+        #expect(emoji == [files[.floresDeFloreria]?.emoji, files[.palabrasLindas]?.emoji])
+        #expect(
+            items == [
+                .fichaFolder("Flores"), .fichaDeck(.floresDeFloreria), .fichaDeck(.floresDelMundo),
+                .fichaFolder("Palabras"), .fichaDeck(.palabrasLindas), .fichaDeck(.lunfardo), .fichaDeck(.originarias),
+            ])
+    }
+
+    // The user added Flores de Argentina, so Your Decks has a folder Flores,
+    // and Ficha's Decks one too, with its two other decks.
+    @Test(
+        "each of Ficha's folders starts open in Ficha's Decks, and opens and closes apart from a folder of the user's by the same name in Your Decks",
+        .bug(id: 645))
+    func fichasFoldersOpenApartFromTheUsers() async throws {
+        let files = try await fichaDeckFilesInTheRepo()
+        try engine.addFichaDeck(try #require(files[.floresDeArgentina]))
+        var window = openWindow(offering: files)
+        let names = window.fichaFolders.map(\.name)
+        let openAtFirst = names.map { window.isFichaFolderOpen($0) }
+
+        window.setFichaFolderOpen(false, "Flores")
+        let fichasClosedFicha = window.isFichaFolderOpen("Flores")
+        let fichasClosedYours = window.isFolderOpen("Flores")
+        window.setFichaFolderOpen(true, "Flores")
+        window.setFolderOpen(false, "Flores")
+        let yoursClosedFicha = window.isFichaFolderOpen("Flores")
+        let yoursClosedYours = window.isFolderOpen("Flores")
+
+        #expect(names == ["Flores", "Arte argentino", "Palabras"])
+        #expect(openAtFirst == [true, true, true])
+        #expect(!fichasClosedFicha)
+        #expect(fichasClosedYours)
+        #expect(yoursClosedFicha)
+        #expect(!yoursClosedYours)
+    }
+
+    // The user added Pinturas, so Arte argentino has Esculturas alone left.
+    @Test(
+        "choosing one of Ficha's folders shows its decks not added and the cards they hold, with Add All… only while two or more of them are left, which asks How fast? for those",
+        .bug(id: 645))
+    func aFoldersAddAll() async throws {
+        let files = try await fichaDeckFilesInTheRepo()
+        try engine.addFichaDeck(try #require(files[.pinturas]))
+        var window = openWindow(offering: files)
+
+        window.choose(.fichaFolder("Flores"))
+        let flores = window.shownFichaFolder
+        window.askToAddFichaFolder()
+        let asked = window.howFast?.subject
+        window.cancelQuestion()
+        let afterCancel = window.sidebarItem
+        window.choose(.fichaFolder("Arte argentino"))
+        let arte = window.shownFichaFolder
+        window.askToAddFichaFolder()
+        let askedForOne = window.question
+        let floresDecks = flores?.decks.map(\.deck)
+        let arteDecks = arte?.decks.map(\.deck)
+
+        #expect(floresDecks == [.floresDeArgentina, .floresDeFloreria, .floresDelMundo])
+        #expect(flores?.cardCount == 90)
+        #expect(flores?.offersAddAll == true)
+        #expect(asked == .fichaFolder(name: "Flores", decks: [.floresDeArgentina, .floresDeFloreria, .floresDelMundo]))
+        #expect(afterCancel == .fichaFolder("Flores"))
+        #expect(arteDecks == [.esculturas])
+        #expect(arte?.offersAddAll == false)
+        #expect(askedForOne == nil)
+        #expect(try engine.cards().count == 50)
+    }
+
+    // The user has serendipia, new, in Lenguaje, a deck of their own, a
+    // minute before; one of Palabras lindas' cards repeats it with another
+    // back, so that card won't come in. Another Ficha with serendipia adds
+    // the folder's three decks, in its order.
+    @Test(
+        "How fast? for one of Ficha's folders counts the cards that would come in from all its decks not added, leaving out those that repeat the user's, and each pace's finish date is that of the last of them in the queue, with Put it first offered while a deck with new cards is ahead",
+        .bug(id: 645))
+    func howFastForAFolder() async throws {
+        let palabras: [FichaDeck] = [.palabrasLindas, .lunfardo, .originarias]
+        let names = palabras.map(\.name)
+        let files = try await fichaDeckFilesInTheRepo()
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        for each in [engine, ficha] {
+            try newCardInDeck("serendipia", deck: "Lenguaje", in: each)
+        }
+        time.advance(by: minutes(1))
+        var window = openWindow(offering: files)
+
+        window.choose(.fichaFolder("Palabras"))
+        window.askToAddFichaFolder()
+        let asked = try #require(window.howFast)
+        var comingIn = 0
+        for deck in palabras {
+            let file = try await ficha.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
+            comingIn += try ficha.addFichaDeck(file).added
+        }
+        let last = try Pace.allCases.map { try finishOfTheLast(of: names, at: $0, in: ficha) }
+
+        #expect(asked.subject == .fichaFolder(name: "Palabras", decks: palabras))
+        #expect(asked.line == .fichaFolder(name: "Palabras", deckCount: 3, cardCount: comingIn))
+        #expect(comingIn < 100)
+        #expect(asked.decksAhead == ["Lenguaje"])
+        #expect(asked.offersPutItFirst)
+        #expect(!asked.putsFirst)
+        #expect(asked.paces.map(\.finish) == last)
+        #expect(last.allSatisfy { $0 != nil })
+        #expect(try engine.cards().count == 1)
+    }
+
+    // Two decks' .ficha files, as a folder's decks come in one after another:
+    // Viajes repeats Capitales' Roma, with another back, which Ficha's decks
+    // don't do today. Another Ficha adds them one after another.
+    @Test(
+        "How fast? counts once a card two of a folder's decks hold, as adding them one after another brings it once",
+        .bug(id: 645))
+    func howFastCountsOnceACardTwoDecksHold() async throws {
+        let capitales = folder.appending(path: "Capitales.ficha")
+        let viajes = folder.appending(path: "Viajes.ficha")
+        let capitalesText = """
+            #separator:tab
+            #html:false
+            #columns:Front\tBack\tDeck
+            París\tEn Francia.\tCapitales
+            Roma\tEn Italia.\tCapitales
+
+            """
+        let viajesText = """
+            #separator:tab
+            #html:false
+            #columns:Front\tBack\tDeck
+            Roma\tLa ciudad eterna.\tViajes
+            Lima\tEn Perú.\tViajes
+
+            """
+        try writeDeckFile(at: capitales, text: capitalesText)
+        try writeDeckFile(at: viajes, text: viajesText)
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        var added = 0
+        for file in [capitales, viajes] {
+            added += try ficha.addDeck(try await ficha.readDeckFile(at: file)).added
+        }
+        let files = [try await engine.readDeckFile(at: capitales), try await engine.readDeckFile(at: viajes)]
+
+        let counted = try engine.cardsForHowFast(adding: files)
+
+        #expect(added == 3)
+        #expect(counted.cardCount == added)
+        #expect(try engine.cards().isEmpty)
+    }
+
+    // As above, serendipia is new in Lenguaje, a minute before. Another
+    // Ficha adds the three decks, puts them first in the folder's order, the
+    // last first, as `ficha deck queue <deck> --first` does for each, and
+    // sets Faster as `ficha pace faster` does.
+    @Test(
+        "How fast?'s Start for one of Ficha's folders adds every deck not added, each into the folder, in the folder's order in the queue, with Put it first ticked before the user's other decks, and the sidebar then chooses the folder in Your Decks",
+        .bug(id: 645))
+    func startAddsTheFolderInItsOrder() async throws {
+        let palabras: [FichaDeck] = [.palabrasLindas, .lunfardo, .originarias]
+        let names = palabras.map(\.name)
+        let files = try await fichaDeckFilesInTheRepo()
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        for each in [engine, ficha] {
+            try newCardInDeck("serendipia", deck: "Lenguaje", in: each)
+        }
+        time.advance(by: minutes(1))
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Palabras"))
+        window.askToAddFichaFolder()
+
+        window.putHowFastFirst(true)
+        let ticked = window.howFast
+        window.chooseHowFastPace(.faster)
+        window.startHowFast()
+        for deck in palabras {
+            try ficha.addFichaDeck(try await ficha.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck)))
+        }
+        for name in names.reversed() {
+            try ficha.moveInQueue(deck: name, to: .first)
+        }
+        let first = try Pace.allCases.map { try finishOfTheLast(of: names, at: $0, in: ficha) }
+        let old = try ficha.progressSettings()
+        var faster = old
+        faster.newCardsPerDay = Pace.faster.newCardsPerDay
+        try ficha.saveProgressSettings(faster, changedFrom: old)
+        let folders = try engine.decks().filter { names.contains($0.name) }.map(\.folder)
+
+        #expect(ticked?.putsFirst == true)
+        #expect(ticked?.paces.map(\.finish) == first)
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(folders == ["Palabras", "Palabras", "Palabras"])
+        #expect(try engine.queue(.defaults).map(\.deck) == names + ["Lenguaje"])
+        #expect(try engine.queue(.defaults) == ficha.queue(.defaults))
+        #expect(try engine.progressSettings() == ficha.progressSettings())
+        #expect(window.sidebarItem == .cards(.folder("Palabras")))
+        #expect(window.fichaFolders.allSatisfy { $0.name != "Palabras" })
+    }
+
+    // As above, serendipia is new in Lenguaje, a minute before. The folder's
+    // three decks come in at one time, which alone would queue them by name:
+    // Lunfardo, Originarias, Palabras lindas.
+    @Test(
+        "How fast?'s Start for one of Ficha's folders with Put it first unticked puts its decks after the user's other decks, in the folder's order, not by name",
+        .bug(id: 645))
+    func startWithoutPutItFirstKeepsTheFoldersOrder() async throws {
+        let palabras: [FichaDeck] = [.palabrasLindas, .lunfardo, .originarias]
+        let names = palabras.map(\.name)
+        let files = try await fichaDeckFilesInTheRepo()
+        try newCardInDeck("serendipia", deck: "Lenguaje", in: engine)
+        time.advance(by: minutes(1))
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Palabras"))
+        window.askToAddFichaFolder()
+
+        window.startHowFast()
+        let folders = try engine.decks().filter { names.contains($0.name) }.map(\.folder)
+
+        #expect(names.sorted() != names)
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(folders == ["Palabras", "Palabras", "Palabras"])
+        #expect(try engine.queue(.defaults).map(\.deck) == ["Lenguaje"] + names)
+        #expect(window.sidebarItem == .cards(.folder("Palabras")))
+    }
+
+    // As above. Originarias' file goes missing once Add All… asked, as from a
+    // damaged copy of the app, so Start stops there, with Palabras lindas and
+    // Lunfardo in, which came in at one time, and so by name. Once the file
+    // is back and Lucas closed what failed, Start again brings Originarias.
+    // Another Ficha with serendipia adds the three decks once each.
+    @Test(
+        "How fast?'s Start for one of Ficha's folders that stops at a deck that can't come in keeps those that came in and goes on asking, saying why, and Start again adds the rest, nothing twice, and puts every deck of the folder in its order",
+        .bug(id: 645))
+    func startAgainAfterAFolderStoppedKeepsItsOrder() async throws {
+        let palabras: [FichaDeck] = [.palabrasLindas, .lunfardo, .originarias]
+        let names = palabras.map(\.name)
+        let files = try await fichaDeckFilesInTheRepo()
+        let offered = files.mapValues { Result<FichaDeckFile, EngineError>.success($0) }
+        var damaged = offered
+        damaged[.originarias] = nil
+        let ficha = try Engine(location: .inMemory, time: time, ids: CountingIDSource(), calendar: calendar)
+        for each in [engine, ficha] {
+            try newCardInDeck("serendipia", deck: "Lenguaje", in: each)
+        }
+        time.advance(by: minutes(1))
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Palabras"))
+        window.askToAddFichaFolder()
+        window.offerFichaDecks(damaged)
+
+        window.startHowFast()
+        let stopped = window.howFast?.subject
+        let failed = window.failure?.action
+        let cameIn = try Set(engine.decks().map(\.name)).intersection(names)
+        window.dismissFailure()
+        window.offerFichaDecks(offered)
+        window.startHowFast()
+        for deck in palabras {
+            try ficha.addFichaDeck(try await ficha.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck)))
+        }
+
+        #expect(stopped == .fichaFolder(name: "Palabras", decks: palabras))
+        #expect(failed == .addFichaDeck(.originarias))
+        #expect(cameIn == [FichaDeck.palabrasLindas.name, FichaDeck.lunfardo.name])
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().count == ficha.cards().count)
+        #expect(try engine.queue(.defaults).map(\.deck) == ["Lenguaje"] + names)
+        #expect(window.sidebarItem == .cards(.folder("Palabras")))
+    }
+
+    // As iCloud would bring them from another Mac: Flores' three decks come
+    // into the engine while the window shows the folder, before the window
+    // reads the cards again.
+    @Test(
+        "one of Ficha's folders the sidebar chose leaves Ficha's Decks once its decks came in meanwhile, and the sidebar then chooses the folder in Your Decks",
+        .bug(id: 645))
+    func aChosenFolderWhoseDecksCameInMeanwhile() async throws {
+        let files = try await fichaDeckFilesInTheRepo()
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Flores"))
+        for deck in [FichaDeck.floresDeArgentina, .floresDeFloreria, .floresDelMundo] {
+            try engine.addFichaDeck(try #require(files[deck]))
+        }
+
+        window.read(with: scheduler)
+
+        #expect(window.sidebarItem == .cards(.folder("Flores")))
+        #expect(window.fichaFolders.allSatisfy { $0.name != "Flores" })
+    }
+
+    // As for one of Ficha's decks (#641): the window shows Flores, not
+    // added, when its three decks' cards come into the engine, before the
+    // window reads them again, as iCloud would bring them from another Mac.
+    @Test(
+        "How fast? for one of Ficha's folders whose cards are all the user's already says they have all of them, with the count of its decks' cards, never 0 cards, and its Start adds the decks, bringing no card, and the sidebar then chooses the folder in Your Decks",
+        .bug(id: 645))
+    func howFastForAFolderWhoseCardsAreAllTheUsers() async throws {
+        let flores: [FichaDeck] = [.floresDeArgentina, .floresDeFloreria, .floresDelMundo]
+        let files = try await fichaDeckFilesInTheRepo()
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Flores"))
+        for deck in flores {
+            try engine.addFichaDeck(try #require(files[deck]))
+        }
+
+        window.askToAddFichaFolder()
+        let asked = try #require(window.howFast)
+        let cards = try engine.cards().count
+        window.startHowFast()
+
+        #expect(asked.subject == .fichaFolder(name: "Flores", decks: flores))
+        #expect(asked.line == .allYours(cardCount: 90))
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().count == cards)
+        #expect(window.sidebarItem == .cards(.folder("Flores")))
+        #expect(window.fichaFolders.allSatisfy { $0.name != "Flores" })
+    }
+
     @Test(
         "App/FichaDecks holds the eight decks' files, each read with no line left out, with its emoji and its description, and FichaDeck lists them by folder: Flores, Arte argentino, Palabras",
         .bug(id: 644))
@@ -750,16 +1089,13 @@ final class FichaDecksTests {
         window.read(with: scheduler)
 
         window.offerFichaDecks([.pinturas: .success(file)])
-        let offered = window.sidebarSections.compactMap { section -> [FichaDeck]? in
-            guard case .fichaDecks(let files) = section else { return nil }
-            return files.map(\.deck)
-        }
+        let offered = window.offeredFichaDecks
         let isAdded = try engine.hasAdded(file)
         let added = try engine.addFichaDeck(file)
 
         #expect(before.count == 50)
         #expect(before.allSatisfy { $0.deck == "Arte argentino" && $0.front.isEmpty })
-        #expect(offered == [[.pinturas]])
+        #expect(offered == [.pinturas])
         #expect(!isAdded)
         #expect(added.added == 50)
         #expect(try engine.cards().filter { $0.deck == "Arte argentino" } == before)
@@ -796,6 +1132,34 @@ final class FichaDecksTests {
         #expect(isAdded)
         #expect(added.added == 0)
         #expect(try engine.cards() == before)
+    }
+
+    /// Ficha's eight decks, read from the repo's `App/FichaDecks/` by the
+    /// test's engine, as the app reads them from its bundle.
+    private func fichaDeckFilesInTheRepo() async throws -> [FichaDeck: FichaDeckFile] {
+        var files: [FichaDeck: FichaDeckFile] = [:]
+        for deck in FichaDeck.allCases {
+            files[deck] = try await engine.readFichaDeck(deck, at: try fichaDeckFileInTheRepo(of: deck))
+        }
+        return files
+    }
+
+    /// The Cards window as it opens, with the cards read, offering `files`,
+    /// Ficha's decks, as the app gives them.
+    private func openWindow(offering files: [FichaDeck: FichaDeckFile]) -> CardsWindowState {
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.offerFichaDecks(files.mapValues { Result<FichaDeckFile, EngineError>.success($0) })
+        return window
+    }
+
+    /// When the new cards of the last of `decks` in `engine`'s queue are all
+    /// met at `pace`, now, with Ficha's other settings, as `ficha queue`
+    /// says it: nil while none of them is in the queue.
+    private func finishOfTheLast(of decks: [String], at pace: Pace, in engine: Engine) throws -> FinishDate? {
+        var paced = ReviewSettings.defaults
+        paced.newCardsPerDay = pace.newCardsPerDay
+        return try engine.queue(paced).last { decks.contains($0.deck) }?.finish
     }
 
     /// When the new cards of `deck` in `engine`'s queue are all met at
@@ -965,9 +1329,17 @@ extension CardsWindowState {
     /// The decks of Ficha's the sidebar's Ficha's Decks section lists, in its
     /// order: none while it lists none.
     fileprivate var offeredFichaDecks: [FichaDeck] {
-        for case .fichaDecks(let files) in sidebarSections {
-            return files.map(\.deck)
+        sidebarSections.filter { $0.id == .fichaDecks }.flatMap(\.items).compactMap { item -> FichaDeck? in
+            guard case .fichaDeck(let deck) = item else { return nil }
+            return deck
         }
-        return []
+    }
+}
+
+extension CardsWindowState.FichaFolder {
+    /// The folder in a line: its name, then its decks' names past it, in
+    /// its order.
+    fileprivate var outline: String {
+        "\(name): " + decks.map(\.deck.shownName).joined(separator: ", ")
     }
 }

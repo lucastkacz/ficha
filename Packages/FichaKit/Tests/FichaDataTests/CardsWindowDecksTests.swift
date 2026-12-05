@@ -212,8 +212,8 @@ struct CardsWindowDecksTests {
     }
 
     @Test(
-        "New Deck… in the sidebar refuses Default's name, OK makes a deck with no card in no folder, and A::B makes B in the folder A, each OK followed by How fast? on that deck, whose Cancel leaves the deck made; Cancel makes none",
-        .bug(id: 491), .bug(id: 620))
+        "New Deck… in the sidebar refuses Default's name, Create makes a deck with no card in no folder, and A::B makes B in the folder A, each with no How fast? after it; Cancel makes none",
+        .bug(id: 491), .bug(id: 620), .bug(id: 662))
     func newDeckFromTheSidebar() throws {
         let petricor = try engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))
         var window = openWindow()
@@ -230,12 +230,10 @@ struct CardsWindowDecksTests {
         let afterRefusal = window.question
         window.chooseNewDeck(" Arte ")
         let afterFirst = window.deckRows.outline
-        let afterFirstHowFast = window.howFast?.subject
-        window.cancelQuestion()
+        let afterFirstCreate = window.question
         window.askToMakeDeck()
         window.chooseNewDeck("Idiomas :: Inglés")
-        let afterSecondHowFast = window.howFast?.subject
-        window.cancelQuestion()
+        let afterSecondCreate = window.question
 
         #expect(afterCancel == [Deck.defaultName])
         #expect(asked == .makeDeck)
@@ -243,10 +241,9 @@ struct CardsWindowDecksTests {
         #expect(defaultsName == .refused(.defaultDeckName("default")))
         #expect(afterRefusal == .makeDeck)
         #expect(afterFirst == ["Default 0", "Arte 0"])
-        // How fast? asks for the deck itself, which takes its own turn in
-        // the queue, in a folder too (#491, ADR 0052).
-        #expect(afterFirstHowFast == .deck("Arte"))
-        #expect(afterSecondHowFast == .deck("Idiomas::Inglés"))
+        // A deck made empty asks no How fast? (#662, ADR 0055).
+        #expect(afterFirstCreate == nil)
+        #expect(afterSecondCreate == nil)
         #expect(window.question == nil)
         #expect(window.failure == nil)
         #expect(window.sidebarRows.outline == ["Default 0", "Arte 0", "[Idiomas] 0", "  Inglés 0"])
@@ -260,8 +257,8 @@ struct CardsWindowDecksTests {
     // Arte::Pintura is there; Idiomas holds no deck yet, and a folder exists
     // through its decks alone (ADR 0052).
     @Test(
-        "New Folder… asks for a folder's name and its first deck's, refuses a blank one, a folder's name with levels or Default's, and OK makes the deck in the folder, asking How fast? about it, or chooses a deck already there, asking nothing",
-        .bug(id: 620))
+        "New Folder… asks for a folder's name and its first deck's, refuses a blank one, a folder's name with levels or Default's, and OK makes the deck in the folder, asking no How fast?, or chooses a deck already there, asking nothing",
+        .bug(id: 620), .bug(id: 662))
     func newFolderMakesItsFirstDeck() throws {
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         var window = openWindow()
@@ -277,8 +274,7 @@ struct CardsWindowDecksTests {
         window.chooseNewFolder(folder: "Default", deck: "Inglés")
         let afterRefusal = window.question
         window.chooseNewFolder(folder: "Idiomas", deck: "Inglés")
-        let howFast = window.howFast?.subject
-        window.cancelQuestion()
+        let afterOK = window.question
         window.askToMakeFolder()
         window.chooseNewFolder(folder: "Arte", deck: "Pintura")
 
@@ -289,7 +285,7 @@ struct CardsWindowDecksTests {
                 .refused(.defaultDeckName("default")), .name("Idiomas::Inglés"),
             ])
         #expect(afterRefusal == .makeFolder)
-        #expect(howFast == .deck("Idiomas::Inglés"))
+        #expect(afterOK == nil)
         #expect(window.question == nil)
         #expect(window.failure == nil)
         #expect(window.sidebarRows.map(\.id) == [.cards(.folder("Arte")), .cards(.folder("Idiomas"))])

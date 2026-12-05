@@ -154,6 +154,8 @@
     // folder.badge.plus: the sidebar's New Folder… button, beside New Deck… (ADR 0052).
     folderPlus: (s) =>
       svg(html`<path d="M7.4 12.3H2.8a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1h3.3l1.4 1.5h5.7a1 1 0 0 1 1 1v2" /><path d="M12 9.4v4.4M9.8 11.6h4.4" />`, s),
+    // square.and.arrow.down: the Cards window's Open Deck… row, at the sidebar's foot (#660).
+    openDeck: (s) => svg(html`<path d="M5.4 6.4H3.6a1 1 0 0 0-1 1v5.2a1 1 0 0 0 1 1h8.8a1 1 0 0 0 1-1V7.4a1 1 0 0 0-1-1h-1.8" /><path d="M8 1.8v7.8M5.4 7.2 8 9.8l2.6-2.6" />`, s),
     // magnifyingglass: a search field's.
     search: (s) => svg(html`<circle cx="7" cy="7" r="4.4" /><path d="m10.3 10.3 3.4 3.4" />`, s),
     // ellipsis.circle: the review panel's ⋯ menu.
