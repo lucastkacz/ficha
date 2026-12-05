@@ -2,7 +2,7 @@ import FichaData
 import SwiftUI
 
 /// New Deck…, in the menu of the sidebar's Your Decks title: it asks for a
-/// new deck's name, in the New Deck sheet, and OK makes the deck, as the
+/// new deck's name, in the New Deck sheet, and Create makes the deck, as the
 /// sidebar's New Deck… button (`NewDeckButton`) and ⇧⌘N do.
 struct NewDeckItem: View {
     @Binding var state: CardsWindowState
@@ -15,7 +15,7 @@ struct NewDeckItem: View {
                 "New Deck…",
                 comment: """
                     An item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new \
-                    deck's name, and OK makes the deck.
+                    deck's name, and Create makes the deck.
                     """)
         }
     }
@@ -97,7 +97,7 @@ struct NewDeckButton: View {
                     "New Deck…",
                     comment: """
                         A button at the foot of the Cards window's sidebar, always in sight, on ⇧⌘N: it asks for a \
-                        new deck's name, and OK makes the deck.
+                        new deck's name, and Create makes the deck.
                         """)
             } icon: {
                 Image(systemName: "plus")

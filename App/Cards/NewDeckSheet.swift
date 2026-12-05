@@ -11,8 +11,10 @@ extension View {
     }
 
     /// The New Deck sheet over the view while the window `state` runs asks
-    /// for a new deck's name after New Deck… in the sidebar, whose OK makes
-    /// the deck, with `failure` as the alert over it.
+    /// for a new deck's name after New Deck… in the sidebar, whose Create
+    /// makes the deck, with no How fast? after it, and which says where the
+    /// deck goes in the queue, with Put it first, while a deck with new cards
+    /// is ahead of it (#662), with `failure` as the alert over it.
     func makeDeckSheet(_ state: Binding<CardsWindowState>, failure: Binding<Failure?>) -> some View {
         newDeckSheet(asking: .makeDeck, state, failure: failure)
     }
@@ -50,13 +52,14 @@ extension View {
                 get: { state.wrappedValue.question == question },
                 set: { if !$0 { state.wrappedValue.cancelQuestion() } })
         ) {
-            NewDeckName { name in
-                state.wrappedValue.newDeckEntry(name)
-            } choose: { name in
-                state.wrappedValue.chooseNewDeck(name)
-            } cancel: {
-                state.wrappedValue.cancelQuestion()
-            }
+            NewDeckName(
+                entry: { name in state.wrappedValue.newDeckEntry(name) },
+                choose: { name in state.wrappedValue.chooseNewDeck(name) },
+                cancel: { state.wrappedValue.cancelQuestion() },
+                createsDeck: question == .makeDeck,
+                place: state.wrappedValue.newDeckSheet,
+                putFirst: { isFirst in state.wrappedValue.putNewDeckFirst(isFirst) }
+            )
             .padding(20)
             .frame(width: 360)
             .failureAlert(failure)
@@ -67,13 +70,16 @@ extension View {
 /// A new deck's name, after New Deck…: in the New Deck sheet a card's Deck
 /// field opens, in the card form or the editor, where OK puts the deck in the
 /// field, for Add or Save to make it; in the New Deck sheet the sidebar
-/// opens, where OK makes the deck; in the Change Deck sheet, in its list's
-/// place, where OK lists the deck there, chosen, for Move to make it. The
-/// sheet says nothing of folders, which New Folder… makes, though a name
-/// with “::” still puts the deck in one, as Rename… does (ADR 0052). Return
-/// chooses OK, and Escape Cancel. OK stays off while the name is blank, and
-/// refuses one whose top level is Default's, which it says under the field.
-/// `CardsWindowState` decides what OK takes (`CardsWindowDecks.swift`).
+/// opens, where Create makes the deck, and which says where it goes in the
+/// queue, with Put it first, while a deck with new cards is ahead of it
+/// (#662); in the Change Deck sheet, in its list's place, where OK lists the
+/// deck there, chosen, for Move to make it. The sheet says nothing of
+/// folders, which New Folder… makes, though a name with “::” still puts the
+/// deck in one, as Rename… does (ADR 0052). Return chooses OK or Create, and
+/// Escape Cancel. OK stays off while the name is blank, and refuses one
+/// whose top level is Default's, which it says under the field.
+/// `CardsWindowState` decides what OK takes, and where the deck goes
+/// (`CardsWindowDecks.swift`).
 struct NewDeckName: View {
     /// What OK makes of what the name field holds, or nil while the window
     /// asks for no new deck's name.
@@ -82,6 +88,14 @@ struct NewDeckName: View {
     let choose: (_ name: String) -> Void
     /// Cancel.
     let cancel: () -> Void
+    /// Whether OK makes the deck, so it says Create: in the New Deck sheet
+    /// the sidebar opens.
+    var createsDeck = false
+    /// Where the deck goes in the queue, and whether Put it first is ticked,
+    /// in the New Deck sheet the sidebar opens; nil elsewhere.
+    var place: CardsWindowState.NewDeckSheet?
+    /// Ticks Put it first, or unticks it.
+    var putFirst: (Bool) -> Void = { _ in }
     @State private var name = ""
     @FocusState private var isNameFocused: Bool
 
@@ -119,13 +133,27 @@ struct NewDeckName: View {
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let place, place.offersPutItFirst {
+                WhereItGoes(decksAhead: place.decksAhead, putsFirst: place.putsFirst, putFirst: putFirst)
+            }
             HStack {
                 Spacer()
                 Button("Cancel", action: cancel)
                     .keyboardShortcut(.cancelAction)
-                Button("OK", action: submit)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canChoose)
+                Button(action: submit) {
+                    if createsDeck {
+                        Text(
+                            "Create",
+                            comment: """
+                                The button of the Cards window's New Deck sheet, after New Deck… in the sidebar: \
+                                makes the deck.
+                                """)
+                    } else {
+                        Text("OK")
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canChoose)
             }
         }
     }

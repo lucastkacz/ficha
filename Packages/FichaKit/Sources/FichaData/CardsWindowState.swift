@@ -179,7 +179,8 @@ public struct CardsWindowState: Sendable {
         /// `CardsWindowDeckField.swift`.
         case newDeck(CardFields)
         /// A new deck's whole name, in the New Deck sheet, after New Deck… in
-        /// the sidebar, whose OK makes the deck: `CardsWindowDecks.swift`.
+        /// the sidebar, whose Create makes the deck, first in the queue when
+        /// Put it first is ticked (`newDeckSheet`): `CardsWindowDecks.swift`.
         case makeDeck
         /// A new folder's name and its first deck's, in the New Folder sheet,
         /// after New Folder… in the sidebar, whose OK makes the deck in the
@@ -480,6 +481,10 @@ public struct CardsWindowState: Sendable {
     public internal(set) var playingSound: PlayingSound?
     /// What the window asks before it acts, while it asks.
     public internal(set) var question: Question?
+    /// Where a new deck goes in the queue, and whether Put it first is
+    /// ticked, as the New Deck sheet opens after New Deck… in the sidebar,
+    /// which `newDeckSheet` shows while it asks (`CardsWindowDecks.swift`).
+    var newDeckAsked: NewDeckSheet?
     /// What Lucas did that couldn't be saved, while the window says so.
     public private(set) var failure: Failure?
     /// Ficha's decks as the app read them from its bundle, in `FichaDeck`'s

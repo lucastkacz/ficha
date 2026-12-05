@@ -167,8 +167,8 @@
   .cards .folder-row .tri { color: var(--secondary-label); font-size: 9px; }
   .cards .in-folder { padding-left: 24px; }
   .cards .move-to-folder { font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
-  .cards .folder-sheet label { display: block; margin-top: 8px; color: var(--secondary-label); font-size: var(--text-callout); }
-  .cards .folder-sheet input { width: 100%; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
+  .cards .folder-sheet label, .cards .new-deck-sheet label:not(.check) { display: block; margin-top: 8px; color: var(--secondary-label); font-size: var(--text-callout); }
+  .cards .folder-sheet input, .cards .new-deck-sheet input[type='text'] { width: 100%; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
   .cards .side-title { padding: 8px 8px 4px; font-size: var(--text-subheadline); font-weight: 600; color: var(--secondary-label); }
   .cards .side-row {
     display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; align-items: center;
@@ -328,6 +328,7 @@
   .settings .form { flex: 1; overflow: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
   .fgroup h4 { margin: 0 0 6px 10px; font-size: var(--text-headline); font-weight: 600; }
   .fgroup h4 .origin { margin-left: 6px; vertical-align: 1px; }
+  .fgroup .fsub { margin: -2px 0 6px 10px; color: var(--secondary-label); font-size: var(--text-callout); }
   .fbox { background: var(--group-bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--group-edge); }
   .frow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 22px; padding: 9px 12px; }
   .frow + .frow { border-top: 1px solid var(--separator); }
@@ -411,7 +412,8 @@
    * the panel over a working day on a fast clock, and what holds it back.
    * Ahead of the app, in CardsWindow: a deck's bar, with Put it first and
    * Set aside, where the app has Set Aside in the deck's menu and Put it
-   * first in How fast? and Settings' Pace tab; and the sidebar's "Your Own"
+   * first in How fast?, the New Deck sheet and Settings' Pace tab; and the
+   * sidebar's "Your Own"
    * section, with Open Deck…, which the app keeps elsewhere: in the Your
    * Decks title's menu, on ⌘O, and beside New Card while the user has no
    * cards; no deck's menu holds it (#606). The sidebar's New Deck… button,
@@ -495,14 +497,26 @@
   };
 
   // ---------------------------------------------------------------------
-  // HowFast: the pace, and when a deck would be all met (ADR 0034).
+  // HowFast: the pace, one for all decks, as it says under its title
+  // (#662), and when a deck would be all met (ADR 0034).
   // ---------------------------------------------------------------------
+  // Where a deck coming in goes in the queue, with Put it first, while a
+  // deck with new cards is ahead of it: in How fast? and in the New Deck
+  // sheet (#662), as the app's WhereItGoes says it.
+  function WhereItGoes({ ahead, first, setFirst }) {
+    return html`<p className="hint">${first
+      ? html`Goes first: ${nameList(ahead)} ${ahead.length > 1 ? 'wait' : 'waits'} until you've met it all.`
+      : html`Goes after ${nameList(ahead)}, which you're meeting ${ahead.length > 1 ? 'first' : 'now'}.`}
+      <label className="check"><input type="checkbox" checked=${first} onChange=${(e) => setFirst(e.target.checked)} />
+        Put it first</label></p>`;
+  }
+
   function HowFast({ app, state, deckId, pace, setPace, first, setFirst }) {
-    // With no deck yet, a deck of one's own or a new deck, there's nothing to meet: the paces alone.
+    // With no deck yet, the Welcome page's deck of one's own, there's nothing to meet: the paces alone.
     const ahead = deckId ? app.queueDecks().filter((d) => d.id !== deckId && app.newLeft(d.id) > 0) : [];
-    const others = state.decks.some((d) => d.added && d.id !== deckId);
     return html`<section className="howfast" aria-label="How fast?">
       <h3>How fast?</h3>
+      <p className="hint">One pace for all your decks. Changing it here changes it for all of them.</p>
       <div className="paces" role="radiogroup" aria-label="Pace">
         ${E.PACES.map((p) => {
           const f = deckId && app.finishDates({ pace: p.id, add: deckId, first })[deckId];
@@ -513,14 +527,7 @@
           </button>`;
         })}
       </div>
-      ${ahead.length && setFirst
-        ? html`<p className="hint">${first
-            ? html`Goes first: ${nameList(ahead)} ${ahead.length > 1 ? 'wait' : 'waits'} until you've met it all.`
-            : html`Goes after ${nameList(ahead)}, which you're meeting ${ahead.length > 1 ? 'first' : 'now'}.`}
-            <label className="check"><input type="checkbox" checked=${first} onChange=${(e) => setFirst(e.target.checked)} />
-              Put it first</label></p>`
-        : null}
-      ${others ? html`<p className="hint">One pace for all your decks. A deck waits its turn for new cards, so what Ficha asks a day stays the same.</p>` : null}
+      ${ahead.length && setFirst ? html`<${WhereItGoes} ahead=${ahead} first=${first} setFirst=${setFirst} />` : null}
     </section>`;
   }
 
@@ -1008,6 +1015,8 @@
     const [closedFolders, setClosedFolders] = useState([]);
     // New Folder…'s sheet: a folder's name and its first deck's (ADR 0052).
     const [makingFolder, setMakingFolder] = useState(null);
+    // New Deck…'s sheet: the deck's name, and Put it first (#662).
+    const [makingDeck, setMakingDeck] = useState(null);
     // Whether the card form is open, over the window (#538).
     const [form, setForm] = useState(false);
     const [cardId, setCardId] = useState(null);
@@ -1039,7 +1048,7 @@
     const [sharing, setSharing] = useState(null);
     useEffect(() => (setDescribing(null), setSharing(null)), [selected]);
     const openSheet = (id) => (setSheet(id), setPace(app.state.pace), setFirst(false));
-    const NEW = 'new-deck';
+    const askNewDeck = () => setMakingDeck({ name: '', first: false });
     // ⇧⌘N presses the sidebar's New Deck… button, while the window is in
     // front, as Finder's New Folder is ⇧⌘N (#606).
     useEffect(() => {
@@ -1047,7 +1056,7 @@
       const onKey = (e) => {
         if (app.state.panel || !(e.metaKey || e.ctrlKey) || !e.shiftKey || e.key.toLowerCase() !== 'n') return;
         e.preventDefault();
-        setSelected(NEW);
+        askNewDeck();
       };
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);
@@ -1059,7 +1068,7 @@
     }, [request && request.n]);
     const start = () => {
       app.setPace(pace);
-      const id = sheet === NEW ? app.newDeck() : sheet;
+      const id = sheet;
       app.addDeck(id, { first });
       setSelected(id);
       setSheet(null);
@@ -1075,17 +1084,26 @@
       return () => window.removeEventListener('keydown', onKey);
     });
 
-    const making = selected === NEW;
-    const deck = making ? { id: NEW, name: 'New Deck', emoji: '🗂️', blurb: 'An empty deck of your own. Add its cards here, with New Card.' } : app.deck(selected);
-    const status = making ? { line: '' } : deckStatus(app, state, deck);
+    const deck = app.deck(selected);
+    const status = deckStatus(app, state, deck);
     const current = app.currentDeck();
-    const cards = making ? [] : app.deckCards(deck.id);
+    const cards = app.deckCards(deck.id);
     const chosenCard = cards.find((c) => c.id === cardId);
     const chosenFlag = chosenCard && state.flagged[chosenCard.id];
     const chosenSetAsideAt = chosenCard ? state.cardsSetAside[chosenCard.id] : null;
     const chosenOutOfReviews = Boolean(chosenCard) && (deck.setAside || chosenSetAsideAt != null || Boolean(chosenFlag));
     const marks = cards.map((c) => markOf(app, c, deck, state.now));
-    const sheetDeck = sheet && (sheet === NEW ? deck : app.deck(sheet));
+    const sheetDeck = sheet && app.deck(sheet);
+    // The New Deck sheet's Create makes the deck, with no card and no How
+    // fast? (#662): last in the queue, or first with Put it first, offered
+    // while a deck with new cards is ahead of it.
+    const decksAhead = app.queueDecks().filter((d) => app.newLeft(d.id) > 0);
+    const makeDeck = () => {
+      const id = app.newDeck(makingDeck.name.trim());
+      app.addDeck(id, { first: makingDeck.first && decksAhead.length > 0 });
+      setMakingDeck(null);
+      setSelected(id);
+    };
     const row = (d, inFolder = false) => {
       const st = deckStatus(app, state, d);
       return html`<button type="button" key=${d.id} className=${['side-row', d.setAside && 'aside', inFolder && 'in-folder'].filter(Boolean).join(' ')}
@@ -1112,9 +1130,9 @@
     const makeFolder = () => {
       const id = app.newDeck(makingFolder.deck.trim());
       setFolders({ ...folders, [id]: makingFolder.folder.trim() });
+      app.addDeck(id);
       setMakingFolder(null);
       setSelected(id);
-      openSheet(id);
     };
     // One of Ficha's decks not added shows all its cards, and the one chosen
     // whole, read-only, in the card pane (#598).
@@ -1136,7 +1154,7 @@
                 <span>📂</span><span className="name">Open Deck…</span><small>Mock: ${sent.file}, a deck someone sent you</small></button>`}
           </div>
           <div className="side-feet">
-            <button type="button" className="side-foot" aria-pressed=${making} title="New Deck… (⇧⌘N)" onClick=${() => setSelected(NEW)}>
+            <button type="button" className="side-foot" aria-pressed=${Boolean(makingDeck)} title="New Deck… (⇧⌘N)" onClick=${askNewDeck}>
               ${Icon.plus(12)}<span>New Deck…</span></button>
             <button type="button" className="side-foot" aria-pressed=${Boolean(makingFolder)} title="New Folder…" aria-label="New Folder…"
               onClick=${() => setMakingFolder({ folder: '', deck: '' })}>${Icon.folderPlus(15)}</button></div>
@@ -1144,7 +1162,7 @@
         <div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
             <div><h2>${deck.name}</h2>
-              <p className="sub">${deck.added ? status.line : making ? 'No cards yet' : `${cards.length} cards · ${deck.ficha ? "one of Ficha's decks" : `from ${deck.file}`}`}</p></div></div>
+              <p className="sub">${deck.added ? status.line : `${cards.length} cards · ${deck.ficha ? "one of Ficha's decks" : `from ${deck.file}`}`}</p></div></div>
           ${describing === deck.id
             ? html`<div className="description-edit"><textarea rows="2" aria-label="Description" value=${descriptionText}
                 onInput=${(e) => setDescriptionText(e.target.value)} />
@@ -1196,7 +1214,7 @@
               : html`${deck.blurb ? html`<p className="sub">${deck.blurb}</p>` : null}
               <div className="peek">${cards.slice(0, 5).map((c) => html`<${Capsule} key=${c.id}>${c.front}</${Capsule}>`)}
                 ${cards.length > 5 && html`<${Capsule}>+${cards.length - 5} more</${Capsule}>`}</div>
-              <div className="row-actions"><${Button} prominent title=${making ? 'New Deck…' : 'Add Deck…'}
+              <div className="row-actions"><${Button} prominent title="Add Deck…"
                 onClick=${() => openSheet(deck.id)} /></div>`}
         </div>
         ${browsing && html`<aside className="card-pane" aria-label="The card's detail">
@@ -1231,13 +1249,22 @@
           <div className="row-actions"><${Button} title="Cancel" k="esc" onClick=${() => setMakingFolder(null)} />
             <${Button} prominent title="OK" k="↩" disabled=${!makingFolder.folder.trim() || !makingFolder.deck.trim()}
               onClick=${makeFolder} /></div></div></div>`}
+        ${makingDeck && html`<div className="sheet-cover"><div className="sheet new-deck-sheet" role="dialog" aria-label="New Deck">
+          <h2>New Deck</h2>
+          <label>Name<input type="text" autoFocus value=${makingDeck.name}
+            onInput=${(e) => setMakingDeck({ ...makingDeck, name: e.target.value })}
+            onKeyDown=${(e) => e.key === 'Enter' && makingDeck.name.trim() && makeDeck()} /></label>
+          ${decksAhead.length > 0 && html`<${WhereItGoes} ahead=${decksAhead} first=${makingDeck.first}
+            setFirst=${(on) => setMakingDeck({ ...makingDeck, first: on })} />`}
+          <div className="actions"><${Button} title="Cancel" k="esc" onClick=${() => setMakingDeck(null)} />
+            <${Button} prominent title="Create" k="↩" disabled=${!makingDeck.name.trim()} onClick=${makeDeck} /></div></div></div>`}
         ${sheetDeck && html`<div className="sheet-cover"><div className="sheet" role="dialog" aria-label="How fast?">
           <div className="deck-head"><span className="deck-emoji">${sheetDeck.emoji}</span>
             <div><h2>${sheetDeck.name}</h2>
-              <p className="sub">${sheet === NEW ? 'No cards yet' : howFastLine(app, sheetDeck)}</p></div></div>
-          <${HowFast} app=${app} state=${state} deckId=${sheet === NEW ? null : sheetDeck.id} pace=${pace} setPace=${setPace} first=${first} setFirst=${setFirst} />
+              <p className="sub">${howFastLine(app, sheetDeck)}</p></div></div>
+          <${HowFast} app=${app} state=${state} deckId=${sheetDeck.id} pace=${pace} setPace=${setPace} first=${first} setFirst=${setFirst} />
           <div className="actions"><${Button} title="Cancel" k="esc" onClick=${() => setSheet(null)} />
-            <${Button} prominent title=${sheet === NEW ? 'Create' : 'Start'} k="↩" onClick=${start} /></div>
+            <${Button} prominent title="Start" k="↩" onClick=${start} /></div>
         </div></div>`}
         ${form && html`<${CardForm} app=${app} decks=${yours} deckId=${deck.added ? deck.id : (yours[0] || deck).id}
           onClose=${() => setForm(false)} />`}
@@ -1256,8 +1283,8 @@
     const text = label || (from === 'new' ? 'New' : `Was in ${from}`);
     return html`<span className=${from === 'new' ? 'origin new' : 'origin'}>${text}</span>`;
   }
-  const Group = ({ title, footer, children }) => html`<section className="fgroup">${title && html`<h4>${title}</h4>`}
-    <div className="fbox">${children}</div>${footer && html`<p className="ffoot">${footer}</p>`}</section>`;
+  const Group = ({ title, sub, footer, children }) => html`<section className="fgroup">${title && html`<h4>${title}</h4>`}
+    ${sub && html`<p className="fsub">${sub}</p>`}<div className="fbox">${children}</div>${footer && html`<p className="ffoot">${footer}</p>`}</section>`;
   const Row = ({ label, sub, from, children }) => html`<div className="frow">
     <div className="flabel"><span>${label}</span>${sub && html`<small>${sub}</small>`}<${Origin} from=${from} /></div>
     <div className="fcontrol">${children}</div></div>`;
@@ -1355,7 +1382,8 @@
       return /^today\b/.test(when) ? when : `by ${when}`;
     };
     return html`
-      <${Group} title=${html`How fast?<${Origin} from="Appearances" label="Replaces New cards per day, in Appearances" />`} footer=${last ? `At this pace, you'll have met every deck in your queue ${metWhen(last)}.` : 'No deck waits for new cards.'}>
+      <${Group} title=${html`How fast?<${Origin} from="Appearances" label="Replaces New cards per day, in Appearances" />`}
+        sub="One pace for all your decks. You'll see this same choice when you add a deck." footer=${last ? `At this pace, you'll have met every deck in your queue ${metWhen(last)}.` : 'No deck waits for new cards.'}>
         ${E.PACES.map((p) => {
           const all = queue.length ? app.finishDates({ pace: p.id })[queue[queue.length - 1].id] : null;
           return html`<${Row} key=${p.id} label=${p.name} sub=${`${p.perDay} new a day${all ? ` · queue met ${metWhen(all)}` : ''}`}>
@@ -1609,7 +1637,9 @@
         bar shows its four buttons before #489.</li>
       <li>The pace, one for all decks: Chill, Steady or Faster, 1, 2 or 4 new cards a day. New cards come from the first
         deck in the queue until you've met them all, then from the next. A finish date is a range: the soonest if every
-        day has appearances, the latest if five days in seven do. 85% desired retention.</li>
+        day has appearances, the latest if five days in seven do. 85% desired retention. How fast? and Settings' Pace
+        tab say under their titles that it's one for all decks (#662); New Deck… makes an empty deck with no How fast?,
+        saying where it goes in the queue, with Put it first.</li>
       <li>The Welcome page opens on Ficha at work, a card dropping from its icon in the menu bar on the app icon's
         bordeaux, still with Reduce Motion, says welcome, what Ficha is and how it works, naming FSRS, and that Ficha's
         decks come with it (#638), and ends, after one of Ficha's decks, on Shall we begin?: Show Me a Card

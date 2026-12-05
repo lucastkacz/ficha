@@ -73,11 +73,19 @@ enum Window: String, CaseIterable {
     /// which would come in last, behind the decks they're meeting: each pace
     /// with when Arte's all met, where it goes in the queue, and Put it first.
     case cardsHowFast = "cards-how-fast"
-    /// The Cards window with How fast? over it, once New Deck… in the
-    /// sidebar made Música, a deck the sample cards don't have, with no
-    /// cards: "No cards yet", the paces alone, with their new cards a day,
-    /// and Create.
-    case cardsHowFastNewDeck = "cards-how-fast-new-deck"
+    /// The Cards window with the New Deck sheet over it, as New Deck… in the
+    /// sidebar opens it, which the tool can't press (#662): its name field,
+    /// with the focus, where the new deck goes in the queue, after the decks
+    /// with new cards the sample cards are meeting, Put it first, and
+    /// Create, off while the name is blank.
+    case cardsSidebarNewDeck = "cards-sidebar-new-deck"
+    /// The Cards window with How fast? over it, once Add Deck… on Pinturas,
+    /// one of Ficha's decks, which the sidebar's Ficha's Decks section
+    /// listed, read from the repo's `App/FichaDecks/`: "One pace for all your
+    /// decks." under its title, each pace's finish date, where the deck goes
+    /// in the queue, behind the decks the sample cards are meeting, and Put
+    /// it first (#662).
+    case cardsHowFastFichaDeck = "cards-how-fast-ficha-deck"
     /// The Cards window with How fast? over it, once Open Deck… read a
     /// deck's `.ficha` the tool writes in its scratch home, Capitales.ficha,
     /// as another Ficha shares one, with its emoji and five cards, which the
@@ -155,8 +163,9 @@ enum Window: String, CaseIterable {
     case backups
     /// The same once a backup failed.
     case backupsFailed = "backups-failed"
-    /// Settings, on its Pace tab, at Steady, on the sample cards, with How
-    /// fast?'s paces and the queue of decks new cards come from.
+    /// Settings, on its Pace tab, at Steady, on the sample cards, with the
+    /// line that says one pace is for all decks under How fast? (#662), its
+    /// paces and the queue of decks new cards come from.
     case pace
     /// Settings, on its Interruptions tab.
     case interruptions
@@ -1421,6 +1430,28 @@ func alreadyYoursState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
+/// The Cards window's state once Add Deck… on Pinturas, one of Ficha's
+/// decks, read from the repo's `App/FichaDecks/`, asked How fast? for it,
+/// before it comes in, behind the decks the sample cards are meeting, with
+/// Put it first (#662).
+func fichaDeckHowFastState(of model: AppModel) throws -> CardsWindowState {
+    let deck = FichaDeck.pinturas
+    var state = model.openCardsWindow()
+    state.offerFichaDecks(try fichaDecksInTheRepo(readBy: model.engine))
+    state.choose(.fichaDeck(deck))
+    state.askToAddFichaDeck()
+    guard case .fichaDeck(_)? = state.howFast?.line, state.howFast?.offersPutItFirst == true else {
+        let failure = state.failure.map { "says \($0.error.localizedDescription)" } ?? "says nothing went wrong"
+        throw RenderError(
+            description: """
+                Add Deck… on \(deck.shownName) didn't ask How fast? with its cards and Put it first: it says \
+                \(String(describing: state.howFast)), and the window \(failure). Fix fichaDeckHowFastState(of:), so \
+                that the deck comes in behind decks the sample cards are meeting.
+                """)
+    }
+    return state
+}
+
 /// The menu of the sample's Idiomas › Español in the Cards window, its
 /// content in a window, as SwiftUI lays it out there, as `menuWindow(model:)`
 /// draws the menu under Ficha's icon: its items as buttons and checkboxes,
@@ -1772,8 +1803,8 @@ func hours(_ count: Int) -> TimeInterval {
 func model(for name: Window) throws -> AppModel {
     switch name {
     case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
-        .cardsHowFastNewDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours, .cardsDeckMenu, .cardsFichaDeckWords,
-        .cardsFichaDeckPicture, .cardsFichaDeckFlower,
+        .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
+        .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower,
         .general, .photoCredits, .pace, .interruptions, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
@@ -1946,19 +1977,23 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let window = CardsWindow(model: model)
         window.makeContent(opening: try howFastState(of: model))
         return window
-    case .cardsHowFastNewDeck:
+    case .cardsSidebarNewDeck:
         var state = model.openCardsWindow()
         state.askToMakeDeck()
-        state.chooseNewDeck("Música")
-        guard state.howFast?.line == .noCards else {
+        guard state.newDeckSheet?.offersPutItFirst == true else {
             throw RenderError(
                 description: """
-                    New Deck… didn't ask How fast? about Música: it says \(String(describing: state.howFast)). Fix \
-                    the window's case in window(_:model:frame:), with a name no deck of the sample cards has at the top.
+                    The New Deck sheet didn't say where the new deck goes, with Put it first: it says \
+                    \(String(describing: state.newDeckSheet)). Fix sampleEngine(at:), so that the sample cards have \
+                    decks with new cards.
                     """)
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
+        return window
+    case .cardsHowFastFichaDeck:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: try fichaDeckHowFastState(of: model))
         return window
     case .cardsHowFastDeckFile:
         let window = CardsWindow(model: model)

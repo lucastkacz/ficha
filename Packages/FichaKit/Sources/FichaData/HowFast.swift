@@ -1,18 +1,16 @@
 import FichaCore
 import Foundation
 
-// How fast? (ADR 0034, #491): a sheet over the Cards window, as a deck comes
-// in, that asks how fast new cards come, for every deck together, and where
-// the deck goes in the queue new cards come from. It opens after the New
-// Deck sheet's OK makes a deck from the sidebar or a deck's menu, with the
-// paces alone, when the sidebar didn't list the deck it made, which takes its own
-// turn in the queue, in a folder too (ADR 0052): so "Arte::Barroco" asks
-// about Arte::Barroco, whatever else the folder Arte holds
-// (`CardsWindowDecks.swift`); after Add Deck… on one of Ficha's decks,
-// before it comes in (`CardsWindowFichaDecks.swift`); and after Open Deck…
-// or Finder opened a deck's `.ficha`, before it comes in
-// (`CardsWindowOpenDeck.swift`). Each
-// pace's finish date, where the deck is and with the deck first, is
+// How fast? (ADR 0034, #491): a sheet over the Cards window, as a deck with
+// cards comes in, that asks how fast new cards come, for every deck
+// together, which it says under its title (#662), and where the deck goes in
+// the queue new cards come from. It opens after Add Deck… on one of Ficha's
+// decks, before it comes in (`CardsWindowFichaDecks.swift`), and after Open
+// Deck… or Finder opened a deck's `.ficha`, before it comes in
+// (`CardsWindowOpenDeck.swift`). A deck the New Deck or New Folder sheet
+// makes, with no card, asks none: the New Deck sheet says where it goes in
+// the queue itself, with Put it first (ADR 0055, `CardsWindowDecks.swift`).
+// Each pace's finish date, where the deck is and with the deck first, is
 // FichaCore's, as the queue counts it (`DeckQueue.swift`), with the settings
 // the window reads the queue with. Start adds one of Ficha's decks, or the
 // deck of a `.ficha`, saves the pace as `ficha pace` does, and puts the deck
@@ -30,8 +28,9 @@ extension CardsWindowState {
     public struct HowFast: Sendable, Equatable {
         /// What How fast? asks about.
         public enum Subject: Sendable, Equatable {
-            /// The deck, by its whole name, or Default by
-            /// `Deck.defaultName`, that New Deck…'s OK just made.
+            /// A new deck with no card, by its whole name, or Default by
+            /// `Deck.defaultName`: the Welcome page's deck of the user's
+            /// own, before the page makes it.
             case deck(String)
             /// One of Ficha's decks, after its Add Deck…, before it comes in
             /// (#458): its cards counted as they'd come in now, those that
@@ -53,7 +52,7 @@ extension CardsWindowState {
 
         /// What the line under the deck's name says.
         public enum Line: Sendable, Equatable {
-            /// "No cards yet": the deck New Deck…'s OK just made.
+            /// "No cards yet": the Welcome page's deck of the user's own.
             case noCards
             /// "40 cards · one of Ficha's decks": one of Ficha's decks, with a
             /// count of its cards, never 0: in How fast?, those that would
@@ -120,9 +119,6 @@ extension CardsWindowState {
         public let decksAhead: [String]
         /// Whether Put it first is ticked: unticked as the sheet opens.
         public internal(set) var putsFirst: Bool
-        /// Whether the user has other decks, so the sheet says one pace is
-        /// for all of them, and that a deck waits its turn for new cards.
-        public let hasOtherDecks: Bool
         /// Chill, Steady and Faster, each with when the deck's new cards are
         /// all met at it where the deck is in the queue, as the sheet opens.
         let pacesWhereItIs: [PaceOption]
@@ -139,10 +135,10 @@ extension CardsWindowState {
 
         /// Whether the sheet says, under its title, that the pace is one for
         /// all the user's decks, and that changing it here changes it for
-        /// all of them (#662).
-        // Stub for #662's tests first; the code replaces it.
+        /// all of them (#662): always, whether or not the user has other
+        /// decks, so that no one takes the pace for the deck's own.
         public var saysOnePaceForAllDecks: Bool {
-            false
+            true
         }
 
         /// Chill, Steady and Faster, in that order, each with when the deck's
@@ -206,19 +202,6 @@ extension CardsWindowState {
         } else if howFast.subject.comesFromAFile {
             // It came in all the same, which the window lists.
             readAgain()
-        }
-    }
-
-    /// Asks How fast? about `name`, the deck New Deck…'s OK just made, with no card, by its whole name, or Default by
-    /// `Deck.defaultName`, once the window read it again. When the queue
-    /// can't be read, it asks nothing, and says why in the log, so the deck
-    /// stays where it came in, at the pace there was, as after Cancel.
-    mutating func askHowFast(about name: String) {
-        do throws(EngineError) {
-            question = .howFast(
-                try engine.howFast(aboutNewDeck: name, amongDecks: listedDecks, activeHours: activeHours))
-        } catch {
-            logger.error("Couldn't read the queue for How fast?: \(String(describing: error), privacy: .public)")
         }
     }
 }
@@ -320,7 +303,6 @@ extension CardsWindowState.HowFast {
         self.init(
             subject: subject, decks: decks, emoji: file == nil ? nil : emoji, line: line,
             pace: Pace(newCardsPerDay: settings.newCardsPerDay) ?? .steady, decksAhead: decksAhead, putsFirst: false,
-            hasOtherDecks: listed.contains { !names.contains($0.name) },
             pacesWhereItIs: paces(false), pacesFirst: paces(true))
     }
 }
@@ -336,9 +318,9 @@ extension Engine {
     /// whole name, or Default by `Deck.defaultName`, among `listed`, the
     /// decks the user has, with
     /// the queue the Cards window reads with `activeHours`: "No cards yet",
-    /// and the paces alone. After New Deck…'s OK in the Cards window, and
-    /// for the Welcome page's deck of one's own, before the page makes it
-    /// (`WelcomePage.swift`).
+    /// and the paces alone. For the Welcome page's deck of one's own, before
+    /// the page makes it (`WelcomePage.swift`); the Cards window's New Deck…
+    /// asks none (#662).
     func howFast(aboutNewDeck name: String, amongDecks listed: [Deck], activeHours: ActiveHours)
         throws(EngineError) -> CardsWindowState.HowFast
     {

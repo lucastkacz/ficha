@@ -19,8 +19,8 @@ import Foundation
 // fast?, for the deck picked, as the Cards window asks it (`HowFast.swift`):
 // for one of Ficha's decks before it comes in, as after its Add Deck…
 // (`CardsWindowFichaDecks.swift`), and for the user's own with the paces
-// alone, as after New Deck…'s OK; then whether Ficha opens at login, as
-// `AppOpening` asks it. Its button adds the deck picked through the import
+// alone, which the Cards window's New Deck… no longer asks (#662); then
+// whether Ficha opens at login, as `AppOpening` asks it. Its button adds the deck picked through the import
 // of Ficha's deck files (`Engine.addFichaDeck(_:)`), or makes the user's own
 // deck with no card, saves the pace chosen, and puts the deck first when Put
 // it first is ticked, as How fast?'s Start does
