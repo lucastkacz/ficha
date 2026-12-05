@@ -72,8 +72,12 @@ public struct WidgetSettings: Sendable, Equatable {
     }
 
     /// The settings with the reviews a day `reviewsADay` says, as the app
-    /// hands them over, or Ficha's 20 when it handed none, as an app before
-    /// #581 didn't.
+    /// hands them over, or Ficha's 20 for nil, as a device that keeps none
+    /// reads (`StoredReviewsADay.reviewsADay(kept:)`). No handover gives nil
+    /// any more: an app before #581 handed none, and the widget's reading of
+    /// a Mac whose app did that, `WidgetHandover.handedOver()`, returns no
+    /// settings at all, so the widget waits until the app hands them over
+    /// again, as it does at launch (#573).
     public init(reviewsADay: StoredReviewsADay?) {
         self.reviewsADay = StoredReviewsADay.reviewsADay(kept: reviewsADay)
     }

@@ -36,7 +36,7 @@ struct ReviewsADaySettingTests {
     }
 
     @Test(
-        "a device that keeps no reviews a day reads Ficha's 20, as the preferences and the widget's handover read them, and No limit kept reads as no limit",
+        "a device that keeps no reviews a day reads Ficha's 20, as the preferences read them and the widget's settings made with none, and No limit kept reads as no limit",
         .bug(id: 581))
     func noneKeptReadsTwenty() {
         let handedNone = WidgetSettings(reviewsADay: nil)
