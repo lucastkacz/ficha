@@ -221,6 +221,9 @@
   .cards .flag-mark svg path, .cards .flag-note svg path { fill: currentColor; }
   .cards .tile .aside-mark { position: absolute; top: 5px; right: 6px; display: flex; padding: 1px; border-radius: 50%; background: var(--window-bg); color: var(--secondary-label); }
   .cards .legend .aside-mark { display: inline-flex; margin-right: 4px; vertical-align: -3px; }
+  .cards .standing { display: flex; gap: 5px; align-items: center; margin-top: 2px; font-size: var(--text-caption); color: var(--secondary-label); }
+  .cards .standing i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .cards .deck-aside-note { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--secondary-label); font-size: var(--text-callout); }
   .cards .card-pane .aside-note { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--fill); color: var(--secondary-label); font-size: var(--text-callout); }
   .cards.with-detail { grid-template-columns: 230px 1fr 240px; }
   .cards .card-pane { min-width: 0; margin-bottom: 10px; padding: 6px 14px 18px; border-left: 1px solid var(--separator); overflow: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -410,9 +413,12 @@
    * which lists in each and whose detail names them, with Add to Deck… in
    * its detail (#622). And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
-   * Ahead of the app, in CardsWindow: a deck's bar, with Put it first and
-   * Set aside, where the app has Set Aside in the deck's menu and Put it
-   * first in How fast?, the New Deck sheet and Settings' Pace tab; and the
+   * A deck's bar says, under its name, whether the deck is in the user's
+   * reviews, after a green dot, or set aside, with Set Aside, or Put Back,
+   * prominent, and a line above its cards while it's set aside (#665).
+   * Ahead of the app, in CardsWindow: a deck's bar, with Put it first,
+   * where the app has it in How fast?, the New Deck sheet and Settings'
+   * Pace tab; and the
    * sidebar's "Your Own"
    * section, with Open Deck…, which the app keeps elsewhere: in the Your
    * Decks title's menu, on ⌘O, and beside New Card while the user has no
@@ -1162,6 +1168,7 @@
         <div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
             <div><h2>${deck.name}</h2>
+              ${deck.added && html`<p className="standing">${deck.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews`}</p>`}
               <p className="sub">${deck.added ? status.line : `${cards.length} cards · ${deck.ficha ? "one of Ficha's decks" : `from ${deck.file}`}`}</p></div></div>
           ${describing === deck.id
             ? html`<div className="description-edit"><textarea rows="2" aria-label="Description" value=${descriptionText}
@@ -1176,8 +1183,8 @@
               <div className="row-actions">
                 ${!deck.setAside && !status.done && !status.empty && !(current && current.id === deck.id) &&
                 html`<${Button} title="Put it first" onClick=${() => app.putFirst(deck.id)} />`}
-                ${!status.done && !status.empty && html`<${Button} title=${deck.setAside ? 'Put back' : 'Set aside'}
-                  onClick=${() => app.setAside(deck.id, !deck.setAside)} />`}
+                <${Button} title=${deck.setAside ? 'Put Back' : 'Set Aside'} prominent=${deck.setAside}
+                  onClick=${() => app.setAside(deck.id, !deck.setAside)} />
                 <label className="sub">Move to Folder <select className="move-to-folder" value=${folders[deck.id] || ''}
                   onChange=${(e) => setFolders({ ...folders, [deck.id]: e.target.value || undefined })}>
                   <option value="">None</option>${folderNames.map((f) => html`<option key=${f} value=${f}>${f}</option>`)}</select></label>
@@ -1191,6 +1198,7 @@
                       className=${s === 'Save to File…' ? 'save' : ''} onClick=${() => setSharing(null)}>${s}</button>`)}
                   </div>`}</span>`}
               </div>
+              ${deck.setAside && html`<p className="deck-aside-note">${Icon.setAside(13)}Set aside. Ficha doesn't show these cards. Their progress is kept.</p>`}
               ${status.empty ? html`<p className="sub">Add cards with New Card. Each new card waits its turn in the queue.</p>` : html`
               <div className="legend"><span><i className="met" />Met</span><span><i className="due" />Due</span>
                 <span><i className="new" />New: waits its turn</span>

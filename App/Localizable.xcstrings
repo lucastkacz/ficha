@@ -1584,6 +1584,9 @@
     "In use: %@" : {
       "comment" : "What a detector sees in Diagnostics."
     },
+    "In your reviews" : {
+      "comment" : "Under a deck's name above its cards in the Cards window, after a green dot: the deck's cards show up in the user's reviews."
+    },
     "Interruptions" : {
       "comment" : "A tab of the Settings window: when the review panel shows up on its own, what holds it back, and how it behaves once it's up."
     },
@@ -2230,7 +2233,7 @@
       }
     },
     "Put Back" : {
-      "comment" : "A button of the Cards window that puts the selected cards back: each goes back where it was."
+      "comment" : "A button beside the Actions menu above a deck's cards in the Cards window, while the deck is set aside: it puts the deck's cards back in the user's reviews.\nA button of the Cards window that puts the selected cards back: each goes back where it was."
     },
     "Put Back (⌘E)" : {
       "comment" : "The tooltip of the Cards window's button that puts the cards back."
@@ -2367,13 +2370,13 @@
       "comment" : "In the card form's and the editor's font menu: the system's serif font."
     },
     "Set Aside" : {
-      "comment" : "A button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
+      "comment" : "A button beside the Actions menu above a deck's cards in the Cards window, as the deck's menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.\nA button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
     },
     "Set Aside (⌘E)" : {
       "comment" : "The tooltip of the Cards window's button that sets the cards aside."
     },
     "Set aside" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nThe icon beside a card set aside on its own, in the Cards window."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
     },
     "Set aside on %@" : {
       "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
@@ -2391,6 +2394,9 @@
           }
         }
       }
+    },
+    "Set aside. Ficha doesn't show these cards. Their progress is kept." : {
+      "comment" : "A line above a deck's cards in the Cards window, while the deck is set aside: its cards are out of the user's reviews, and keep their progress until the user puts the deck back."
     },
     "Settings…" : {
 

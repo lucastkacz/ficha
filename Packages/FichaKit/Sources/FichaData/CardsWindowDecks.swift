@@ -21,7 +21,9 @@ import Foundation
 // and choosing a folder lists those of its decks. A deck's menu, Default's
 // too, the same in its row's context menu and in the Actions menu above the
 // grid while the sidebar chose it, which is its keyboard path, sets it aside
-// (`DeckSwitches.swift`), and gives it a color or an emoji
+// (`DeckSwitches.swift`), as the Set Aside button beside the Actions menu
+// does, which the bar, saying where the deck stands, makes Put Back while
+// it's set aside (#665), and gives it a color or an emoji
 // (`DeckColorAndEmoji.swift`), which its row shows, edits its description
 // (`CardsWindowDeckDescription.swift`) and shares its `.ficha`
 // (`CardsWindowShareDeck.swift`); a set-aside deck is grayed, last in its
@@ -202,10 +204,10 @@ extension CardsWindowState {
         }
 
         /// Where the deck stands, Default too: in the user's reviews, or set
-        /// aside.
-        // Stub for #665's tests first; the code replaces it.
+        /// aside, as the deck is, which ticks Set Aside too, so the bar and
+        /// the menu say it in step.
         public var standing: Standing {
-            .inReviews
+            deck.isSetAside ? .setAside : .inReviews
         }
     }
 
@@ -456,9 +458,10 @@ extension CardsWindowState {
         return menu(forDeck: deck)
     }
 
-    /// Chooses Set Aside in the menu of the deck `deck`: sets it aside, or
-    /// undoes it while it's ticked, and reads the cards again, or records why
-    /// it couldn't.
+    /// Chooses Set Aside in the menu of the deck `deck`, or the Set Aside
+    /// button, or Put Back, beside the Actions menu above its cards: sets it
+    /// aside, or undoes it while it's ticked, and reads the cards again, or
+    /// records why it couldn't.
     public mutating func chooseSetAside(onDeck deck: String) {
         guard let menu = menu(forDeck: deck) else { return }
         if menu.isSetAsideTicked {

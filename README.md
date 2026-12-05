@@ -84,6 +84,8 @@ flowchart LR
 
 **Flag and fix.** A card that needs fixing, flagged in the review panel or in the Cards window, stays in its deck with its flag, and your note in its detail, out of your reviews until you fix it.
 
+**Set aside.** Done with a deck, or not in the mood for it? Above its cards, under its name, the deck says whether it's in your reviews. Set Aside, beside its Actions menu, takes its cards out of them, keeping their progress, and Put Back brings them back where they were.
+
 ## Your cards stay yours
 
 Ficha has no account and no tracking, and it makes no network connections of its own. Your cards are kept on your Mac. When you turn on sync, in Settings' Sync tab, they, or only those in the decks you choose, also go to your private iCloud, which the developer can't see. Ficha backs them up on its own, once a day unless you pick another frequency, in a folder next to them, and Settings' Advanced tab lists the copies and restores any of them. There's no AI inside the app either: an AI sees your cards only if you give them to it, and its cards come in only when you let it run Ficha's command-line tool on your Mac, or when you open a deck's `.ficha` file it made.

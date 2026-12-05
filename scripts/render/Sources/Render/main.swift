@@ -24,7 +24,9 @@ import SwiftUI
 enum Window: String, CaseIterable {
     /// The Cards window as it opens, on Default, the first deck of the queue
     /// new cards come from, with its four cards as tiles: petricor, which
-    /// Lucas met, and the three made by hand, the flag's picture first.
+    /// Lucas met, and the three made by hand, the flag's picture first. The
+    /// bar above them says "In your reviews", after a green dot, under the
+    /// deck's name, with Set Aside beside the Actions menu (#665).
     case cards
     /// The Cards window on the sample's graduated card that waits longest,
     /// selected in its deck, its detail saying in words when it's back, on a
@@ -135,6 +137,12 @@ enum Window: String, CaseIterable {
     /// The same once Description… in its menu, which the tool can't open,
     /// opened the field in the description's place, with Cancel and Done.
     case cardsDescriptionField = "cards-description-field"
+    /// The Cards window on Default once the Set Aside button above its
+    /// cards, which the tool's clicks don't press, set it aside, as `cards`
+    /// opens on it while it's in the reviews: "Set aside" in gray under its
+    /// name, Put Back, prominent, beside the Actions menu, and the line that
+    /// says Ficha doesn't show its cards and keeps their progress (#665).
+    case cardsDeckSetAside = "cards-deck-set-aside"
     /// The Cards window on Palabras lindas, one of Ficha's decks, which its
     /// sidebar's Ficha's Decks section lists after Your Decks with the other
     /// seven, all eight read from the repo's `App/FichaDecks/`, its sidebar
@@ -1840,7 +1848,7 @@ func model(for name: Window) throws -> AppModel {
         try engine.addFichaDeck(pinturas)
         return try AppModel(engine: engine)
     case .cardsBothWays: return try bothWaysModel()
-    case .cardsSetAside, .cardsFlagged, .cardsAddToDeck:
+    case .cardsSetAside, .cardsFlagged, .cardsAddToDeck, .cardsDeckSetAside:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .cardsTwoDecks:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -2016,6 +2024,20 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         guard state.chosenDeckDescription != nil || state.describedDeck?.description != nil else {
             throw RenderError(
                 description: "The Cards window shows no description for \(deck): fix CardsWindowDeckDescription.swift.")
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
+    case .cardsDeckSetAside:
+        var state = cardsWindow(on: .deck(Deck.defaultName), of: model)
+        // As the bar's Set Aside button does.
+        state.chooseSetAside(onDeck: Deck.defaultName)
+        guard state.chosenDeckMenu?.standing == .setAside else {
+            throw RenderError(
+                description: """
+                    The Cards window doesn't say Default is set aside once its Set Aside button set it aside: fix \
+                    chooseSetAside(onDeck:) or DeckMenu.standing.
+                    """)
         }
         let window = CardsWindow(model: model)
         window.makeContent(opening: state)
