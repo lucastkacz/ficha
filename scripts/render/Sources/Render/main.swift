@@ -277,7 +277,21 @@ enum Window: String, CaseIterable {
     /// in the panel, nothing pressed, which the tool draws without turning
     /// the setting on.
     case welcomeStill = "welcome-still"
-    /// The Welcome page past its animation: "What do you want to
+    /// The Welcome page's second step, what each answer does (#664): "Your
+    /// answer sets when a card comes back", on the storm a line of time whose
+    /// stops say now and each span the scheduler gives a new card at a new
+    /// install's settings, rounded to its word, the card hopping along it
+    /// with its line under it, and the review panel's three buttons, at 4.5
+    /// seconds into its loop, the second Got it's hop, or at the time
+    /// `--frame` gives, which names the PNG; under it what the three buttons
+    /// do, and Back, which `--key escape` presses, back to the animation, and
+    /// Next, which `--key return` presses, on to Ficha's decks.
+    case welcomeAnswers = "welcome-answers"
+    /// The same drawn still, as with Reduce Motion, which the tool draws
+    /// without turning the setting on: the line of time, the card at now,
+    /// and each answer's line with its arrow.
+    case welcomeAnswersStill = "welcome-answers-still"
+    /// The Welcome page past its animation and what each answer does: "What do you want to
     /// remember?", "These decks come with Ficha, ready to start. Pick a
     /// category, or make your own deck." (#638, #651), with the folders of
     /// Ficha's decks, read from the repo's `App/FichaDecks/`, as tiles, two a
@@ -517,8 +531,9 @@ enum Window: String, CaseIterable {
 struct Request {
     var window: Window?
     var isDark = false
-    /// The seconds into the Welcome page's animation `welcome` draws it at,
-    /// `--frame`'s, or nil for its first frame.
+    /// The seconds into the Welcome page's animation `welcome` or
+    /// `welcome-answers` draws it at, `--frame`'s, or nil for the window's
+    /// own.
     var frame: Double?
     /// What to do in the window before its picture, in order.
     var actions: [Action] = []
@@ -777,7 +792,7 @@ let usage = """
       <window>   one of these, which "A window's picture" in docs/development.md describes:
     \(indentedLines(listing: Window.allCases.map(\.rawValue), indent: 13, width: 118))
       --dark     dark mode instead of light
-      --frame    with welcome alone, the seconds into the Welcome page's animation to draw, like 2.5, which wraps
+      --frame    with welcome or welcome-answers, the seconds into its animation to draw, like 2.5, which wraps
                  past its loop, instead of its first frame
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
@@ -882,7 +897,7 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
         case "--frame":
             guard let text = arguments.popFirst(), let seconds = Double(text), seconds.isFinite, seconds >= 0 else {
                 throw RenderError(
-                    description: "--frame takes the seconds into the Welcome page's animation, like 2.5.\n\(usage)")
+                    description: "--frame takes the seconds into a Welcome page's animation, like 2.5.\n\(usage)")
             }
             request.frame = seconds
         case "--click":
@@ -944,7 +959,8 @@ func newUsersEngine() throws -> Engine {
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`: its animation,
-/// moving as `animation` says; past it, the folders of Ficha's decks,
+/// moving as `animation` says; what each answer does, its drawing moving so
+/// too (#664); past it, the folders of Ficha's decks,
 /// without `arriving` once its cards came into the engine, as iCloud brings
 /// them, and the page offered the decks again, when it names a deck; the
 /// folder of `choosing`, with it picked, when it names a deck (#651); or
@@ -996,9 +1012,21 @@ func welcomeWindow(
     }
     if step != .intro {
         page.goOn()
+        guard page.step == .answers, page.answers?.hops.count == 4 else {
+            throw RenderError(
+                description: """
+                    The Welcome page's Next didn't go on from its animation to what each answer does, with its four \
+                    hops: fix goOn(), or WelcomeAnswers, whose spans the scheduler gives.
+                    """)
+        }
+    }
+    if step != .intro && step != .answers {
+        page.goOn()
         guard page.step == .start else {
             throw RenderError(
-                description: "The Welcome page's Next didn't go on from its animation to Ficha's decks: fix goOn().")
+                description: """
+                    The Welcome page's Next didn't go on from what each answer does to Ficha's decks: fix goOn().
+                    """)
         }
     }
     if let arriving {
@@ -1955,9 +1983,9 @@ func model(for name: Window) throws -> AppModel {
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeDecksNone, .welcomeOwnDeck,
-        .welcomeFolder, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview, .welcomePreviewTallest,
-        .welcomeBegin:
+    case .welcome, .welcomeStill, .welcomeAnswers, .welcomeAnswersStill, .welcomeDecks, .welcomeDecksAlreadyYours,
+        .welcomeDecksNone, .welcomeOwnDeck, .welcomeFolder, .welcomeOneButton, .welcomeHowFast, .welcomeLogin,
+        .welcomePreview, .welcomePreviewTallest, .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -2094,8 +2122,9 @@ func model(for name: Window) throws -> AppModel {
 }
 
 /// The app's window for `name`, closed, with its content, at the size it
-/// opens at: for `welcome`, with its animation `frame` seconds in, or at its
-/// first frame when that's nil.
+/// opens at: for `welcome` and `welcome-answers`, with its animation `frame`
+/// seconds in, or, when that's nil, at the first frame of `welcome`'s and
+/// 4.5 seconds into `welcome-answers`'.
 func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow {
     switch name {
     case .cards:
@@ -2289,6 +2318,9 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     // For the real Ficha, the only one that shows it on its own.
     case .welcome: return try welcomeWindow(model: model, asks: true, animation: .frozen(at: frame ?? 0))
     case .welcomeStill: return try welcomeWindow(model: model, asks: true, animation: .still)
+    case .welcomeAnswers:
+        return try welcomeWindow(model: model, asks: true, on: .answers, animation: .frozen(at: frame ?? 4.5))
+    case .welcomeAnswersStill: return try welcomeWindow(model: model, asks: true, on: .answers, animation: .still)
     case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
     case .welcomeDecksAlreadyYours:
         return try welcomeWindow(model: model, asks: true, on: .start, arriving: .floresDeFloreria)
@@ -3499,9 +3531,12 @@ do {
     guard let name = request.window else {
         throw RenderError(description: "Which window? Name one.\n\(usage)")
     }
-    guard request.frame == nil || name == .welcome else {
+    guard request.frame == nil || name == .welcome || name == .welcomeAnswers else {
         throw RenderError(
-            description: "--frame goes with welcome alone, whose animation it stills, not \(name.rawValue).\n\(usage)")
+            description: """
+                --frame goes with welcome or welcome-answers, whose animation it stills, not \(name.rawValue).
+                \(usage)
+                """)
     }
     // The times the windows show, such as "Next card around 14:00.", by the
     // sample's calendar's time zone, Buenos Aires's, which the engines decide
