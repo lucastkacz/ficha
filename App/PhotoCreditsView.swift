@@ -91,9 +91,9 @@ struct PhotoCreditsView: View {
             }
             .padding()
         }
-        // As tall as Settings at its shortest at 100%, so it never runs past
-        // it, and grown with the app's size, within its screen, where the
-        // list scrolls.
+        // As tall as Settings at its shortest at any size, so it never runs
+        // past it, and as wide as the app's size grows it, within its screen
+        // (`SizedWindow.size(at:within:)`): the list scrolls.
         .frame(of: .photoCredits)
     }
 }

@@ -53,10 +53,12 @@ struct AppSizeTests {
     func noWindowPassesASmallScreen(settingsToolbar: Double, settingsWidth: Double) throws {
         let largest = try #require(CardSize.steps.last)
         for window in SizedWindow.allCases {
-            let size = largest.windowSize(window.normal, within: Self.smallScreen)
+            let size = window.size(at: largest, within: Self.smallScreen)
             #expect(size.width <= Self.smallScreen.width, "\(window)")
             #expect(size.height <= Self.smallScreen.height, "\(window)")
         }
+        // Photo credits is never taller than Settings at its least.
+        #expect(SizedWindow.photoCredits.size(at: largest, within: Self.smallScreen).height == SettingsHeight.floor)
         // The review panel grows with the card, as `panelWidth` says.
         #expect(largest.panelWidth(within: Self.smallScreen.width) == 800)
         #expect(largest.panelWidth(within: 600) == 600)

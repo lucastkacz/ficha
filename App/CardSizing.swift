@@ -149,11 +149,11 @@ extension View {
 
 extension SizedWindow {
     /// The window's size at `size`, grown with it but never past the visible
-    /// frame of `screen` (`CardSize.windowSize(_:within:)`), or grown alone
+    /// frame of `screen` (`SizedWindow.size(at:within:)`), or grown alone
     /// with no screen to fit.
     func size(at size: CardSize, on screen: NSScreen?) -> CGSize {
         let visible = screen.map { WindowArea(width: $0.visibleFrame.width, height: $0.visibleFrame.height) }
-        let area = size.windowSize(normal, within: visible ?? WindowArea(width: .infinity, height: .infinity))
+        let area = self.size(at: size, within: visible ?? WindowArea(width: .infinity, height: .infinity))
         return CGSize(width: area.width, height: area.height)
     }
 
@@ -176,7 +176,14 @@ extension View {
     }
 }
 
-/// A window's frame at the app's size, within the screen in front.
+/// A window's frame at the app's size, within the screen in front,
+/// `NSScreen.main`, the key window's. The view sizes its window before the
+/// window shows, and so before it has a screen of its own to read. Both open
+/// from Settings, the key window as they do: Photo credits is a sheet over
+/// it, on its screen, and Diagnostics a window `AppWindow.show()` centers,
+/// which on a Mac with more than one screen may show on another screen than
+/// Settings', at the size it took within Settings' screen, scrolling what
+/// doesn't fit.
 private struct WindowFrame: ViewModifier {
     let window: SizedWindow
     @Environment(\.appSize) private var appSize
