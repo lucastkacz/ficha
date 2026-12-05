@@ -397,7 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let page = model.engine.openWelcomePage(opening, fichaDecks: [:], settings: model.settings)
-        let window = WelcomeWindow(app: .current, page: page) {
+        let window = WelcomeWindow(app: .current, model: model, page: page) {
             model.changes()
         } readFichaDecks: {
             await model.readFichaDecks()

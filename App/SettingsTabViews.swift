@@ -182,8 +182,7 @@ private struct SettingsSectionView: View {
                             deck, and How fast? asks it again as a deck with cards comes in.
                             """
                     )
-                    .font(.callout)
-                    .fontWeight(.regular)
+                    .scaledFont(.callout, weight: .regular)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }

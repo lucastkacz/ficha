@@ -81,15 +81,16 @@ enum WelcomeAnswersAnimation {
 /// step's animation (`WelcomeAnimationView`), the same in light and dark
 /// mode. With Reduce Motion on, or `make render`'s still, it draws still:
 /// the line of time with its stops, and each answer's line with its arrow.
-/// VoiceOver reads it as one element, its lines.
+/// VoiceOver reads it as one element, its lines. It draws at the app's one
+/// size, as the page does, each of its lengths grown with it (ADR 0056).
 struct WelcomeAnswersView: View {
-    /// Its size: as wide as the page's content, and as tall as holds the
-    /// still drawing's four lines under the line of time.
+    /// Its size at 100%: as wide as the page's content, and as tall as holds
+    /// the still drawing's four lines under the line of time.
     static let size = CGSize(width: WelcomeAnimationView.size.width, height: 280)
     /// How far in from each side the line of time's first and last stops
-    /// are, so their words fit.
+    /// are, so their words fit, at 100%.
     private static let trackInset: CGFloat = 56
-    /// The card that hops, a small white card.
+    /// The card that hops, a small white card, at 100%.
     private static let cardSize = CGSize(width: 40, height: 28)
 
     let answers: WelcomeAnswers
@@ -98,12 +99,19 @@ struct WelcomeAnswersView: View {
     /// When the loop started: as the view first showed, so it starts at its
     /// first frame.
     @State private var startedAt = SystemTimeSource().now
+    /// The app's size, which the drawing grows with.
+    @Environment(\.appSize) private var appSize
+
+    /// `points`, a length as written for 100%, at the app's size.
+    private func length(_ points: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(points))
+    }
 
     var body: some View {
         drawing
-            .frame(width: Self.size.width, height: Self.size.height)
-            .background(WelcomeAnimationView.storm, in: .rect(cornerRadius: 18))
-            .clipShape(.rect(cornerRadius: 18))
+            .frame(width: length(Self.size.width), height: length(Self.size.height))
+            .background(WelcomeAnimationView.storm, in: .rect(cornerRadius: length(18)))
+            .clipShape(.rect(cornerRadius: length(18)))
             .accessibilityElement(children: .ignore)
             // One line after another, as the still drawing lists them: each
             // is a sentence of its own.
@@ -133,7 +141,7 @@ struct WelcomeAnswersView: View {
     /// The drawing at `moment`: the line of time with the card on it, the
     /// line of the hop it made, and the three buttons, the one pressed lit.
     private func moving(_ moment: WelcomeAnswersAnimation.Frame) -> some View {
-        VStack(spacing: 18) {
+        VStack(spacing: length(18)) {
             track(cardAt: moment.position)
             Group {
                 if let index = moment.line {
@@ -142,16 +150,16 @@ struct WelcomeAnswersView: View {
                     Text(verbatim: " ")
                 }
             }
-            .font(.title3.weight(.semibold))
+            .scaledFont(.title3, weight: .semibold)
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity)
-            HStack(spacing: 9) {
+            HStack(spacing: length(9)) {
                 button(.forgot, on: WelcomeAnimationView.gray, in: WelcomeAnimationView.ink, lit: moment.pressed)
                 button(.kindOf, on: Color.yellow, in: Color.black, lit: moment.pressed)
                 button(.gotIt, on: Color.accentColor, in: Color.white, lit: moment.pressed)
             }
         }
-        .padding(.vertical, 24)
+        .padding(.vertical, length(24))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -159,11 +167,11 @@ struct WelcomeAnswersView: View {
     /// at now, and each answer's line with its arrow, forward for Got it and
     /// back for Forgot.
     private var still: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: length(12)) {
             track(cardAt: 0)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: length(6)) {
                 ForEach(answers.hops.indices, id: \.self) { index in
-                    HStack(spacing: 10) {
+                    HStack(spacing: length(10)) {
                         Image(
                             systemName: answers.hops[index].button == .forgot
                                 ? "arrow.uturn.backward" : "arrow.forward")
@@ -171,10 +179,10 @@ struct WelcomeAnswersView: View {
                     }
                 }
             }
-            .font(.title3.weight(.semibold))
+            .scaledFont(.title3, weight: .semibold)
             .foregroundStyle(Color.white)
         }
-        .padding(.vertical, 20)
+        .padding(.vertical, length(20))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -187,47 +195,49 @@ struct WelcomeAnswersView: View {
                 localized: "welcome.answers.now", defaultValue: "now",
                 comment: "On the Welcome page's step on what each answer does: the line of time's first stop."))
         let words = [now] + answers.stops.map { Text(Self.stopWords($0)) }
+        let inset = length(Self.trackInset)
+        let card = CGSize(width: length(Self.cardSize.width), height: length(Self.cardSize.height))
         return GeometryReader { geometry in
-            let width = geometry.size.width - 2 * Self.trackInset
+            let width = geometry.size.width - 2 * inset
             let gap = words.count > 1 ? width / CGFloat(words.count - 1) : 0
-            let lineY: CGFloat = Self.cardSize.height + 14
+            let lineY = card.height + length(14)
             ZStack(alignment: .topLeading) {
                 Rectangle()
                     .fill(Color.white.opacity(0.5))
-                    .frame(width: width, height: 2)
-                    .offset(x: Self.trackInset, y: lineY - 1)
+                    .frame(width: width, height: length(2))
+                    .offset(x: inset, y: lineY - length(1))
                 ForEach(words.indices, id: \.self) { index in
-                    let x = Self.trackInset + CGFloat(index) * gap
+                    let x = inset + CGFloat(index) * gap
                     Circle()
                         .fill(Color.white)
-                        .frame(width: 10, height: 10)
-                        .offset(x: x - 5, y: lineY - 5)
+                        .frame(width: length(10), height: length(10))
+                        .offset(x: x - length(5), y: lineY - length(5))
                     words[index]
-                        .font(.body)
+                        .scaledFont(.body)
                         .foregroundStyle(Color.white.opacity(0.85))
                         .fixedSize()
-                        .frame(width: 2 * Self.trackInset)
-                        .offset(x: x - Self.trackInset, y: lineY + 10)
+                        .frame(width: 2 * inset)
+                        .offset(x: x - inset, y: lineY + length(10))
                 }
-                RoundedRectangle(cornerRadius: 5)
+                RoundedRectangle(cornerRadius: length(5))
                     .fill(Color.white)
-                    .shadow(color: Color.black.opacity(0.4), radius: 4, y: 2)
-                    .frame(width: Self.cardSize.width, height: Self.cardSize.height)
-                    .offset(x: Self.trackInset + CGFloat(position) * gap - Self.cardSize.width / 2, y: 4)
+                    .shadow(color: Color.black.opacity(0.4), radius: length(4), y: length(2))
+                    .frame(width: card.width, height: card.height)
+                    .offset(x: inset + CGFloat(position) * gap - card.width / 2, y: length(4))
             }
         }
-        .frame(height: Self.cardSize.height + 50)
+        .frame(height: card.height + length(50))
     }
 
     /// `button`, as the panel names it, on `fill`, its title in `title`, as
     /// the first step's panel draws it, darker and smaller while lit.
     private func button(_ button: AnswerButton, on fill: Color, in title: Color, lit: AnswerButton?) -> some View {
         ReviewPanelView.answerName(of: button, isNew: false)
-            .font(.system(size: 18, weight: .medium))
+            .scaledFont(size: 18, weight: .medium)
             .foregroundStyle(title)
-            .padding(.horizontal, 15)
-            .padding(.vertical, 7)
-            .background(fill, in: .rect(cornerRadius: 10))
+            .padding(.horizontal, length(15))
+            .padding(.vertical, length(7))
+            .background(fill, in: .rect(cornerRadius: length(10)))
             .brightness(lit == button ? -0.15 : 0)
             .scaleEffect(lit == button ? 0.92 : 1)
             .opacity(lit == nil || lit == button ? 1 : 0.6)

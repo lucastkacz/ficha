@@ -405,7 +405,7 @@ struct DeckBar: View {
                     // Its whole name, which a narrow pane may cut short.
                     .help(Text(verbatim: menu.deck.title))
                     standing
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -432,7 +432,7 @@ struct DeckBar: View {
                     .padding(.bottom, 8)
             } else if let description = state.chosenDeckDescription {
                 TextAsItReads(description)
-                    .font(.callout)
+                    .scaledFont(.callout)
                     // As the description of one of Ficha's decks: no limit
                     // made the window taller than its frame.
                     .lineLimit(4)
@@ -451,7 +451,7 @@ struct DeckBar: View {
                 } icon: {
                     Image(systemName: "eye.slash")
                 }
-                .font(.callout)
+                .scaledFont(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
@@ -562,7 +562,7 @@ private struct DescriptionField: View {
             .onSubmit(submit)
             if let refusal {
                 Text(refusal.localizedDescription)
-                    .font(.callout)
+                    .scaledFont(.callout)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
