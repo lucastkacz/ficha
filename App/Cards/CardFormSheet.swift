@@ -93,8 +93,11 @@ private struct CardFormSheet: View {
     /// The space between the form's parts, and around them.
     private let spacing: CGFloat = 16
     private let padding: CGFloat = 20
-    /// The height of Close and Add, which stay in view under what scrolls.
+    /// The height of Close and Add at 100%, which stay in view under what
+    /// scrolls.
     private let buttonsHeight: CGFloat = 28
+    /// The app's size, which the padding and the buttons grow with.
+    @Environment(\.appSize) private var appSize
 
     init(state: Binding<CardsWindowState>, maximumHeight: CGFloat, failure: Binding<Failure?>) {
         _state = state
@@ -119,7 +122,7 @@ private struct CardFormSheet: View {
                             .padding([.horizontal, .top], padding)
                             .padding(.bottom, spacing)
                         }
-                        .frame(maxHeight: maximumHeight - padding - buttonsHeight)
+                        .frame(maxHeight: maximumHeight - appSize.scaled(padding + buttonsHeight))
                         .fixedSize(horizontal: false, vertical: true)
                         .scrollBounceBehavior(.basedOnSize)
                         .scrollBarOnlyWhenItOverflows()

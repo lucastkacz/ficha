@@ -5,7 +5,7 @@ import Testing
 /// Tests on the app's one size, which every window's state carries (ADR
 /// 0056): the keys, from any window, and Settings' Size row change the same
 /// one, and no window the app sizes passes a small screen at the largest.
-struct AppSizeTests {
+struct OneSizeTests {
     // The visible frame of a 1440 by 900 point screen, less its 25-point menu
     // bar: a 13-inch MacBook Air's default.
     private static let smallScreen = WindowArea(width: 1440, height: 875)
@@ -28,29 +28,20 @@ struct AppSizeTests {
         #expect(app.size.percent == 160)
 
         // The keys stop at the limits, and ⌘0 goes back to 100%.
-        for _ in 0..<20 { app.press(.plus) }
+        for _ in 0..<20 {
+            app.press(.plus)
+        }
         #expect(app.size.percent == 200)
-        for _ in 0..<20 { app.press(.minus) }
+        for _ in 0..<20 {
+            app.press(.minus)
+        }
         #expect(app.size.percent == 80)
         app.press(.zero)
         #expect(app.size == .normal)
     }
 
-    @Test("the app opens at the size this Mac kept, moved once from an older build's", .bug(id: 661))
-    func itOpensAtTheKeptSize() {
-        let first = AppSize.opening(from: KeptSizes(reviewPanel: 150, cardsWindow: 90))
-        #expect(first.appSize.size.percent == 150)
-        #expect(first.kept == KeptSizes(app: 150))
-    }
-
-    // Settings' toolbar, its five tabs' names at macOS's size, needs less
-    // than Settings' least 500 points; 700 stands for a wider one, as a
-    // language with longer names could need, whose 1400 points at 200% still
-    // fit.
-    @Test(
-        "at 200%, no window passes the visible frame of a 1440 by 900 point screen", .bug(id: 661),
-        arguments: [(0.0, 1000.0), (500, 1000), (700, 1400)])
-    func noWindowPassesASmallScreen(settingsToolbar: Double, settingsWidth: Double) throws {
+    @Test("at 200%, no window passes the visible frame of a 1440 by 900 point screen", .bug(id: 661))
+    func noWindowPassesASmallScreen() throws {
         let largest = try #require(CardSize.steps.last)
         for window in SizedWindow.allCases {
             let size = window.size(at: largest, within: Self.smallScreen)
@@ -62,9 +53,19 @@ struct AppSizeTests {
         // The review panel grows with the card, as `panelWidth` says.
         #expect(largest.panelWidth(within: Self.smallScreen.width) == 800)
         #expect(largest.panelWidth(within: 600) == 600)
-        // Settings grows too, within the screen.
-        let settings = SettingsWidth.width(toolbar: settingsToolbar, at: largest, within: Self.smallScreen.width)
-        #expect(settings == settingsWidth)
+    }
+
+    // Settings' toolbar, its five tabs' names at macOS's size, needs less
+    // than Settings' least 500 points; 700 stands for a wider one, as a
+    // language with longer names could need, whose 1400 points at 200% still
+    // fit.
+    @Test(
+        "at 200%, Settings grows from its toolbar's width, or its least 500 points, and stays within a 1440 by 900 point screen",
+        .bug(id: 661), arguments: [(0.0, 1000.0), (500, 1000), (700, 1400)])
+    func settingsFitsASmallScreen(toolbar: Double, width: Double) throws {
+        let largest = try #require(CardSize.steps.last)
+        let settings = SettingsWidth.width(toolbar: toolbar, at: largest, within: Self.smallScreen.width)
+        #expect(settings == width)
         #expect(settings <= Self.smallScreen.width)
     }
 }

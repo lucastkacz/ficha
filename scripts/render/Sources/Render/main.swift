@@ -265,7 +265,8 @@ enum Window: String, CaseIterable {
     case photoCredits = "photo-credits"
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step (#597), 732 by 590 points at 100%, as each of
-    /// the page's windows is, grown with `--size` within the tool's screen,
+    /// the page's windows is, grown with `--size` up to the largest size
+    /// that fits the tool's screen (`CardSize.largestFitting(_:within:)`),
     /// or the tool stops and says which step isn't (#639, ADR 0056): its
     /// animation, 660 by 300 at 100%, at its first frame, the storm and
     /// the strip like the menu bar with Ficha's icon, the panel still up in
@@ -738,7 +739,9 @@ struct KeyPress {
 }
 
 /// The letters, digits, = and - the tool presses, with their keys' codes on a
-/// US keyboard: ⌘= and ⌘- change the app's one size, from any window.
+/// US keyboard: ⌘= and ⌘- change the app's one size, which the Cards
+/// window, Settings and the Welcome page follow at once; the review panel and
+/// Photo credits draw at the size `--size` gave them.
 let characterKeyCodes = [
     "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E, "f": kVK_ANSI_F,
     "g": kVK_ANSI_G, "h": kVK_ANSI_H, "i": kVK_ANSI_I, "j": kVK_ANSI_J, "k": kVK_ANSI_K, "l": kVK_ANSI_L,

@@ -257,6 +257,8 @@ private struct ChartKey: View {
     let items: [(name: String, color: Color)]
     /// The ways whose lines the key names, in its order.
     let ways: [Way]
+    /// The app's size, which a way's line grows with.
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
         WrappingRow(spacing: 10) {
@@ -273,7 +275,7 @@ private struct ChartKey: View {
                     // A level line, the same mirrored.
                     Path { path in
                         path.move(to: CGPoint(x: 0, y: 1))
-                        path.addLine(to: CGPoint(x: 16, y: 1))
+                        path.addLine(to: CGPoint(x: appSize.scaled(16), y: 1))
                     }
                     .stroke(.gray, style: way.lineStyle)
                     .scaledFrame(width: 16, height: 2)
