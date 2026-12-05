@@ -810,6 +810,26 @@ final class FichaDecksTests {
         #expect(window.sidebarItem == .cards(.folder("Palabras")))
     }
 
+    // As iCloud would bring them from another Mac: Flores' three decks come
+    // into the engine while the window shows the folder, before the window
+    // reads the cards again.
+    @Test(
+        "one of Ficha's folders the sidebar chose leaves Ficha's Decks once its decks came in meanwhile, and the sidebar then chooses the folder in Your Decks",
+        .bug(id: 645))
+    func aChosenFolderWhoseDecksCameInMeanwhile() async throws {
+        let files = try await fichaDeckFilesInTheRepo()
+        var window = openWindow(offering: files)
+        window.choose(.fichaFolder("Flores"))
+        for deck in [FichaDeck.floresDeArgentina, .floresDeFloreria, .floresDelMundo] {
+            try engine.addFichaDeck(try #require(files[deck]))
+        }
+
+        window.read(with: scheduler)
+
+        #expect(window.sidebarItem == .cards(.folder("Flores")))
+        #expect(window.fichaFolders.allSatisfy { $0.name != "Flores" })
+    }
+
     // As for one of Ficha's decks (#641): the window shows Flores, not
     // added, when its three decks' cards come into the engine, before the
     // window reads them again, as iCloud would bring them from another Mac.
