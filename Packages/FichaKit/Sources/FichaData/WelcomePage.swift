@@ -71,6 +71,29 @@ public struct WelcomePageState: Sendable {
         case shallWeBegin
     }
 
+    /// A folder of Ficha's decks, as the decks step offers it, first,
+    /// before its decks (#651): its name and its decks the page offers.
+    public struct Folder: Sendable, Equatable {
+        /// The folder's name, as each of its decks names it
+        /// (`FichaDeck.folder`): "Flores".
+        public let name: String
+        /// Its decks the page offers, those the user hasn't added, in
+        /// `FichaDeck`'s order.
+        public let decks: [FichaDeckFile]
+
+        /// Each of its decks' emoji, in their order, those with one, which
+        /// its tile shows.
+        public var emojis: [String] {
+            []
+        }
+
+        /// How many cards its decks bring, all of them, which its tile says
+        /// after how many decks: "3 decks · 90 cards".
+        public var cardCount: Int {
+            0
+        }
+    }
+
     /// What the user picked on the page's decks step.
     public enum Pick: Sendable, Equatable {
         /// One of Ficha's decks.
@@ -97,6 +120,9 @@ public struct WelcomePageState: Sendable {
     /// decks (`cardsChanged()`) and once Back returns to them (`goBack()`),
     /// and none whose file couldn't be read.
     public internal(set) var fichaDecks: [FichaDeckFile] = []
+    /// The folder whose decks the decks step shows, in place of the folders,
+    /// by its name, or nil while it shows the folders (#651).
+    public internal(set) var openFolder: String?
     /// The preview, which the page shows in place of the decks step, at the
     /// page's size (#598, #640): one of Ficha's decks the page offers, seen
     /// whole, with the card chosen in it, or nil while it's closed.
@@ -169,6 +195,26 @@ public struct WelcomePageState: Sendable {
     /// offers one of Ficha's decks.
     public var saysDecksComeWithFicha: Bool {
         !fichaDecks.isEmpty
+    }
+
+    /// The folders of Ficha's decks the decks step offers first (#651), in
+    /// `FichaDeck`'s order, each with its decks the page offers, and none
+    /// whose decks the user all has.
+    public var folders: [Folder] {
+        []
+    }
+
+    /// The folder open on the decks step, as `folders` has it, or nil while
+    /// the step shows the folders.
+    public var folder: Folder? {
+        nil
+    }
+
+    /// Ficha's decks the decks step names under its tiles, those whose cards
+    /// became the user's while the page was open: all of `alreadyYours`
+    /// with the folders, and those of the open folder with its decks.
+    public var namedAlreadyYours: [FichaDeck] {
+        []
     }
 
     /// Whether the page asks for the name of the user's own deck: once Make
@@ -268,6 +314,11 @@ public struct WelcomePageState: Sendable {
         if let deck = preview?.deck, !fichaDecks.contains(where: { $0.deck == deck }) {
             preview = nil
         }
+    }
+
+    /// A folder's tile, on the decks step's folders: shows the folder's
+    /// decks, in place of the folders (#651).
+    public mutating func chooseFolder(_ name: String) {
     }
 
     /// Picks `deck`, one of Ficha's decks the page offers.
