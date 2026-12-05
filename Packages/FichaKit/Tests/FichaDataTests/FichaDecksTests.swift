@@ -660,6 +660,7 @@ final class FichaDecksTests {
         window.askToAddFichaFolder()
         let asked = window.howFast?.subject
         window.cancelQuestion()
+        let afterCancel = window.sidebarItem
         window.choose(.fichaFolder("Arte argentino"))
         let arte = window.shownFichaFolder
         window.askToAddFichaFolder()
@@ -671,6 +672,7 @@ final class FichaDecksTests {
         #expect(flores?.cardCount == 90)
         #expect(flores?.offersAddAll == true)
         #expect(asked == .fichaFolder(name: "Flores", decks: [.floresDeArgentina, .floresDeFloreria, .floresDelMundo]))
+        #expect(afterCancel == .fichaFolder("Flores"))
         #expect(arteDecks == [.esculturas])
         #expect(arte?.offersAddAll == false)
         #expect(askedForOne == nil)
@@ -903,7 +905,7 @@ final class FichaDecksTests {
     // added, when its three decks' cards come into the engine, before the
     // window reads them again, as iCloud would bring them from another Mac.
     @Test(
-        "How fast? for one of Ficha's folders whose cards are all the user's already says they have all of them, with the count of its decks' cards, never 0 cards",
+        "How fast? for one of Ficha's folders whose cards are all the user's already says they have all of them, with the count of its decks' cards, never 0 cards, and its Start adds the decks, bringing no card, and the sidebar then chooses the folder in Your Decks",
         .bug(id: 645))
     func howFastForAFolderWhoseCardsAreAllTheUsers() async throws {
         let flores: [FichaDeck] = [.floresDeArgentina, .floresDeFloreria, .floresDelMundo]
@@ -916,9 +918,16 @@ final class FichaDecksTests {
 
         window.askToAddFichaFolder()
         let asked = try #require(window.howFast)
+        let cards = try engine.cards().count
+        window.startHowFast()
 
         #expect(asked.subject == .fichaFolder(name: "Flores", decks: flores))
         #expect(asked.line == .allYours(cardCount: 90))
+        #expect(window.question == nil)
+        #expect(window.failure == nil)
+        #expect(try engine.cards().count == cards)
+        #expect(window.sidebarItem == .cards(.folder("Flores")))
+        #expect(window.fichaFolders.allSatisfy { $0.name != "Flores" })
     }
 
     @Test(
