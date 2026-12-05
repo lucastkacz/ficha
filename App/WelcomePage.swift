@@ -4,11 +4,12 @@ import FichaData
 import SwiftUI
 
 /// The Welcome page, in a window of its own, the first time the real Ficha
-/// opens on a Mac (ADR 0035, ADR 0052, ADR 0053, #467, #597, #638, #641): it
-/// shows Ficha working, a card dropping from its icon in the menu bar, says
-/// welcome, what Ficha is and how it works, and where to look for the icon;
-/// then offers Ficha's decks, saying they come with it, and no longer those
-/// whose cards iCloud brings meanwhile, or a deck of one's own, or Skip;
+/// opens on a Mac (ADR 0035, ADR 0052, ADR 0053, ADR 0055, #467, #597, #638,
+/// #641, #651): it shows Ficha working, a card dropping from its icon in the
+/// menu bar, says welcome, what Ficha is and how it works, and where to
+/// look for the icon; then offers Ficha's decks, saying they come with it, by folder first and
+/// then a folder's decks (#651), and no longer those whose cards iCloud
+/// brings meanwhile, or a deck of one's own, or Skip;
 /// then How fast? for it; then asks whether Ficha opens at login, as
 /// `AppOpening` says; and, after one of Ficha's decks, when a review now
 /// brings its first card, asks Shall we begin?, whose Show Me a Card brings
@@ -26,7 +27,7 @@ final class WelcomeWindow: NSWindow {
 
     /// The window for `app`'s page, closed, drawing `page`, which the engine
     /// opened, 732 by 590 points on every step, larger only when a step's
-    /// text, tiles or buttons need more in the app's language (#639), with
+    /// text or buttons need more in the app's language (#639), with
     /// its animation moving as `animation` says, which only `make render`
     /// stills, and taking Ficha's decks once `readFichaDecks` read them, away
     /// from the main actor, nil when `make render` gave `page` them itself.
@@ -94,15 +95,20 @@ final class WelcomeWindow: NSWindow {
 /// (`WelcomeAnimationView`), "Welcome to Ficha", what Ficha is and how it
 /// works, naming FSRS, where to look for Ficha's icon, and Next (#638); then
 /// "What do you want to remember?", that the decks come with Ficha, while it
-/// offers one, with Ficha's decks as tiles in a row that scrolls sideways,
-/// three in sight and the fourth's edge (#644), each with its emoji, name,
-/// description, how many cards it brings and Preview…, which shows the deck
-/// in the page, its cards beside the one chosen, with Done, which Esc
-/// presses, and Pick This Deck, the default button (#598, #640), under them
-/// those whose cards became the user's while the page was open, as iCloud
-/// brings them, which it no longer offers: "You already have Flores de
-/// florería." (#641), and Make my own deck, with its name field, and
-/// Skip and Next; then How fast? for the deck picked, with Back and Next, or
+/// offers one, and to pick a category or make one's own deck, with the
+/// folders of Ficha's decks as tiles, two a row, each with its decks' emoji,
+/// its name and how many decks and cards it brings, and Make my own deck as
+/// the last tile, with its name field under them, and Skip and Next; a
+/// folder's tile shows, in their place, its name, that the first deck is
+/// picked here and the others wait in the Cards window, and its decks as
+/// tiles, three a row, with Back, which Esc presses, and Next (#651), each
+/// with its emoji, name, description, how many cards it brings and
+/// Preview…, which shows the deck in the page, its cards beside the one
+/// chosen, with Done, which Esc presses, and Pick This Deck, the default
+/// button, each back to the folder's decks (#598, #640); under the tiles,
+/// those of Ficha's decks whose cards became the user's while the page was
+/// open, as iCloud brings them, which it no longer offers: "You already
+/// have Flores de florería." (#641); then How fast? for the deck picked, with Back and Next, or
 /// Continue, which ends the page, for the user's own deck when it doesn't
 /// ask whether Ficha opens at login; then, when it does, that, with Open at
 /// Login, the default button, and Not Now, which Esc presses; and, after one
@@ -119,17 +125,11 @@ private struct WelcomePage: View {
     /// The space around each step.
     private static let padding: CGFloat = 36
     /// The least each step takes inside the padding: as wide as the
-    /// animation, which the text wraps at and the row of Ficha's decks
-    /// scrolls in, and as tall as leaves the window 590 points tall, so it's
+    /// animation, which the text wraps at and the tiles of Ficha's decks
+    /// share, and as tall as leaves the window 590 points tall, so it's
     /// 732 by 590 on every step (#639, provisional), which `make render`'s
     /// Welcome windows check (`welcomeWindow` in `scripts/render`).
     private static let stepSize = CGSize(width: WelcomeAnimationView.size.width, height: 590 - 2 * Self.padding)
-    /// The width of each tile of Ficha's decks, whose row scrolls sideways:
-    /// three show whole in the step's 660 points, with the 12 between them,
-    /// and the fourth's edge, so the row shows there's more (#644,
-    /// provisional), until the Welcome page's Feature offers the decks by
-    /// folder (#651).
-    private static let tileWidth: CGFloat = 200
     /// The width of the card chosen in the preview of one of Ficha's decks,
     /// at the page's trailing side (#640, provisional).
     private static let previewCardWidth: CGFloat = 250
@@ -185,7 +185,9 @@ private struct WelcomePage: View {
         // Each step's content keeps its ideal height, at the top, and its
         // buttons, last, take in their frame the height the content leaves,
         // so they sit at the step's foot, with the stack's spacing over them
-        // once, where a `Spacer` before them would add it twice.
+        // once, where a `Spacer` before them would add it twice. The decks
+        // step and the preview do the opposite: their tiles take the height
+        // their head and buttons leave, and scroll.
         SizeAtLeast(least: Self.stepSize) {
             VStack(alignment: .leading, spacing: 20) {
                 switch page.step {
@@ -292,97 +294,286 @@ private struct WelcomePage: View {
 
     // MARK: The decks
 
+    /// The decks step, in two levels, at the page's size (#651): first
     /// "What do you want to remember?", with, under it, that Ficha's decks
-    /// come with it, while the page offers one (#638), Ficha's decks, in a
-    /// row that scrolls sideways (#644), those whose cards became the user's
-    /// while the page was open, by name, under them (#641), and Make my own
-    /// deck, and Skip and Next.
+    /// come with it, while the page offers one (#638), and that the user
+    /// picks a category or makes their own deck; the folders of Ficha's
+    /// decks as tiles, two a row, and Make my own deck as the last tile,
+    /// with its name field under them once it's picked; and Skip and Next.
+    /// Then, once a folder is chosen, the folder's name, that the first deck
+    /// is picked here and the others wait in the Cards window, its decks as
+    /// tiles, three a row, and Back and Next. The tiles scroll down, never
+    /// sideways, when they need more than the page's height, which the step
+    /// keeps (#639). Under them, those of Ficha's decks whose cards became
+    /// the user's while the page was open, by name (#641), with a folder
+    /// open those of that folder.
     @ViewBuilder private var start: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text(
-                "What do you want to remember?",
-                comment: "On the Welcome page, over Ficha's decks to pick from, and Make my own deck."
-            )
-            .font(.title2.weight(.semibold))
-            if page.saysDecksComeWithFicha {
-                Text(
-                    "These decks come with \(app.name), ready to start. Pick one, or make your own.",
-                    comment: """
-                        On the Welcome page, under What do you want to remember? and over the decks that come with \
-                        the app, to pick from, while it offers one. The name is the app's.
-                        """
-                )
-                .font(.title3)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let folder = page.folder {
+                    folderHead(folder)
+                } else {
+                    foldersHead
+                }
             }
-            // One row, which scrolls sideways once the decks are more than
-            // three, each tile as wide as the others, and the row as tall as
-            // its tallest, so the step keeps the page's size (#639, #644). It
-            // comes back, as the preview closes or Back returns to it, with
-            // the deck picked in sight.
-            ScrollViewReader { scroller in
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(page.fichaDecks, id: \.deck) { file in
+            .frame(width: Self.stepSize.width, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                Group {
+                    if let folder = page.folder {
+                        tiles(folder.decks, perRow: 3) { file in
                             tile(file)
-                                .frame(width: Self.tileWidth)
-                                .id(file.deck)
+                        }
+                    } else {
+                        tiles(page.folders.map(Optional.some) + [nil], perRow: 2) { folder in
+                            if let folder {
+                                folderTile(folder)
+                            } else {
+                                ownDeckTile
+                            }
                         }
                     }
-                    // As tall as the tallest tile, which each fills.
-                    .fixedSize(horizontal: false, vertical: true)
-                    // Room for a focused tile's ring, which the scroll
-                    // view's edges would cut, and which the scroll view
-                    // takes back from the page's margin, so the tiles line
-                    // up with the title.
-                    .padding(4)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(
-                        Text(
-                            "Ficha's decks",
-                            comment: "The name of the Welcome page's group of decks, which VoiceOver reads."))
                 }
-                .padding(.horizontal, -4)
-                .onAppear {
-                    if case .fichaDeck(let deck)? = page.pick {
-                        scroller.scrollTo(deck)
-                    }
+                // Room for a focused tile's ring, which the scroll view's
+                // edges would cut, and which the scroll view takes back from
+                // the page's margin, so the tiles line up with the title.
+                .padding(4)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(
+                    Text(
+                        "Ficha's decks",
+                        comment: """
+                            The name of the Welcome page's group of the folders of Ficha's decks, or of one folder's \
+                            decks, which VoiceOver reads.
+                            """))
+            }
+            // As wide as the step, with the tiles' room for their rings, and
+            // wider only when the step's buttons make it so, the tiles kept
+            // at its leading edge; and taking the height the page leaves
+            // them, asking for none, so the page's least size, not how many
+            // tiles there are, sets the page's: 732 by 590.
+            .frame(
+                minWidth: Self.stepSize.width + 8, idealWidth: Self.stepSize.width + 8, maxWidth: .infinity,
+                minHeight: 0, idealHeight: 0, maxHeight: .infinity, alignment: .top
+            )
+            .padding(.horizontal, -4)
+            Group {
+                if page.folder == nil {
+                    ownDeckName
+                }
+                if !page.namedAlreadyYours.isEmpty {
+                    // Their names are verbatim, in Spanish for now (ADR 0040).
+                    Text(
+                        "You already have \(page.namedAlreadyYours.map(\.shownName).formatted(.list(type: .and))).",
+                        comment: """
+                            On the Welcome page, under the decks that come with the app, to pick from: those whose \
+                            cards became the user's while the page was open, as iCloud brought them from another \
+                            device, which it no longer offers. The value is their names, as a list.
+                            """
+                    )
+                    .font(.body)
+                    .foregroundStyle(.secondary)
                 }
             }
-            if !page.alreadyYours.isEmpty {
-                // Their names are verbatim, in Spanish for now (ADR 0040).
-                Text(
-                    "You already have \(page.alreadyYours.map(\.shownName).formatted(.list(type: .and))).",
-                    comment: """
-                        On the Welcome page, under the decks that come with the app, to pick from: those whose cards \
-                        became the user's while the page was open, as iCloud brought them from another device, which \
-                        it no longer offers. The value is their names, as a list.
-                        """
-                )
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            ownDeck
+            .frame(width: Self.stepSize.width, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(width: Self.stepSize.width, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .topLeading)
         HStack {
-            Button {
-                act { $0.skip() }
-            } label: {
-                Text(
-                    "Skip",
-                    comment: """
-                        A button of the Welcome page's step with Ficha's decks, beside Next: passes the page without \
-                        adding or making a deck.
-                        """)
+            if page.folder == nil {
+                Button {
+                    act { $0.skip() }
+                } label: {
+                    Text(
+                        "Skip",
+                        comment: """
+                            A button of the Welcome page's step with Ficha's decks, beside Next: passes the page \
+                            without adding or making a deck.
+                            """)
+                }
+            } else {
+                Button {
+                    page.goBack()
+                } label: {
+                    // A key of its own, apart from How fast?'s Back, whose
+                    // comment says where that one goes.
+                    Text(
+                        String(
+                            localized: "welcome.folder.back", defaultValue: "Back",
+                            comment: """
+                                A button of the Welcome page's decks of one folder of Ficha's decks: back to the \
+                                folders, with nothing picked.
+                                """))
+                }
+                .keyboardShortcut(.cancelAction)
             }
             nextButton
                 .disabled(!page.canGoOn)
         }
         .controlSize(.large)
-        .frame(minWidth: Self.stepSize.width, maxHeight: .infinity, alignment: .bottomTrailing)
+        .frame(minWidth: Self.stepSize.width, alignment: .trailing)
+    }
+
+    /// The folders' head: "What do you want to remember?", and, under it,
+    /// that Ficha's decks come with it, while the page offers one (#638),
+    /// and that the user picks a category or makes their own deck.
+    @ViewBuilder private var foldersHead: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            Text(
+                "What do you want to remember?",
+                comment: "On the Welcome page, over the folders of Ficha's decks to pick from, and Make my own deck."
+            )
+            .font(.title2.weight(.semibold))
+            Group {
+                if page.saysDecksComeWithFicha {
+                    Text(
+                        "These decks come with \(app.name), ready to start. Pick a category, or make your own deck.",
+                        comment: """
+                            On the Welcome page, under What do you want to remember? and over the folders of the \
+                            decks that come with the app, which it calls categories, while it offers one of those \
+                            decks. The name is the app's.
+                            """)
+                } else {
+                    Text(
+                        "Pick a category, or make your own deck.",
+                        comment: """
+                            On the Welcome page, under What do you want to remember?, when it offers none of the \
+                            decks that come with the app: over the tile that makes the user's own deck.
+                            """)
+                }
+            }
+            .font(.title3)
+        }
+    }
+
+    /// A folder's head, once it's chosen: its name, and that the user picks
+    /// their first deck here, the others waiting in the Cards window.
+    private func folderHead(_ folder: WelcomePageState.Folder) -> some View {
+        VStack(alignment: .leading, spacing: 15) {
+            // Verbatim, in Spanish for now (ADR 0040).
+            Text(verbatim: folder.name)
+                .font(.title2.weight(.semibold))
+            Text(
+                "Pick your first deck. The others wait in the Cards window, for whenever you want them.",
+                comment: """
+                    On the Welcome page, under the name of a folder of the decks that come with the app, over its \
+                    decks, to pick one from.
+                    """
+            )
+            .font(.title3)
+        }
+    }
+
+    /// `items` as tiles, `perRow` a row, a row after another, down, each as
+    /// wide as the others, so `perRow` fill the step's width, and as tall
+    /// as its row's tallest, which each fills.
+    private func tiles<Item, Tile: View>(
+        _ items: [Item], perRow: Int, @ViewBuilder tile: @escaping (Item) -> Tile
+    ) -> some View {
+        let spacing: CGFloat = 12
+        let width = (Self.stepSize.width - spacing * CGFloat(perRow - 1)) / CGFloat(perRow)
+        let rows = stride(from: 0, to: items.count, by: perRow).map { start in
+            Array(start..<min(start + perRow, items.count))
+        }
+        // At the step's leading edge, under its title, also when a row is
+        // short, as a folder of two decks or Make my own deck alone.
+        return VStack(alignment: .leading, spacing: spacing) {
+            ForEach(rows, id: \.self) { row in
+                HStack(alignment: .top, spacing: spacing) {
+                    ForEach(row, id: \.self) { index in
+                        tile(items[index])
+                            .frame(width: width)
+                            .frame(maxHeight: .infinity)
+                    }
+                }
+                // As tall as the row's tallest tile, which each fills.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(width: Self.stepSize.width, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One folder of Ficha's decks as a tile, which a click opens (#651):
+    /// the emoji of each of its decks the page offers, its name, and how
+    /// many of those decks and their cards it brings, "3 decks · 90 cards".
+    private func folderTile(_ folder: WelcomePageState.Folder) -> some View {
+        Button {
+            page.chooseFolder(folder.name)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: folder.emojis.joined(separator: " "))
+                    .font(.system(size: 32))
+                    .accessibilityHidden(true)
+                // Verbatim, in Spanish for now (ADR 0040).
+                Text(verbatim: folder.name)
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "\(folder.decks.count) decks · \(folder.cardCount) cards",
+                    comment: """
+                        On the Welcome page, on the tile of a folder of the decks that come with the app: how many \
+                        of its decks it offers, and how many cards they bring.
+                        """
+                )
+                .font(.callout)
+                .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(.fill.quaternary))
+            .contentShape(.rect(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Make my own deck, the folders' last tile, which a click picks, or
+    /// leaves when it's picked, filled and outlined in the accent while
+    /// it's picked, as a deck's tile is; its name field shows under the
+    /// tiles (`ownDeckName`).
+    private var ownDeckTile: some View {
+        let isPicked = page.pick == .ownDeck
+        return Button {
+            page.chooseOwnDeck(!isPicked)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Image(systemName: "plus")
+                    .font(.system(size: 28, weight: .medium))
+                    .foregroundStyle(.tint)
+                    .frame(height: 38)
+                    .accessibilityHidden(true)
+                Text(
+                    "Make my own deck",
+                    comment: "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
+                )
+                .font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background { pickedBackground(isPicked) }
+            .contentShape(.rect(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isPicked ? [.isSelected] : [])
+    }
+
+    /// A tile's background: filled and outlined in the accent while it's
+    /// picked, as How fast?'s chosen pace is, or a quiet fill.
+    @ViewBuilder private func pickedBackground(_ isPicked: Bool) -> some View {
+        if isPicked {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.tint.opacity(colorScheme == .dark ? 0.3 : 0.16))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(.tint, lineWidth: 1)
+                }
+        } else {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.fill.quaternary)
+        }
     }
 
     /// One of Ficha's decks as a tile, which a click picks, filling the width
@@ -421,19 +612,7 @@ private struct WelcomePage: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 15)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background {
-                if isPicked {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(.tint.opacity(colorScheme == .dark ? 0.3 : 0.16))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(.tint, lineWidth: 1)
-                        }
-                } else {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(.fill.quaternary)
-                }
-            }
+            .background { pickedBackground(isPicked) }
             .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)
@@ -481,21 +660,12 @@ private struct WelcomePage: View {
                 """)
     }
 
-    /// Make my own deck, and, once it's picked, the field for its name, which
-    /// takes the focus, with why the name is refused, under it, as the New
-    /// Deck sheet says it; large, as the page's buttons are.
-    private var ownDeck: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Toggle(
-                isOn: Binding(get: { page.pick == .ownDeck }, set: { page.chooseOwnDeck($0) })
-            ) {
-                Text(
-                    "Make my own deck",
-                    comment: "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
-                )
-            }
-            .toggleStyle(.button)
-            if page.asksForOwnDeckName {
+    /// The field for the name of the user's own deck, once Make my own deck
+    /// is picked, which takes the focus, with why the name is refused, under
+    /// it, as the New Deck sheet says it; large, as the page's buttons are.
+    @ViewBuilder private var ownDeckName: some View {
+        if page.asksForOwnDeckName {
+            VStack(alignment: .leading, spacing: 9) {
                 TextField(
                     String(
                         localized: "Deck name",
@@ -516,22 +686,21 @@ private struct WelcomePage: View {
                     Text(error.localizedDescription)
                         .font(.body)
                         .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .controlSize(.large)
         }
-        .controlSize(.large)
     }
-
     // MARK: The preview
 
-    /// One of Ficha's decks seen whole, in the page in place of the decks
-    /// step, at the page's size (#640): its emoji and name at the top, with
+    /// One of Ficha's decks seen whole, in the page in place of its folder's
+    /// decks, at the page's size (#640, #651): its emoji and name at the top, with
     /// how many cards it brings under them; then its cards as tiles at the
     /// leading side, which scroll, three a row at 100%, so a dozen show in
     /// the page's height, and the card chosen, whole, at the trailing side;
     /// and Done, on Esc, which closes it with the pick as it was, and Pick
-    /// This Deck, on Return, which picks the deck, each back to the decks.
+    /// This Deck, on Return, which picks the deck, each back to the folder's
+    /// decks.
     /// The grid takes the keyboard as the preview opens, so the arrow keys
     /// move the choice at once, and a click or Tab gives it back.
     @ViewBuilder private func previewOfADeck(_ preview: FichaDeckPreview) -> some View {

@@ -45,6 +45,7 @@ struct WelcomePageTests {
         page.goOn()
         let offered = page.fichaDecks.map(\.deck)
         let couldGoOnFirst = page.canGoOn
+        page.chooseFolder(FichaDeck.pinturas.folder)
         page.pickFichaDeck(.pinturas)
         let canGoOn = page.canGoOn
         page.goOn()
@@ -156,9 +157,11 @@ struct WelcomePageTests {
             firstLaunch(startsAtLogin: true), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
 
         asking.goOn()
+        asking.chooseFolder(FichaDeck.pinturas.folder)
         asking.pickFichaDeck(.pinturas)
         asking.goOn()
         asking.chooseHowFastPace(.faster)
+        asking.goBack()
         asking.goBack()
         asking.skip()
         let stepAfterSkip = asking.step
@@ -186,8 +189,9 @@ struct WelcomePageTests {
         #expect(try engine.progressSettings() == paceBefore)
     }
 
-    // Pinturas is picked; then the user previews Flores de
-    // florería, which opens on its first flower, and chooses its fifth.
+    // Flores de Argentina is picked in the folder Flores; then the user
+    // previews Flores de florería, which opens on its first flower, and
+    // chooses its fifth.
     // Another Ficha adds Flores de florería, whose cards come in in its
     // file's order, for the cards chosen to match.
     @Test(
@@ -202,7 +206,8 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
-        page.pickFichaDeck(.pinturas)
+        page.chooseFolder(FichaDeck.floresDeArgentina.folder)
+        page.pickFichaDeck(.floresDeArgentina)
 
         page.previewFichaDeck(.floresDeFloreria)
         let opened = try #require(page.preview)
@@ -220,21 +225,22 @@ struct WelcomePageTests {
         #expect(chosen.chosenCard?.front == flower.front)
         #expect(chosen.chosenCard?.back == flower.back)
         #expect(chosen.chosenCard?.frontImage == flower.frontImage)
-        #expect(pickWhileOpen == .fichaDeck(.pinturas))
+        #expect(pickWhileOpen == .fichaDeck(.floresDeArgentina))
         #expect(page.preview == nil)
         #expect(page.step == .start)
-        #expect(page.pick == .fichaDeck(.pinturas))
+        #expect(page.pick == .fichaDeck(.floresDeArgentina))
         #expect(page.howFast == nil)
         #expect(try engine.cards() == [])
     }
 
-    // Pinturas is picked, and How fast? asks for it; back on the decks
-    // step, the page's engine adds Pinturas, then Flores de
-    // florería while its preview is open, as another device's cards would come
-    // in, and the page reads Ficha's decks again each time.
+    // Pinturas is picked, and How fast? asks for it; back on the folder Arte
+    // argentino, the page's engine adds Pinturas, then, in the folder
+    // Flores, Flores de florería while its preview is open, as another
+    // device's cards would come in, and the page reads Ficha's decks again
+    // each time.
     @Test(
-        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers, with its first card chosen, from which an arrow key moves, and the preview closes once the page no longer offers its deck",
-        .bug(id: 598), .bug(id: 640))
+        "the Welcome page's Preview… opens only on the decks step, on a deck the page offers in the folder open, with its first card chosen, from which an arrow key moves, and the preview closes once the page no longer offers its deck",
+        .bug(id: 598), .bug(id: 640), .bug(id: 651))
     func previewOpensOnTheDecksStepOnADeckOffered() async throws {
         let decks = try await fichaDecksInTheRepo()
         let pinturas = try #require(try decks[.pinturas]?.get())
@@ -242,6 +248,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.pinturas.folder)
         page.pickFichaDeck(.pinturas)
         page.goOn()
 
@@ -253,6 +260,10 @@ struct WelcomePageTests {
         page.previewFichaDeck(.pinturas)
         let onADeckNotOffered = page.preview
         page.previewFichaDeck(.floresDeFloreria)
+        let onADeckOfAnotherFolder = page.preview
+        page.goBack()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
+        page.previewFichaDeck(.floresDeFloreria)
         let firstChosen = page.preview?.chosenIndex
         page.movePreviewChoice(.down, tilesPerRow: 3)
         let belowIt = page.preview?.chosenIndex
@@ -261,6 +272,7 @@ struct WelcomePageTests {
 
         #expect(onHowFast == nil)
         #expect(onADeckNotOffered == nil)
+        #expect(onADeckOfAnotherFolder == nil)
         #expect(firstChosen == 0)
         #expect(belowIt == 3)
         #expect(page.preview == nil)
@@ -268,9 +280,9 @@ struct WelcomePageTests {
         #expect(page.pick == nil)
     }
 
-    // Pinturas is picked, and Pick This Deck acts with no preview open;
-    // then the user previews Flores de florería, and Pick This Deck
-    // picks it.
+    // Flores de Argentina is picked in the folder Flores, and Pick This
+    // Deck acts with no preview open; then the user previews Flores de
+    // florería, and Pick This Deck picks it.
     @Test(
         "the Welcome page's preview's Pick This Deck picks the deck it shows in place of the one picked, and closes it on the decks step, adding nothing, and with no preview open it changes nothing",
         .bug(id: 640))
@@ -278,7 +290,8 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
-        page.pickFichaDeck(.pinturas)
+        page.chooseFolder(FichaDeck.floresDeArgentina.folder)
+        page.pickFichaDeck(.floresDeArgentina)
         page.pickPreviewedDeck()
         let pickWithNoPreview = page.pick
         let stepWithNoPreview = page.step
@@ -287,7 +300,7 @@ struct WelcomePageTests {
 
         page.pickPreviewedDeck()
 
-        #expect(pickWithNoPreview == .fichaDeck(.pinturas))
+        #expect(pickWithNoPreview == .fichaDeck(.floresDeArgentina))
         #expect(stepWithNoPreview == .start)
         #expect(opened == .floresDeFloreria)
         #expect(page.pick == .fichaDeck(.floresDeFloreria))
@@ -311,6 +324,7 @@ struct WelcomePageTests {
         var steps = [page.step]
         page.goOn()
         steps.append(page.step)
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         steps.append(page.step)
@@ -346,6 +360,7 @@ struct WelcomePageTests {
         var steps = [page.step]
         page.goOn()
         steps.append(page.step)
+        page.chooseFolder(FichaDeck.palabrasLindas.folder)
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
         steps.append(page.step)
@@ -424,10 +439,12 @@ struct WelcomePageTests {
         var endedByLater = another.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         page.goOn()
         endedByLater.goOn()
+        endedByLater.chooseFolder(FichaDeck.floresDeFloreria.folder)
         endedByLater.pickFichaDeck(.floresDeFloreria)
         endedByLater.goOn()
         endedByLater.goOn()
@@ -476,6 +493,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         page.goOn()
@@ -521,6 +539,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         let offeredToPutItFirst = page.howFast?.offersPutItFirst ?? false
@@ -558,6 +577,7 @@ struct WelcomePageTests {
         time.advance(by: minutes(1))
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         let offeredToPutItFirst = page.howFast?.offersPutItFirst ?? false
@@ -591,6 +611,7 @@ struct WelcomePageTests {
         }
         var page = engine.openWelcomePage(firstLaunch(startsAtLogin: true), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.palabrasLindas.folder)
         page.pickFichaDeck(.palabrasLindas)
         page.goOn()
         page.goOn()
@@ -642,6 +663,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.previewFichaDeck(.floresDeFloreria)
         try engine.addFichaDeck(flores)
@@ -714,9 +736,9 @@ struct WelcomePageTests {
         #expect(page.failure == nil)
     }
 
-    // Palabras lindas is picked and Pinturas' preview open, on its
-    // first card, when a change brings none of Ficha's decks, then when
-    // Flores de florería's cards come in.
+    // In the folder Flores, Flores de Argentina is picked and Flores del
+    // mundo's preview open, on its first card, when a change brings none of
+    // Ficha's decks, then when Flores de florería's cards come in.
     @Test(
         "a change to the user's cards that leaves a deck the Welcome page offers keeps another deck's pick and preview as they were, and one that brings none of its decks changes nothing",
         .bug(id: 641))
@@ -726,8 +748,9 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
-        page.pickFichaDeck(.palabrasLindas)
-        page.previewFichaDeck(.pinturas)
+        page.chooseFolder(FichaDeck.floresDeArgentina.folder)
+        page.pickFichaDeck(.floresDeArgentina)
+        page.previewFichaDeck(.floresDelMundo)
         let opened = try #require(page.preview)
 
         page.cardsChanged()
@@ -738,11 +761,11 @@ struct WelcomePageTests {
         try engine.addFichaDeck(flores)
         page.cardsChanged()
 
-        #expect(pickAfterNothingCame == .fichaDeck(.palabrasLindas))
+        #expect(pickAfterNothingCame == .fichaDeck(.floresDeArgentina))
         #expect(previewAfterNothingCame == opened)
         #expect(offeredAfterNothingCame == FichaDeck.allCases)
         #expect(namedAfterNothingCame.isEmpty)
-        #expect(page.pick == .fichaDeck(.palabrasLindas))
+        #expect(page.pick == .fichaDeck(.floresDeArgentina))
         #expect(page.preview == opened)
         #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.alreadyYours == [.floresDeFloreria])
@@ -761,6 +784,7 @@ struct WelcomePageTests {
         var page = engine.openWelcomePage(
             firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
         page.goOn()
+        page.chooseFolder(FichaDeck.floresDeFloreria.folder)
         page.pickFichaDeck(.floresDeFloreria)
         page.goOn()
         let asked = try #require(page.howFast)
@@ -783,6 +807,240 @@ struct WelcomePageTests {
         #expect(page.fichaDecks.map(\.deck) == FichaDeck.allCases.filter { $0 != .floresDeFloreria })
         #expect(page.pick == nil)
         #expect(page.alreadyYours == [.floresDeFloreria])
+        #expect(page.failure == nil)
+    }
+
+    // Pinturas, Esculturas and Flores de florería are the user's before the
+    // page opens, as another device brought them; then a second page opens
+    // on an engine with every deck added.
+    @Test(
+        "the Welcome page's decks step offers first the folders of Ficha's decks the user hasn't added, in Ficha's order, each with its decks' emoji and how many of its decks and cards aren't added, and no folder whose decks the user all has",
+        .bug(id: 651))
+    func theDecksStepOffersTheFoldersFirst() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        func file(_ deck: FichaDeck) throws -> FichaDeckFile {
+            try #require(try decks[deck]?.get())
+        }
+        let argentina = try file(.floresDeArgentina)
+        let delMundo = try file(.floresDelMundo)
+        var all = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        all.goOn()
+        let offeredAll = all.folders
+        for deck in [FichaDeck.pinturas, .esculturas, .floresDeFloreria] {
+            try engine.addFichaDeck(try file(deck))
+        }
+        var some = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        some.goOn()
+        for deck in FichaDeck.allCases where ![.pinturas, .esculturas, .floresDeFloreria].contains(deck) {
+            try engine.addFichaDeck(try file(deck))
+        }
+        var none = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        none.goOn()
+
+        #expect(offeredAll.map(\.name) == ["Flores", "Arte argentino", "Palabras"])
+        #expect(
+            offeredAll.map { $0.decks.map(\.deck) } == [
+                [.floresDeArgentina, .floresDeFloreria, .floresDelMundo], [.pinturas, .esculturas],
+                [.palabrasLindas, .lunfardo, .originarias],
+            ])
+        let flores = try #require(offeredAll.first)
+        #expect(flores.emojis == flores.decks.compactMap(\.emoji))
+        #expect(flores.emojis.count == 3)
+        #expect(flores.cardCount == flores.decks.map(\.cardCount).reduce(0, +))
+        #expect(flores.cardCount > 0)
+        #expect(some.folders.map(\.name) == ["Flores", "Palabras"])
+        #expect(some.folders.first?.decks.map(\.deck) == [.floresDeArgentina, .floresDelMundo])
+        #expect(some.folders.first?.emojis == [argentina, delMundo].compactMap(\.emoji))
+        #expect(some.folders.first?.cardCount == argentina.cardCount + delMundo.cardCount)
+        #expect(some.openFolder == nil)
+        #expect(none.folders.isEmpty)
+        #expect(!none.saysDecksComeWithFicha)
+    }
+
+    // The user opens the folder Flores, tries a deck of Palabras, Make my
+    // own deck and Skip there, picks Flores del mundo, tries the folder
+    // Palabras, goes Back, and picks Make my own deck with the folders,
+    // where Back does nothing.
+    @Test(
+        "choosing a folder on the Welcome page shows its decks not added, in order, a deck is picked only from the folder open, Next is off until one is, another folder opens only from the folders, Back returns to them with no pick and does nothing there, and Skip and Make my own deck stay with the folders",
+        .bug(id: 651))
+    func choosingAFolderShowsItsDecksAndBackReturnsToTheFolders() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        try engine.addFichaDeck(try #require(try decks[.floresDeFloreria]?.get()))
+        var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.chooseOwnDeck(true)
+        page.nameOwnDeck("Mis palabras")
+
+        page.chooseFolder("Flores")
+        let open = page.openFolder
+        let shown = page.folder?.decks.map(\.deck)
+        let ownPickDropped = page.pick
+        let couldGoOnFirst = page.canGoOn
+        page.pickFichaDeck(.palabrasLindas)
+        let pickOfAnotherFolder = page.pick
+        page.chooseOwnDeck(true)
+        let ownInAFolder = page.pick
+        page.skip()
+        let stepAfterSkipInAFolder = page.step
+        page.pickFichaDeck(.floresDelMundo)
+        let picked = page.pick
+        let canGoOn = page.canGoOn
+        page.chooseFolder("Palabras")
+        let openAfterAnotherFolder = page.openFolder
+        let pickAfterAnotherFolder = page.pick
+        page.goBack()
+        let openAfterBack = page.openFolder
+        let folderAfterBack = page.folder
+        let pickAfterBack = page.pick
+        let stepAfterBack = page.step
+        page.chooseFolder("Esculturas")
+        let openOnANameNotAFolder = page.openFolder
+        page.chooseOwnDeck(true)
+        page.goBack()
+
+        #expect(open == "Flores")
+        #expect(shown == [.floresDeArgentina, .floresDelMundo])
+        #expect(ownPickDropped == nil)
+        #expect(!couldGoOnFirst)
+        #expect(pickOfAnotherFolder == nil)
+        #expect(ownInAFolder == nil)
+        #expect(stepAfterSkipInAFolder == .start)
+        #expect(picked == .fichaDeck(.floresDelMundo))
+        #expect(canGoOn)
+        #expect(openAfterAnotherFolder == "Flores")
+        #expect(pickAfterAnotherFolder == .fichaDeck(.floresDelMundo))
+        #expect(openAfterBack == nil)
+        #expect(folderAfterBack == nil)
+        #expect(pickAfterBack == nil)
+        #expect(stepAfterBack == .start)
+        #expect(openOnANameNotAFolder == nil)
+        #expect(page.pick == .ownDeck)
+        #expect(page.ownDeckName == "Mis palabras")
+        #expect(page.canGoOn)
+    }
+
+    // A folder's tile is pressed on the animation first. In the folder
+    // Palabras, Lunfardo is picked; the user previews Originarias, presses
+    // Back in it, and closes it with Done, then picks it with Pick This
+    // Deck; How fast? asks for it, and Back returns.
+    @Test(
+        "on the Welcome page, the preview's Done and Pick This Deck, and How fast?'s Back, return to the folder's decks, the pick kept, Back does nothing while the preview is open, and a folder opens only on the decks step",
+        .bug(id: 651))
+    func previewAndHowFastReturnToTheFoldersDecks() async throws {
+        var page = engine.openWelcomePage(
+            firstLaunch(startsAtLogin: false), fichaDecks: try await fichaDecksInTheRepo(), settings: settings)
+        page.chooseFolder("Palabras")
+        let openOnTheAnimation = page.openFolder
+        page.goOn()
+        page.chooseFolder("Palabras")
+        page.pickFichaDeck(.lunfardo)
+
+        page.previewFichaDeck(.originarias)
+        let previewing = page.preview?.deck
+        page.goBack()
+        let previewAfterBack = page.preview?.deck
+        let openAfterBackInThePreview = page.openFolder
+        page.closePreview()
+        let openAfterDone = page.openFolder
+        let pickAfterDone = page.pick
+        page.previewFichaDeck(.originarias)
+        page.pickPreviewedDeck()
+        let openAfterPick = page.openFolder
+        let pickAfterPick = page.pick
+        page.goOn()
+        let stepOfHowFast = page.step
+        page.goBack()
+
+        #expect(openOnTheAnimation == nil)
+        #expect(previewing == .originarias)
+        #expect(previewAfterBack == .originarias)
+        #expect(openAfterBackInThePreview == "Palabras")
+        #expect(openAfterDone == "Palabras")
+        #expect(pickAfterDone == .fichaDeck(.lunfardo))
+        #expect(openAfterPick == "Palabras")
+        #expect(pickAfterPick == .fichaDeck(.originarias))
+        #expect(stepOfHowFast == .howFast)
+        #expect(page.step == .start)
+        #expect(page.openFolder == "Palabras")
+        #expect(page.folder?.decks.map(\.deck) == [.palabrasLindas, .lunfardo, .originarias])
+        #expect(page.pick == .fichaDeck(.originarias))
+        #expect(page.canGoOn)
+    }
+
+    // In the folder Arte argentino, Pinturas is picked when its cards come
+    // into the page's engine, as iCloud would bring them; then Esculturas',
+    // the folder's last deck; then Flores de florería's, with the folders
+    // shown.
+    @Test(
+        "on the Welcome page, a deck that became the user's leaves its folder, which names it, and a folder with none after that returns the page to the folders, which name the deck",
+        .bug(id: 651))
+    func aDeckThatBecameTheUsersLeavesItsFolder() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.chooseFolder("Arte argentino")
+        page.pickFichaDeck(.pinturas)
+
+        try engine.addFichaDeck(try #require(try decks[.pinturas]?.get()))
+        page.cardsChanged()
+        let openThen = page.openFolder
+        let shownThen = page.folder?.decks.map(\.deck)
+        let pickThen = page.pick
+        let namedThen = page.namedAlreadyYours
+        try engine.addFichaDeck(try #require(try decks[.esculturas]?.get()))
+        page.cardsChanged()
+        let openAfterTheLast = page.openFolder
+        let foldersAfterTheLast = page.folders.map(\.name)
+        let namedAfterTheLast = page.namedAlreadyYours
+        page.chooseFolder("Flores")
+        let namedInFlores = page.namedAlreadyYours
+        try engine.addFichaDeck(try #require(try decks[.floresDeFloreria]?.get()))
+        page.cardsChanged()
+
+        #expect(openThen == "Arte argentino")
+        #expect(shownThen == [.esculturas])
+        #expect(pickThen == nil)
+        #expect(namedThen == [.pinturas])
+        #expect(openAfterTheLast == nil)
+        #expect(foldersAfterTheLast == ["Flores", "Palabras"])
+        #expect(namedAfterTheLast == [.pinturas, .esculturas])
+        #expect(namedInFlores.isEmpty)
+        #expect(page.openFolder == "Flores")
+        #expect(page.namedAlreadyYours == [.floresDeFloreria])
+        #expect(page.alreadyYours == [.floresDeFloreria, .pinturas, .esculturas])
+        #expect(page.step == .start)
+        #expect(page.failure == nil)
+    }
+
+    // The user opens the folder Flores, picks Flores de Argentina, and
+    // answers Not Now; Show Me a Card ends the page.
+    @Test(
+        "after one of Ficha's decks, picked in its folder on the Welcome page, the page's end adds it, and Shall we begin?'s Show Me a Card brings its first new card",
+        .bug(id: 651))
+    func aDeckPickedInItsFolderEndsWithItsFirstCard() async throws {
+        let decks = try await fichaDecksInTheRepo()
+        let flores = try #require(try decks[.floresDeArgentina]?.get())
+        var page = engine.openWelcomePage(firstLaunch(startsAtLogin: false), fichaDecks: decks, settings: settings)
+        page.goOn()
+        page.chooseFolder("Flores")
+        let shown = page.folder?.decks.map(\.deck)
+        page.pickFichaDeck(.floresDeArgentina)
+        page.goOn()
+        page.goOn()
+        page.answer(.notNow)
+        let first = try #require(page.firstCard)
+
+        page.showMeACard()
+
+        #expect(shown == [.floresDeArgentina, .floresDeFloreria, .floresDelMundo])
+        #expect(page.addedFichaDeck == .floresDeArgentina)
+        #expect(try engine.cards().count == flores.cardCount)
+        let card = try #require(try engine.cards().first { $0.id == first.cardID })
+        #expect(card.deck == FichaDeck.floresDeArgentina.name)
+        #expect(page.isOver)
+        #expect(page.startsReviewNow)
+        #expect(!page.opensCardsWindow)
         #expect(page.failure == nil)
     }
 

@@ -239,20 +239,38 @@ enum Window: String, CaseIterable {
     /// the setting on.
     case welcomeStill = "welcome-still"
     /// The Welcome page past its animation: "What do you want to
-    /// remember?", "These decks come with Ficha, ready to start. Pick one, or
-    /// make your own." (#638), with Ficha's decks as tiles, read from the
-    /// repo's `App/FichaDecks/`, in a row that scrolls sideways, three whole
-    /// in sight and the fourth's edge (#644), each with its emoji, name,
-    /// description, how many cards it brings and Preview…, Make my own deck,
-    /// Skip, and Next, off until a deck is picked.
+    /// remember?", "These decks come with Ficha, ready to start. Pick a
+    /// category, or make your own deck." (#638, #651), with the folders of
+    /// Ficha's decks, read from the repo's `App/FichaDecks/`, as tiles, two a
+    /// row, Flores, Arte argentino and Palabras, each with its decks' emoji,
+    /// its name and how many decks and cards it brings, as Flores' "3 decks
+    /// · 90 cards", then Make my own deck, Skip, and Next, off until a pick.
     case welcomeDecks = "welcome-decks"
     /// The same once Flores de florería's cards came into the tool's
     /// engine while the page was open, as iCloud brings them from another
     /// Mac where the user added it, and the page offered Ficha's decks again,
-    /// as the app's change to the cards has it do (#641): Flores de
-    /// florería's tile gone, the other seven left, and under them "You already
-    /// have Flores de florería.".
+    /// as the app's change to the cards has it do (#641): Flores' tile with
+    /// two decks and their cards, and under the tiles "You already have
+    /// Flores de florería.".
     case welcomeDecksAlreadyYours = "welcome-decks-already-yours"
+    /// The Welcome page's folders once every one of Ficha's decks was the
+    /// user's when it opened, as another Mac brought them (#651): "What do
+    /// you want to remember?", "Pick a category, or make your own deck.",
+    /// and Make my own deck as the one tile, Skip, and Next, off.
+    case welcomeDecksNone = "welcome-decks-none"
+    /// The Welcome page's folders once Make my own deck was picked and
+    /// named Mis palabras (#651): its tile picked, the name field under the
+    /// tiles, and Next on, which `--key return` presses, on to How fast?.
+    case welcomeOwnDeck = "welcome-own-deck"
+    /// The Welcome page's folder Flores, which its tile opens, since the
+    /// tool's clicks don't press buttons (#651): "Flores", "Pick your first
+    /// deck. The others wait in the Cards window, for whenever you want
+    /// them.", its three decks as tiles, each with its emoji, name,
+    /// description, how many cards it brings and Preview…, Flores de
+    /// Argentina picked, and Back, which `--key escape` presses, back to the
+    /// folders with nothing picked, and Next, which `--key return` presses,
+    /// on to How fast?.
+    case welcomeFolder = "welcome-folder"
     /// The Welcome page on How fast? when macOS already starts the real Ficha
     /// at login, once Make my own deck was picked and named Mis palabras: its
     /// Continue makes the deck and ends the page, since no question is left
@@ -272,7 +290,8 @@ enum Window: String, CaseIterable {
     /// once, on to Shall we begin?.
     case welcomeLogin = "welcome-login"
     /// The Welcome page's preview of Flores de florería, in the page in
-    /// place of its decks, which Preview… on the deck's tile opens, since the
+    /// place of the folder Flores' decks, which Preview… on the deck's tile
+    /// opens, since the
     /// tool's clicks don't press buttons (#598, #640): the deck's emoji and
     /// name, and its count of cards, at the top; its cards as tiles at the
     /// leading side, a dozen in view, and its first card, chosen as the
@@ -281,9 +300,9 @@ enum Window: String, CaseIterable {
     /// the flower's name in bold, its scientific name in green italics, its
     /// line and its credit, small and gray; from which `--key down` chooses
     /// the card below it, since the grid takes the keyboard as the preview
-    /// opens; and Done, which `--key escape` presses, back to the decks with
-    /// nothing picked, and Pick This Deck, which `--key return` presses, back
-    /// to the decks with Flores de florería picked.
+    /// opens; and Done, which `--key escape` presses, back to the folder's
+    /// decks with nothing picked, and Pick This Deck, which `--key return`
+    /// presses, back to them with Flores de florería picked.
     case welcomePreview = "welcome-preview"
     /// The same on Pinturas, with the card that draws tallest at the
     /// trailing side chosen, by its picture and its text, which the tool
@@ -883,14 +902,18 @@ func newUsersEngine() throws -> Engine {
 /// The Welcome page for the real Ficha on `model`'s engine, a new user's, as
 /// it opens the first time, asking whether it opens at login when `asks`
 /// says so, with Ficha's decks read from the repo, on `step`: its animation,
-/// moving as `animation` says; past it, Ficha's decks, without `arriving`
-/// once its cards came into the engine, as iCloud brings them, and the page
-/// offered the decks again, when it names a deck, or the preview in their
-/// place, open on `previewing` with its first card chosen, when it names a
-/// deck, or, when `choosingTallestCard`, the card that draws tallest at its
-/// trailing side, by its picture and its text (`tallestCard(in:)`); How
-/// fast?, once `picking`, one of Ficha's decks, or, when it's nil, the
-/// user's own deck, named Mis palabras, was picked and Next went on; whether
+/// moving as `animation` says; past it, the folders of Ficha's decks,
+/// without `arriving` once its cards came into the engine, as iCloud brings
+/// them, and the page offered the decks again, when it names a deck; the
+/// folder of `choosing`, with it picked, when it names a deck (#651); or
+/// the folders with Make my own deck picked and named Mis palabras, when
+/// `makingOwnDeck`; the folders of a user who has all of Ficha's decks
+/// already, when `allAdded`; or the preview in the folder's place, open on
+/// `previewing` with its first card chosen, when it names a deck, or, when
+/// `choosingTallestCard`, the card that draws tallest at its trailing side,
+/// by its picture and its text (`tallestCard(in:)`); How fast?, once
+/// `picking`, one of Ficha's decks, or, when it's nil, the user's own deck,
+/// named Mis palabras, was picked and Next went on; whether
 /// Ficha opens at login, once Next went on from How fast?, when the page
 /// asks; or Shall we begin?, once Not Now added the deck picked. A button's
 /// keyboard shortcut prints what the page did, as the app would take it. The
@@ -900,16 +923,22 @@ func newUsersEngine() throws -> Engine {
 func welcomeWindow(
     model: AppModel, asks: Bool, on step: WelcomePageState.Step = .intro,
     animation: WelcomeAnimation.Motion = .frozen(at: 0), picking deck: FichaDeck? = .palabrasLindas,
-    previewing: FichaDeck? = nil, choosingTallestCard: Bool = false, arriving: FichaDeck? = nil
+    previewing: FichaDeck? = nil, choosingTallestCard: Bool = false, arriving: FichaDeck? = nil,
+    choosing: FichaDeck? = nil, makingOwnDeck: Bool = false, allAdded: Bool = false
 ) throws -> NSWindow {
     let opening = AppOpening(appMayStartAtLogin: true, isSetUp: false, startsAtLogin: !asks, launch: .byHand)
     let decks = try fichaDecksInTheRepo(readBy: model.engine)
+    if allAdded {
+        for case .success(let file) in decks.values {
+            try model.engine.addFichaDeck(file)
+        }
+    }
     var page = model.engine.openWelcomePage(opening, fichaDecks: decks, settings: model.settings)
-    guard page.fichaDecks.count == FichaDeck.allCases.count else {
+    guard page.fichaDecks.count == (allAdded ? 0 : FichaDeck.allCases.count) else {
         throw RenderError(
             description: """
-                The Welcome page offers a new user \(page.fichaDecks.count) of Ficha's \
-                \(FichaDeck.allCases.count) decks, not all of them: fix offerFichaDecks(_:).
+                The Welcome page offers \(page.fichaDecks.count) of Ficha's \(FichaDeck.allCases.count) decks to \
+                a user who has \(allAdded ? "all" : "none") of them: fix offerFichaDecks(_:).
                 """)
     }
     guard page.step == .intro else {
@@ -948,6 +977,7 @@ func welcomeWindow(
     let picked = deck?.shownName ?? "the user's own deck"
     if [.howFast, .openAtLogin, .shallWeBegin].contains(step) {
         if let deck {
+            try openFolder(of: deck, on: &page)
             page.pickFichaDeck(deck)
         } else {
             page.chooseOwnDeck(true)
@@ -992,7 +1022,30 @@ func welcomeWindow(
                     """)
         }
     }
+    if makingOwnDeck {
+        page.chooseOwnDeck(true)
+        page.nameOwnDeck("Mis palabras")
+        guard page.asksForOwnDeckName, page.canGoOn else {
+            throw RenderError(
+                description: """
+                    The Welcome page's Make my own deck, named Mis palabras, didn't ask for its name or left Next \
+                    off: fix chooseOwnDeck(_:), nameOwnDeck(_:) or canGoOn.
+                    """)
+        }
+    }
+    if let choosing {
+        try openFolder(of: choosing, on: &page)
+        page.pickFichaDeck(choosing)
+        guard page.pick == .fichaDeck(choosing), page.canGoOn else {
+            throw RenderError(
+                description: """
+                    The Welcome page's folder \(choosing.folder) didn't pick \(choosing.shownName), or Next stayed \
+                    off: fix pickFichaDeck(_:) or canGoOn.
+                    """)
+        }
+    }
     if let previewing {
+        try openFolder(of: previewing, on: &page)
         page.previewFichaDeck(previewing)
         guard let opened = page.preview, opened.deck == previewing, opened.chosenIndex == 0 else {
             throw RenderError(
@@ -1049,6 +1102,19 @@ func welcomeWindow(
                 """)
     }
     return window
+}
+
+/// Opens, on `page`'s decks step, the folder that holds `deck`, as its tile
+/// does (#651), or stops and says why it didn't show the deck.
+func openFolder(of deck: FichaDeck, on page: inout WelcomePageState) throws(RenderError) {
+    page.chooseFolder(deck.folder)
+    guard page.folder?.decks.contains(where: { $0.deck == deck }) == true else {
+        throw RenderError(
+            description: """
+                The Welcome page's folder \(deck.folder) didn't open on its decks with \(deck.shownName) among them: \
+                fix chooseFolder(_:) or folders.
+                """)
+    }
 }
 
 /// The place, in the deck `page`'s preview shows, of the card that draws
@@ -1786,8 +1852,9 @@ func model(for name: Window) throws -> AppModel {
     case .menuNextCard: return try oneCardModel(hoursLater: 0)
     case .panelDoneTomorrow: return try lateInTheDayModel(meetingTwo: false)
     case .menuAllForToday: return try lateInTheDayModel(meetingTwo: true)
-    case .welcome, .welcomeStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeOneButton, .welcomeHowFast,
-        .welcomeLogin, .welcomePreview, .welcomePreviewTallest, .welcomeBegin:
+    case .welcome, .welcomeStill, .welcomeDecks, .welcomeDecksAlreadyYours, .welcomeDecksNone, .welcomeOwnDeck,
+        .welcomeFolder, .welcomeOneButton, .welcomeHowFast, .welcomeLogin, .welcomePreview, .welcomePreviewTallest,
+        .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
     case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
         let engine = try sampleEngine(at: .inMemory).engine
@@ -2084,6 +2151,10 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
     case .welcomeDecks: return try welcomeWindow(model: model, asks: true, on: .start)
     case .welcomeDecksAlreadyYours:
         return try welcomeWindow(model: model, asks: true, on: .start, arriving: .floresDeFloreria)
+    case .welcomeDecksNone: return try welcomeWindow(model: model, asks: true, on: .start, allAdded: true)
+    case .welcomeOwnDeck: return try welcomeWindow(model: model, asks: true, on: .start, makingOwnDeck: true)
+    case .welcomeFolder:
+        return try welcomeWindow(model: model, asks: true, on: .start, choosing: .floresDeArgentina)
     case .welcomeOneButton: return try welcomeWindow(model: model, asks: false, on: .howFast, picking: nil)
     case .welcomeHowFast: return try welcomeWindow(model: model, asks: true, on: .howFast)
     case .welcomeLogin:
