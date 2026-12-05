@@ -112,10 +112,11 @@ extension Scheduler {
 /// in whole days: `next`, what fsrs-rs works out for each rating, the memory
 /// it leaves and its interval; rounded, from a day to the longest interval,
 /// `longestIntervalInDays`; and fuzzed by `fuzzFactor`, from 0 up to 1, which
-/// picks where in Anki's range around each interval it falls.
+/// picks where in Anki's range around each interval it falls, or, when it's
+/// nil, not fuzzed, as the Welcome page shows a new card's spans (#664).
 struct GraduatedIntervals {
     let next: NextStates
-    let fuzzFactor: Double
+    let fuzzFactor: Double?
     let longestIntervalInDays: Int
 
     /// The days a way leaving its learning or relearning steps with `rating`
@@ -174,7 +175,13 @@ struct GraduatedIntervals {
     /// An interval of `days` in whole days, at least `minimum` and at most
     /// the longest interval, fuzzed as Anki fuzzes it: picked by the fuzz
     /// factor from `fuzzRange(of:atLeast:)`.
+    /// With no fuzz factor, the interval itself, rounded, within those
+    /// bounds.
     private func fuzzed(_ days: Double, atLeast minimum: Int) -> Int {
+        guard let fuzzFactor else {
+            let maximum = longestIntervalInDays
+            return min(max(Int(days.rounded()), min(minimum, maximum)), maximum)
+        }
         let range = fuzzRange(of: days, atLeast: minimum)
         return range.lowerBound + Int((fuzzFactor * Double(range.count)).rounded(.down))
     }

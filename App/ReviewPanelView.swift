@@ -1057,8 +1057,9 @@ struct ReviewPanelView: View {
     }
 
     /// What `button` is called, on a new way's first review when `isNew`:
-    /// the panel's own words, which the Welcome page's animation shows too
-    /// (`WelcomeAnimationView`).
+    /// the panel's own words, which the Welcome page's animation and its
+    /// step on what each answer does show too (`WelcomeAnimationView`,
+    /// `WelcomeAnswersView`).
     static func answerName(of button: AnswerButton, isNew: Bool) -> Text {
         switch (button, isNew) {
         case (.forgot, false):
