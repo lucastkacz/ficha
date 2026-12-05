@@ -71,6 +71,13 @@ public struct WidgetSettings: Sendable, Equatable {
         reviewsADay = settings.reviewsADay
     }
 
+    /// The settings the app hands over, with the reviews a day `reviewsADay`
+    /// says.
+    public init(reviewsADay: StoredReviewsADay?) {
+        cardsPerAppearance = 0
+        self.reviewsADay = StoredReviewsADay.reviewsADay(kept: reviewsADay)
+    }
+
     /// The settings with `cardsPerAppearance` cards per appearance and the
     /// reviews a day `reviewsADay` says, as the app hands them over, or
     /// Ficha's 20 when it handed none, as an app before #581 didn't: nil when
