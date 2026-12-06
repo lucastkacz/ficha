@@ -629,6 +629,24 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     none.cardsSeen === 0 && none.reviews === 0 && none.days === 0 && none.rememberedShare === null, none);
 }
 
+// CardSizeTests.aPictureGivesWayToTheText, twoPicturesShareTheRoom,
+// underNormalAPictureIsWhatTheSizeAsks and
+// withNoTallestAPictureIsWhatTheSizeAsks: in a panel 632 points tall at
+// most, a laptop's, a picture gives way to its card's text above 100% (#673).
+{
+  const { pictureHeight } = E;
+  const floor = 632 / 3;
+  check('at 180%, a picture is what the size asks while its card fits', near(pictureHeight(180, 632, 200, 1), 379.2), pictureHeight(180, 632, 200, 1));
+  check('at 180%, a card whose rest takes 312 points leaves its picture 320', near(pictureHeight(180, 632, 312, 1), 320), pictureHeight(180, 632, 312, 1));
+  check('at 180%, a picture stops at its height at 100%', near(pictureHeight(180, 632, 500, 1), floor), pictureHeight(180, 632, 500, 1));
+  check('the room is whole points, rounded down', near(pictureHeight(180, 632, 311.4, 1), 320), pictureHeight(180, 632, 311.4, 1));
+  check('a card with no picture: what the size asks', near(pictureHeight(180, 632, 900, 0), 379.2), pictureHeight(180, 632, 900, 0));
+  check('two pictures share the room, half each', near(pictureHeight(180, 632, 132, 2), 250), pictureHeight(180, 632, 132, 2));
+  check('two pictures stop at their height at 100%', near(pictureHeight(180, 632, 232, 2), floor), pictureHeight(180, 632, 232, 2));
+  check('under 100%, a picture is what the size asks', near(pictureHeight(80, 632, 600, 1), floor * 0.8), pictureHeight(80, 632, 600, 1));
+  check('with no tallest, a picture is what the size asks', pictureHeight(200, Infinity, 900, 1) === 560, pictureHeight(200, Infinity, 900, 1));
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');
