@@ -32,6 +32,10 @@ struct EngineMessagesTests {
         .soundsFolder, .unreadableFile("Capitales.ficha", .cannotOpen),
         .unreadableFile("Capitales.zip", .notADeckFile), .unreadableFile("Capitales.ficha", .damagedDeckFile),
         .unwritableFile("Capitales.ficha"), .fichaDeckMissing("Pinturas"), .descriptionTooLong,
+        .unreadableCardsFile("palabras.csv", .cannotOpen), .unreadableCardsFile("palabras.csv", .notUTF8),
+        .unreadableCardsFile("palabras.csv", .empty), .unreadableCardsFile("palabras.csv", .noTwoColumns),
+        .unreadableCardsFile("palabras.csv", .unreadableHeaders), .unreadablePastedCards(.empty),
+        .unreadablePastedCards(.noTwoColumns), .unreadablePastedCards(.unreadableHeaders),
     ]
 
     @Test("the samples hold every case of the engine's errors, nested ones included")
@@ -72,6 +76,8 @@ private enum ErrorCase: CaseIterable {
     case backupsFolder, notAnImage, notASound, soundConversion, unreadableFileForSide, noSuchFile, fileNotInDownloads
     case fileNotAnImage, fileNotASound, notAnImageOrSound, noFileNamed, imagesFolder, soundsFolder
     case cannotOpen, notADeckFile, damagedDeckFile, unwritableFile, fichaDeckMissing, descriptionTooLong
+    case cardsFileCannotOpen, cardsFileNotUTF8, cardsFileEmpty, cardsFileNoTwoColumns, cardsFileUnreadableHeaders
+    case pastedCardsEmpty, pastedCardsNoTwoColumns, pastedCardsUnreadableHeaders
 
     init(_ error: EngineError) {
         self =
@@ -136,6 +142,14 @@ private enum ErrorCase: CaseIterable {
             case .unwritableFile: .unwritableFile
             case .fichaDeckMissing: .fichaDeckMissing
             case .descriptionTooLong: .descriptionTooLong
+            case .unreadableCardsFile(_, .cannotOpen): .cardsFileCannotOpen
+            case .unreadableCardsFile(_, .notUTF8): .cardsFileNotUTF8
+            case .unreadableCardsFile(_, .empty): .cardsFileEmpty
+            case .unreadableCardsFile(_, .noTwoColumns): .cardsFileNoTwoColumns
+            case .unreadableCardsFile(_, .unreadableHeaders): .cardsFileUnreadableHeaders
+            case .unreadablePastedCards(.empty): .pastedCardsEmpty
+            case .unreadablePastedCards(.noTwoColumns): .pastedCardsNoTwoColumns
+            case .unreadablePastedCards(.unreadableHeaders): .pastedCardsUnreadableHeaders
             }
     }
 }

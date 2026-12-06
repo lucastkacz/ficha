@@ -1670,6 +1670,14 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "Ficha couldn't read the lines at the top of the pasted text that start with #. Fix them or take them out, and paste again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "Ficha couldn't read the lines at the top of “%@” that start with #. Fix them or take them out, and try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "Ficha couldn't read “%@”. Check that the file is still there and that you can open it, and try again." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -2717,6 +2725,14 @@
     "No limit" : {
       "comment" : "Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes."
     },
+    "No line of the pasted text has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and paste again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "No line of “%@” has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "No reviews yet" : {
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."
     },
@@ -3353,6 +3369,10 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "There's no text to paste. Copy the rows of a spreadsheet, or lines with a front and a back separated by a tab, a comma or a semicolon, and paste again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "These decks come with %@, ready to start. Pick a category, or make your own deck." : {
       "comment" : "On the Welcome page, under What do you want to remember? and over the folders of the decks that come with the app, which it calls categories, while it offers one of those decks. The name is the app's."
     },
@@ -3738,6 +3758,10 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "“%@” holds no text. Choose a file with a card on each line, its front and its back separated by a tab, a comma or a semicolon." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "“%@” is Default's name, and Default holds the cards no other deck does, so nothing changed. To move cards there, pick Default; to make a deck, write another name." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -3755,6 +3779,10 @@
       "extractionState" : "manual"
     },
     "“%@” isn't pinned, maybe since another of your devices unpinned it, so nothing moved. Pin it first." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” isn't saved as UTF-8 text, which Ficha reads. In Excel, save it as CSV UTF-8 (Comma delimited); in Numbers or another app, export it as CSV in Unicode (UTF-8). Then import that file." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },

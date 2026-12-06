@@ -201,6 +201,13 @@ public enum EngineError: Error, Equatable {
     /// it can't be added: the copy of the app is damaged, and installing it
     /// again brings the file back.
     case fichaDeckMissing(String)
+    /// The text file with this name, which Import Cards… was given, brings no
+    /// card, for the reason the problem gives, so nothing was read from it
+    /// (#674).
+    case unreadableCardsFile(String, CardsTextProblem)
+    /// The text pasted into Import Cards… brings no card, for the reason the
+    /// problem gives (#674).
+    case unreadablePastedCards(PastedCardsProblem)
 }
 
 extension EngineError: LocalizedError {
@@ -573,6 +580,10 @@ extension EngineError: LocalizedError {
                 add it.
                 """
             )
+        case .unreadableCardsFile(let name, let problem):
+            problem.message(forFileNamed: name)
+        case .unreadablePastedCards(let problem):
+            problem.message
         }
     }
 }
@@ -595,6 +606,73 @@ extension DeckFileProblem {
                 """
                 Ficha couldn't read the deck in “\(name)”: the file may be damaged. Ask whoever sent it for the \
                 deck again, and open that.
+                """
+            )
+        }
+    }
+}
+
+extension CardsTextProblem {
+    /// What happened to the text file named `name`, and what to do about it.
+    fileprivate func message(forFileNamed name: String) -> LocalizedStringResource {
+        switch self {
+        case .cannotOpen:
+            LocalizedStringResource("Ficha couldn't open “\(name)”. Check that the file is still there, and try again.")
+        case .notUTF8:
+            LocalizedStringResource(
+                """
+                “\(name)” isn't saved as UTF-8 text, which Ficha reads. In Excel, save it as CSV UTF-8 (Comma \
+                delimited); in Numbers or another app, export it as CSV in Unicode (UTF-8). Then import that file.
+                """
+            )
+        case .empty:
+            LocalizedStringResource(
+                """
+                “\(name)” holds no text. Choose a file with a card on each line, its front and its back separated by \
+                a tab, a comma or a semicolon.
+                """
+            )
+        case .noTwoColumns:
+            LocalizedStringResource(
+                """
+                No line of “\(name)” has a front and a back. Put a card on each line, its front and its back \
+                separated by a tab, a comma or a semicolon, and try again.
+                """
+            )
+        case .unreadableHeaders:
+            LocalizedStringResource(
+                """
+                Ficha couldn't read the lines at the top of “\(name)” that start with #. Fix them or take them out, \
+                and try again.
+                """
+            )
+        }
+    }
+}
+
+extension PastedCardsProblem {
+    /// What happened to the pasted text, and what to do about it.
+    fileprivate var message: LocalizedStringResource {
+        switch self {
+        case .empty:
+            LocalizedStringResource(
+                """
+                There's no text to paste. Copy the rows of a spreadsheet, or lines with a front and a back \
+                separated by a tab, a comma or a semicolon, and paste again.
+                """
+            )
+        case .noTwoColumns:
+            LocalizedStringResource(
+                """
+                No line of the pasted text has a front and a back. Put a card on each line, its front and its back \
+                separated by a tab, a comma or a semicolon, and paste again.
+                """
+            )
+        case .unreadableHeaders:
+            LocalizedStringResource(
+                """
+                Ficha couldn't read the lines at the top of the pasted text that start with #. Fix them or take \
+                them out, and paste again.
                 """
             )
         }

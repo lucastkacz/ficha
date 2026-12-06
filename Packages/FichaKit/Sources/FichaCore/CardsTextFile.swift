@@ -96,9 +96,14 @@ public enum CardsTextFile {
     /// sound by a file that isn't found leaves the line out, and one with
     /// something else comes in without that file. Without them, as for a
     /// text file alone, no file is found. A sound takes a while to come in,
-    /// so `sounds` may wait.
+    /// so `sounds` may wait. With `frontAndBackAlone`, as Import Cards…
+    /// reads a text into a deck (#674, ADR 0058), a file without a
+    /// `#columns` header gives its first two columns as the front and the
+    /// back, and leaves the rest out, where it would read a third, a fourth
+    /// and a fifth as the tags, the type and the source; one with the header
+    /// reads what it names.
     public static func read(
-        _ data: Data, images: (String) -> ImageLookup = { _ in .missing },
+        _ data: Data, frontAndBackAlone: Bool = false, images: (String) -> ImageLookup = { _ in .missing },
         sounds: (String) async -> SoundLookup = { _ in .missing }
     ) async throws(CardsFileProblem) -> ImportReading {
         guard let text = String(validating: data, as: UTF8.self) else {

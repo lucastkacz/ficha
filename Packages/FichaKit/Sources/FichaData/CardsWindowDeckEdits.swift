@@ -61,6 +61,9 @@ extension CardsWindowState {
         case emoji
         /// Description….
         case description
+        /// Import Cards…, which brings a text file's cards, or pasted text's,
+        /// into the deck (#674).
+        case importCards
         /// Share Deck….
         case shareDeck
         /// Delete….
