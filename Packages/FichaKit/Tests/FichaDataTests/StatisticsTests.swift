@@ -534,3 +534,54 @@ struct StatisticsTests {
         #expect(fromOutside == "dos")
     }
 }
+
+/// A line of the list as a generated case makes it: its kind, 0 met in the
+/// reviews, 1 new, 2 flagged and 3 set aside, and when a met card is due, or
+/// nil while neither of its ways has a time.
+private struct GeneratedLine: CustomStringConvertible {
+    let kind: Int
+    let due: Date?
+
+    /// Where it sorts, as the state gives it.
+    var order: StatisticsState.CardLine.BackOrder {
+        let back: StatisticsState.CardLine.Back =
+            switch kind {
+            case 0: due.map { .inReviews(.today(at: $0)) } ?? .inReviews(.outOfReviews)
+            case 1: .new
+            case 2: .flagged
+            default: .setAside
+            }
+        return StatisticsState.CardLine.BackOrder(of: back, due: due)
+    }
+
+    var description: String {
+        "kind \(kind) due \(due.map(String.init(describing:)) ?? "never")"
+    }
+
+    /// Whether it comes before `other` by the rule: a kind before the next,
+    /// and of two met cards, the one due sooner, one with no time last.
+    func comesBefore(_ other: Self) -> Bool {
+        guard kind == other.kind else {
+            return kind < other.kind
+        }
+        return kind == 0 && (due ?? .distantFuture) < (other.due ?? .distantFuture)
+    }
+}
+
+/// SplitMix64: numbers that look random, the same for the same seed in
+/// every run.
+private struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: Int) {
+        state = UInt64(truncatingIfNeeded: seed)
+    }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
+    }
+}
