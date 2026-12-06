@@ -250,6 +250,42 @@ struct StatisticsTests {
         #expect(levels.allSatisfy { $0 == 0 })
     }
 
+    // Weeks from Sunday: today, Wednesday the 28th, ends the last, which
+    // started on Sunday the 25th; the first starts on Sunday, August 9.
+    @Test(
+        "the arrow keys go a day up and down and a week sideways, to today from a weekday its week hasn't reached, and stay at the ends",
+        .bug(id: 682))
+    func theArrowKeysMoveThroughTheDays() throws {
+        var fromSunday = calendar
+        fromSunday.firstWeekday = 1
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], now: try october(28, at: 10), calendar: fromSunday, dayStartsAtHour: 4)
+        let firstDay = try midnight(of: 9, month: 8)
+        let the21st = try midnight(of: 21)
+        let the23rd = try midnight(of: 23)
+        let the24th = try midnight(of: 24)
+        let the25th = try midnight(of: 25)
+        let the26th = try midnight(of: 26)
+        let the27th = try midnight(of: 27)
+        let today = try midnight(of: 28)
+
+        func move(_ step: ReviewCalendar.Move, from day: Date?) -> Date? {
+            grid.day(step, from: day).map(\.day)
+        }
+
+        #expect(move(.dayBefore, from: nil) == today)
+        #expect(move(.dayBefore, from: today) == the27th)
+        #expect(move(.dayAfter, from: the24th) == the25th)
+        #expect(move(.weekBefore, from: today) == the21st)
+        #expect(move(.weekAfter, from: the21st) == today)
+        #expect(move(.weekAfter, from: the23rd) == today)
+        #expect(move(.dayAfter, from: today) == today)
+        #expect(move(.weekAfter, from: the26th) == the26th)
+        #expect(move(.weekBefore, from: firstDay) == firstDay)
+        #expect(move(.dayBefore, from: firstDay) == firstDay)
+        #expect(ReviewCalendar(weeks: []).day(.dayAfter, from: today) == nil)
+    }
+
     // Its first review, again, met the card; the next again was on its
     // first learning step.
     @Test(

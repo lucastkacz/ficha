@@ -389,15 +389,17 @@ enum Window: String, CaseIterable {
     case diagnostics
     /// The Statistics window on All decks, as the menu's Statistics… opens
     /// it, on the sample cards' twelve days of reviews, which the tool
-    /// makes as it loads them (`sampleEngine(at:)`): the pop-up, and the
-    /// four numbers, cards seen, answers, remembered and days (#675).
+    /// makes as it loads them (`sampleEngine(at:)`): the pop-up, the four
+    /// numbers, cards seen, answers, remembered and days (#675), and the
+    /// calendar of the last 12 weeks under them, green on the days with
+    /// answers (#682).
     case statistics
     /// The same on Idiomas › Español, as its Statistics… in the Cards
-    /// window opens it: the deck's own numbers.
+    /// window opens it: the deck's own numbers and days.
     case statisticsDeck = "statistics-deck"
     /// The same on the sample cards with no review yet, as a new user's:
-    /// zeros, a dash for remembered, and "These fill in as you answer
-    /// cards." under them.
+    /// zeros, a dash for remembered, "These fill in as you answer cards."
+    /// under them, and every day of the calendar gray.
     case statisticsEmpty = "statistics-empty"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below

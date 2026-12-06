@@ -7,19 +7,22 @@ import SwiftUI
 /// it four numbers of what's picked, since the first review in the log: the
 /// cards seen, the answers, the share remembered, or a dash while there's
 /// none, and the days with an answer, by Ficha's day. With no review yet, a
-/// line under them says they fill in as the user answers cards. Under them
-/// goes the calendar of the days reviewed (#682), and then the hardest cards
-/// (#683). `StatisticsState` decides what the window offers and shows, and
-/// the view draws it. It reads again whenever the engine says the cards or
+/// line under them says they fill in as the user answers cards. Under them,
+/// the calendar of the days the user answered, its last 12 weeks
+/// (`StatisticsCalendarView`, #682), and then the hardest cards (#683).
+/// `StatisticsState` decides what the window offers and shows, and the view
+/// draws it. It reads again whenever the engine says the cards or
 /// their review log changed, as when a review is logged, from the app or the
 /// `ficha` CLI, and picks the deck a deck's Statistics… asks for while it's
 /// open (`AppModel.deckToOpenStatisticsOn`). It draws at the app's size (ADR
 /// 0056), within its screen, where what doesn't fit scrolls. The pop-up
 /// takes the keyboard as any pop-up does: Tab, while macOS's Keyboard
-/// navigation setting is on, and Space opens it.
+/// navigation setting is on, and Space opens it; the calendar takes it next,
+/// and its arrow keys move through its days.
 struct StatisticsView: View {
     let model: AppModel
-    /// What the pop-up picked, the decks it offers, and the numbers.
+    /// What the pop-up picked, the decks it offers, the numbers and the
+    /// calendar.
     @State private var state: StatisticsState
 
     /// The content for the user's cards in `model`, opening with `state`, as
@@ -58,8 +61,8 @@ struct StatisticsView: View {
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // The calendar of the days reviewed (#682) and the hardest
-                // cards (#683) go here, under the numbers.
+                StatisticsCalendarView(calendar: state.reviewCalendar)
+                // The hardest cards (#683) go here, under the calendar.
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)

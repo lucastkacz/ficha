@@ -69,6 +69,39 @@
         }
       }
     },
+    "%@ · %lld answers" : {
+      "comment" : "What pointing at a day of the Statistics window's calendar shows, and VoiceOver says of it: the day's date, as the system writes it, like “Tuesday, October 6”, and the answers it had, like “Tuesday, October 6 · 14 answers”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %#@answers@"
+          },
+          "substitutions" : {
+            "answers" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg answer"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg answers"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ · %lld decks · %lld cards" : {
       "comment" : "In How fast?, under the name of one of Ficha's folders, after its Add All…: the folder's name, how many of its decks the user hasn't added, and how many cards would come in from them.",
       "localizations" : {
@@ -995,6 +1028,9 @@
     },
     "Answers" : {
       "comment" : "In the Statistics window, under the number of times the user answered a card, in all decks or the deck picked."
+    },
+    "Answers by day" : {
+      "comment" : "What VoiceOver names the Statistics window's calendar, a cell for each day of its last weeks, greener the more answers the day had."
     },
     "Apps using the microphone" : {
       "comment" : "In Diagnostics: which apps use a microphone."

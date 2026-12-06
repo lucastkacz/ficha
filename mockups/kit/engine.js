@@ -441,6 +441,14 @@
     statistics(id) {
       return statisticsNumbers(id == null ? this.state.cards : this.deckCards(id), this.settings);
     }
+    /**
+     * The Statistics window's calendar of the deck `id`, or of every card
+     * when it's null, at the toy's time, its weeks from Sunday (#682).
+     */
+    reviewCalendar(id, firstWeekday = 1) {
+      const cards = id == null ? this.state.cards : this.deckCards(id);
+      return reviewCalendar(cards, this.state.now, this.settings, firstWeekday);
+    }
     /** Every deck a card is in, its home first (#622). */
     cardDecks(card) {
       return [card.deckId, ...(card.alsoIn || [])];
@@ -1211,6 +1219,57 @@
     return Math.max(at100, room >= asked ? asked : Math.floor(room));
   }
 
+  /** The local midnight of the calendar day Ficha's day `t` is in started on. */
+  const calendarDayOf = (t, s = SETTINGS) => {
+    const d = new Date(startOfDay(t, s));
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+
+  /**
+   * The answers on each Ficha's day (#682), as FichaCore's
+   * `Statistics.reviewsByDay` counts them, over `cards`' review logs: one
+   * `{ day, reviews }` for each calendar day from the local midnight
+   * `firstDay` through `lastDay`, in order, a day with none too, a review
+   * counting on the calendar day its Ficha's day started on, so 3:00 counts
+   * for the day before from 4:00.
+   */
+  const reviewsByDay = (cards, firstDay, lastDay, s = SETTINGS) => {
+    const on = new Map();
+    for (const card of cards) {
+      for (const entry of card.reviewLog || []) {
+        const day = calendarDayOf(entry.t, s);
+        on.set(day, (on.get(day) || 0) + 1);
+      }
+    }
+    const days = [];
+    for (const d = new Date(firstDay); d.getTime() <= lastDay; d.setDate(d.getDate() + 1)) {
+      days.push({ day: d.getTime(), reviews: on.get(d.getTime()) || 0 });
+    }
+    return days;
+  };
+
+  /**
+   * The Statistics window's calendar (#682), as FichaCore's
+   * `Statistics.reviewCalendar` and `ReviewCalendar.level(of:)` work it
+   * out: 12 weeks, each from `firstWeekday`, 1 for Sunday as Foundation
+   * counts, the last ending on today's Ficha's day at `now`, with no day
+   * after it, and `level(day)`, 0, gray, with no answer, else 1 to 3, three
+   * times its answers over the busiest day's, rounded up.
+   */
+  const reviewCalendar = (cards, now, s = SETTINGS, firstWeekday = 1) => {
+    const today = calendarDayOf(now, s);
+    const first = new Date(today);
+    const into = (first.getDay() + 1 - firstWeekday + 7) % 7;
+    first.setDate(first.getDate() - into - 7 * 11);
+    const days = reviewsByDay(cards, first.getTime(), today, s);
+    const weeks = [];
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+    const busiest = Math.max(0, ...days.map((d) => d.reviews));
+    const level = (day) => (day.reviews && busiest ? Math.min(3, Math.ceil((3 * day.reviews) / busiest)) : 0);
+    return { weeks, level };
+  };
+
   root.FichaEngine = {
     MINUTE,
     pictureHeight,
@@ -1233,6 +1292,8 @@
     seeded,
     pretendRating,
     statisticsNumbers,
+    reviewsByDay,
+    reviewCalendar,
     ToyFicha,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

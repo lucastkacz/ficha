@@ -77,8 +77,6 @@ public struct StatisticsState: Sendable {
     /// The calendar of the days what's picked was reviewed, its last 12
     /// weeks to today's Ficha's day, from the engine's calendar's first
     /// weekday (#682), as last read: no week until the first read.
-    ///
-    /// A stub until #682 fills it on each read.
     public private(set) var reviewCalendar = ReviewCalendar(weeks: [])
     /// Hardest cards: the five cards of what's picked forgotten most, in
     /// `lines`' order, fewer when fewer were forgotten, and none when none
@@ -162,8 +160,11 @@ public struct StatisticsState: Sendable {
         if case .deck(let deck) = picked, !decks.contains(deck) {
             picked = .allDecks
         }
+        let cards = cardIDs(of: reading.cards)
         numbers = Statistics.numbers(
-            of: reading.log, cards: cardIDs(of: reading.cards), calendar: engine.calendar,
+            of: reading.log, cards: cards, calendar: engine.calendar, dayStartsAtHour: reading.dayStartsAtHour)
+        reviewCalendar = Statistics.reviewCalendar(
+            of: reading.log, cards: cards, now: engine.now, calendar: engine.calendar,
             dayStartsAtHour: reading.dayStartsAtHour)
     }
 
