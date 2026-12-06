@@ -44,8 +44,9 @@ enum Window: String, CaseIterable {
     case cardsEmpty = "cards-empty"
     /// The Cards window on Recetas, a deck with no card the tool makes beside
     /// the sample's: "No cards in Recetas", "Add its first card." and New
-    /// Card, prominent, in the grid's place, and at the sidebar's foot, under
-    /// New Deck… and New Folder…, the row Open Deck… with ⌘O (#660).
+    /// Card, prominent, with Import Cards… beside it (#674), in the grid's
+    /// place, and at the sidebar's foot, under New Deck… and New Folder…, the
+    /// row Open Deck… with ⌘O (#660).
     case cardsEmptyDeck = "cards-empty-deck"
     /// The Cards window on Idiomas › Español with Import Cards…'s sheet over
     /// it, as the deck's menu opens it, which the tool can't open (#674): its
@@ -129,8 +130,8 @@ enum Window: String, CaseIterable {
     /// A deck's menu in the Cards window, Idiomas › Español's, as its row's
     /// context menu in the sidebar and the Actions menu above the grid hold
     /// it, its content drawn in a window, since the tool can't open the menu:
-    /// only the deck's own actions, Move to Folder ▸, Description… and Share
-    /// Deck… among them, with neither New Deck… nor Open Deck… (#606, ADR
+    /// only the deck's own actions, Move to Folder ▸, Description…, Import
+    /// Cards… (#674) and Share Deck… among them, with neither New Deck… nor Open Deck… (#606, ADR
     /// 0052).
     case cardsDeckMenu = "cards-deck-menu"
     /// The Cards window on the folder Idiomas with the New Folder sheet over

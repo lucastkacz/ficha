@@ -55,6 +55,12 @@ struct ImportCardsSheet: View {
             .scaledFont(.title3, weight: .semibold)
             if let preview = sheet.preview {
                 previewContent(preview)
+                    .overlay {
+                        if sheet.isReading {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
             } else {
                 box
             }
@@ -158,7 +164,7 @@ struct ImportCardsSheet: View {
                     if let chosen = preview.chosenIndex, preview.yours.contains(chosen) {
                         FichaDeckGrid.alreadyYours
                             .scaledFont(.callout)
-                        .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .scaledFrame(width: 260)
@@ -189,7 +195,7 @@ struct ImportCardsSheet: View {
             Text(verbatim: sourceLine(preview))
             Text(verbatim: countLine(preview))
                 .foregroundStyle(.secondary)
-            if let finish = preview.finish, preview.canImport {
+            if let finish = preview.finish {
                 Text(
                     "With them, \(Deck.shownName(sheet.deck)) is on track for \(finish.text).",
                     comment: """
@@ -271,7 +277,7 @@ struct ImportCardsSheet: View {
             }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.defaultAction)
-            .disabled(sheet.preview?.canImport != true || sheet.isReading)
+            .disabled(!sheet.canImport)
         }
     }
 

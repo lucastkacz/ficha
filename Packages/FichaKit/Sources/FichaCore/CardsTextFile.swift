@@ -1,10 +1,12 @@
 import Foundation
 
 /// The text file of cards a deck's `.ficha` holds, as Ficha writes and reads
-/// it, in the shape of Anki's "Notes in Plain Text": UTF-8 text, one card
-/// per line, its columns separated by tabs, commas or semicolons, with a
-/// field in quotes when it holds the separator, a quote or a line break,
-/// and a quote inside it doubled. Its columns are, in order, the card's
+/// it, and a text Import Cards… is given, a CSV, TSV or text file or pasted
+/// text, of which it reads the front and the back alone (ADR 0058), in the
+/// shape of Anki's "Notes in Plain Text": UTF-8 text, one card per line,
+/// its columns separated by tabs, commas or semicolons, with a field in
+/// quotes when it holds the separator, a quote or a line break, and a quote
+/// inside it doubled. Its columns are, in order, the card's
 /// front, back, tags, type and source, of which a line may leave out the
 /// last three. The type is one of the four
 /// Ficha comes with, by its raw value, or a user type, by its name, as

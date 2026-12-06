@@ -104,7 +104,7 @@ struct FichaDeckGrid: View {
                     if yours.contains(tile.id) {
                         Self.alreadyYours
                             .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .onTapGesture {

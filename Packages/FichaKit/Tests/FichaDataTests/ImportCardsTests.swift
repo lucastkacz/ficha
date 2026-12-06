@@ -267,4 +267,111 @@ final class ImportCardsTests {
         #expect(window.menu(forDeck: FichaDeck.pinturas.name) == nil)
         #expect(onFichaDeck == nil)
     }
+
+    @Test(
+        "a text whose headers Ficha can't follow, a file gone, and pasted rows from a spreadsheet, with tabs and no headers, each read as they say",
+        .bug(id: 674))
+    func headersAFileGoneAndSpreadsheetRows() async throws {
+        try engine.create(try content("thanks", "gracias"))
+        var window = sheet(on: Deck.defaultName)
+
+        try await give(&window, "#separator:nope\nhola,hello\n")
+        let pastedHeaders = window.importSheet?.problem
+        try await give(&window, "#separator:nope\nhola,hello\n", asFile: "raro.csv")
+        let fileHeaders = window.importSheet?.problem
+        let gone = window.readCardsFile(folder.appending(path: "ninguno.csv"))
+        let goneWork = try #require(gone)
+        window.finishCardsText(await goneWork.run())
+        let goneProblem = window.importSheet?.problem
+        try await give(&window, "perro\tdog\ngato\tcat\n")
+        let rows = try #require(window.importSheet)
+
+        #expect(pastedHeaders == .unreadablePastedCards(.unreadableHeaders))
+        #expect(fileHeaders == .unreadableCardsFile("raro.csv", .unreadableHeaders))
+        #expect(goneProblem == .unreadableCardsFile("ninguno.csv", .cannotOpen))
+        #expect(rows.problem == nil)
+        #expect(!rows.firstRowIsTitles)
+        #expect(rows.preview?.tiles.map(\.front) == ["perro", "gato"])
+        #expect(rows.canImport)
+    }
+
+    @Test(
+        "a text that can't be read after a preview takes the preview away and turns Import off, and a text read while another is read waits, the last one standing",
+        .bug(id: 674))
+    func anErrorAfterAPreviewAndAReadReplaced() async throws {
+        try engine.create(try content("thanks", "gracias"), deck: "Inglés")
+        var window = sheet(on: "Inglés")
+
+        try await give(&window, "perro,dog\n")
+        let first = window.readPastedCards("gato,cat\n")
+        let whileReading = try #require(window.importSheet)
+        let second = window.readPastedCards("pájaro,bird\n")
+        let firstWork = try #require(first)
+        let secondWork = try #require(second)
+        window.finishCardsText(await secondWork.run())
+        window.finishCardsText(await firstWork.run())
+        let afterBoth = try #require(window.importSheet)
+        try await give(&window, "solo una cosa")
+        let afterError = try #require(window.importSheet)
+        let imported = window.importChosenCards()
+
+        #expect(whileReading.isReading)
+        #expect(!whileReading.canImport)
+        #expect(afterBoth.preview?.tiles.map(\.front) == ["pájaro"])
+        #expect(!afterBoth.isReading)
+        #expect(afterError.preview == nil)
+        #expect(afterError.problem == .unreadablePastedCards(.noTwoColumns))
+        #expect(!afterError.canImport)
+        #expect(!imported)
+        #expect(try engine.cards().count == 1)
+    }
+
+    @Test(
+        "Swap keeps the card chosen and trades a blank front for a blank back among the lines left out; a first line left out isn't guessed as titles, and First row is titles leaves it out; the arrows choose among the cards",
+        .bug(id: 674))
+    func swapTitlesAndTheChosenCard() async throws {
+        try engine.create(try content("thanks", "gracias"), deck: "Inglés")
+        var window = sheet(on: "Inglés")
+
+        try await give(&window, "Front\nuno,one\ndos,two\ntres,three\n,vacío\n")
+        let read = try #require(window.importSheet)
+        window.moveImportChoice(.forward, tilesPerRow: 2)
+        let moved = window.importSheet?.preview?.chosenIndex
+        window.chooseImportCard(2)
+        window.setImportSwapped(true)
+        let swapped = try #require(window.importSheet?.preview)
+        window.setFirstRowIsTitles(true)
+        let titled = try #require(window.importSheet?.preview)
+
+        #expect(!read.firstRowIsTitles)
+        #expect(read.preview?.chosenIndex == 0)
+        #expect(
+            read.preview?.leftOut == [
+                LeftOutLine(line: 1, reason: .oneColumn), LeftOutLine(line: 5, reason: .blankFront),
+            ])
+        #expect(moved == 1)
+        #expect(swapped.chosenIndex == 2)
+        #expect(swapped.chosenCard?.front == "three")
+        #expect(swapped.leftOut.last == LeftOutLine(line: 5, reason: .blankBack))
+        #expect(titled.tiles.map(\.front) == ["one", "two", "three"])
+        #expect(titled.leftOut == [LeftOutLine(line: 5, reason: .blankBack)])
+    }
+
+    @Test(
+        "cards imported into Default come into Default, and a deck of Ficha's the user added offers Import Cards…",
+        .bug(id: 674))
+    func intoDefaultAndADeckOfFichas() async throws {
+        try engine.create(try content("thanks", "gracias"))
+        try engine.create(try content("Las Meninas", "Velázquez"), deck: FichaDeck.pinturas.name)
+        var window = sheet(on: Deck.defaultName)
+
+        try await give(&window, "perro,dog\n")
+        let imported = window.importChosenCards()
+        window.askToImportCards(intoDeck: FichaDeck.pinturas.name)
+
+        #expect(imported)
+        #expect(try engine.cards().first { $0.front == "perro" }?.deck == Deck.defaultName)
+        #expect(window.importSheet?.deck == FichaDeck.pinturas.name)
+        #expect(window.menu(forDeck: FichaDeck.pinturas.name)?.items.contains(.importCards) == true)
+    }
 }

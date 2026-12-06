@@ -1,7 +1,7 @@
 import Foundation
 
 /// What `CardsTextFile` made of the text file of cards a deck's `.ficha`
-/// holds, before anything is imported: the cards it holds, in the file's
+/// holds, or of a text Import Cards… is given, before anything is imported: the cards it holds, in the file's
 /// order, and the lines it left out, with why.
 public struct ImportReading: Sendable, Equatable {
     /// The cards, in the file's order.

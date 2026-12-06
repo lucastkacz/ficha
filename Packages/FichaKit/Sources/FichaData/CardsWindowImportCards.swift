@@ -22,7 +22,7 @@ import Foundation
 // card says why and what to do, in the sheet, and changes nothing.
 
 /// Where a text Import Cards… reads comes from, which the sheet says under
-/// its cards: "42 cards · from palabras.csv", or "pasted text".
+/// its cards: "42 cards in palabras.csv", or "pasted text".
 public enum CardsTextSource: Sendable, Equatable {
     /// A file, by its name, as Finder shows it.
     case file(String)
@@ -87,7 +87,7 @@ public struct CardsImport: Sendable, Equatable {
         /// The cards as they'd come in, each into the sheet's deck.
         let cards: [ImportedCard]
 
-        /// How many cards the text holds: "42 cards · from palabras.csv".
+        /// How many cards the text holds: "42 cards in palabras.csv".
         public var cardCount: Int {
             tiles.count
         }
@@ -144,6 +144,12 @@ public struct CardsImport: Sendable, Equatable {
     /// The text it was given, once read.
     var text: ReadText?
 
+    /// Whether Import N Cards is on: while the text read brings a new card,
+    /// no other text is being read, and no problem stands.
+    public var canImport: Bool {
+        preview?.canImport == true && !isReading && problem == nil
+    }
+
     init(deck: String) {
         self.deck = deck
     }
@@ -162,8 +168,8 @@ public struct CardsImport: Sendable, Equatable {
             leftOut.removeAll { $0.line == firstLine }
         }
         let deck = deck == Deck.defaultName ? nil : deck
-        cards = cards.map { card in
-            let content = isSwapped ? card.content.swapped : card.content
+        cards = cards.compactMap { card in
+            guard let content = isSwapped ? card.content.swapped : card.content else { return nil }
             return ImportedCard(
                 content: content, typeName: card.typeName, bothWays: card.bothWays, line: card.line, deck: deck)
         }
@@ -182,12 +188,13 @@ public struct CardsImport: Sendable, Equatable {
 
 extension CardContent {
     /// The card with its sides swapped, each with its text, formatting,
-    /// image and sound: Swap's, in Import Cards….
-    fileprivate var swapped: CardContent {
+    /// image and sound: Swap's, in Import Cards…. A card needs both sides
+    /// alike, so one that is a card one way is one swapped; nil were it not.
+    fileprivate var swapped: CardContent? {
         CardContent(
             type: type, front: back, back: front, tags: tags, source: source, frontImage: backImage,
             backImage: frontImage, frontSound: backSound, backSound: frontSound, frontHTML: backHTML,
-            backHTML: frontHTML) ?? self
+            backHTML: frontHTML)
     }
 }
 
@@ -322,6 +329,8 @@ extension CardsWindowState {
                 } ?? false
             redraw(&sheet, choosing: 0)
         case .failure(let error):
+            sheet.text = nil
+            sheet.preview = nil
             sheet.problem = error
         }
         question = .importCards(sheet)
@@ -373,7 +382,7 @@ extension CardsWindowState {
     /// closes the sheet, and the sidebar shows the deck. Or records why it
     /// couldn't, the sheet staying open. Whether it imported.
     public mutating func importChosenCards() -> Bool {
-        guard let sheet = importSheet, let preview = sheet.preview, preview.canImport, !sheet.isReading else {
+        guard let sheet = importSheet, sheet.canImport, let preview = sheet.preview else {
             return false
         }
         let fileName =
@@ -411,7 +420,7 @@ extension CardsWindowState {
             let chosen = tiles.indices.contains(index) ? index : (tiles.isEmpty ? nil : 0)
             sheet.preview = CardsImport.Preview(
                 source: text.source, tiles: tiles, yours: read.yours, chosenIndex: chosen, leftOut: coming.leftOut,
-                finish: read.finish, cards: coming.cards)
+                finish: read.yours.count < tiles.count ? read.finish : nil, cards: coming.cards)
         } catch {
             sheet.preview = nil
             sheet.problem = error
@@ -429,25 +438,31 @@ extension Engine {
     /// to do. A big file takes a while, so the app calls it away from the
     /// main actor.
     func readCardsText(_ data: Data, from source: CardsTextSource) async throws(EngineError) -> ImportReading {
-        /// The error for `problem` with a text from `source`. Pasted text is
-        /// always UTF-8, and is never gone, so only a file's text can be
-        /// either.
-        func refusal(_ problem: CardsTextProblem) -> EngineError {
+        /// The error for `problem`, which a file and pasted text share, with
+        /// a text from `source`.
+        func refusal(_ problem: PastedCardsProblem) -> EngineError {
             switch source {
-            case .file(let name): .unreadableCardsFile(name, problem)
+            case .file(let name):
+                let fileProblem: CardsTextProblem =
+                    switch problem {
+                    case .empty: .empty
+                    case .noTwoColumns: .noTwoColumns
+                    case .unreadableHeaders: .unreadableHeaders
+                    }
+                return .unreadableCardsFile(name, fileProblem)
             case .pasted:
-                switch problem {
-                case .empty: .unreadablePastedCards(.empty)
-                case .noTwoColumns: .unreadablePastedCards(.noTwoColumns)
-                case .cannotOpen, .notUTF8, .unreadableHeaders: .unreadablePastedCards(.unreadableHeaders)
-                }
+                return .unreadablePastedCards(problem)
             }
         }
         let reading: ImportReading
         do throws(CardsFileProblem) {
             reading = try await CardsTextFile.read(data, frontAndBackAlone: true)
         } catch .notUTF8 {
-            throw refusal(.notUTF8)
+            // Pasted text comes as a string's UTF-8, so only a file's
+            // text gets here; were pasted text to, its lines are what Ficha
+            // can't follow.
+            guard case .file(let name) = source else { throw refusal(.unreadableHeaders) }
+            throw .unreadableCardsFile(name, .notUTF8)
         } catch {
             let problem = String(describing: error)
             logger.error("Import Cards… got a text whose headers Ficha can't follow: \(problem, privacy: .public)")
