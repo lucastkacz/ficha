@@ -163,12 +163,12 @@ struct ImportCardsSheet: View {
             .frame(maxWidth: .infinity)
             if let card = preview.chosenCard {
                 VStack(alignment: .leading, spacing: 6) {
-                    FichaDeckCardView(card: card, margin: 0, imageHeight: 200) { _ in nil }
                     if let chosen = preview.chosenIndex, preview.yours.contains(chosen) {
                         FichaDeckGrid.alreadyYours
                             .scaledFont(.callout)
                             .foregroundStyle(.secondary)
                     }
+                    FichaDeckCardView(card: card, margin: 0, imageHeight: 200) { _ in nil }
                 }
                 .scaledFrame(width: 260)
             }
@@ -304,7 +304,15 @@ struct ImportCardsSheet: View {
 
     /// "39 new · 3 you already have".
     private func countLine(_ preview: CardsImport.Preview) -> String {
-        String(
+        guard preview.yoursCount > 0 else {
+            return String(
+                localized: "\(preview.newCount) new",
+                comment: """
+                    In the Cards window's Import Cards… sheet, under its cards: how many come in, while none repeats \
+                    a card the user already has.
+                    """)
+        }
+        return String(
             localized: "\(preview.newCount) new · \(preview.yoursCount) you already have",
             comment: """
                 In the Cards window's Import Cards… sheet, under its cards: how many come in, and how many repeat \

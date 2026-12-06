@@ -94,17 +94,20 @@ struct FichaDeckGrid: View {
             ForEach(tiles) { tile in
                 // A file's images never change, so the tiles read theirs
                 // once, whenever they read them.
-                VStack(spacing: 4) {
-                    CardTile(
-                        face: tile.face, front: tile.front, mark: nil, isSelected: chosenIndex == tile.id,
-                        thumbnails: thumbnails, images: images, readAt: .distantPast,
-                        thumbnailSide: thumbnailLongestSide(at: appSize), frontFormatting: tile.frontFormatting
-                    )
-                    .opacity(yours.contains(tile.id) ? 0.45 : 1)
+                CardTile(
+                    face: tile.face, front: tile.front, mark: nil, isSelected: chosenIndex == tile.id,
+                    thumbnails: thumbnails, images: images, readAt: .distantPast,
+                    thumbnailSide: thumbnailLongestSide(at: appSize), frontFormatting: tile.frontFormatting
+                )
+                .opacity(yours.contains(tile.id) ? 0.45 : 1)
+                // Inside the tile, so a tile the user has stays the size of
+                // the others in its row.
+                .overlay(alignment: .bottom) {
                     if yours.contains(tile.id) {
                         Self.alreadyYours
                             .scaledFont(.caption)
                             .foregroundStyle(.secondary)
+                            .padding(.bottom, 8)
                     }
                 }
                 .onTapGesture {

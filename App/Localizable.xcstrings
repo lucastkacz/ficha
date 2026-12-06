@@ -646,6 +646,17 @@
         }
       }
     },
+    "%lld new" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many come in, while none repeats a card the user already has.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld new"
+          }
+        }
+      }
+    },
     "%lld new a day" : {
       "comment" : "In How fast?, beside a pace's name, and in Settings' Pace tab, below it: how many new cards a day it brings."
     },
