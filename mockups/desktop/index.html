@@ -2261,9 +2261,9 @@
     // Its width grows with the app's size, and its height stays three
     // quarters at any size (ADR 0056).
     const settingsSize = { width: 560, height: Math.round(free * 0.75) };
-    // The Statistics window, 920 by 600 at 100%, as SizedWindow.statistics,
+    // The Statistics window, 1120 by 600 at 100%, as SizedWindow.statistics,
     // within the screen.
-    const statisticsSize = { width: Math.min(920, w - 60), height: Math.min(600, free - 30) };
+    const statisticsSize = { width: Math.min(1120, w - 60), height: Math.min(600, free - 30) };
     return html`
       <${MenuBar} appName=${app0.name} menus=${app0.menus} now=${state.now} status=${status} autohide=${full} />
       ${full && notch && html`<div className="notch-band" style=${{ height: menuBar }} />`}

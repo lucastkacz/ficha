@@ -110,7 +110,7 @@ struct StatisticsList<DeckPicker: View>: View {
                 // centering it there would slide its cells off their headers.
                 .onChange(of: revealRequests) {
                     if let id = selection.wrappedValue {
-                        proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: 0.5))
+                        proxy.scrollTo(id, anchor: .leading)
                     }
                 }
             }

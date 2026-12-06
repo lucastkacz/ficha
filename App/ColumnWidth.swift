@@ -29,7 +29,7 @@ enum ColumnWidth {
         let headerWidth =
             sorts
             ? header.width(in: .systemFont(ofSize: headerSize, weight: .semibold)) + headerRoom
-            : header.width(in: .systemFont(ofSize: headerSize)) + 6
+            : header.width(in: .systemFont(ofSize: headerSize)) + (headerGrows ? CGFloat(size.scaled(6)) : 6)
         let cellFont = NSFont.systemFont(ofSize: CGFloat(size.scaled(NSFont.systemFontSize)))
         let cellWidth = (cells.map { $0.width(in: cellFont) }.max() ?? 0) + CGFloat(size.scaled(6))
         return max(headerWidth, cellWidth).rounded(.up)
