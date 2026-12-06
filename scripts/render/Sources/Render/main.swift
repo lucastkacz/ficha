@@ -556,7 +556,7 @@ struct Request {
     /// The tallest the review panel grows, `--panel-tallest`'s, as its window
     /// sets it by its screen in the app, or nil for none, where a card never
     /// scrolls and its picture is what the size asks (ADR 0057).
-    var panelTallest: Double?
+    var panelTallest: Int?
     /// What to do in the window before its picture, in order.
     var actions: [Action] = []
     /// Where the PNG goes.
@@ -836,7 +836,7 @@ let usage = """
       --out      the PNG, by default .build/render/<window>-<light|dark>.png, or, with --frame,
                  .build/render/<window>-<seconds>-<light|dark>.png, so each frame keeps its own, and with a
                  --size other than 100, -size-<percent> before -<light|dark>, so each size keeps its own, and
-                 with --panel-tallest, -tallest-<points> after it
+                 with --panel-tallest, -tallest-<points> before -<light|dark> too, after any -size-<percent>
     --click, --key, --type, --copy-image and --copy-sound run in the order given, and after each one the tool
     prints what holds the focus.
     While the window has a sheet, an alert or a confirmation open, they go to it.
@@ -935,10 +935,11 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
             }
             request.size = size
         case "--panel-tallest":
-            guard let text = arguments.popFirst(), let points = Double(text), points.isFinite, points > 0 else {
+            guard let text = arguments.popFirst(), let points = Int(text), points > 0 else {
                 throw RenderError(
                     description: """
-                        --panel-tallest takes the tallest the review panel grows, in points, like 632, a laptop's.
+                        --panel-tallest takes the tallest the review panel grows, in whole points, like 632, a \
+                        laptop's.
                         \(usage)
                         """)
             }
@@ -2185,8 +2186,8 @@ func model(for name: Window) throws -> AppModel {
 /// opens at: for `welcome` and `welcome-answers`, with its animation `frame`
 /// seconds in, or, when that's nil, at the first frame of `welcome`'s and
 /// 4.5 seconds into `welcome-answers`'.
-func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Double?) throws -> NSWindow {
-    let tallest = CGFloat(panelTallest ?? .infinity)
+func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?) throws -> NSWindow {
+    let tallest = panelTallest.map { CGFloat($0) } ?? .infinity
     switch name {
     case .cards:
         let window = CardsWindow(model: model)
@@ -3687,7 +3688,7 @@ do {
     // tallest name the PNG, so that each keeps its own picture.
     let frameName = request.frame.map { "-\($0)" } ?? ""
     let sizeName = request.size == .normal ? "" : "-size-\(request.size.percent)"
-    let tallestName = request.panelTallest.map { "-tallest-\(Int($0))" } ?? ""
+    let tallestName = request.panelTallest.map { "-tallest-\($0)" } ?? ""
     let fileName = "\(name.rawValue)\(frameName)\(sizeName)\(tallestName)-\(request.isDark ? "dark" : "light").png"
     let output = request.output ?? URL(filePath: ".build/render/\(fileName)")
     try savePicture(of: window, to: output)

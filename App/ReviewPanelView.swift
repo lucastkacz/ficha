@@ -79,7 +79,8 @@ struct ReviewPanelView: View {
     /// Closes the panel's window.
     let closeWindow: () -> Void
     /// The tallest the panel grows, which its window sets by the screen it
-    /// shows on: a card taller than that scrolls.
+    /// shows on: a card's pictures give way to its text above 100% to fit in
+    /// it (ADR 0057), and a card taller than that even so scrolls.
     var maximumHeight = CGFloat.infinity
     /// The widest the panel grows, which its window sets by the screen it
     /// shows on: past it, a card wraps and scrolls.
@@ -102,7 +103,7 @@ struct ReviewPanelView: View {
     /// of the panel at 100%, grown with the app's size, as they grow with it,
     /// and never past the inside of the panel.
     private var controlsWidth: CGFloat {
-        min(CGFloat(appSize.scaled(CardSize.normal.panelWidth - 2 * 20)), panelWidth - 2 * 20)
+        min(CGFloat(appSize.scaled(CardSize.normal.panelWidth - 2 * Self.margin)), panelWidth - 2 * Self.margin)
     }
     /// The app's size, which the panel and its card show at.
     @Environment(\.appSize) private var appSize
@@ -699,9 +700,9 @@ struct ReviewPanelView: View {
                     bothSides
                         // The scroller sits in the panel's margin, beside the
                         // text rather than over it.
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, Self.margin)
                 }
-                .padding(.horizontal, -20)
+                .padding(.horizontal, -Self.margin)
                 // A card's two ways can come one after the other.
                 .id(CardWay(cardID: card.id, way: way))
             }
@@ -970,8 +971,7 @@ struct ReviewPanelView: View {
         guard let rest = restOfCard, rest.cardWay == CardWay(cardID: card.id, way: way) else {
             return appSize.imageHeightLimit(panelTallest: maximumHeight)
         }
-        let pictures = CardSide.allCases.filter { card.image(on: $0) != nil }.count
-        return appSize.imageHeight(panelTallest: maximumHeight, restOfCard: rest.height, pictures: pictures)
+        return appSize.imageHeight(panelTallest: maximumHeight, restOfCard: rest.height, pictures: card.pictureCount)
     }
 
     /// The card the panel shows as it shows it once flipped, its sides under
@@ -996,7 +996,12 @@ struct ReviewPanelView: View {
         .onGeometryChange(for: CGFloat.self) { geometry in
             geometry.size.height
         } action: { height in
-            restOfCard = RestOfCard(cardWay: CardWay(cardID: card.id, way: way), height: height + 2 * Self.margin)
+            // Half a point more, up to whole points, as FichaCore rounds the
+            // room down, so the card, its picture's height worked out from
+            // its width (`SideImage`), never comes out a hair past the
+            // panel's tallest, where it would scroll by nothing.
+            let measured = (height + 2 * Self.margin + 0.5).rounded(.up)
+            restOfCard = RestOfCard(cardWay: CardWay(cardID: card.id, way: way), height: measured)
         }
     }
 
@@ -1045,14 +1050,16 @@ struct ReviewPanelView: View {
     }
 
     /// A side's picture, `image`, as tall as `imageHeight(of:_:)` lets it
-    /// show; or, when it isn't `shown`, its place in its side with no
-    /// height, as the panel measures the rest of the card.
+    /// show; or, when it isn't `shown`, as the panel measures the rest of the
+    /// card, its place in its side with no height, but where it couldn't be
+    /// read, which shows as text, with its own height.
     @ViewBuilder
     private func picture(
         _ image: ImageName, of card: Card, _ way: Way, shown: Bool, in panel: ReviewPanelModel
     ) -> some View {
-        if shown {
-            SideImage(image: panel.state.images[image], maximumHeight: imageHeight(of: card, way))
+        let read = panel.state.images[image]
+        if shown || !read.showsAsAPicture {
+            SideImage(image: read, maximumHeight: imageHeight(of: card, way))
         } else {
             Color.clear.frame(height: 0)
         }

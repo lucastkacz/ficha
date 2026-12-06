@@ -80,16 +80,18 @@ public struct CardSize: Sendable, Hashable {
     /// (`imageHeightLimit(panelTallest:)`) while the whole card fits; when it
     /// doesn't, the room the rest leaves, shared by its pictures, half each,
     /// so the picture gives way to the text, which keeps the size the user
-    /// chose; and never under its height at 100% (provisional), past which
-    /// the card scrolls. Under 100%, what this size asks. The floor and the
-    /// share are our own.
+    /// chose, in whole points, rounded down, so the card's height, added up
+    /// in another order, doesn't come out a hair past the panel's tallest;
+    /// and never under its height at 100% (provisional), past which the card
+    /// scrolls. Under 100%, or with no picture, what this size asks. The
+    /// floor, the share and the rounding are our own.
     public func imageHeight(panelTallest: Double, restOfCard: Double, pictures: Int) -> Double {
         let asked = imageHeightLimit(panelTallest: panelTallest)
         guard percent > 100, pictures > 0 else {
             return asked
         }
         let floor = CardSize.normal.imageHeightLimit(panelTallest: panelTallest)
-        let room = (panelTallest - restOfCard) / Double(pictures)
+        let room = ((panelTallest - restOfCard) / Double(pictures)).rounded(.down)
         return max(floor, min(asked, room))
     }
 

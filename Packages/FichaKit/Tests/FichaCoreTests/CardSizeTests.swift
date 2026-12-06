@@ -87,6 +87,10 @@ struct CardSizeTests {
         // height at 100%, and the card scrolls.
         #expect(
             size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 500, pictures: 1) == Self.laptopFloor)
+        // A card with no picture has none to give way: what the size asks.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 900, pictures: 0) == asked)
+        // The room is whole points, so a picture never takes a hair past it.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 311.4, pictures: 1) == 320)
     }
 
     @Test(
@@ -101,7 +105,7 @@ struct CardSizeTests {
         #expect(
             size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 232, pictures: 2) == Self.laptopFloor)
         // With room for both at what the size asks, both are.
-        let large = 1_200.0
+        let large = 1_400.0
         #expect(
             size180.imageHeight(panelTallest: large, restOfCard: 300, pictures: 2)
                 == size180.imageHeightLimit(panelTallest: large))

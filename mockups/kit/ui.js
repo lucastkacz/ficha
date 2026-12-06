@@ -591,8 +591,10 @@
   /**
    * The review panel, centered 40 points under the menu bar. ⌘+, ⌘− and ⌘0
    * change the card's size: its text grows, and the panel widens above 100%,
-   * while its buttons keep their size. A card taller than two thirds of the
-   * screen's free height scrolls, its buttons staying in view. `face` is
+   * while its buttons keep their size. Above 100%, a card's picture gives
+   * way to its text where the card wouldn't fit in two thirds of the
+   * screen's free height (ADR 0057), and a card taller than that even so
+   * scrolls, its buttons staying in view. `face` is
    * 'new' or 'today', as FACES has them.
    */
   function ReviewPanelView({ app, state, face = 'new', dock = true, onOfferDeck }) {

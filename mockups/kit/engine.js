@@ -1162,14 +1162,14 @@
    * (ADR 0057), in points at the app's size `size`, a percent: what the size
    * asks, a third of the panel's tallest, at most 280 points, times the size,
    * while the whole card fits; above 100%, when it doesn't, the room the rest
-   * of the card leaves, shared by its pictures, never under its height at
-   * 100%.
+   * of the card leaves, shared by its pictures, in whole points, rounded
+   * down, never under its height at 100%.
    */
   function pictureHeight(size, panelTallest, restOfCard, pictures) {
     const at100 = Math.min(Math.min(280, panelTallest / 3), panelTallest);
     const asked = Math.min((Math.min(280, panelTallest / 3) * size) / 100, panelTallest);
     if (size <= 100 || pictures < 1) return asked;
-    return Math.max(at100, Math.min(asked, (panelTallest - restOfCard) / pictures));
+    return Math.max(at100, Math.min(asked, Math.floor((panelTallest - restOfCard) / pictures)));
   }
 
   root.FichaEngine = {

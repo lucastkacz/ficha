@@ -3,6 +3,20 @@ import FichaCore
 import FichaData
 import SwiftUI
 
+extension Optional where Wrapped == Result<Data, EngineError> {
+    /// Whether `SideImage` shows it as a picture, or nothing while it isn't
+    /// read, rather than saying, as text, that it couldn't be read.
+    var showsAsAPicture: Bool {
+        switch self {
+        case .success(let data):
+            guard let picture = NSImage(data: data) else { return false }
+            return picture.size.width > 0 && picture.size.height > 0
+        case .failure: false
+        case nil: true
+        }
+    }
+}
+
 /// The image on a side of a card, as the review panel and the Cards window
 /// show it: fitted to the width it's offered, never wider than the image
 /// itself at the app's size nor taller than `maximumHeight`, its height
