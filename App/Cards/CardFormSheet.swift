@@ -95,6 +95,15 @@ private struct CardFormSheet: View {
     /// The space between the form's parts, and around them.
     private let spacing: CGFloat = 16
     private let padding: CGFloat = 20
+    /// The sheet's width at 100%, which grows with the app's size.
+    private let width: CGFloat = 460
+    /// The width the form's fields share, inside the padding: the sheet's
+    /// grown width, handed to them as such, since the scroll view measures
+    /// what it holds at its ideal width, which kept each field at the
+    /// widest of its column's fixed parts (#676).
+    private var fieldsWidth: CGFloat {
+        CGFloat(appSize.scaled(width)) - 2 * padding
+    }
     /// The height of Close and Add at 100%, which stay in view under what
     /// scrolls, and grow with the app's size above it.
     private let buttonsHeight: CGFloat = 28
@@ -126,9 +135,9 @@ private struct CardFormSheet: View {
                                     .scaledFont(.headline)
                                 fields(form)
                             }
+                            .frame(width: fieldsWidth, alignment: .leading)
                             .padding([.horizontal, .top], padding)
                             .padding(.bottom, spacing)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxHeight: maximumHeight - buttonsSpace)
                         .fixedSize(horizontal: false, vertical: true)
@@ -145,7 +154,7 @@ private struct CardFormSheet: View {
                     footer(form)
                         .padding([.horizontal, .bottom], padding)
                 }
-                .scaledFrame(width: 460)
+                .scaledFrame(width: width)
             }
             .fixedSize(horizontal: false, vertical: true)
             .onAppear {
