@@ -552,6 +552,14 @@ enum Window: String, CaseIterable {
     case cardsDeleteDeckStaying = "cards-delete-deck-staying"
 }
 
+extension Window {
+    /// The review panel's windows on a card with a picture, which
+    /// `--panel-tallest` draws growing up to a screen's share (ADR 0057).
+    static let panelsWithATallest: [Window] = [
+        .panelFichaDeckFlower, .panelFichaDeckPainting, .panelFichaDeckSculpture, .panelPicture, .panelPictureAlone,
+    ]
+}
+
 /// What the tool was asked to draw.
 struct Request {
     var window: Window?
@@ -562,6 +570,10 @@ struct Request {
     var frame: Double?
     /// The app's size the window draws at, `--size`'s (ADR 0056).
     var size = CardSize.normal
+    /// The tallest the review panel grows, `--panel-tallest`'s, as its window
+    /// sets it by its screen in the app, or nil for none, where a card never
+    /// scrolls and its picture is what the size asks (ADR 0057).
+    var panelTallest: Int?
     /// What to do in the window before its picture, in order.
     var actions: [Action] = []
     /// Where the PNG goes.
@@ -819,12 +831,15 @@ let whenMacOSRefuses = "This doesn't fail on macOS 26, which the tool was writte
 let sizeSteps = CardSize.steps.map { String($0.percent) }.joined(separator: ", ")
 
 let usage = """
-    Usage: make render ARGS="<window> [--dark] [--size <percent>] [--frame <seconds>]
+    Usage: make render ARGS="<window> [--dark] [--size <percent>] [--panel-tallest <points>] [--frame <seconds>]
                              [--click <point> | --key <keys> | --type <text>]... [--out <file.png>]"
       <window>   one of these, which "A window's picture" in docs/development.md describes:
     \(indentedLines(listing: Window.allCases.map(\.rawValue), indent: 13, width: 118))
       --dark     dark mode instead of light
       --size     the app's size to draw the window at, a percent: \(sizeSteps), by default 100
+      --panel-tallest  with \(Window.panelsWithATallest.map(\.rawValue).joined(separator: ", ")),
+                 the tallest the review panel grows, in whole points, as its screen sets it, like 632, a laptop's,
+                 where a card's picture gives way to its text, by default none
       --frame    with welcome or welcome-answers, the seconds into its animation to draw, like 2.5, which wraps
                  past its loop, instead of its first frame
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
@@ -837,7 +852,8 @@ let usage = """
       --copy-sound  a sound file, a tone of 12 seconds, copied to the tool's own pasteboard, for --key cmd+v
       --out      the PNG, by default .build/render/<window>-<light|dark>.png, or, with --frame,
                  .build/render/<window>-<seconds>-<light|dark>.png, so each frame keeps its own, and with a
-                 --size other than 100, -size-<percent> before -<light|dark>, so each size keeps its own
+                 --size other than 100, -size-<percent> before -<light|dark>, so each size keeps its own, and
+                 with --panel-tallest, -tallest-<points> before -<light|dark> too, after any -size-<percent>
     --click, --key, --type, --copy-image and --copy-sound run in the order given, and after each one the tool
     prints what holds the focus.
     While the window has a sheet, an alert or a confirmation open, they go to it.
@@ -935,6 +951,16 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
                     description: "--size takes one of the app's sizes, a percent: \(sizeSteps), like 200.\n\(usage)")
             }
             request.size = size
+        case "--panel-tallest":
+            guard let text = arguments.popFirst(), let points = Int(text), points > 0 else {
+                throw RenderError(
+                    description: """
+                        --panel-tallest takes the tallest the review panel grows, in whole points, like 632, a \
+                        laptop's.
+                        \(usage)
+                        """)
+            }
+            request.panelTallest = points
         case "--frame":
             guard let text = arguments.popFirst(), let seconds = Double(text), seconds.isFinite, seconds >= 0 else {
                 throw RenderError(
@@ -1933,7 +1959,8 @@ func scrollSidebarToSelection(of window: NSWindow) throws {
         throw RenderError(
             description: """
                 The Cards window's sidebar selects none of Ficha's decks, even scrolled to its end: fix \
-                scrollSidebarToSelection(of:), or the window's case in window(_:model:frame:), which chooses it.
+                scrollSidebarToSelection(of:), or the window's case in window(_:model:frame:panelTallest:), which \
+                chooses it.
                 """)
     }
     sidebar.scrollRowToVisible(sidebar.selectedRow)
@@ -2219,7 +2246,8 @@ func model(for name: Window) throws -> AppModel {
 /// opens at: for `welcome` and `welcome-answers`, with its animation `frame`
 /// seconds in, or, when that's nil, at the first frame of `welcome`'s and
 /// 4.5 seconds into `welcome-answers`'.
-func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow {
+func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?) throws -> NSWindow {
+    let tallest = panelTallest.map { CGFloat($0) } ?? .infinity
     switch name {
     case .cards:
         let window = CardsWindow(model: model)
@@ -2481,20 +2509,20 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         guard let card = try model.engine.cards().first(where: { $0.deck == deck.name }) else {
             throw RenderError(description: "No card of \(deck.shownName) came in: fix Engine.addFichaDeck(_:).")
         }
-        return panelWindow(showing: model.startAppearance(with: [.new(card)]), at: model.size)
+        return panelWindow(showing: model.startAppearance(with: [.new(card)]), at: model.size, tallest: tallest)
     case .cardsFormatted:
         let front = try sampleFormattedCard().front
         return try cardsWindow(
             of: model, selectingFirst: { $0.card.front == front },
             orElse: "The Cards window doesn't list the card with formatting: fix sampleFormattedCard().")
     case .cardsNewCardFormatted: return try formattedCardFormWindow(model: model)
-    case .panelPicture: return try panelWindow(model: model, on: samplePictureFront)
+    case .panelPicture: return try panelWindow(model: model, on: samplePictureFront, tallest: tallest)
     case .panelPictureAlone:
         let alone = try model.engine.cards().first { $0.front.isEmpty && $0.image(on: .front) != nil }
         guard let alone else {
             throw RenderError(description: "No card's front is a picture alone: fix addSamplePictureCards(in:).")
         }
-        return panelWindow(showing: model.startAppearance(with: [.new(alone)]), at: model.size)
+        return panelWindow(showing: model.startAppearance(with: [.new(alone)]), at: model.size, tallest: tallest)
     case .cardsPicture:
         return try cardsWindow(
             of: model, selectingFirst: { $0.card.front == samplePictureFront },
@@ -2759,29 +2787,36 @@ func fichaDeck(shownBy name: Window) throws -> FichaDeck {
 /// The review panel on the sample's card whose front is `front`, as an
 /// appearance brings it, new unless `panelCard` says otherwise, on a gradient
 /// in a window, so that its Liquid Glass has something to show through, as
-/// the README's pictures draw it.
+/// the README's pictures draw it, growing up to `tallest`.
 func panelWindow(
-    model: AppModel, on front: String, as panelCard: (Card) -> PanelCard = { .new($0) }
+    model: AppModel, on front: String, as panelCard: (Card) -> PanelCard = { .new($0) },
+    tallest: CGFloat = .infinity
 ) throws -> NSWindow {
     guard let card = try model.engine.cards().first(where: { $0.front == front }) else {
         throw RenderError(
             description: "No card's front is “\(front)”: fix SampleCards.swift, or the tool's function that adds it.")
     }
-    return panelWindow(showing: model.startAppearance(with: [panelCard(card)]), at: model.size)
+    return panelWindow(showing: model.startAppearance(with: [panelCard(card)]), at: model.size, tallest: tallest)
 }
 
 /// The review panel as `panel` shows it, on a gradient in a window, as
-/// `panelWindow(model:on:as:)` draws it. When it asks for Ficha's decks, it
+/// `panelWindow(model:on:as:tallest:)` draws it. When it asks for Ficha's decks, it
 /// reads them as `fichaDecks` holds them, as the app gives it those of its
 /// bundle; none while that's nil, since the tool's own bundle has none. Its
 /// controls draw as in the key window (`appearsActive`), which `actAsKey`
 /// doesn't reach: Flip, Got it and the done panel's See more or Done in the
-/// accent color and Kind of in yellow, as with the keyboard.
+/// accent color and Kind of in yellow, as with the keyboard. It grows up to
+/// `tallest`, as the app's window sets it by its screen, and past it a card
+/// scrolls; with none, as the tool's other windows draw it, a card never does,
+/// and its picture is what the size asks (ADR 0057).
 func panelWindow(
-    showing panel: Result<ReviewPanelModel, EngineError>, at size: CardSize,
+    showing panel: Result<ReviewPanelModel, EngineError>, at size: CardSize, tallest: CGFloat = .infinity,
     readingFichaDecks fichaDecks: [FichaDeck: Result<FichaDeckFile, EngineError>]? = nil
 ) -> NSWindow {
-    let content = ReviewPanelView(model: panel, player: SoundPlayer(), closeWindow: {}, readFichaDecks: { fichaDecks })
+    var view = ReviewPanelView(model: panel, player: SoundPlayer(), closeWindow: {}, readFichaDecks: { fichaDecks })
+    view.maximumHeight = tallest
+    let content =
+        view
         .sizedAsTheApp(size)
         .environment(\.appearsActive, true)
         .padding(32)
@@ -2793,7 +2828,7 @@ func panelWindow(
     return window
 }
 
-/// The review panel done, as `panelWindow(model:on:as:)` draws it, once its
+/// The review panel done, as `panelWindow(model:on:as:tallest:)` draws it, once its
 /// one card, the only one of Arte, a deck the tool adds to `model`'s cards,
 /// with an emoji, and puts first in the queue new cards come from, was met:
 /// "You've met them all", with the sample's deck next in the queue; or, when
@@ -3056,7 +3091,7 @@ func backAfterABreakModel(reviewed: Int) throws -> AppModel {
     return try AppModel(engine: engine)
 }
 
-/// The review panel done, as `panelWindow(model:on:as:)` draws it, once an
+/// The review panel done, as `panelWindow(model:on:as:tallest:)` draws it, once an
 /// appearance brought the last review the day's reviews a day leave on
 /// `model`'s cards, as `backAfterABreakModel(reviewed:)` makes them, and
 /// Lucas rated it Good: "See more?", with how many wait for another day.
@@ -3637,6 +3672,14 @@ do {
     guard let name = request.window else {
         throw RenderError(description: "Which window? Name one.\n\(usage)")
     }
+    guard request.panelTallest == nil || Window.panelsWithATallest.contains(name) else {
+        throw RenderError(
+            description: """
+                --panel-tallest goes with \(Window.panelsWithATallest.map(\.rawValue).joined(separator: ", ")), \
+                not \(name.rawValue).
+                \(usage)
+                """)
+    }
     guard request.frame == nil || name == .welcome || name == .welcomeAnswers else {
         throw RenderError(
             description: """
@@ -3669,9 +3712,9 @@ do {
     model.readsFichaDecks = false
     // The app's size, which every window draws at, as Settings' Size row
     // and ⌘+ and ⌘− set it, and the review panel, drawn alone, takes from
-    // the model too (`panelWindow(showing:at:readingFichaDecks:)`).
+    // the model too (`panelWindow(showing:at:tallest:readingFichaDecks:)`).
     model.appSize.choose(request.size)
-    let window = try window(name, model: model, frame: request.frame)
+    let window = try window(name, model: model, frame: request.frame, panelTallest: request.panelTallest)
     window.level = belowDesktop
     window.ignoresMouseEvents = true
     try actAsKey(window, isMain: true)
@@ -3707,11 +3750,12 @@ do {
         try wait(0.5)
         print("\(action): the focus is on \(focus(in: window))")
     }
-    // A frame of the animation, and a size other than 100%, name the PNG, so
-    // that each frame and each size keeps its own picture.
+    // A frame of the animation, a size other than 100% and a panel's
+    // tallest name the PNG, so that each keeps its own picture.
     let frameName = request.frame.map { "-\($0)" } ?? ""
     let sizeName = request.size == .normal ? "" : "-size-\(request.size.percent)"
-    let fileName = "\(name.rawValue)\(frameName)\(sizeName)-\(request.isDark ? "dark" : "light").png"
+    let tallestName = request.panelTallest.map { "-tallest-\($0)" } ?? ""
+    let fileName = "\(name.rawValue)\(frameName)\(sizeName)\(tallestName)-\(request.isDark ? "dark" : "light").png"
     let output = request.output ?? URL(filePath: ".build/render/\(fileName)")
     try savePicture(of: window, to: output)
     print(

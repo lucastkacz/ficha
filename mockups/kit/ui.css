@@ -426,6 +426,13 @@
   font-size: var(--text-caption); letter-spacing: 0.04em;
 }
 .card-picture.real { display: block; object-fit: contain; aspect-ratio: auto; max-height: 200px; width: auto; background: none; }
+/* The flipped card the panel measures, hidden, its picture at no height (ADR 0057). */
+.panel .panel-rest {
+  position: absolute; top: 0; left: 20px; right: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+  visibility: hidden; pointer-events: none;
+}
+.panel .picture-place { height: 0; }
 .panel .flip-row { display: flex; justify-content: flex-end; }
 .panel .end-buttons { gap: 8px; }
 .panel .ratings { display: grid; grid-template-columns: repeat(var(--count, 4), 1fr); gap: 8px; }
