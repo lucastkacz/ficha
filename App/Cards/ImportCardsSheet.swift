@@ -171,7 +171,6 @@ struct ImportCardsSheet: View {
             }
         }
         .scaledFrame(minHeight: 220)
-        .layoutPriority(1)
         HStack(spacing: 16) {
             Toggle(
                 isOn: Binding(get: { sheet.firstRowIsTitles }, set: { state.setFirstRowIsTitles($0) })
