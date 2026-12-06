@@ -142,7 +142,7 @@ Taking a card out of Ficha for good, with its review log, which setting it aside
 _Avoid_: remove, erase
 
 **Import**:
-Bringing a deck's cards into Ficha from its `.ficha` file, after Open Deck…, a double-click in Finder or Add Deck… on one of Ficha's decks: those that repeat none of the user's come in as new, and the rest are skipped. Text files, zips and Anki's packages don't come in (ADR 0041).
+Bringing cards into Ficha: a deck's, from its `.ficha` file, after Open Deck…, a double-click in Finder or Add Deck… on one of Ficha's decks; or a text file's, or pasted text's, into a deck the user has, with Import Cards… among the deck's actions, which shows them as cards before they come in, the first two columns their front and back (ADR 0058). Those that repeat none of the user's come in as new, and the rest are skipped. Zips and Anki's packages don't come in (ADR 0041).
 _Avoid_: load, refine
 
 **Duplicate**:
@@ -267,6 +267,24 @@ _Avoid_: Focus, keyboard grab
 **Appearance log**:
 Every appearance, and every review now that brought cards, with when it showed and closed and how: finished, snoozed or auto-closed; on the iPhone, from its first card notification to the last card the user went through or the one they swiped away, snoozed until none is left, and closed as it showed when they never touched them. An appearance a suppression held back goes in once too, with the suppression.
 _Avoid_: history, session log
+
+### Statistics
+
+**Statistics**:
+The window that tells the user how they're doing, for all of Ficha or one deck they pick: four numbers, the calendar, the hardest cards, and the list of every card with its numbers, where a click shows the card whole (ADR 0058). Statistics… opens it, from the menu bar's menu and among a deck's actions. Its four numbers are the cards seen, those with a review; the reviews, which it calls answers (provisional word); the share remembered; and the days with a review, by Ficha's day. Each device works them out from the review log.
+_Avoid_: stats page, dashboard, insights
+
+**Remembered**:
+The share of the user's reviews of cards already met, a new card's first review left out, that they didn't rate again, as Statistics shows it (provisional rule). Not the desired retention, which the user sets.
+_Avoid_: retention, accuracy, success rate
+
+**Calendar**:
+Statistics' drawing of the last weeks, a cell for each of Ficha's days, greener the more reviews it had and gray with none. It counts no days in a row, sets no goal and says nothing of an empty day (ADR 0058).
+_Avoid_: heatmap, streak, activity
+
+**Hardest cards**:
+The cards with the most answers of Forgot, of which Statistics shows the first five: reviews rated again of a card already met, in its learning steps too, so more than its lapses, and never a new card's first review (provisional rule). Not a card forgotten often, which the review panel offers to flag.
+_Avoid_: leech, difficult card, worst cards
 
 ### Backups
 
