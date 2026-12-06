@@ -1,0 +1,29 @@
+# A card's picture gives way to its text in the review panel, so the card stays whole as the size grows
+
+On 2026-12-06 Lucas tried build 246 in Ficha Dev, from scratch, with `make try` (ADR 0053), the first build with one size for the whole app (ADR 0056). On his laptop, at 180%, the review panel stopped growing down and one of Pinturas' cards scrolled in it: its year and its museum sat cut under the three buttons, and he asked whether that was meant (#673). It was what the records say, and it read wrong. The panel is at most two thirds of its screen's visible height (#215), 632 points on his laptop, and a side's picture grew with the size, a third of that height times the size: 211 points at 100% and 380 at 180%, which left the question, the back's lines, the credit and the buttons less than they need. The finding was small enough to decide without a debate, and he approved the decision the same day, in the artifact "Tarjeta entera con ⌘+", with no note on its piece. It changes ADR 0056 in part: in the review panel, a side's picture grows with the app's size only while its card fits. It follows ADR 0056 otherwise, and ADR 0053 and ADR 0054.
+
+- **The picture grows while the card fits (#673).** In the review panel, a side's picture is as tall as the size asks, as until now: a third of the panel's tallest, at most 280 points, times the size. It stays so while the whole card fits the panel's tallest.
+- **When the card doesn't fit, the picture gives way to the text.** The picture is then as tall as lets the card fit: the panel's tallest, less what the rest of the card takes. The text and the buttons keep the size the user chose, since they chose it to read. On Lucas's laptop, the painting of his capture goes from 380 points to about 320 at 180%, and to about 295 at 200%, as estimated from that capture.
+- **Never under its height at 100% (provisional).** The picture gives way down to what it is at 100%, a third of the panel's tallest, at most 280 points, and no further. A card that doesn't fit even so scrolls between its top line and its buttons, as until now (ADR 0056).
+- **One height on the front and on the back (provisional).** The card that has to fit is the whole card, as the panel shows it once it's flipped: its top line, both sides and the answer buttons. So the picture's height is decided before the flip and doesn't change with it. A card with a picture on each side gives both the same height (provisional).
+- **Under 100%, as until now.** The picture is what the size asks, and shrinks with the rest of the card.
+- **The panel stays at two thirds of its screen.** Its tallest (#215), its width and its place (ADR 0056) don't change. Neither do the Cards window's detail, the preview of one of Ficha's decks, the widget or the iPhone, which size a picture on their own.
+
+## Considered options
+
+- The picture stopped at a third of the panel's tallest at every size, which `/idea` recommended: the simplest, and a card fits with it too. But on a laptop that third already rules at 100%, so ⌘+ would never grow the picture there, and at 180% it would show at its 211 points under text almost twice as large.
+- A taller panel above 100%, up to its screen's whole visible height: the card of Lucas's capture would fit with its picture at 380 points, and a long card would cover the screen, which #215's limit is there to prevent.
+- As it is, scrolling, which is what ADR 0056 says of what doesn't fit: a card of Ficha's own decks, three lines and a credit under a painting, shouldn't scroll at a size the app offers.
+- The picture at the size's height on the front, giving way only at the flip: larger while the user thinks of the answer, and it jumps as the back shows.
+- The panel showing a painting without its ground: ADR 0054 made the ground part of the image file so that every place shows it with no change to the apps, and half of a wide painting's picture is ground. Left as it is.
+
+## Consequences
+
+- One issue: #673 becomes a Feature in Mac › Review, alone in its node. The upload after this try waits for it and for the New Card sheet's bug (#676), as Lucas chose; then `make try` and `make upload` (ADR 0053).
+- What a window decides stays in FichaKit, as the plano's rule 3 asks: the picture's height, from the panel's tallest, the size and the height of the rest of the card, is FichaCore's, beside the limit `CardSize` holds today. The app measures the rest of the card and asks.
+- The new behavior gets a test of that arithmetic, and its `make render` picture, as the plano's rule 1 asks: the review panel at 180%, in a panel whose tallest is a laptop's, on one of Pinturas' cards, front and flipped, which the render tool learns to draw. How ⌘+ reads on Lucas's laptop, from one size to the next, is a check by hand, in the Hand checks issue.
+- On a screen tall enough for a card at the size's height, nothing changes. On a small screen at the largest sizes, a card with a long back still scrolls, with its picture at its height at 100%.
+- Nothing new syncs, and no card's data changes.
+- `GLOSSARY.md`'s Size and Review panel say the same, and `PLIEGO.md`'s What it is and Mac › Review. ADR 0056 gets a line under its title that says this record changes it in part. The lines that describe the app as built change in the pull request that builds it, with what they describe: `docs/development.md` and `mockups/README.md`.
+- The desktop mock (`mockups/`) follows in the node's pull request, as Lucas's rule of 2026-11-25 asks.
+- Standard practice: a picture scaled to fit the room its container leaves, its shape kept, as SwiftUI's [`scaledToFit()`](https://developer.apple.com/documentation/swiftui/view/scaledtofit()) does. Our own: that room being what the card's text leaves in the panel, the floor at the picture's height at 100%, and one height through the flip.
