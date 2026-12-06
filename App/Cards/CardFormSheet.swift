@@ -69,9 +69,10 @@ private struct CreatingCards: ViewModifier {
 /// list, and Escape closes, as Close does. While the front repeats another
 /// card's, the form says so under it, with Show Card (⌘R), which sets the form
 /// aside, as it is, until it's opened the same way again, and selects that
-/// card in the window. Each field reaches the sheet's trailing margin, as
-/// Close and Add do, at every size, but the Deck pop-up, as wide as its
-/// widest deck (#676). A form taller than the window scrolls above Close
+/// card in the window. Each field reaches the trailing margin of what
+/// scrolls, as Close and Add reach the sheet's, at every size, but the Deck
+/// pop-up, as wide as its widest deck (#676); a scroll bar a mouse keeps in
+/// sight takes its width from the fields. A form taller than the window scrolls above Close
 /// and Add. `CardsWindowState` decides what the form holds after each
 /// change, whether Add is on and what it warns about; the sheet draws it,
 /// keeps which field has the focus, and keeps the text the user types in
@@ -100,9 +101,10 @@ private struct CardFormSheet: View {
     private let width: CGFloat = 460
     /// The width each row's label takes, measured: the widest label's, so
     /// that the labels line up at their trailing edge and the fields at
-    /// their leading one, each to the sheet's trailing margin (#676). A
-    /// `Grid` gave its column of fields no more than its cells' ideal
-    /// width, whatever width it was offered.
+    /// their leading one, each to the trailing margin (#676). In this
+    /// sheet's scroll view, a `Grid` kept its column of fields at its cells'
+    /// ideal width, whatever width it was offered, as its pictures measured;
+    /// the rows with a measured label are our own.
     @State private var labelWidths: [String: CGFloat] = [:]
     /// The height of Close and Add at 100%, which stay in view under what
     /// scrolls, and grow with the app's size above it.
