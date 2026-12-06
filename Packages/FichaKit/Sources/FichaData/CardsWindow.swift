@@ -250,8 +250,18 @@ func everyCardRow(
     at now: Date,
     in db: Database
 ) throws -> [CardRow] {
-    let entries = Dictionary(grouping: try logEntries(in: db), by: \.cardID)
-    return try allCards(in: db).filter { $0.matches(search) }.map { card in
+    try cardRows(
+        of: try allCards(in: db).filter { $0.matches(search) }, after: try logEntries(in: db), with: scheduler, at: now)
+}
+
+/// The rows of `cards`, in their order, after `log`, the review log, in any
+/// order, each standing as `scheduler` replays its entries at `now`, as the
+/// Cards window and the Statistics window's list (#683) show them.
+func cardRows(
+    of cards: [Card], after log: [ReviewLogEntry], with scheduler: Scheduler, at now: Date
+) throws -> [CardRow] {
+    let entries = Dictionary(grouping: log, by: \.cardID)
+    return try cards.map { card in
         try CardRow(card: card, after: entries[card.id] ?? [], with: scheduler, at: now)
     }
 }

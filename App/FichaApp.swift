@@ -13,8 +13,8 @@ struct FichaApp: App {
             if let model = appDelegate.model {
                 MenuContent(
                     model: model, openReviewPanel: appDelegate.openReviewPanel, openCards: appDelegate.openCards,
-                    openSettings: appDelegate.openSettings, openBackupSettings: appDelegate.openBackupSettings,
-                    openSyncSettings: appDelegate.openSyncSettings,
+                    openStatistics: appDelegate.openStatistics, openSettings: appDelegate.openSettings,
+                    openBackupSettings: appDelegate.openBackupSettings, openSyncSettings: appDelegate.openSyncSettings,
                     checkAppearance: appDelegate.checkAppearanceNow, timeMoved: appDelegate.timeMoved,
                     secondDevice: SecondDeviceActions(
                         openCards: appDelegate.openSecondDeviceCards, reviewNow: appDelegate.reviewNowOnSecondDevice,

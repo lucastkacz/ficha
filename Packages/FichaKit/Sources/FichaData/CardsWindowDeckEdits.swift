@@ -42,7 +42,7 @@ extension CardsWindowState.DeckMenu {
     public var items: [CardsWindowState.DeckMenuItem] {
         let rename: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.rename, .moveToFolder] : []
         let delete: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.delete] : []
-        return [.setAside] + rename + [.color, .emoji, .description, .importCards, .shareDeck] + delete
+        return [.setAside] + rename + [.color, .emoji, .description, .importCards, .shareDeck, .statistics] + delete
     }
 }
 
@@ -67,6 +67,9 @@ extension CardsWindowState {
         case importCards
         /// Share Deck….
         case shareDeck
+        /// Statistics…, which opens the Statistics window on the deck
+        /// (#675).
+        case statistics
         /// Delete….
         case delete
     }

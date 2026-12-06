@@ -603,6 +603,32 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     panel.state.panel.nextCard);
 }
 
+// StatisticsTests (FichaCoreTests), #675: the four numbers over a card's
+// review log, its first review, New to me, left out of the share
+// remembered, and Ficha's days from 4:00.
+{
+  const { statisticsNumbers } = E;
+  const card = (log) => ({ reviewLog: log.map(([g, t]) => ({ t, g })) });
+  // theDaysCountFichasDays: 23:00 and 3:00 are one Ficha's day from 4:00,
+  // and two from midnight; 5:00 on the 8th starts another either way.
+  const late = [card([[3, at(6, 23)], [3, at(7, 3)], [3, at(8, 5)]])];
+  check("the days count Ficha's days, so a review at 3:00 counts for the day before at 4:00",
+    statisticsNumbers(late, { ...E.SETTINGS, dayStartsAtHour: 4 }).days === 2
+      && statisticsNumbers(late, { ...E.SETTINGS, dayStartsAtHour: 0 }).days === 3,
+    statisticsNumbers(late));
+  // theFirstReviewIsLeftOutOfTheShare: met, then forgotten the next day.
+  const met = statisticsNumbers([card([[3, at(6, 10)]])]);
+  const forgot = statisticsNumbers([card([[3, at(6, 10)], [1, at(7, 10)]])]);
+  check("a new card's first review is left out of the share remembered, which is none until a card already met is reviewed",
+    met.rememberedOf === 0 && met.rememberedShare === null && met.reviews === 1
+      && forgot.rememberedOf === 1 && forgot.remembered === 0 && forgot.rememberedShare === 0 && forgot.days === 2,
+    { met, forgot });
+  // noReviewCountsNothing.
+  const none = statisticsNumbers([card([])]);
+  check('with no review, the numbers are zero and the share remembered is none',
+    none.cardsSeen === 0 && none.reviews === 0 && none.days === 0 && none.rememberedShare === null, none);
+}
+
 // CardSizeTests.aPictureGivesWayToTheText, twoPicturesShareTheRoom,
 // underNormalAPictureIsWhatTheSizeAsks and
 // withNoTallestAPictureIsWhatTheSizeAsks: in a panel 632 points tall at
@@ -619,6 +645,66 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   check('two pictures stop at their height at 100%', near(pictureHeight(180, 632, 232, 2), floor), pictureHeight(180, 632, 232, 2));
   check('under 100%, a picture is what the size asks', near(pictureHeight(80, 632, 600, 1), floor * 0.8), pictureHeight(80, 632, 600, 1));
   check('with no tallest, a picture is what the size asks', pictureHeight(200, Infinity, 900, 1) === 560, pictureHeight(200, Infinity, 900, 1));
+}
+
+// StatisticsTests (FichaCoreTests), #682: each Ficha's day's answers, and
+// the calendar's 12 weeks and green steps.
+{
+  const { reviewsByDay, reviewCalendar } = E;
+  const card = (log) => ({ reviewLog: log.map(([g, t]) => ({ t, g })) });
+  const midnight = (day, month = 9) => new Date(2026, month, day).getTime();
+  // eachDayHasItsReviews: 3:00 on the 7th counts for the 6th; card 3 is in
+  // no deck picked.
+  const one = card([[3, at(6, 10)], [3, at(7, 3)]]);
+  const two = card([[3, at(8, 10)]]);
+  const byDay = reviewsByDay([one, two], midnight(5), midnight(9), { ...E.SETTINGS, dayStartsAtHour: 4 });
+  check("each Ficha's day has its reviews, a review at 3:00 counting for the day before, and a day with none is there with zero",
+    byDay.map((d) => d.reviews).join() === '0,2,0,1,0' && byDay[0].day === midnight(5) && byDay[4].day === midnight(9),
+    byDay);
+  // theCalendarHoldsTwelveWeeks: at 2:00 on Thursday the 29th, today is
+  // Wednesday the 28th.
+  const late = [card([[3, at(28, 10)], [3, at(29, 1)]])];
+  const mondays = reviewCalendar(late, at(29, 2), { ...E.SETTINGS, dayStartsAtHour: 4 }, 2);
+  const sundays = reviewCalendar(late, at(29, 2), { ...E.SETTINGS, dayStartsAtHour: 4 }, 1);
+  const lastOf = (c) => c.weeks[c.weeks.length - 1].slice(-1)[0];
+  check("the calendar holds 12 weeks, each from the calendar's first weekday, the last ending on today's Ficha's day",
+    mondays.weeks.length === 12 && mondays.weeks.map((w) => w.length).join() === '7,7,7,7,7,7,7,7,7,7,7,3'
+      && sundays.weeks.map((w) => w.length).join() === '7,7,7,7,7,7,7,7,7,7,7,4'
+      && mondays.weeks[0][0].day === midnight(10, 7) && sundays.weeks[0][0].day === midnight(9, 7)
+      && lastOf(mondays).day === midnight(28) && lastOf(mondays).reviews === 2,
+    { mondays: mondays.weeks.map((w) => w.length), first: new Date(mondays.weeks[0][0].day) });
+  // theGreenStepsUp: 1, 2, 3 and 6 answers on the 20th to the 23rd.
+  const counts = { 20: 1, 21: 2, 22: 3, 23: 6 };
+  const busy = Object.entries(counts).flatMap(([day, n]) =>
+    Array.from({ length: n }, (_, i) => card([[3, at(Number(day), 10 + i)]])));
+  const grid = reviewCalendar(busy, at(28, 10));
+  const levels = [20, 21, 22, 23, 24].map((day) => grid.level(grid.weeks.flat().find((d) => d.day === midnight(day))));
+  check("a day's green steps up to 3 with its reviews against the busiest day shown, and a day with none is gray",
+    levels.join() === '1,1,2,3,0', levels);
+  // withNoReviewEveryDayIsGray.
+  const none = reviewCalendar([], at(28, 10));
+  check("with no review, the calendar's 12 weeks are there, every day gray",
+    none.weeks.length === 12 && none.weeks.flat().every((d) => d.reviews === 0 && none.level(d) === 0), none.weeks.length);
+}
+
+// StatisticsTests (FichaCoreTests), #683: how many times each card was
+// forgotten, a card's first answer, New to me, left out, and the order.
+{
+  const { forgotCounts } = E;
+  const card = (id, log) => ({ id, reviewLog: log.map(([g, t]) => ({ t, g })) });
+  // aLearningStepsAgainCounts: its first review, again, met the card; the
+  // next again was on its first learning step.
+  const learning = forgotCounts([card(1, [[1, at(6, 10)], [1, at(6, 11)], [3, at(6, 12)], [3, at(6, 16)]])]);
+  check("a new way's first again doesn't count as forgotten, and an again on a learning step does",
+    learning.length === 1 && learning[0].id === 1 && learning[0].times === 1 && learning[0].lastForgotAt === at(6, 11),
+    learning);
+  // theMostForgottenComeFirst: cards 1, 2 and 4 forgotten twice, card 2
+  // last, and 1 and 4 at the same moment; card 3 once; card 5 never.
+  const twice = (id, hour) => card(id, [[3, at(6, 8)], [1, at(6, 9)], [1, at(6, hour)]]);
+  const order = forgotCounts([twice(1, 15), twice(2, 16), twice(4, 15), card(3, [[3, at(6, 8)], [1, at(6, 18)]]),
+    card(5, [[3, at(6, 8)], [3, at(7, 8)]])]);
+  check('the cards forgotten most come first, a tie going to the card forgotten last, then to the lower id, and a card never forgotten isn\'t there',
+    order.map((c) => c.id).join() === '2,1,4,3' && order.map((c) => c.times).join() === '2,2,2,1', order);
 }
 
 console.log(failed

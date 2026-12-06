@@ -12,15 +12,24 @@ import SwiftUI
 /// in the menu bar only again.
 final class CardsWindow: NSWindow {
     private let model: AppModel
+    /// Opens the Statistics window on a deck, by its whole name, as the
+    /// deck's Statistics… does.
+    private let openStatistics: @MainActor @Sendable (String) -> Void
     /// Whether the window is open: on screen, minimized, or hidden with the
     /// app.
     private var isOpen = false
 
     /// The window, closed, for Lucas's cards in `model`, which opens where he
     /// left it, as the app's preferences keep it under `frameName`: Ficha
-    /// Dev's second device keeps its own, and a scratch run none.
-    init(model: AppModel, frameName: String = "Cards") {
+    /// Dev's second device keeps its own, and a scratch run none. A deck's
+    /// Statistics… calls `openStatistics` with the deck's whole name, and
+    /// does nothing where none is given, as in `make render`.
+    init(
+        model: AppModel, frameName: String = "Cards",
+        openStatistics: @escaping @MainActor @Sendable (String) -> Void = { _ in }
+    ) {
         self.model = model
+        self.openStatistics = openStatistics
         super.init(
             contentRect: NSRect(origin: .zero, size: SizedWindow.cardsWindow.size(at: model.size, on: NSScreen.main)),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -69,11 +78,12 @@ final class CardsWindow: NSWindow {
         // minimum whatever contentMinSize says: from its content's least size
         // with .minSize, and to none without it. So the content says how
         // small it can be, and the hosting view sets nothing else.
-        let content = NSHostingView(
-            rootView: SizedCardsView(
-                cards: CardsView(model: model, state: state), model: model,
-                screen: { [weak self] in self?.screen ?? NSScreen.main },
-                grow: { [weak self] least in self?.grow(toAtLeast: least) }))
+        let root = SizedCardsView(
+            cards: CardsView(model: model, state: state), model: model,
+            screen: { [weak self] in self?.screen ?? NSScreen.main },
+            grow: { [weak self] least in self?.grow(toAtLeast: least) })
+        // A deck's Statistics… opens the Statistics window on the deck.
+        let content = NSHostingView(rootView: root.environment(\.openStatistics, openStatistics))
         // The toolbar, and the title, as the content names it.
         content.sceneBridgingOptions = [.toolbars, .title]
         content.sizingOptions = [.minSize]

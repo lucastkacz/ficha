@@ -10,7 +10,9 @@ import SwiftUI
 /// page made, the user's own (`AppModel.deckToOpenCardsOn`), when it made one;
 /// else on the first deck of the queue new cards come from, the one Lucas is
 /// meeting, or else on the first deck Your Decks lists, and on nothing while
-/// it lists none. The sidebar's Your Decks section lists every deck, and
+/// it lists none. The Statistics window's Open in Cards opens it, or brings
+/// it forward, on a card's deck with the card selected
+/// (`AppModel.cardToShowInCards`, #683). The sidebar's Your Decks section lists every deck, and
 /// the folders that hold decks, one level, in the order the state lists
 /// them (`CardsWindowDecks.swift`, ADR 0052): Default first while it holds
 /// cards or is set aside, then the decks with cards in Lucas's reviews in
@@ -63,7 +65,8 @@ import SwiftUI
 /// above its cards, and one of Ficha's in the grid's place; Description… in a
 /// deck's menu edits it in place, and Share Deck… opens macOS's Share menu on
 /// the deck's `.ficha`, ending in Save to File… (`DeckMenu.swift`,
-/// `ShareDeck.swift`). The grid lists the cards in the order they came in. He
+/// `ShareDeck.swift`); its Statistics… opens the Statistics window on the
+/// deck (`App/Statistics/`). The grid lists the cards in the order they came in. He
 /// edits a card right there, in fields that take the detail's place while the
 /// sidebar and the grid wait. He selects several tiles with ⌘ or Shift, as in
 /// the Finder, or all of them with Select All, ⌘A, and then the detail says how
@@ -171,6 +174,14 @@ struct CardsView: View {
                 if let deck = model.deckToOpenCardsOn {
                     model.deckToOpenCardsOn = nil
                     state.choose(.cards(.deck(deck)))
+                }
+            }
+            // The card the Statistics window's Open in Cards asked for, as
+            // it opens the window, or while it's open (#683).
+            .onChange(of: model.cardToShowInCards, initial: true) {
+                if let card = model.cardToShowInCards {
+                    model.cardToShowInCards = nil
+                    state.showCard(card.cardID, inDeck: card.deck)
                 }
             }
             .onChange(of: model.settings.scheduler) {

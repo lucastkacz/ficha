@@ -107,6 +107,17 @@ final class AppModel {
     /// window, which it opens, takes it, at once, and has its sidebar choose
     /// it: nil while none waits.
     var deckToOpenCardsOn: String?
+    /// The deck, by its whole name, a deck's Statistics… in the Cards window
+    /// asked the open Statistics window to pick, until the window takes it,
+    /// at once: nil while none waits. A Statistics window that isn't open
+    /// opens on the deck instead (`openStatistics(on:)`).
+    var deckToOpenStatisticsOn: String?
+    /// The card, in a deck, by its whole name, the Statistics window's Open
+    /// in Cards asked the Cards window, which it opens, to show (#683),
+    /// until the window takes it, at once, and chooses the deck, selects the
+    /// card and scrolls to it (`CardsWindowState.showCard(_:inDeck:)`): nil
+    /// while none waits.
+    var cardToShowInCards: StatisticsState.CardToOpen?
     /// Whether `readFichaDecks()` reads Ficha's decks from the app's
     /// resources: always in the app. `make render`, whose app has no bundle
     /// of its own, turns it off, and gives a picture's windows the decks
@@ -220,6 +231,17 @@ final class AppModel {
         var state = engine.openCardsWindow(
             with: settings.scheduler, activeHours: settings.activeHours, lastDeckAddedTo: Preferences.lastDeckAddedTo)
         state.read(with: settings.scheduler)
+        return state
+    }
+
+    /// Opens the Statistics window on the deck `deck`, by its whole name, or
+    /// on All decks when it's nil, with the cards and their review log as
+    /// they are now, read before the window's first layout, so it opens at
+    /// its size with its numbers. The window reads them again as it starts
+    /// listening for changes.
+    func openStatistics(on deck: String?) -> StatisticsState {
+        var state = engine.openStatistics(on: deck)
+        state.read()
         return state
     }
 

@@ -434,6 +434,30 @@
     deckCards(id) {
       return this.state.cards.filter((c) => c.deckId === id || (c.alsoIn || []).includes(id));
     }
+    /**
+     * The Statistics window's four numbers of the deck `id`, its cards in it
+     * too (#622), or, when it's null, of every card, each once (#675).
+     */
+    statistics(id) {
+      return statisticsNumbers(id == null ? this.state.cards : this.deckCards(id), this.settings);
+    }
+    /**
+     * The Statistics window's calendar of the deck `id`, or of every card
+     * when it's null, at the toy's time, its weeks from Sunday (#682).
+     */
+    reviewCalendar(id, firstWeekday = 1) {
+      const cards = id == null ? this.state.cards : this.deckCards(id);
+      return reviewCalendar(cards, this.state.now, this.settings, firstWeekday);
+    }
+    /**
+     * How many times each card of the deck `id`, or of every card when it's
+     * null, was forgotten, for the cards forgotten at least once, the most
+     * first, as the Statistics window's Hardest cards and list order them
+     * (#683).
+     */
+    forgotCounts(id) {
+      return forgotCounts(id == null ? this.state.cards : this.deckCards(id));
+    }
     /** Every deck a card is in, its home first (#622). */
     cardDecks(card) {
       return [card.deckId, ...(card.alsoIn || [])];
@@ -1157,6 +1181,37 @@
   }
 
   /**
+   * The Statistics window's four numbers (ADR 0058, #675), as FichaCore's
+   * `Statistics.numbers` sums them, over `cards`' review logs, each card
+   * once: the cards with an answer, every answer, the answers to a card
+   * already met that weren't Forgot (g 1), out of all of those, a card's
+   * first answer, "New to me", left out, and Ficha's days with an answer,
+   * which start at the hour `s.dayStartsAtHour`. The toy's cards go one
+   * way and come with no placement, so a card's first log entry is its
+   * first review.
+   */
+  const statisticsNumbers = (cards, s = SETTINGS) => {
+    const days = new Set();
+    let cardsSeen = 0;
+    let reviews = 0;
+    let remembered = 0;
+    let rememberedOf = 0;
+    for (const card of cards) {
+      const log = card.reviewLog || [];
+      if (log.length) cardsSeen++;
+      log.forEach((entry, i) => {
+        reviews++;
+        days.add(startOfDay(entry.t, s));
+        if (i === 0) return;
+        rememberedOf++;
+        if (entry.g !== 1) remembered++;
+      });
+    }
+    return { cardsSeen, reviews, remembered, rememberedOf, days: days.size,
+      rememberedShare: rememberedOf ? remembered / rememberedOf : null };
+  };
+
+  /**
    * The tallest a side's picture shows in the review panel, as FichaCore's
    * `CardSize.imageHeight(panelTallest:restOfCard:pictures:)` works it out
    * (ADR 0057), in points at the app's size `size`, a percent: what the size
@@ -1172,6 +1227,75 @@
     const room = (panelTallest - restOfCard) / pictures;
     return Math.max(at100, room >= asked ? asked : Math.floor(room));
   }
+
+  /** The local midnight of the calendar day Ficha's day `t` is in started on. */
+  const calendarDayOf = (t, s = SETTINGS) => {
+    const d = new Date(startOfDay(t, s));
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+
+  /**
+   * The answers on each Ficha's day (#682), as FichaCore's
+   * `Statistics.reviewsByDay` counts them, over `cards`' review logs: one
+   * `{ day, reviews }` for each calendar day from the local midnight
+   * `firstDay` through `lastDay`, in order, a day with none too, a review
+   * counting on the calendar day its Ficha's day started on, so 3:00 counts
+   * for the day before from 4:00.
+   */
+  const reviewsByDay = (cards, firstDay, lastDay, s = SETTINGS) => {
+    const on = new Map();
+    for (const card of cards) {
+      for (const entry of card.reviewLog || []) {
+        const day = calendarDayOf(entry.t, s);
+        on.set(day, (on.get(day) || 0) + 1);
+      }
+    }
+    const days = [];
+    for (const d = new Date(firstDay); d.getTime() <= lastDay; d.setDate(d.getDate() + 1)) {
+      days.push({ day: d.getTime(), reviews: on.get(d.getTime()) || 0 });
+    }
+    return days;
+  };
+
+  /**
+   * The Statistics window's calendar (#682), as FichaCore's
+   * `Statistics.reviewCalendar` and `ReviewCalendar.level(of:)` work it
+   * out: 12 weeks, each from `firstWeekday`, 1 for Sunday as Foundation
+   * counts, the last ending on today's Ficha's day at `now`, with no day
+   * after it, and `level(day)`, 0, gray, with no answer, else 1 to 3, three
+   * times its answers over the busiest day's, rounded up.
+   */
+  const reviewCalendar = (cards, now, s = SETTINGS, firstWeekday = 1) => {
+    const today = calendarDayOf(now, s);
+    const first = new Date(today);
+    const into = (first.getDay() + 1 - firstWeekday + 7) % 7;
+    first.setDate(first.getDate() - into - 7 * 11);
+    const days = reviewsByDay(cards, first.getTime(), today, s);
+    const weeks = [];
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+    const busiest = Math.max(0, ...days.map((d) => d.reviews));
+    const level = (day) => (day.reviews && busiest ? Math.min(3, Math.ceil((3 * day.reviews) / busiest)) : 0);
+    return { weeks, level };
+  };
+
+  /**
+   * How many times the user forgot each of `cards` (#683), as FichaCore's
+   * `Statistics.forgotCounts` counts it: its answers rated Forgot (g 1), but
+   * its first, "New to me", which met it, so an answer on a learning step
+   * counts; for the cards forgotten at least once, as `{ id, times,
+   * lastForgotAt }`, the most first, a tie going to the card forgotten
+   * last, then to the lower id. The toy's cards go one way, so a card's
+   * first log entry is its way's first review.
+   */
+  const forgotCounts = (cards) =>
+    cards
+      .map((card) => {
+        const forgot = (card.reviewLog || []).filter((entry, i) => i > 0 && entry.g === 1);
+        return { id: card.id, times: forgot.length, lastForgotAt: Math.max(...forgot.map((entry) => entry.t)) };
+      })
+      .filter((count) => count.times > 0)
+      .sort((a, b) => b.times - a.times || b.lastForgotAt - a.lastForgotAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   root.FichaEngine = {
     MINUTE,
@@ -1194,6 +1318,10 @@
     startOfDay,
     seeded,
     pretendRating,
+    statisticsNumbers,
+    reviewsByDay,
+    reviewCalendar,
+    forgotCounts,
     ToyFicha,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

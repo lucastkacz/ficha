@@ -201,13 +201,16 @@ struct YourDecksTitleMenuItems: View {
 /// (`DeckBar`); Import Cards…, which opens Import Cards…'s sheet on the deck
 /// (`ImportCardsSheet.swift`, #674); Share Deck…, off while the deck holds no
 /// card, which opens macOS's Share menu on its `.ficha` (`ShareDeck.swift`);
+/// Statistics…, which opens the Statistics window on the deck (ADR 0058);
 /// and Delete…, which asks first. Default's has no Rename…, Move to Folder ▸
 /// or Delete…. Dividers part Set Aside, the deck's name and looks, Import
-/// Cards… and Share Deck…, and Delete…. Each calls the
-/// state, which reads the decks as they are when Lucas chooses it.
+/// Cards…, Share Deck… and Statistics…, and Delete…. Each calls the state,
+/// which reads the decks as they are when Lucas chooses it, but Statistics…,
+/// which opens a window of the app's (`\.openStatistics`).
 struct DeckMenuItems: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
+    @Environment(\.openStatistics) private var openStatistics
 
     var body: some View {
         ForEach(Array(menu.items.enumerated()), id: \.element) { index, item in
@@ -332,6 +335,18 @@ struct DeckMenuItems: View {
                         """)
             }
             .disabled(!menu.canShare)
+        case .statistics:
+            Button {
+                openStatistics(menu.deck.name)
+            } label: {
+                Text(
+                    "Statistics…",
+                    comment: """
+                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                        above the grid: it opens the Statistics window on the deck, with the numbers of its cards' \
+                        answers.
+                        """)
+            }
         case .delete:
             Button {
                 state.askToDeleteDeck(menu.deck.name)
@@ -385,13 +400,13 @@ struct ImportCardsItem: View {
 
 extension CardsWindowState.DeckMenuItem {
     /// The group of a deck's menu the item is in, which dividers part: Set
-    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Import Cards…
-    /// and Share Deck…; Delete….
+    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Import Cards…,
+    /// Share Deck… and Statistics…; Delete….
     fileprivate var group: Int {
         switch self {
         case .setAside: 0
         case .rename, .moveToFolder, .color, .emoji, .description: 1
-        case .importCards, .shareDeck: 2
+        case .importCards, .shareDeck, .statistics: 2
         case .delete: 3
         }
     }

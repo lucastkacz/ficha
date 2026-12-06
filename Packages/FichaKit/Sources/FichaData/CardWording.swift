@@ -11,7 +11,11 @@ import Foundation
 // window's decision, so FichaData works them out here, and the app's views
 // write them from the String Catalog, as a finish date's
 // (`FinishDateWording.swift`), with a day or a time as the system's date
-// formats write it.
+// formats write it. The Statistics window's list of every card says the same
+// words under Back (#683), so they're the row's
+// (`CardRow.wording(at:calendar:dayStartsAtHour:)`), which both call; the
+// list says instead whether a card out of the reviews is flagged or set
+// aside, and sorts by the time it's back (`StatisticsBack.swift`).
 
 extension CardRow {
     /// How a card's detail says where the card is, in words.
@@ -46,41 +50,55 @@ extension CardRow {
     }
 }
 
-extension CardsWindowState {
-    /// How the detail says where the card in `row` is, in words, from the
-    /// engine's time when the window read the cards, by Ficha's days, which
-    /// start at the hour `dayStartsAtHour` the window read with them: new
-    /// while its front-first way is, as its tile says (`Tile.Mark.new`),
-    /// since its back-first way comes only after, and it's in the user's
-    /// reviews; and otherwise seen as many times as `CardRow.reviews` counts,
-    /// and back now while a way of it is due, as its tile's dot says, later
-    /// today at its sooner way's due time, while that time falls in today's
-    /// Ficha's day, or else on the calendar day that time's Ficha's day
-    /// starts on; or not while it's out of the user's reviews.
-    public func wording(of row: CardRow) -> CardRow.Wording {
-        if case .new = row.frontFirst.standing, case .inReviews = row.cardStanding {
+extension CardRow {
+    /// How a card's detail, and the Statistics window's list (#683), say
+    /// where the card in this row is, in words, at `now`, by Ficha's days in
+    /// `calendar`, which start at the hour `dayStartsAtHour`: new while its
+    /// front-first way is, as its tile says (`Tile.Mark.new`), since its
+    /// back-first way comes only after, and it's in the user's reviews; and
+    /// otherwise seen as many times as `reviews` counts, and back now while a
+    /// way of it is due, as its tile's dot says, later today at its sooner
+    /// way's due time, while that time falls in today's Ficha's day, or else
+    /// on the calendar day that time's Ficha's day starts on; or not while
+    /// it's out of the user's reviews.
+    public func wording(at now: Date, calendar: Calendar, dayStartsAtHour: Int) -> Wording {
+        if case .new = frontFirst.standing, case .inReviews = cardStanding {
             return .new
         }
-        return .seen(times: row.reviews, back: back(of: row))
+        return .seen(times: reviews, back: back(at: now, calendar: calendar, dayStartsAtHour: dayStartsAtHour))
     }
 
-    /// When the card in `row` is back, as `wording(of:)` says it.
-    private func back(of row: CardRow) -> CardRow.Wording.Back {
-        guard case .inReviews = row.cardStanding,
-            let due = [row.frontFirst.due, row.backFirst?.due].compactMap(\.self).min()
-        else {
+    /// When the card is back, as `wording(at:calendar:dayStartsAtHour:)`
+    /// says it.
+    private func back(at now: Date, calendar: Calendar, dayStartsAtHour: Int) -> Wording.Back {
+        guard case .inReviews = cardStanding, let due = soonerDue else {
             return .outOfReviews
         }
-        if row.isDue(at: now) {
+        if isDue(at: now) {
             return .now
         }
-        let calendar = engine.calendar
         let today = calendar.calendarDay(ofFichasDayOf: now, startingAt: dayStartsAtHour)
         let day = calendar.calendarDay(ofFichasDayOf: due, startingAt: dayStartsAtHour)
         guard day != today else {
             return .today(at: due)
         }
         return .on(day, inThisYear: calendar.isDate(day, equalTo: today, toGranularity: .year))
+    }
+
+    /// When the sooner of its ways is due, while the card is in the user's
+    /// reviews and a way of it isn't new; nil otherwise.
+    var soonerDue: Date? {
+        [frontFirst.due, backFirst?.due].compactMap(\.self).min()
+    }
+}
+
+extension CardsWindowState {
+    /// How the detail says where the card in `row` is, in words, from the
+    /// engine's time when the window read the cards, by Ficha's days, which
+    /// start at the hour `dayStartsAtHour` the window read with them
+    /// (`CardRow.wording(at:calendar:dayStartsAtHour:)`).
+    public func wording(of row: CardRow) -> CardRow.Wording {
+        row.wording(at: now, calendar: engine.calendar, dayStartsAtHour: dayStartsAtHour)
     }
 
     /// Opens Details in the detail of a card, with FSRS's numbers and the

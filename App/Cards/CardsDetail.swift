@@ -362,7 +362,7 @@ private struct CardWords: View {
                         queue of new cards, as the grid's “New: waits its turn” says.
                         """)
             case .seen(let times, let back):
-                backText(back)
+                back.text
                 Text(
                     "Seen \(times) times",
                     comment: """
@@ -377,36 +377,46 @@ private struct CardWords: View {
         }
         .fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    /// When the card is back, as `back` says.
-    private func backText(_ back: CardRow.Wording.Back) -> Text {
-        switch back {
+extension CardRow.Wording.Back {
+    /// When a card is back, in words, as the Cards window's detail says
+    /// it, and the Statistics window's list under Back (#683).
+    var text: Text {
+        Text(words)
+    }
+
+    /// The same words, as `text` shows them, which the Statistics window's
+    /// list also measures its Back column by.
+    var words: LocalizedStringResource {
+        switch self {
         case .now:
-            Text(
+            LocalizedStringResource(
                 "Due now",
                 comment: """
-                    In the Cards window's detail: the card is due, front first or back first, as the orange dot on \
-                    its tile says.
+                    In the Cards window's detail, and in the Statistics window's list under Back: the card is due, \
+                    front first or back first, as the orange dot on its tile in the Cards window says.
                     """)
         case .today(let time):
-            Text(
+            LocalizedStringResource(
                 "Back today at \(time.formatted(date: .omitted, time: .shortened))",
                 comment: """
-                    In the Cards window's detail: the card is due again later today, at this time, like “Back today \
-                    at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user \
-                    set, so at 11:00 PM a card due at 2:00 AM is back today.
+                    In the Cards window's detail, and in the Statistics window's list under Back: the card is due \
+                    again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs \
+                    until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is \
+                    back today.
                     """)
         case .on(let day, let inThisYear):
-            Text(
+            LocalizedStringResource(
                 "Back on \(day.formatted(Self.dayFormat(inThisYear: inThisYear)))",
                 comment: """
-                    In the Cards window's detail: the card is due again on a later day, by its weekday, month and \
-                    day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, \
-                    Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due \
-                    at 2:00 AM on a Friday is back on Thursday.
+                    In the Cards window's detail, and in the Statistics window's list under Back: the card is due \
+                    again on a later day, by its weekday, month and day, and its year when it isn't this year, like \
+                    “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, \
+                    or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday.
                     """)
         case .outOfReviews:
-            Text(
+            LocalizedStringResource(
                 "Out of your reviews",
                 comment: """
                     In the Cards window's detail, in place of when the card is back: it's out of the user's \

@@ -269,12 +269,17 @@ struct CardTile: View {
     /// thumbnail's longest side, while it's in sight. It shows while the tile
     /// makes another at a new size.
     @State private var made: (name: ImageName, side: Int, picture: Picture)? = nil
+    /// The radius of the tile's corners: a grid's tile's, or less for the
+    /// small picture beside a card's name in the Statistics window's list
+    /// (#683).
+    let cornerRadius: CGFloat
 
     init(
         face: CardsWindowState.Tile.Face, front: String, mark: CardsWindowState.Tile.Mark?, isSelected: Bool,
         thumbnails: TileThumbnails, images: CardsWindowState.TileImages, readAt: Date, thumbnailSide: Int,
-        frontFormatting: Formatting? = nil
+        frontFormatting: Formatting? = nil, cornerRadius: CGFloat = 12
     ) {
+        self.cornerRadius = cornerRadius
         self.face = face
         self.front = front
         self.frontFormatting = frontFormatting
@@ -320,7 +325,7 @@ struct CardTile: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12)
+        RoundedRectangle(cornerRadius: cornerRadius)
     }
 
     var body: some View {
