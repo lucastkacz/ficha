@@ -47,7 +47,8 @@ struct StatisticsHardestCards: View {
                     comment: """
                         In the Statistics window, under Hardest cards, in place of the cards forgotten most, while \
                         no card of what's picked was forgotten.
-                        """)
+                        """
+                )
                 .scaledFont(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
