@@ -108,6 +108,7 @@ struct CardsView: View {
             .creatingCards($state, failure: failure(overSheet: true))
             .changeDeckSheet($state, failure: failure(overSheet: true))
             .howFastSheet($state, failure: failure(overSheet: true))
+            .importCardsSheet($state, failure: failure(overSheet: true))
             .openingDecks($state, model: model)
             // The card form's opens over the form.
             .newDeckSheet(for: .editor, $state)
@@ -441,14 +442,14 @@ struct CardsView: View {
 
     /// Where the alert shows now: over the flag sheet, the emoji sheet, the
     /// rename sheet, the Change Deck sheet, the card form,
-    /// How fast?, or the New Deck or New Folder sheet the sidebar opened
-    /// while one is open, since the window's own alert can't show over its
+    /// How fast?, Import Cards…'s sheet, or the New Deck or New Folder sheet
+    /// the sidebar opened while one is open, since the window's own alert can't show over its
     /// sheet; and over the window otherwise.
     private var alertPlace: AlertPlace {
         let isSheetOpen =
             cardToFlag != nil || deckForEmoji != nil || toRename != nil || state.deckChange != nil
             || state.cardForm != nil || state.question == .makeDeck || state.question == .makeFolder
-            || state.howFast != nil
+            || state.howFast != nil || state.importSheet != nil
         return isSheetOpen ? .sheet : .window
     }
 
@@ -684,6 +685,15 @@ struct CardsView: View {
                         How fast?'s Start on the deck of a deck's .ficha file, with the file's name.
                         """),
                 error: error)
+        case .importCards(let deck):
+            return Failure(
+                title: LocalizedStringResource(
+                    "Couldn't import cards into “\(Deck.shownName(deck))”",
+                    comment: """
+                        An alert's title over the Cards window's Import Cards… sheet, after its Import button, with \
+                        the deck.
+                        """),
+                error: error)
         case .setDeckDescription(let deck):
             return Failure(
                 title: LocalizedStringResource(
@@ -817,7 +827,7 @@ struct CardsView: View {
     /// no cards: a search's own words, or that the deck or folder has none,
     /// with "Add its first card." and New Card while the state offers it,
     /// which opens the card form on that deck, or on the folder's first
-    /// (#660).
+    /// (#660), and, for a deck, Import Cards… beside it (#674).
     @ViewBuilder
     private func noCards(in group: CardGroup) -> some View {
         if state.hasSearch {
@@ -844,6 +854,9 @@ struct CardsView: View {
                             """)
                 }
                 .buttonStyle(.borderedProminent)
+                if state.offersImportCardsInPlace, case .deck(let deck) = group {
+                    ImportCardsItem(deck: deck, state: $state)
+                }
             }
         } else {
             ContentUnavailableView(group.emptyTitle, systemImage: group.symbol)

@@ -198,14 +198,15 @@ struct YourDecksTitleMenuItems: View {
 /// each
 /// with a swatch, the deck's own ticked; Emoji…, which opens the emoji sheet;
 /// Description…, which edits the deck's description in place above its cards
-/// (`DeckBar`); Share Deck…, off while the deck holds no card, which opens
-/// macOS's Share menu on its `.ficha` (`ShareDeck.swift`); Statistics…,
-/// which opens the Statistics window on the deck (ADR 0058); and Delete…,
-/// which asks first. Default's has no Rename…, Move to Folder ▸ or Delete….
-/// Dividers part Set Aside, the deck's name and looks, Share Deck… with
-/// Statistics…, and Delete…. Each calls the state, which reads the decks as
-/// they are when Lucas chooses it, but Statistics…, which opens a window of
-/// the app's (`\.openStatistics`).
+/// (`DeckBar`); Import Cards…, which opens Import Cards…'s sheet on the deck
+/// (`ImportCardsSheet.swift`, #674); Share Deck…, off while the deck holds no
+/// card, which opens macOS's Share menu on its `.ficha` (`ShareDeck.swift`);
+/// Statistics…, which opens the Statistics window on the deck (ADR 0058);
+/// and Delete…, which asks first. Default's has no Rename…, Move to Folder ▸
+/// or Delete…. Dividers part Set Aside, the deck's name and looks, Import
+/// Cards…, Share Deck… and Statistics…, and Delete…. Each calls the state,
+/// which reads the decks as they are when Lucas chooses it, but Statistics…,
+/// which opens a window of the app's (`\.openStatistics`).
 struct DeckMenuItems: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
@@ -319,6 +320,8 @@ struct DeckMenuItems: View {
                         above its cards.
                         """)
             }
+        case .importCards:
+            ImportCardsItem(deck: menu.deck.name, state: $state)
         case .shareDeck:
             Button {
                 _ = state.shareDeck(menu.deck.name)
@@ -372,15 +375,38 @@ struct DeckMenuItems: View {
     }
 }
 
+/// Import Cards… (#674): in a deck's menu, and beside New Card in the place
+/// of a deck with no cards, it opens Import Cards…'s sheet on the deck
+/// (`ImportCardsSheet.swift`).
+struct ImportCardsItem: View {
+    /// The deck, by its whole name, or Default by `Deck.defaultName`.
+    let deck: String
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        Button {
+            state.askToImportCards(intoDeck: deck)
+        } label: {
+            Text(
+                "Import Cards…",
+                comment: """
+                    An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                    above the grid, and a button beside New Card while the deck has no cards: it opens a sheet that \
+                    brings cards into the deck from a CSV, TSV or text file, or from pasted text.
+                    """)
+        }
+    }
+}
+
 extension CardsWindowState.DeckMenuItem {
     /// The group of a deck's menu the item is in, which dividers part: Set
-    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Share Deck…
-    /// and Statistics…; Delete….
+    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Import Cards…,
+    /// Share Deck… and Statistics…; Delete….
     fileprivate var group: Int {
         switch self {
         case .setAside: 0
         case .rename, .moveToFolder, .color, .emoji, .description: 1
-        case .shareDeck, .statistics: 2
+        case .importCards, .shareDeck, .statistics: 2
         case .delete: 3
         }
     }

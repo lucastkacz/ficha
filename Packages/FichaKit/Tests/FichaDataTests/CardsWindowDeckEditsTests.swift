@@ -61,9 +61,10 @@ struct CardsWindowDeckEditsTests {
 
         #expect(
             onArte.items == [
-                .setAside, .rename, .moveToFolder, .color, .emoji, .description, .shareDeck, .statistics, .delete,
+                .setAside, .rename, .moveToFolder, .color, .emoji, .description, .importCards, .shareDeck,
+                .statistics, .delete,
             ])
-        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .shareDeck, .statistics])
+        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .importCards, .shareDeck, .statistics])
         #expect(CardsWindowState.yourDecksTitleMenu == [.newDeck, .newFolder, .openDeck])
         #expect(CardsWindowState.folderMenu == [.rename, .delete])
     }

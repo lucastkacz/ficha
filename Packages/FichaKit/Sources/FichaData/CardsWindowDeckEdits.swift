@@ -34,14 +34,15 @@ extension CardsWindowState.DeckMenu {
         !deck.isDefault
     }
 
-    /// The menu's items, in its order: only what acts on its deck. New
+    /// The menu's items, in its order: only what acts on its deck, Import
+    /// Cards… among them, for every deck the user has (#674). New
     /// Deck… and Open Deck… act on no deck, so they're the sidebar's
     /// button, ⇧⌘N and ⌘O, and the Your Decks title's menu
     /// (`CardsWindowState.yourDecksTitleMenu`), never a deck's (#606).
     public var items: [CardsWindowState.DeckMenuItem] {
         let rename: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.rename, .moveToFolder] : []
         let delete: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.delete] : []
-        return [.setAside] + rename + [.color, .emoji, .description, .shareDeck, .statistics] + delete
+        return [.setAside] + rename + [.color, .emoji, .description, .importCards, .shareDeck, .statistics] + delete
     }
 }
 
@@ -61,6 +62,9 @@ extension CardsWindowState {
         case emoji
         /// Description….
         case description
+        /// Import Cards…, which brings a text file's cards, or pasted text's,
+        /// into the deck (#674).
+        case importCards
         /// Share Deck….
         case shareDeck
         /// Statistics…, which opens the Statistics window on the deck

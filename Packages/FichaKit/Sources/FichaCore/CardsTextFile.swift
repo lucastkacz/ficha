@@ -1,10 +1,12 @@
 import Foundation
 
 /// The text file of cards a deck's `.ficha` holds, as Ficha writes and reads
-/// it, in the shape of Anki's "Notes in Plain Text": UTF-8 text, one card
-/// per line, its columns separated by tabs, commas or semicolons, with a
-/// field in quotes when it holds the separator, a quote or a line break,
-/// and a quote inside it doubled. Its columns are, in order, the card's
+/// it, and a text Import Cards… is given, a CSV, TSV or text file or pasted
+/// text, of which it reads the front and the back alone (ADR 0058), in the
+/// shape of Anki's "Notes in Plain Text": UTF-8 text, one card per line,
+/// its columns separated by tabs, commas or semicolons, with a field in
+/// quotes when it holds the separator, a quote or a line break, and a quote
+/// inside it doubled. Its columns are, in order, the card's
 /// front, back, tags, type and source, of which a line may leave out the
 /// last three. The type is one of the four
 /// Ficha comes with, by its raw value, or a user type, by its name, as
@@ -96,9 +98,14 @@ public enum CardsTextFile {
     /// sound by a file that isn't found leaves the line out, and one with
     /// something else comes in without that file. Without them, as for a
     /// text file alone, no file is found. A sound takes a while to come in,
-    /// so `sounds` may wait.
+    /// so `sounds` may wait. With `frontAndBackAlone`, as Import Cards…
+    /// reads a text into a deck (#674, ADR 0058), a file without a
+    /// `#columns` header gives its first two columns as the front and the
+    /// back, and leaves the rest out, where it would read a third, a fourth
+    /// and a fifth as the tags, the type and the source; one with the header
+    /// reads what it names.
     public static func read(
-        _ data: Data, images: (String) -> ImageLookup = { _ in .missing },
+        _ data: Data, frontAndBackAlone: Bool = false, images: (String) -> ImageLookup = { _ in .missing },
         sounds: (String) async -> SoundLookup = { _ in .missing }
     ) async throws(CardsFileProblem) -> ImportReading {
         guard let text = String(validating: data, as: UTF8.self) else {
@@ -107,7 +114,7 @@ public enum CardsTextFile {
         var file = Lines(text)
         let headers = try Headers(file.headerLines())
         let separator = headers.separator ?? file.guessedSeparator()
-        let columns = try ColumnMap(headers, separatedBy: separator)
+        let columns = try ColumnMap(headers, separatedBy: separator, frontAndBackAlone: frontAndBackAlone)
         var cards: [ImportedCard] = []
         var leftOut: [LeftOutLine] = []
         while let record = file.nextRecord(separatedBy: separator) {
@@ -444,7 +451,9 @@ private struct Headers {
 /// the tags, the type and the source, without the tags when a header puts
 /// them elsewhere. A column beyond those, or one `#columns` names otherwise,
 /// is left out: the deck, image, sound, Both ways and HTML columns come only
-/// by a header, so a file without headers reads as before them.
+/// by a header, so a file without headers reads as before them. For Import
+/// Cards…, the columns that go by their place are the front and the back
+/// alone.
 private struct ColumnMap {
     /// The columns a header numbers, the tags' and the decks', by their
     /// place: the tags' first, when both headers number one place.
@@ -455,7 +464,9 @@ private struct ColumnMap {
     /// The columns that go by their place, in order, without `#columns`.
     private let unplaced: [CardsTextFile.Column]
 
-    init(_ headers: Headers, separatedBy separator: Unicode.Scalar) throws(CardsFileProblem) {
+    init(_ headers: Headers, separatedBy separator: Unicode.Scalar, frontAndBackAlone: Bool)
+        throws(CardsFileProblem)
+    {
         let numbered = [(headers.deckColumn, CardsTextFile.Column.deck), (headers.tagsColumn, .tags)]
             .reduce(into: [Int: CardsTextFile.Column]()) { numbered, header in
                 if let place = header.0 {
@@ -466,6 +477,7 @@ private struct ColumnMap {
         skippedColumns = headers.skippedColumns
         unplaced = CardsTextFile.Column.allCases.filter {
             !$0.comesOnlyByName && !numbered.values.contains($0)
+                && (!frontAndBackAlone || $0 == .front || $0 == .back)
         }
         guard let columnNames = headers.columnNames else {
             named = nil
