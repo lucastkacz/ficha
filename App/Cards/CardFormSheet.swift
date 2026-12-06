@@ -75,8 +75,9 @@ private struct CreatingCards: ViewModifier {
 /// holds after each change, whether Add is on and what it warns about; the
 /// sheet draws it, keeps which field has the focus, and keeps the text the
 /// user types in each side, which it hands the state as the side's plain
-/// text and formatting each time it changes, and again as Add adds. When a card can't be added, an alert says
-/// why, and the fields stay as the user left them.
+/// text and formatting each time it changes, and again as Add adds. When a
+/// card can't be added, an alert says why, and the fields stay as the user
+/// left them.
 private struct CardFormSheet: View {
     @Binding var state: CardsWindowState
     /// The tallest the sheet gets, as `sheetWithinWindow` hands it.
@@ -369,9 +370,8 @@ extension FocusedValues {
 
 extension View {
     /// Makes the view a field that fills the form's column of fields, to
-    /// the trailing edge of the sheet, at its leading side (#676): a grid's
-    /// column keeps to its widest cell that doesn't stretch, such as the
-    /// Deck pop-up at its widest deck, unless every cell in it stretches.
+    /// the sheet's trailing margin, at its leading side, as every field of
+    /// the column does (#676).
     fileprivate func fillingItsColumn() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
     }
