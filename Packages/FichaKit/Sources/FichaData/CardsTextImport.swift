@@ -74,22 +74,22 @@ extension CardContent {
 public struct CardsTextWork: Sendable {
     /// What the work read.
     public struct Done: Sendable {
-        fileprivate let id: UUID
-        fileprivate let source: CardsTextSource
-        fileprivate let result: Result<ImportReading, EngineError>
+        let id: UUID
+        let source: CardsTextSource
+        let result: Result<ImportReading, EngineError>
     }
 
     /// What it reads.
-    fileprivate enum Input: Sendable {
+    enum Input: Sendable {
         /// A file, which the user chose or dropped.
         case file(URL)
         /// Text the user pasted.
         case pasted(String)
     }
 
-    fileprivate let id: UUID
-    fileprivate let engine: Engine
-    fileprivate let input: Input
+    let id: UUID
+    let engine: Engine
+    let input: Input
 
     /// Reads the text, away from the caller's actor, and says what it read.
     public func run() async -> Done {
