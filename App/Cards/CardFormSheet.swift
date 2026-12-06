@@ -71,14 +71,14 @@ private struct CreatingCards: ViewModifier {
 /// aside, as it is, until it's opened the same way again, and selects that
 /// card in the window. Each field reaches the sheet's trailing margin, as
 /// Close and Add do, at every size, but the Deck pop-up, as wide as its
-/// widest deck (#676). A form taller than the window
-/// scrolls above Close and Add. `CardsWindowState` decides what the form
-/// holds after each change, whether Add is on and what it warns about; the
-/// sheet draws it, keeps which field has the focus, and keeps the text the
-/// user types in each side, which it hands the state as the side's plain
-/// text and formatting each time it changes, and again as Add adds. When a
-/// card can't be added, an alert says why, and the fields stay as the user
-/// left them.
+/// widest deck (#676). A form taller than the window scrolls above Close
+/// and Add. `CardsWindowState` decides what the form holds after each
+/// change, whether Add is on and what it warns about; the sheet draws it,
+/// keeps which field has the focus, and keeps the text the user types in
+/// each side, which it hands the state as the side's plain text and
+/// formatting each time it changes, and again as Add adds. When a card
+/// can't be added, an alert says why, and the fields stay as the user left
+/// them.
 private struct CardFormSheet: View {
     @Binding var state: CardsWindowState
     /// The tallest the sheet gets, as `sheetWithinWindow` hands it.
