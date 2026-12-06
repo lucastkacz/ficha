@@ -6,7 +6,7 @@ import Testing
 /// Tests on the Statistics window's state (ADR 0058), against an engine in
 /// memory whose cards are reviewed from 9 in the morning of Wednesday,
 /// October 28, 2026, in Buenos Aires, whose weeks start on Monday: its
-/// pop-up and its four numbers (#675).
+/// pop-up and its four numbers (#675), and its calendar (#682).
 struct StatisticsTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -106,6 +106,38 @@ struct StatisticsTests {
         #expect(
             statistics.numbers == StatisticsNumbers(cardsSeen: 1, reviews: 1, remembered: 0, rememberedOf: 0, days: 1))
         #expect(statistics.failure == nil)
+    }
+
+    // Coliseo, in Historia, is met on Wednesday the 28th; petricor, in
+    // Default, and La Gioconda, in Arte, on Thursday the 29th, today.
+    @Test(
+        "the window's calendar shows the days of what's picked, its 12 weeks from the calendar's first weekday to today",
+        .bug(id: 682))
+    func theCalendarFollowsThePopUp() throws {
+        let petricor = try newCardInDeck("petricor", in: engine)
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try engine.meet(coliseo)
+        time.move(to: try morning(of: 29, in: calendar))
+        try engine.meet(petricor)
+        try engine.meet(gioconda)
+        let today = calendar.startOfDay(for: time.now)
+        let yesterday = calendar.startOfDay(for: try morning(of: 28, in: calendar))
+        // Twelve weeks back from Monday the 26th.
+        let firstMonday = try #require(calendar.date(from: DateComponents(year: 2026, month: 8, day: 10)))
+
+        var statistics = openStatistics()
+        let inAllDecks = statistics.reviewCalendar
+        statistics.pick(.deck("Arte"))
+        let inArte = statistics.reviewCalendar
+
+        let lastDaysInAllDecks = inAllDecks.weeks.last.map { Array($0.suffix(2)) }
+        let lastDaysInArte = inArte.weeks.last.map { Array($0.suffix(2)) }
+        #expect(inAllDecks.weeks.count == ReviewCalendar.weekCount)
+        #expect(inAllDecks.weeks.first?.first?.day == firstMonday)
+        #expect(
+            lastDaysInAllDecks == [ReviewsOnADay(day: yesterday, reviews: 1), ReviewsOnADay(day: today, reviews: 2)])
+        #expect(lastDaysInArte == [ReviewsOnADay(day: yesterday, reviews: 0), ReviewsOnADay(day: today, reviews: 1)])
     }
 
     // No Swift test runs a SwiftUI menu, so this reads the menu's source, as

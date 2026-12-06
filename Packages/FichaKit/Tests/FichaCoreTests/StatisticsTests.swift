@@ -4,7 +4,8 @@ import Testing
 
 /// Tests on what the Statistics window sums from the review log (ADR 0058),
 /// over logs made by hand in Buenos Aires, in October 2026, whose Ficha's
-/// day starts at 4:00 unless a test says otherwise: the four numbers (#675).
+/// day starts at 4:00 unless a test says otherwise: the four numbers (#675)
+/// and the calendar of the days reviewed (#682).
 struct StatisticsTests {
     let calendar: Calendar
 
@@ -18,6 +19,11 @@ struct StatisticsTests {
     /// 2026, by the tests' calendar.
     private func october(_ day: Int, at hour: Int, _ minute: Int = 0) throws -> Date {
         try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute)))
+    }
+
+    /// The start of the calendar day `day` of `month`, 2026, by `calendar`.
+    private func midnight(of day: Int, month: Int = 10) throws -> Date {
+        try #require(calendar.date(from: DateComponents(year: 2026, month: month, day: day)))
     }
 
     /// The reviews of the card `cardID`'s way `way`, each rated and answered
@@ -141,5 +147,105 @@ struct StatisticsTests {
         #expect(withNone == .zero)
         #expect(withNone.rememberedShare == nil)
         #expect(withOne == StatisticsNumbers(cardsSeen: 1, reviews: 1, remembered: 1, rememberedOf: 1, days: 1))
+    }
+
+    // Card 3 is in no deck picked; card 2's placement is no review.
+    @Test(
+        "each Ficha's day has its reviews, a review at 3:00 counting for the day before, and a day with none is there with zero",
+        .bug(id: 682))
+    func eachDayHasItsReviews() throws {
+        let placed = ReviewLogEntry(
+            placing: 2, on: Placement(interval: .days(10), due: try october(8, at: 9)), at: try october(8, at: 9),
+            uuid: fixedID(at: try october(8, at: 9), kind: 299))
+        let log =
+            reviews([(.good, try october(6, at: 10)), (.good, try october(7, at: 3))], cardID: 1) + [placed]
+            + reviews([(.good, try october(8, at: 10))], cardID: 2, after: placed)
+            + reviews([(.good, try october(8, at: 11))], cardID: 3)
+        let first = try midnight(of: 5)
+        let last = try midnight(of: 9)
+        let days = try (5...9).map { try midnight(of: $0) }
+
+        let inBoth = Statistics.reviewsByDay(
+            of: log, cards: [1, 2], from: first, through: last, calendar: calendar, dayStartsAtHour: 4)
+        let inOne = Statistics.reviewsByDay(
+            of: log, cards: [1], from: first, through: last, calendar: calendar, dayStartsAtHour: 4)
+
+        #expect(inBoth == zip(days, [0, 2, 0, 1, 0]).map { ReviewsOnADay(day: $0, reviews: $1) })
+        #expect(inOne == zip(days, [0, 2, 0, 0, 0]).map { ReviewsOnADay(day: $0, reviews: $1) })
+    }
+
+    // At 2:00 on Thursday, October 29, today's Ficha's day is Wednesday's,
+    // the 28th. Twelve weeks back from the week it's in start on Monday,
+    // August 10, or on Sunday, August 9.
+    @Test(
+        "the calendar holds 12 weeks, each from the calendar's first weekday, the last ending on today's Ficha's day",
+        .bug(id: 682))
+    func theCalendarHoldsTwelveWeeks() throws {
+        let log = reviews([(.good, try october(28, at: 10)), (.good, try october(29, at: 1))])
+        let now = try october(29, at: 2)
+        var fromMonday = calendar
+        fromMonday.firstWeekday = 2
+        var fromSunday = calendar
+        fromSunday.firstWeekday = 1
+
+        let mondays = Statistics.reviewCalendar(
+            of: log, cards: [1], now: now, calendar: fromMonday, dayStartsAtHour: 4)
+        let sundays = Statistics.reviewCalendar(
+            of: log, cards: [1], now: now, calendar: fromSunday, dayStartsAtHour: 4)
+
+        let monday = try midnight(of: 10, month: 8)
+        let sunday = try midnight(of: 9, month: 8)
+        let today = ReviewsOnADay(day: try midnight(of: 28), reviews: 2)
+        #expect(mondays.weeks.count == ReviewCalendar.weekCount)
+        #expect(mondays.weeks.map(\.count) == Array(repeating: 7, count: 11) + [3])
+        #expect(mondays.weeks.first?.first?.day == monday)
+        #expect(mondays.weeks.last?.last == today)
+        #expect(sundays.weeks.map(\.count) == Array(repeating: 7, count: 11) + [4])
+        #expect(sundays.weeks.first?.first?.day == sunday)
+        #expect(sundays.weeks.last?.last == today)
+        let days = mondays.weeks.flatMap { $0 }.map(\.day)
+        let consecutive = zip(days, days.dropFirst()).allSatisfy { earlier, later in
+            calendar.date(byAdding: .day, value: 1, to: earlier) == later
+        }
+        #expect(consecutive)
+    }
+
+    // Each review is of a card of its own, met that day.
+    @Test(
+        "a day's green steps up to 3 with its reviews against the busiest day shown, and a day with none is gray",
+        .bug(id: 682))
+    func theGreenStepsUp() throws {
+        let counts = [20: 1, 21: 2, 22: 3, 23: 6]
+        var log: [ReviewLogEntry] = []
+        for (day, count) in counts.sorted(by: { $0.key < $1.key }) {
+            for index in 0..<count {
+                let cardID = Int64(day * 10 + index)
+                log += reviews([(.good, try october(day, at: 10 + index))], cardID: cardID)
+            }
+        }
+        let cards = Set(log.map(\.cardID))
+
+        let grid = Statistics.reviewCalendar(
+            of: log, cards: cards, now: try october(28, at: 10), calendar: calendar, dayStartsAtHour: 4)
+
+        let byDay = Dictionary(grid.weeks.flatMap { $0 }.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
+        var levels: [Int] = []
+        for day in 20...24 {
+            let date = try midnight(of: day)
+            levels.append(grid.level(of: try #require(byDay[date], "October \(day) isn't in the calendar.")))
+        }
+        #expect(levels == [1, 1, 2, 3, 0])
+    }
+
+    @Test("with no review, the calendar's 12 weeks are there, every day gray", .bug(id: 682))
+    func withNoReviewEveryDayIsGray() throws {
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], now: try october(28, at: 10), calendar: calendar, dayStartsAtHour: 4)
+
+        let days = grid.weeks.flatMap { $0 }
+        let levels = days.map { grid.level(of: $0) }
+        #expect(grid.weeks.count == ReviewCalendar.weekCount)
+        #expect(days.allSatisfy { $0.reviews == 0 })
+        #expect(levels.allSatisfy { $0 == 0 })
     }
 }

@@ -5,7 +5,8 @@ import Foundation
 /// All decks or one of the user's decks, the decks it offers, as the Cards
 /// window's Your Decks lists them, by their whole names, and the four numbers
 /// of what's picked, which `Statistics` sums from the review log, a card in
-/// several decks counting in each, and once in All decks. It reads them
+/// several decks counting in each, and once in All decks, and the calendar
+/// of the days they were reviewed (#682). It reads them
 /// whenever the window asks: as it opens, and again on each of the engine's
 /// changes, such as a review logged, by the engine's time, by Ficha's days
 /// as the settings that decide progress start them.
@@ -33,6 +34,12 @@ public struct StatisticsState: Sendable {
     /// The four numbers of what's picked, as last read: zero each until the
     /// first read, and while there's no review.
     public private(set) var numbers = StatisticsNumbers.zero
+    /// The calendar of the days what's picked was reviewed, its last 12
+    /// weeks to today's Ficha's day, from the engine's calendar's first
+    /// weekday (#682), as last read: no week until the first read.
+    ///
+    /// A stub until #682 fills it on each read.
+    public private(set) var reviewCalendar = ReviewCalendar(weeks: [])
     /// Why the last read failed, while it did, which the window says.
     public private(set) var failure: EngineError?
     /// The deck the window was asked to open on, or nil for All decks.
