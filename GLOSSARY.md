@@ -38,7 +38,7 @@ How a side's text looks, as in Notes: bold, italics, a color, a list, one of fou
 _Avoid_: style, styling, rich text, markup
 
 **Size**:
-How large the user chooses to see Ficha on a Mac: its text, its rows and its cards, in every window, with ⌘+, ⌘− and ⌘0 from any of them, also set in Settings (ADR 0056; provisional word, in place of card size), not one of a side's three sizes (Formatting). One for the whole app, set by hand, from 80% to 200% (provisional): the review panel and the Cards window no longer have a card size each, as ADR 0050 gave them. What macOS draws, such as the title bar and the menus, keeps its own. In the review panel, a side's image grows with it only while its card fits (ADR 0057). Each Mac keeps its size, none per display, and the iPhone follows the system's text size.
+How large the user chooses to see Ficha on a Mac: its text, its rows and its cards, in every window, with ⌘+, ⌘− and ⌘0 from any of them, also set in Settings (ADR 0056; provisional word, in place of card size), not one of a side's three sizes (Formatting). One for the whole app, set by hand, from 80% to 200% (provisional): the review panel and the Cards window no longer have a card size each, as ADR 0050 gave them. What macOS draws, such as the title bar and the menus, keeps its own. In the review panel, a side's image may grow less, so its card fits (Review panel). Each Mac keeps its size, none per display, and the iPhone follows the system's text size.
 _Avoid_: zoom, text size, scale, card size
 
 **Deck**:
