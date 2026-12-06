@@ -275,7 +275,7 @@ The window that tells the user how they're doing, for all of Ficha or one deck t
 _Avoid_: stats page, dashboard, insights
 
 **Remembered**:
-The share of the user's reviews of cards already met that they didn't rate again, as Statistics shows it; a new card's first review isn't one of them (provisional rule). Not the desired retention, which the user sets.
+The share of the user's reviews of cards already met that they didn't rate again, as Statistics shows it; the first review of each way of a card, "New to me", a back-first way's too, isn't one of them (provisional rule). Not the desired retention, which the user sets.
 _Avoid_: retention, accuracy, success rate
 
 **Calendar**:
@@ -283,7 +283,7 @@ Statistics' drawing of the last weeks, a cell for each of Ficha's days, greener 
 _Avoid_: heatmap, streak, activity
 
 **Hardest cards**:
-The five cards Statistics shows with the most reviews rated again, which the review panel's Forgot gives. A review of a card in its learning steps counts too, so more than the card's lapses, and a new card's first review never does (provisional rule). Not the cards of highest difficulty, nor a card forgotten often, which the review panel offers to flag.
+The five cards Statistics shows with the most reviews rated again, which the review panel's Forgot gives. A review of a card in its learning steps counts too, so more than the card's lapses, and the first review of each way of a card never does (provisional rule). Not the cards of highest difficulty, nor a card forgotten often, which the review panel offers to flag.
 _Avoid_: leech, difficult card, worst cards
 
 ### Backups
