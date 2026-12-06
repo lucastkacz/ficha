@@ -6,7 +6,8 @@ import Testing
 /// Tests on the Statistics window's state (ADR 0058), against an engine in
 /// memory whose cards are reviewed from 9 in the morning of Wednesday,
 /// October 28, 2026, in Buenos Aires, whose weeks start on Monday: its
-/// pop-up and its four numbers (#675), and its calendar (#682).
+/// pop-up and its four numbers (#675), its calendar (#682), and its hardest
+/// cards, its list of every card and the card chosen (#683).
 struct StatisticsTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -47,7 +48,8 @@ struct StatisticsTests {
         #expect(onPintura.picked == .deck("Arte::Pintura"))
     }
 
-    @Test("a deck picked that's gone, renamed or deleted, leaves the pop-up on All decks at the next read", .bug(id: 675))
+    @Test(
+        "a deck picked that's gone, renamed or deleted, leaves the pop-up on All decks at the next read", .bug(id: 675))
     func aDeckGoneFallsBackToAllDecks() throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         try newCardInDeck("petricor", in: engine)
@@ -157,5 +159,122 @@ struct StatisticsTests {
         let settings = try #require(settingsLine, "The menu bar's menu has no Settings… item.")
         #expect(cards < statistics)
         #expect(statistics < settings)
+    }
+
+    // Each card is met, an again that doesn't count, and then forgotten as
+    // many times as `forgets` says, one card after another, so tres, forgotten
+    // three times, before cuatro. Zorro is met and remembered; abeja is new.
+    @Test(
+        "Hardest cards lists the five forgotten most, and the list every card, opening by Forgot, a tie going to the card forgotten last, then those never forgotten by name",
+        .bug(id: 683))
+    func hardestCardsAndTheList() throws {
+        let names = ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete"]
+        let forgets = [1, 2, 3, 3, 4, 5, 6]
+        for (name, times) in zip(names, forgets) {
+            let card = try newCardInDeck(name, in: engine)
+            try engine.meet(card)
+            for _ in 0..<times {
+                try engine.reviewWhenDue(card, .again, movingForward: time)
+            }
+        }
+        let zorro = try newCardInDeck("zorro", in: engine)
+        try newCardInDeck("abeja", in: engine)
+        try engine.meet(zorro)
+        try engine.reviewWhenDue(zorro, .good, movingForward: time)
+
+        let statistics = openStatistics()
+
+        #expect(statistics.hardest.map(\.name) == ["siete", "seis", "cinco", "cuatro", "tres"])
+        #expect(statistics.hardest.map(\.forgot) == [6, 5, 4, 3, 3])
+        #expect(
+            statistics.lines.map(\.name) == [
+                "siete", "seis", "cinco", "cuatro", "tres", "dos", "uno", "abeja", "zorro",
+            ])
+        #expect(statistics.lines.map(\.forgot) == [6, 5, 4, 3, 3, 2, 1, 0, 0])
+        #expect(statistics.lines.map(\.seen) == [7, 6, 5, 4, 4, 3, 2, 0, 2])
+    }
+
+    @Test("Hardest cards lists fewer than five when fewer were forgotten, and none when none was", .bug(id: 683))
+    func hardestCardsListsFewerOrNone() throws {
+        let petricor = try newCardInDeck("petricor", in: engine)
+        let ataraxia = try newCardInDeck("ataraxia", in: engine)
+        try engine.meet(petricor)
+        try engine.meet(ataraxia)
+        var statistics = openStatistics()
+        let beforeForgetting = statistics.hardest
+        let listed = statistics.lines.map(\.name)
+
+        try engine.reviewWhenDue(petricor, .again, movingForward: time)
+        statistics.read()
+
+        // Each first review, an again, met its card.
+        #expect(beforeForgetting.isEmpty)
+        #expect(listed == ["ataraxia", "petricor"])
+        #expect(statistics.hardest.map(\.name) == ["petricor"])
+        #expect(statistics.hardest.map(\.forgot) == [1])
+    }
+
+    // A picture deck's fronts share their question (ADR 0054), so the
+    // back's first line names the card.
+    @Test("a card's name is its front's text, or its back's first line when its front has a picture", .bug(id: 683))
+    func aCardsNameIsItsFrontOrItsBacksFirstLine() throws {
+        let image = try engine.addImage(try picture(width: 40, height: 30))
+        let painting = try card(
+            nil, front: "¿Quién la pintó?", back: "La Gioconda\nLeonardo da Vinci, hacia 1503.", frontImage: image)
+        try engine.create(painting)
+        try newCardInDeck("petricor", in: engine)
+
+        let statistics = openStatistics()
+
+        #expect(statistics.lines.map(\.name) == ["La Gioconda", "petricor"])
+    }
+
+    // La Gioconda lives in Arte and is also in Historia (#622).
+    @Test(
+        "choosing a card shows it whole, and Open in Cards opens it in the deck picked, or in its home deck in All decks",
+        .bug(id: 683))
+    func choosingACardShowsItAndOpensItInCards() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let inBoth = try #require(try engine.cards().first { $0.id == gioconda.id })
+
+        var inHistoria = openStatistics(on: "Historia")
+        let beforeChoosing = inHistoria.openInCards
+        inHistoria.choose(gioconda.id)
+        var inAllDecks = openStatistics()
+        inAllDecks.choose(gioconda.id)
+        let chosenInAllDecks = inAllDecks.chosenCard
+        inAllDecks.choose(nil)
+
+        #expect(beforeChoosing == nil)
+        #expect(inHistoria.chosenCard?.card == inBoth)
+        #expect(inHistoria.chosenCard?.name == "La Gioconda")
+        #expect(inHistoria.openInCards == StatisticsState.CardToOpen(deck: "Historia", cardID: gioconda.id))
+        #expect(chosenInAllDecks?.card == inBoth)
+        #expect(inAllDecks.chosenCard == nil)
+        inAllDecks.choose(gioconda.id)
+        #expect(inAllDecks.openInCards == StatisticsState.CardToOpen(deck: "Arte", cardID: gioconda.id))
+    }
+
+    @Test(
+        "Open in Cards chooses the card's deck in the Cards window, with no search, selects the card and scrolls to it",
+        .bug(id: 683))
+    func openInCardsShowsTheCardInItsDeck() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        try newCardInDeck("petricor", in: engine)
+        let scheduler = ReviewSettings.defaults.scheduler
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        window.choose(.cards(.deck(Deck.defaultName)))
+        window.search(for: "petri")
+
+        window.showCard(gioconda.id, inDeck: "Historia")
+
+        #expect(window.sidebarItem == .cards(.deck("Historia")))
+        #expect(window.search == "")
+        #expect(window.selectedRows.map(\.id) == [gioconda.id])
+        #expect(window.cardToReveal == gioconda.id)
     }
 }

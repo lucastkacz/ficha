@@ -4,8 +4,9 @@ import Testing
 
 /// Tests on what the Statistics window sums from the review log (ADR 0058),
 /// over logs made by hand in Buenos Aires, in October 2026, whose Ficha's
-/// day starts at 4:00 unless a test says otherwise: the four numbers (#675)
-/// and the calendar of the days reviewed (#682).
+/// day starts at 4:00 unless a test says otherwise: the four numbers (#675),
+/// the calendar of the days reviewed (#682), and how many times each card
+/// was forgotten (#683).
 struct StatisticsTests {
     let calendar: Calendar
 
@@ -247,5 +248,60 @@ struct StatisticsTests {
         #expect(grid.weeks.count == ReviewCalendar.weekCount)
         #expect(days.allSatisfy { $0.reviews == 0 })
         #expect(levels.allSatisfy { $0 == 0 })
+    }
+
+    // Its first review, again, met the card; the next again was on its
+    // first learning step.
+    @Test(
+        "a new way's first again doesn't count as forgotten, and an again on a learning step does", .bug(id: 683))
+    func aLearningStepsAgainCounts() throws {
+        let log = reviews([
+            (.again, try october(6, at: 10)), (.again, try october(6, at: 11)), (.good, try october(6, at: 12)),
+            (.good, try october(6, at: 16)),
+        ])
+
+        let forgotAt = try october(6, at: 11)
+
+        let counts = Statistics.forgotCounts(of: log, cards: [1])
+
+        #expect(counts == [ForgotCount(cardID: 1, times: 1, lastForgotAt: forgotAt)])
+    }
+
+    @Test("a card's agains both ways add up, each way's first left out", .bug(id: 683))
+    func bothWaysAddUp() throws {
+        let frontFirst = reviews([(.good, try october(6, at: 10)), (.again, try october(8, at: 10))])
+        let backFirst = reviews(
+            [(.again, try october(6, at: 11)), (.again, try october(6, at: 12)), (.good, try october(6, at: 13))],
+            way: .backFirst)
+
+        let lastForgotAt = try october(8, at: 10)
+
+        let counts = Statistics.forgotCounts(of: frontFirst + backFirst, cards: [1])
+
+        #expect(counts == [ForgotCount(cardID: 1, times: 2, lastForgotAt: lastForgotAt)])
+    }
+
+    // Cards 1, 2 and 4 were forgotten twice: card 2 last, and cards 1 and 4
+    // at the same moment, on two devices. Card 3 once; card 5 never; card 6
+    // is in no deck picked.
+    @Test(
+        "the cards forgotten most come first, a tie going to the card forgotten last, then to the lower id, and a card never forgotten isn't there",
+        .bug(id: 683))
+    func theMostForgottenComeFirst() throws {
+        func forgotTwice(_ cardID: Int64, lastAt hour: Int) throws -> [ReviewLogEntry] {
+            reviews(
+                [(.good, try october(6, at: 8)), (.again, try october(6, at: 9)), (.again, try october(6, at: hour))],
+                cardID: cardID)
+        }
+        let log =
+            try forgotTwice(1, lastAt: 15) + forgotTwice(2, lastAt: 16) + forgotTwice(4, lastAt: 15)
+            + forgotTwice(6, lastAt: 17)
+            + reviews([(.good, try october(6, at: 8)), (.again, try october(6, at: 18))], cardID: 3)
+            + reviews([(.good, try october(6, at: 8)), (.good, try october(7, at: 8))], cardID: 5)
+
+        let counts = Statistics.forgotCounts(of: log, cards: [1, 2, 3, 4, 5])
+
+        #expect(counts.map(\.cardID) == [2, 1, 4, 3])
+        #expect(counts.map(\.times) == [2, 2, 2, 1])
     }
 }
