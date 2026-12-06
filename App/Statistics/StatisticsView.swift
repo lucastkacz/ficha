@@ -171,6 +171,9 @@ struct StatisticsView: View {
         }
         .pickerStyle(.menu)
         .labelsHidden()
+        // Its title at the app's size, as a control takes no font from the
+        // window's root.
+        .scaledFont(.body)
         .fixedSize()
     }
 
@@ -238,7 +241,10 @@ private struct StatisticsNumbersRow: View {
                 if let share = numbers.rememberedShare {
                     Text(share, format: .percent.precision(.fractionLength(0)))
                 } else {
-                    Image(systemName: "minus")
+                    // A dash as text, in the numbers' font, so the tile is
+                    // as tall as the others and its name lines up with
+                    // theirs; VoiceOver says the tile's sentence instead.
+                    Text(verbatim: "–")
                 }
             } name: {
                 Text(
