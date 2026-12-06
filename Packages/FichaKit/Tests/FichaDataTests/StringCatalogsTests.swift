@@ -166,6 +166,26 @@ struct StringCatalogsTests {
             and run the test again.
             """)
     }
+
+    // The Statistics window's calendar shows the days the user answered,
+    // and keeps nothing that would press them to answer every day (ADR
+    // 0058): no streak, current or best, no days in a row, and no goal.
+    @Test("no String Catalog names a streak, days in a row or a goal", .bug(id: 682), arguments: StringCatalog.paths)
+    func noCatalogNamesAStreak(catalogPath: String) throws {
+        let catalog = try StringCatalog.read(at: catalogPath)
+        let streak = try NSRegularExpression(
+            pattern: #"\bstreaks?\b|\bin a row\b|\bgoals?\b"#, options: .caseInsensitive)
+        let naming = catalog.strings
+            .filter { key, entry in ([key] + entry.englishTexts).contains { streak.matches($0) } }
+            .keys.sorted()
+        #expect(
+            naming.isEmpty,
+            """
+            \(catalogPath) names a streak, days in a row or a goal, which Ficha never keeps, so that a day with no \
+            answer is no failure (ADR 0058): \(naming.map { "“\($0)”" }.joined(separator: ", ")). Say it another \
+            way, run make strings, and run the test again.
+            """)
+    }
 }
 
 /// The parts of a String Catalog FichaKit's tests read, from the repo.

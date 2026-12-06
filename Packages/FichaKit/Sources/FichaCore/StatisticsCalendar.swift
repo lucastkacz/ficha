@@ -12,14 +12,28 @@ extension Statistics {
     /// through the one that starts on `lastDay`, each the start of its
     /// calendar day in `calendar`, in their order, a day with none too, with
     /// zero, by Ficha's days that start at the hour `dayStartsAtHour`: a
-    /// review at 3:00 counts for the day before, from 4:00.
-    ///
-    /// A stub until #682 fills it: it lists no day yet.
+    /// review at 3:00 counts for the day before, from 4:00. Placements, and
+    /// entries of other cards, count for nothing.
     public static func reviewsByDay(
         of log: [ReviewLogEntry], cards: Set<Int64>, from firstDay: Date, through lastDay: Date, calendar: Calendar,
         dayStartsAtHour: Int
     ) -> [ReviewsOnADay] {
-        []
+        var reviewsOn: [Date: Int] = [:]
+        for entry in log where cards.contains(entry.cardID) && !entry.isPlacement {
+            let day = calendar.calendarDay(ofFichasDayOf: entry.answeredAt, startingAt: dayStartsAtHour)
+            reviewsOn[day, default: 0] += 1
+        }
+        var days: [ReviewsOnADay] = []
+        var day = calendar.startOfDay(for: firstDay)
+        while day <= lastDay {
+            days.append(ReviewsOnADay(day: day, reviews: reviewsOn[day] ?? 0))
+            let next = calendar.day(1, daysFrom: day)
+            guard next > day else {
+                break
+            }
+            day = next
+        }
+        return days
     }
 
     /// The calendar of the last `ReviewCalendar.weekCount` weeks of the
@@ -28,12 +42,26 @@ extension Statistics {
     /// `dayStartsAtHour`: a column a week, each from `calendar.firstWeekday`,
     /// as the Mac's region settings give it, the last holding today's
     /// Ficha's day, last, and no day after it.
-    ///
-    /// A stub until #682 fills it: it holds no week yet.
     public static func reviewCalendar(
         of log: [ReviewLogEntry], cards: Set<Int64>, now: Date, calendar: Calendar, dayStartsAtHour: Int
     ) -> ReviewCalendar {
-        ReviewCalendar(weeks: [])
+        let today = calendar.calendarDay(ofFichasDayOf: now, startingAt: dayStartsAtHour)
+        let daysIntoItsWeek = (calendar.component(.weekday, from: today) - calendar.firstWeekday + 7) % 7
+        let firstDay = calendar.day(-(daysIntoItsWeek + 7 * (ReviewCalendar.weekCount - 1)), daysFrom: today)
+        let days = reviewsByDay(
+            of: log, cards: cards, from: firstDay, through: today, calendar: calendar, dayStartsAtHour: dayStartsAtHour)
+        let weeks = stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<min($0 + 7, days.count)]) }
+        return ReviewCalendar(weeks: weeks)
+    }
+}
+
+extension Calendar {
+    /// The start of the calendar day `count` days from the one that starts
+    /// at `day`, back when `count` is negative.
+    fileprivate func day(_ count: Int, daysFrom day: Date) -> Date {
+        // Foundation finds a date for every count of days from a day's start;
+        // were there none, the day would stay, and `reviewsByDay` would stop.
+        startOfDay(for: date(byAdding: .day, value: count, to: day) ?? day)
     }
 }
 
@@ -62,17 +90,53 @@ public struct ReviewCalendar: Sendable, Equatable {
     /// first weekday: seven each, but the last, which ends on today's
     /// Ficha's day.
     public let weeks: [[ReviewsOnADay]]
+    /// The reviews of the busiest day of `weeks`, 0 when none has any.
+    private let busiest: Int
 
     public init(weeks: [[ReviewsOnADay]]) {
         self.weeks = weeks
+        busiest = weeks.joined().map(\.reviews).max() ?? 0
     }
 
     /// The green step of `day`'s cell: 0, gray, with no review, and else 1
     /// to 3, three times its reviews over the busiest day's of `weeks`,
     /// rounded up, so the busiest day is 3.
-    ///
-    /// A stub until #682 fills it: every day is 0 yet.
     public func level(of day: ReviewsOnADay) -> Int {
-        0
+        guard day.reviews > 0, busiest > 0 else {
+            return 0
+        }
+        return min(3, (3 * day.reviews + busiest - 1) / busiest)
+    }
+
+    /// A move through the days, as the arrow keys make it: a row is a
+    /// weekday, so up and down go a day, and a column a week, so the side
+    /// arrows go a week.
+    public enum Move: Sendable {
+        case dayBefore, dayAfter, weekBefore, weekAfter
+    }
+
+    /// The day `move` goes to from the one that starts at `day`: the day
+    /// before or after it, or its weekday a week before or after it, or
+    /// today, a week after a weekday today's week hasn't reached yet. A move
+    /// past the first day or today stays on `day`. Today when `day` is nil
+    /// or not in `weeks`, as the arrow keys start; nil only while `weeks`
+    /// holds no day.
+    public func day(_ move: Move, from day: Date?) -> ReviewsOnADay? {
+        let days = Array(weeks.joined())
+        guard let today = days.indices.last else {
+            return nil
+        }
+        guard let day, let index = days.firstIndex(where: { $0.day == day }) else {
+            return days[today]
+        }
+        let todaysWeek = days.count - (weeks.last?.count ?? 0)
+        let target =
+            switch move {
+            case .dayBefore: index - 1
+            case .dayAfter: index + 1
+            case .weekBefore: index - 7
+            case .weekAfter: index < todaysWeek ? min(index + 7, today) : index + 7
+            }
+        return days[days.indices.contains(target) ? target : index]
     }
 }

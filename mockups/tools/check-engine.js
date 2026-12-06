@@ -629,6 +629,46 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     none.cardsSeen === 0 && none.reviews === 0 && none.days === 0 && none.rememberedShare === null, none);
 }
 
+// StatisticsTests (FichaCoreTests), #682: each Ficha's day's answers, and
+// the calendar's 12 weeks and green steps.
+{
+  const { reviewsByDay, reviewCalendar } = E;
+  const card = (log) => ({ reviewLog: log.map(([g, t]) => ({ t, g })) });
+  const midnight = (day, month = 9) => new Date(2026, month, day).getTime();
+  // eachDayHasItsReviews: 3:00 on the 7th counts for the 6th; card 3 is in
+  // no deck picked.
+  const one = card([[3, at(6, 10)], [3, at(7, 3)]]);
+  const two = card([[3, at(8, 10)]]);
+  const byDay = reviewsByDay([one, two], midnight(5), midnight(9), { ...E.SETTINGS, dayStartsAtHour: 4 });
+  check("each Ficha's day has its reviews, a review at 3:00 counting for the day before, and a day with none is there with zero",
+    byDay.map((d) => d.reviews).join() === '0,2,0,1,0' && byDay[0].day === midnight(5) && byDay[4].day === midnight(9),
+    byDay);
+  // theCalendarHoldsTwelveWeeks: at 2:00 on Thursday the 29th, today is
+  // Wednesday the 28th.
+  const late = [card([[3, at(28, 10)], [3, at(29, 1)]])];
+  const mondays = reviewCalendar(late, at(29, 2), { ...E.SETTINGS, dayStartsAtHour: 4 }, 2);
+  const sundays = reviewCalendar(late, at(29, 2), { ...E.SETTINGS, dayStartsAtHour: 4 }, 1);
+  const lastOf = (c) => c.weeks[c.weeks.length - 1].slice(-1)[0];
+  check("the calendar holds 12 weeks, each from the calendar's first weekday, the last ending on today's Ficha's day",
+    mondays.weeks.length === 12 && mondays.weeks.map((w) => w.length).join() === '7,7,7,7,7,7,7,7,7,7,7,3'
+      && sundays.weeks.map((w) => w.length).join() === '7,7,7,7,7,7,7,7,7,7,7,4'
+      && mondays.weeks[0][0].day === midnight(10, 7) && sundays.weeks[0][0].day === midnight(9, 7)
+      && lastOf(mondays).day === midnight(28) && lastOf(mondays).reviews === 2,
+    { mondays: mondays.weeks.map((w) => w.length), first: new Date(mondays.weeks[0][0].day) });
+  // theGreenStepsUp: 1, 2, 3 and 6 answers on the 20th to the 23rd.
+  const counts = { 20: 1, 21: 2, 22: 3, 23: 6 };
+  const busy = Object.entries(counts).flatMap(([day, n]) =>
+    Array.from({ length: n }, (_, i) => card([[3, at(Number(day), 10 + i)]])));
+  const grid = reviewCalendar(busy, at(28, 10));
+  const levels = [20, 21, 22, 23, 24].map((day) => grid.level(grid.weeks.flat().find((d) => d.day === midnight(day))));
+  check("a day's green steps up to 3 with its reviews against the busiest day shown, and a day with none is gray",
+    levels.join() === '1,1,2,3,0', levels);
+  // withNoReviewEveryDayIsGray.
+  const none = reviewCalendar([], at(28, 10));
+  check("with no review, the calendar's 12 weeks are there, every day gray",
+    none.weeks.length === 12 && none.weeks.flat().every((d) => d.reviews === 0 && none.level(d) === 0), none.weeks.length);
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');

@@ -332,6 +332,18 @@
   .stats .stats-nums b { font-size: var(--text-title); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--label); }
   .stats .stats-nums span { font-size: var(--text-callout); color: var(--secondary-label); text-align: center; }
   .stats .empty { margin: 0; font-size: var(--text-callout); color: var(--secondary-label); }
+  /* Its calendar (#682): a column a week, a cell a day, gray with no answer and green in three steps; weekdays' initials beside the rows, a month's short name over the column it starts in. */
+  .stats .stats-cal { align-self: flex-start; display: flex; gap: 4px; padding: 4px; border-radius: 6px; outline: none; }
+  .stats .stats-cal:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .stats .stats-cal .col { display: flex; flex-direction: column; gap: 4px; }
+  .stats .stats-cal .lab { height: 16px; width: 16px; font-size: var(--text-caption, 10px); line-height: 16px; color: var(--secondary-label); white-space: nowrap; overflow: visible; }
+  .stats .stats-cal .days .lab { width: auto; text-align: end; }
+  .stats .stats-cal .cell { width: 16px; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--secondary-label) 20%, transparent); box-sizing: border-box; }
+  .stats .stats-cal .cell.l1 { background: color-mix(in srgb, var(--green) 35%, transparent); }
+  .stats .stats-cal .cell.l2 { background: color-mix(in srgb, var(--green) 65%, transparent); }
+  .stats .stats-cal .cell.l3 { background: var(--green); }
+  .stats .stats-cal .cell.ringed { border: 2px solid var(--accent); }
+  .stats .stats-day { margin: -10px 0 0; min-height: 1.3em; font-size: var(--text-callout); color: var(--secondary-label); }
   /* Share Deck…'s menu, macOS's Share menu, ending in the app's own Save to File… (#557). */
   .cards .share-anchor { position: relative; }
   .share-menu {
@@ -490,7 +502,8 @@
    * Description… and Share Deck…'s menu (#557); a card in several decks,
    * which lists in each and whose detail names them, with Add to Deck… in
    * its detail (#622); the Statistics window, from the menu and from a
-   * deck's Statistics…, with its pop-up and four numbers (#675). And, as before,
+   * deck's Statistics…, with its pop-up and four numbers (#675), and the
+   * calendar of its last 12 weeks under them (#682). And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
    * A deck's bar says, under its name, whether the deck is in the user's
    * reviews, after a green dot, or set aside, with Set Aside, or Put Back,
@@ -1537,8 +1550,10 @@
   // numbers of what's picked, as FichaCore's Statistics.numbers sums them
   // (the toy's `statistics`): cards seen, answers, remembered, a dash while
   // no answer counts for it, and days, by Ficha's day; with no answer yet,
-  // a line under them. A deck's Statistics… opens it on that deck, the
-  // menu's on All decks; a deck picked that's gone goes back to All decks.
+  // a line under them; and under them the calendar of the days answered
+  // (#682, `StatisticsCalendar`). A deck's Statistics… opens it on that
+  // deck, the menu's on All decks; a deck picked that's gone goes back to
+  // All decks.
   // ---------------------------------------------------------------------
   function StatisticsWindow({ app, state, request, ...win }) {
     const [picked, setPicked] = useState(request ? request.deckId : null);
@@ -1563,8 +1578,54 @@
         </select>
         <div className="stats-nums">${tiles.map(([value, name]) => html`<div key=${name}><b>${value}</b><span>${name}</span></div>`)}</div>
         ${n.reviews === 0 && html`<p className="empty">These fill in as you answer cards.</p>`}
+        <${StatisticsCalendar} calendar=${app.reviewCalendar(shown ? shown.id : null)} />
       </div>
     </${Window}>`;
+  }
+
+  // The Statistics window's calendar (#682): its last 12 weeks, a column a
+  // week from Sunday, a cell a Ficha's day, gray with no answer and green
+  // in three steps against the busiest day, as the toy's `reviewCalendar`
+  // works them out like FichaCore's. Pointing at a day says its date and
+  // answers, and so does VoiceOver; Tab gives it the keyboard, a click on a
+  // day too, and the arrow keys move a ring up and down a day and sideways
+  // a week, from today, with the day under it. No streak, goal or days in
+  // a row: an empty day is gray, and nothing more.
+  const dayName = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const dayAnswers = (d) => `${dayName(d.day)} · ${d.reviews} ${d.reviews === 1 ? 'answer' : 'answers'}`;
+  function StatisticsCalendar({ calendar }) {
+    const { weeks, level } = calendar;
+    const days = weeks.flat();
+    const [ringed, setRinged] = useState(null);
+    const [focused, setFocused] = useState(false);
+    const today = days.length - 1;
+    const at = ringed == null ? -1 : days.findIndex((d) => d.day === ringed);
+    const lastWeek = days.length - weeks[weeks.length - 1].length;
+    // As ReviewCalendar.day(_:from:): a move past the ends stays, and a week
+    // after a weekday today's week hasn't reached goes to today.
+    const move = (key) => {
+      if (at < 0) return setRinged(days[today].day);
+      const to = { ArrowUp: at - 1, ArrowDown: at + 1, ArrowLeft: at - 7,
+        ArrowRight: at < lastWeek ? Math.min(at + 7, today) : at + 7 }[key];
+      setRinged(days[to >= 0 && to <= today ? to : at].day);
+    };
+    const month = (t) => new Date(t).getMonth();
+    const startsMonth = (w) => w > 0 && month(weeks[w][0].day) !== month(weeks[w - 1][0].day);
+    const named = (w) => startsMonth(w) || (w === 0 && !startsMonth(1));
+    const shownDay = focused && at >= 0 ? days[at] : null;
+    return html`<div className="stats-cal" tabIndex=${0} role="group" aria-label="Answers by day"
+        onFocus=${() => (setFocused(true), ringed == null && setRinged(days[today].day))} onBlur=${() => setFocused(false)}
+        onKeyDown=${(e) => e.key.startsWith('Arrow') && (e.preventDefault(), move(e.key))}>
+        <div className="col days" aria-hidden="true"><span className="lab"> </span>
+          ${weeks[0].map((d) => html`<span key=${d.day} className="lab">${new Date(d.day).toLocaleDateString('en-US', { weekday: 'narrow' })}</span>`)}
+        </div>
+        ${weeks.map((week, w) => html`<div key=${w} className="col">
+          <span className="lab" aria-hidden="true">${named(w) ? new Date(week[0].day).toLocaleDateString('en-US', { month: 'short' }) : ' '}</span>
+          ${week.map((d) => html`<span key=${d.day} className=${`cell l${level(d)}${focused && d.day === ringed ? ' ringed' : ''}`}
+            title=${dayAnswers(d)} aria-label=${dayAnswers(d)} role="img" onMouseDown=${() => setRinged(d.day)} />`)}
+        </div>`)}
+      </div>
+      <p className="stats-day" aria-hidden="true">${shownDay ? dayAnswers(shownDay) : ''}</p>`;
   }
 
   // ---------------------------------------------------------------------
