@@ -144,7 +144,6 @@ public struct CardsImport: Sendable, Equatable {
     }
 }
 
-
 extension CardsWindowState {
     /// Import Cards…'s sheet, while the window shows it.
     public var importSheet: CardsImport? {

@@ -7,7 +7,6 @@ import Foundation
 // reader of a deck's text file, and what the engine makes of its cards before
 // they come in.
 
-
 /// Where a text Import Cards… reads comes from, which the sheet says under
 /// its cards: "42 cards in palabras.csv", or "pasted text".
 public enum CardsTextSource: Sendable, Equatable {
@@ -124,7 +123,6 @@ public struct CardsTextWork: Sendable {
         }
     }
 }
-
 
 extension Engine {
     /// Reads `data`, a text Import Cards… was given, from `source`, with
