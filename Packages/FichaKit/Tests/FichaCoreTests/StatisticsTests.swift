@@ -211,6 +211,38 @@ struct StatisticsTests {
         #expect(consecutive)
     }
 
+    // From Monday on Wednesday, October 28, the first column starts on
+    // Monday, August 10, and September and October start on the 7th's and
+    // the 5th's. From Sunday on Wednesday, November 18, the first starts on
+    // Sunday, August 30, and the second on September 6, which names
+    // September, so August goes unnamed.
+    @Test(
+        "the calendar names a month over each column that starts one, and over the first unless the second starts one",
+        .bug(id: 682))
+    func theMonthsNameTheirColumns() throws {
+        var fromMonday = calendar
+        fromMonday.firstWeekday = 2
+        var fromSunday = calendar
+        fromSunday.firstWeekday = 1
+        let november18 = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 18, hour: 10)))
+
+        let mondays = Statistics.reviewCalendar(
+            of: [], cards: [], now: try october(28, at: 10), calendar: fromMonday, dayStartsAtHour: 4)
+        let sundays = Statistics.reviewCalendar(
+            of: [], cards: [], now: november18, calendar: fromSunday, dayStartsAtHour: 4)
+
+        #expect(
+            mondays.monthStarts == [
+                0: try midnight(of: 10, month: 8), 4: try midnight(of: 7, month: 9), 8: try midnight(of: 5),
+            ])
+        #expect(
+            sundays.monthStarts == [
+                1: try midnight(of: 6, month: 9), 5: try midnight(of: 4), 9: try midnight(of: 1, month: 11),
+            ])
+        #expect(ReviewCalendar(weeks: []).monthStarts.isEmpty)
+    }
+
     // Each review is of a card of its own, met that day.
     @Test(
         "a day's green steps up to 3 with its reviews against the busiest day shown, and a day with none is gray",

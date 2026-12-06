@@ -51,7 +51,32 @@ extension Statistics {
         let days = reviewsByDay(
             of: log, cards: cards, from: firstDay, through: today, calendar: calendar, dayStartsAtHour: dayStartsAtHour)
         let weeks = stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<min($0 + 7, days.count)]) }
-        return ReviewCalendar(weeks: weeks)
+        return ReviewCalendar(weeks: weeks, monthStarts: monthStarts(of: weeks, calendar: calendar))
+    }
+
+    /// The columns of `weeks` the window writes a month's name over, by the
+    /// first day of each, by its month in `calendar`: each column whose first
+    /// day's month isn't the one before's, and the first column too, unless
+    /// the second starts a month, so the first month shown is named where
+    /// its name has room.
+    private static func monthStarts(of weeks: [[ReviewsOnADay]], calendar: Calendar) -> [Int: Date] {
+        let firstDays = weeks.map { $0.first?.day }
+        func startsAMonth(_ column: Int) -> Bool {
+            guard column > 0, column < firstDays.count, let first = firstDays[column],
+                let before = firstDays[column - 1]
+            else {
+                return false
+            }
+            return calendar.component(.month, from: first) != calendar.component(.month, from: before)
+        }
+        var starts: [Int: Date] = [:]
+        for (column, first) in firstDays.enumerated() {
+            guard let first, startsAMonth(column) || (column == 0 && !startsAMonth(1)) else {
+                continue
+            }
+            starts[column] = first
+        }
+        return starts
     }
 }
 
@@ -90,11 +115,19 @@ public struct ReviewCalendar: Sendable, Equatable {
     /// first weekday: seven each, but the last, which ends on today's
     /// Ficha's day.
     public let weeks: [[ReviewsOnADay]]
+    /// The columns of `weeks`, by their place, that the window writes a
+    /// month's name over, each with the day whose month it names, its first:
+    /// those that start a month, and the first, unless the second starts
+    /// one, by the calendar the days were counted in.
+    public let monthStarts: [Int: Date]
     /// The reviews of the busiest day of `weeks`, 0 when none has any.
     private let busiest: Int
 
-    public init(weeks: [[ReviewsOnADay]]) {
+    /// The calendar of `weeks`, with a month's name over the columns
+    /// `monthStarts` holds, none unless it's given.
+    public init(weeks: [[ReviewsOnADay]], monthStarts: [Int: Date] = [:]) {
         self.weeks = weeks
+        self.monthStarts = monthStarts
         busiest = weeks.joined().map(\.reviews).max() ?? 0
     }
 
