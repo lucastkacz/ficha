@@ -51,7 +51,8 @@ struct ImportCardsSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(
                 "Import Cards into \(Deck.shownName(sheet.deck))",
-                comment: "The title of the Cards window's Import Cards… sheet, with the deck the cards come into.")
+                comment: "The title of the Cards window's Import Cards… sheet, with the deck the cards come into."
+            )
             .scaledFont(.title3, weight: .semibold)
             if let preview = sheet.preview {
                 previewContent(preview)
@@ -103,12 +104,14 @@ struct ImportCardsSheet: View {
                     .accessibilityHidden(true)
                 Text(
                     "Drop a CSV, TSV or text file here, or paste rows from a spreadsheet.",
-                    comment: "In the box of the Cards window's Import Cards… sheet, before it has a text to read.")
+                    comment: "In the box of the Cards window's Import Cards… sheet, before it has a text to read."
+                )
                 .scaledFont(.body)
                 .multilineTextAlignment(.center)
                 Text(
                     "Each line is a card: its front, then its back, separated by a tab, a comma or a semicolon.",
-                    comment: "In the box of the Cards window's Import Cards… sheet, under what it takes.")
+                    comment: "In the box of the Cards window's Import Cards… sheet, under what it takes."
+                )
                 .scaledFont(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

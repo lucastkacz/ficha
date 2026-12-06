@@ -1,8 +1,11 @@
 import FichaCore
-@testable import FichaData
 import Foundation
 import GRDB
 import Testing
+
+// For queuePlaces, the order of the queue new cards come from, which a
+// test reads before and after an import.
+@testable import FichaData
 
 /// Tests on Import Cards… (#674, ADR 0058): a deck's menu, and the place of a
 /// deck with no cards, open a sheet that takes a text file or pasted text, sees
