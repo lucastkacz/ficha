@@ -169,16 +169,17 @@ struct StatisticsTableColumns {
             String(
                 localized: "Card",
                 comment: "The Statistics window's list of every card: the column of each card's picture and name."),
-            at: size, min: CGFloat(size.scaled(120)))
+            headerGrows: true, at: size, min: CGFloat(size.scaled(120)))
         let deckHeader = String(
             localized: "Deck", comment: "The Statistics window's list of every card: the column of its deck.")
         let deckLeast = CGFloat(size.scaled(90))
-        let deckFitted = ColumnWidth.fitting(header: deckHeader, cells: Array(Set(decks)), at: size)
+        let deckFitted = ColumnWidth.fitting(
+            header: deckHeader, cells: Array(Set(decks)), headerGrows: true, at: size)
         let deckWidth = min(max(deckFitted, deckLeast), CGFloat(size.scaled(160)))
         // Its least is its header's, so that at a large size, where the
         // card beside the list leaves it little room, Deck narrows before
         // Seen, Forgot and Back leave the list's trailing edge.
-        deck = FittedColumn(deckHeader, at: size, ideal: deckWidth, max: deckWidth)
+        deck = FittedColumn(deckHeader, headerGrows: true, at: size, ideal: deckWidth, max: deckWidth)
         let counts = [9_999.formatted(.number)]
         // An ideal and a widest width of 0 rise to the fitted width, the
         // least's too, so the column keeps to it.
@@ -189,7 +190,7 @@ struct StatisticsTableColumns {
                     The Statistics window's list of every card: the column of how many times the user answered it, \
                     both ways.
                     """),
-            cells: counts, at: size, ideal: 0, max: 0)
+            cells: counts, headerGrows: true, at: size, ideal: 0, max: 0)
         forgot = FittedColumn(
             String(
                 localized: "Forgot",
@@ -197,12 +198,12 @@ struct StatisticsTableColumns {
                     The Statistics window's list of every card: the column of how many of its answers were Forgot, \
                     after the first.
                     """),
-            cells: counts, at: size, ideal: 0, max: 0)
+            cells: counts, headerGrows: true, at: size, ideal: 0, max: 0)
         back = FittedColumn(
             String(
                 localized: "Back",
                 comment: "The Statistics window's list of every card: the column of when each card is back."),
-            cells: Self.longestBacks, at: size, ideal: 0, max: 0)
+            cells: Self.longestBacks, headerGrows: true, at: size, ideal: 0, max: 0)
     }
 
     /// The longest words Back says, each as it says them: a day of another

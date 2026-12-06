@@ -16,14 +16,20 @@ enum ColumnWidth {
     /// after it as when the table is sorted by the column, if the column
     /// `sorts`, and each of `cells`, which draw at the app's size, `size`,
     /// in Body scaled, as a window's root sets it (`sizedAsTheApp(_:)`), while
-    /// the header is AppKit's and keeps macOS's size (ADR 0056). Every column
-    /// that sorts has that room from the start, since a table keeps a
-    /// column's width when its order changes.
-    static func fitting(header: String, cells: [String] = [], sorts: Bool = true, at size: CardSize) -> CGFloat {
+    /// the header is AppKit's and keeps macOS's size (ADR 0056), unless its
+    /// table's `headerGrows` with the app's size, as the Statistics window's
+    /// list's does, whose `make render` pictures at 200% show its headers
+    /// drawn twice as large. Every column that sorts has that room from the
+    /// start, since a table keeps a column's width when its order changes.
+    static func fitting(
+        header: String, cells: [String] = [], sorts: Bool = true, headerGrows: Bool = false, at size: CardSize
+    ) -> CGFloat {
+        let headerSize = headerGrows ? CGFloat(size.scaled(NSFont.smallSystemFontSize)) : NSFont.smallSystemFontSize
+        let headerRoom = headerGrows ? CGFloat(size.scaled(24)) : 24
         let headerWidth =
             sorts
-            ? header.width(in: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)) + 24
-            : header.width(in: .systemFont(ofSize: NSFont.smallSystemFontSize)) + 6
+            ? header.width(in: .systemFont(ofSize: headerSize, weight: .semibold)) + headerRoom
+            : header.width(in: .systemFont(ofSize: headerSize)) + 6
         let cellFont = NSFont.systemFont(ofSize: CGFloat(size.scaled(NSFont.systemFontSize)))
         let cellWidth = (cells.map { $0.width(in: cellFont) }.max() ?? 0) + CGFloat(size.scaled(6))
         return max(headerWidth, cellWidth).rounded(.up)
@@ -67,14 +73,16 @@ struct FittedColumn {
 
     /// `header`'s column, whose cells show `cells`, the longest texts they
     /// show in the app's language, at the app's size, `size`, and which
-    /// `sorts` or not, with English's widths, `min`, `ideal` and `max`: a
+    /// `sorts` or not, its header growing with the app's size if
+    /// `headerGrows`, with English's widths, `min`, `ideal` and `max`: a
     /// width not given stays SwiftUI's, but the least, which is the fitted
     /// width then.
     init(
-        _ header: String, cells: [String] = [], sorts: Bool = true, at size: CardSize, min: CGFloat = 0,
-        ideal: CGFloat? = nil, max: CGFloat? = nil
+        _ header: String, cells: [String] = [], sorts: Bool = true, headerGrows: Bool = false, at size: CardSize,
+        min: CGFloat = 0, ideal: CGFloat? = nil, max: CGFloat? = nil
     ) {
-        let fitted = ColumnWidth.fitting(header: header, cells: cells, sorts: sorts, at: size)
+        let fitted = ColumnWidth.fitting(
+            header: header, cells: cells, sorts: sorts, headerGrows: headerGrows, at: size)
         self.header = header
         self.min = Swift.max(min, fitted)
         self.ideal = ideal.map { Swift.max($0, fitted) }
