@@ -9,7 +9,9 @@ import SwiftUI
 // under the deck's head, and the card in the detail; the Welcome page's
 // preview draws both side by side, at the page's size
 // (`App/WelcomePage.swift`, #640). `FichaDeckPreview`, in FichaData, decides
-// what they show.
+// what they show. Import Cards…'s sheet draws a text's cards with them too,
+// before they come in, those the user already has dimmed (#674,
+// `ImportCardsSheet.swift`).
 
 /// The cards of one of Ficha's decks not added, as tiles at the app's size,
 /// as many a row as fit, each its front's picture or else its text, with
@@ -18,9 +20,20 @@ import SwiftUI
 /// keyboard, which a click gives it, as does its appearing when it
 /// `takesFocus`. The tiles read their
 /// pictures from the deck's file, which holds them in memory, as an added
-/// deck's tiles read theirs. It doesn't scroll: what holds it does.
+/// deck's tiles read theirs. It doesn't scroll: what holds it does. In
+/// Import Cards…'s sheet, a card the user already has is dimmed, with "You
+/// already have it" under its tile (#674).
 struct FichaDeckGrid: View {
-    let preview: FichaDeckPreview
+    /// The cards as tiles, in their order.
+    let tiles: [FichaDeckPreview.Tile]
+    /// The chosen card's place, or nil while none is.
+    let chosenIndex: Int?
+    /// What reads the tiles' pictures.
+    let images: CardsWindowState.TileImages
+    /// What VoiceOver names the grid.
+    let label: Text
+    /// The places of the cards the user already has, which it dims.
+    var yours: Set<Int> = []
     /// Whether the grid takes the keyboard as it appears, so the arrow keys
     /// move the choice at once: in the Welcome page's preview, which opens in
     /// the page in place of the decks (#640), and not in the Cards window,
@@ -39,30 +52,61 @@ struct FichaDeckGrid: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.appSize) private var appSize
 
+    /// The grid of `preview`, one of Ficha's decks not added.
     init(
         preview: FichaDeckPreview, takesFocus: Bool = false, choose: @escaping (Int) -> Void,
         move: @escaping (CardsWindowState.TileMove, Int) -> Void
     ) {
-        self.preview = preview
+        self.init(
+            tiles: preview.tiles, chosenIndex: preview.chosenIndex, images: preview.tileImages,
+            label: Text(
+                "Cards in \(preview.deck.shownName), one of Ficha's decks",
+                comment: """
+                    What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards \
+                    window and the Welcome page's preview, with the deck's name.
+                    """),
+            takesFocus: takesFocus, choose: choose, move: move)
+    }
+
+    /// The grid of `tiles`, with the one at `chosenIndex` chosen, their
+    /// pictures read by `images`, named `label` for VoiceOver, those at
+    /// `yours` dimmed.
+    init(
+        tiles: [FichaDeckPreview.Tile], chosenIndex: Int?, images: CardsWindowState.TileImages, label: Text,
+        yours: Set<Int> = [], takesFocus: Bool = false, choose: @escaping (Int) -> Void,
+        move: @escaping (CardsWindowState.TileMove, Int) -> Void
+    ) {
+        self.tiles = tiles
+        self.chosenIndex = chosenIndex
+        self.images = images
+        self.label = label
+        self.yours = yours
         self.takesFocus = takesFocus
         self.choose = choose
         self.move = move
     }
 
     var body: some View {
-        let images = preview.tileImages
         LazyVGrid(
             columns: [GridItem(.adaptive(minimum: appSize.tileWidth), spacing: CardSize.tileSpacing)],
             spacing: CardSize.tileSpacing
         ) {
-            ForEach(preview.tiles) { tile in
+            ForEach(tiles) { tile in
                 // A file's images never change, so the tiles read theirs
                 // once, whenever they read them.
-                CardTile(
-                    face: tile.face, front: tile.front, mark: nil, isSelected: preview.chosenIndex == tile.id,
-                    thumbnails: thumbnails, images: images, readAt: .distantPast,
-                    thumbnailSide: thumbnailLongestSide(at: appSize), frontFormatting: tile.frontFormatting
-                )
+                VStack(spacing: 4) {
+                    CardTile(
+                        face: tile.face, front: tile.front, mark: nil, isSelected: chosenIndex == tile.id,
+                        thumbnails: thumbnails, images: images, readAt: .distantPast,
+                        thumbnailSide: thumbnailLongestSide(at: appSize), frontFormatting: tile.frontFormatting
+                    )
+                    .opacity(yours.contains(tile.id) ? 0.45 : 1)
+                    if yours.contains(tile.id) {
+                        Self.alreadyYours
+                            .scaledFont(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
                 .onTapGesture {
                     isFocused = true
                     choose(tile.id)
@@ -78,14 +122,7 @@ struct FichaDeckGrid: View {
             self.width = width
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(
-            Text(
-                "Cards in \(preview.deck.shownName), one of Ficha's decks",
-                comment: """
-                    What VoiceOver names the grid of one of Ficha's decks the user hasn't added, in the Cards \
-                    window and the Welcome page's preview, with the deck's name.
-                    """)
-        )
+        .accessibilityLabel(label)
         .focusable(interactions: .edit)
         .focused($isFocused)
         .focusEffectDisabled()
@@ -98,6 +135,17 @@ struct FichaDeckGrid: View {
                 isFocused = true
             }
         }
+    }
+
+    /// "You already have it", under a card's tile, and under the card shown
+    /// whole, in Import Cards…'s sheet.
+    static var alreadyYours: Text {
+        Text(
+            "You already have it",
+            comment: """
+                In the Cards window's Import Cards… sheet, under a card's tile, dimmed, and under the card shown \
+                whole: the user already has a card with that front, so it doesn't come in.
+                """)
     }
 
     /// Where the arrow key `key` moves the choice: up and down by a row, and

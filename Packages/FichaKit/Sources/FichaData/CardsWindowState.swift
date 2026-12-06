@@ -214,6 +214,10 @@ public struct CardsWindowState: Sendable {
         /// Which deck's `.ficha` to open, in an open panel, after Open
         /// Deck…: `CardsWindowOpenDeck.swift`.
         case deckFileToOpen
+        /// Which text's cards come into a deck, in Import Cards…'s sheet, and
+        /// how, as its preview shows them (#674):
+        /// `CardsWindowImportCards.swift`.
+        case importCards(CardsImport)
     }
 
     /// What OK in the emoji sheet makes of what its field holds.
@@ -339,6 +343,9 @@ public struct CardsWindowState: Sendable {
         /// whose How fast? couldn't read the queue; or chose Start in How
         /// fast? for its deck, which adds it.
         case openDeck(fileName: String)
+        /// He chose Import N Cards in Import Cards…'s sheet on this deck,
+        /// which brings the text's new cards into it (#674).
+        case importCards(deck: String)
         /// He chose Done in the field of this deck's description, after
         /// Description… in its menu.
         case setDeckDescription(deck: String)
@@ -516,6 +523,10 @@ public struct CardsWindowState: Sendable {
     /// The work reading the `.ficha` Open Deck… or Finder opened last, while
     /// the window waits for it (`CardsWindowOpenDeck.swift`).
     var deckFileAwaited: UUID?
+    /// The work reading the text Import Cards…'s sheet was given last, a
+    /// file or pasted text, while the sheet waits for it
+    /// (`CardsWindowImportCards.swift`).
+    var cardsTextAwaited: UUID?
     /// The `.ficha` Open Deck… or Finder opened, once read, while the window
     /// waits to ask How fast? for it: until what's open closes
     /// (`askForTheDeckFileOpened()`).

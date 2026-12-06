@@ -112,7 +112,7 @@ public enum CardsTextFile {
         var file = Lines(text)
         let headers = try Headers(file.headerLines())
         let separator = headers.separator ?? file.guessedSeparator()
-        let columns = try ColumnMap(headers, separatedBy: separator)
+        let columns = try ColumnMap(headers, separatedBy: separator, frontAndBackAlone: frontAndBackAlone)
         var cards: [ImportedCard] = []
         var leftOut: [LeftOutLine] = []
         while let record = file.nextRecord(separatedBy: separator) {
@@ -449,7 +449,9 @@ private struct Headers {
 /// the tags, the type and the source, without the tags when a header puts
 /// them elsewhere. A column beyond those, or one `#columns` names otherwise,
 /// is left out: the deck, image, sound, Both ways and HTML columns come only
-/// by a header, so a file without headers reads as before them.
+/// by a header, so a file without headers reads as before them. For Import
+/// Cards…, the columns that go by their place are the front and the back
+/// alone.
 private struct ColumnMap {
     /// The columns a header numbers, the tags' and the decks', by their
     /// place: the tags' first, when both headers number one place.
@@ -460,7 +462,9 @@ private struct ColumnMap {
     /// The columns that go by their place, in order, without `#columns`.
     private let unplaced: [CardsTextFile.Column]
 
-    init(_ headers: Headers, separatedBy separator: Unicode.Scalar) throws(CardsFileProblem) {
+    init(_ headers: Headers, separatedBy separator: Unicode.Scalar, frontAndBackAlone: Bool)
+        throws(CardsFileProblem)
+    {
         let numbered = [(headers.deckColumn, CardsTextFile.Column.deck), (headers.tagsColumn, .tags)]
             .reduce(into: [Int: CardsTextFile.Column]()) { numbered, header in
                 if let place = header.0 {
@@ -471,6 +475,7 @@ private struct ColumnMap {
         skippedColumns = headers.skippedColumns
         unplaced = CardsTextFile.Column.allCases.filter {
             !$0.comesOnlyByName && !numbered.values.contains($0)
+                && (!frontAndBackAlone || $0 == .front || $0 == .back)
         }
         guard let columnNames = headers.columnNames else {
             named = nil
