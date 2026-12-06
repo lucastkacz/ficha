@@ -120,7 +120,8 @@ final class ImportCardsTests {
         let message = String(localized: try #require(sheet.problem).message)
         let whatToDo = problem == .notUTF8 ? "UTF-8" : "comma"
         #expect(message.contains(whatToDo))
-        #expect(!window.importChosenCards())
+        let imported = window.importChosenCards()
+        #expect(!imported)
         #expect(try engine.cards() == before)
     }
 
@@ -129,13 +130,16 @@ final class ImportCardsTests {
         .bug(id: 674),
         arguments: [("", PastedCardsProblem.empty), ("solo una cosa", .noTwoColumns)])
     func unreadablePastedTextSaysWhatToDo(text: String, problem: PastedCardsProblem) async throws {
+        try engine.create(try content("hello", "hola"))
+        let before = try engine.cards()
         var window = sheet(on: Deck.defaultName)
 
         try await give(&window, text)
 
         #expect(window.importSheet?.problem == .unreadablePastedCards(problem))
-        #expect(!window.importChosenCards())
-        #expect(try engine.cards() == [])
+        let imported = window.importChosenCards()
+        #expect(!imported)
+        #expect(try engine.cards() == before)
     }
 
     @Test(
@@ -217,7 +221,8 @@ final class ImportCardsTests {
         var window = sheet(on: "Francés", of: engine)
 
         try await give(&window, "chat,gato\nchien,perro\n")
-        #expect(window.importChosenCards())
+        let imported = window.importChosenCards()
+        #expect(imported)
 
         #expect(window.howFast == nil)
         #expect(window.question == nil)
@@ -231,6 +236,7 @@ final class ImportCardsTests {
         .bug(id: 674))
     func importCardsIsOfferedForTheUsersDecks() throws {
         try engine.create(try content("hello", "hola"), deck: "Idiomas::Inglés")
+        try engine.create(try content("thanks", "gracias"))
         _ = try engine.makeDeck(named: "Vacío")
         _ = try engine.makeDeck(named: "Carpeta::Nuevo")
         var window = engine.openCardsWindow(with: scheduler)
