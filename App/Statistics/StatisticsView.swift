@@ -35,9 +35,14 @@ struct StatisticsView: View {
     /// What the pop-up picked, the decks it offers, the numbers, the
     /// calendar, Hardest cards, the list and the card chosen.
     @State private var state: StatisticsState
+    @Environment(\.appSize) private var appSize
 
     /// The width of the chosen card's place, at the trailing side, at 100%.
     private static let cardWidth: CGFloat = 340
+    /// The most the chosen card's place grows, as a share of its width at
+    /// 100%, while Show All's list shows, so the list keeps the room its
+    /// five columns need at a large size.
+    private static let cardGrowthBesideTheList: CGFloat = 1.25
 
     /// The content for the user's cards in `model`, opening with `state`, as
     /// `AppModel.openStatistics(on:)` read it, whose Open in Cards calls
@@ -52,6 +57,14 @@ struct StatisticsView: View {
     /// it.
     static var windowTitle: String {
         String(localized: "Statistics", comment: "The Statistics window's title.")
+    }
+
+    /// The chosen card's width: grown with the app's size, but while the
+    /// list shows, at most `cardGrowthBesideTheList` of its width at 100%.
+    private var cardPlaceWidth: CGFloat {
+        let grown = CGFloat(appSize.scaled(Self.cardWidth))
+        guard state.showsAll else { return grown }
+        return min(grown, Self.cardWidth * Self.cardGrowthBesideTheList)
     }
 
     var body: some View {
@@ -69,7 +82,7 @@ struct StatisticsView: View {
                 model.cardToShowInCards = state.openInCards
                 openCards()
             }
-            .scaledFrame(width: Self.cardWidth)
+            .frame(width: cardPlaceWidth)
         }
         // Grown with the app's size, within its screen, where it scrolls.
         .frame(of: .statistics)
