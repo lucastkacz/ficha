@@ -97,13 +97,12 @@ private struct CardFormSheet: View {
     private let padding: CGFloat = 20
     /// The sheet's width at 100%, which grows with the app's size.
     private let width: CGFloat = 460
-    /// The width the form's fields share, inside the padding: the sheet's
-    /// grown width, handed to them as such, since the scroll view measures
-    /// what it holds at its ideal width, which kept each field at the
-    /// widest of its column's fixed parts (#676).
-    private var fieldsWidth: CGFloat {
-        CGFloat(appSize.scaled(width)) - 2 * padding
-    }
+    /// The width each row's label takes, measured: the widest label's, so
+    /// that the labels line up at their trailing edge and the fields at
+    /// their leading one, each to the sheet's trailing margin (#676). A
+    /// `Grid` gave its column of fields no more than its cells' ideal
+    /// width, whatever width it was offered.
+    @State private var labelWidths: [String: CGFloat] = [:]
     /// The height of Close and Add at 100%, which stay in view under what
     /// scrolls, and grow with the app's size above it.
     private let buttonsHeight: CGFloat = 28
@@ -135,9 +134,11 @@ private struct CardFormSheet: View {
                                     .scaledFont(.headline)
                                 fields(form)
                             }
-                            .frame(width: fieldsWidth, alignment: .leading)
                             .padding([.horizontal, .top], padding)
                             .padding(.bottom, spacing)
+                            // As wide as the scroll view shows, a scroll bar
+                            // left out, which a mouse can keep in sight.
+                            .containerRelativeFrame(.horizontal, alignment: .leading)
                         }
                         .frame(maxHeight: maximumHeight - buttonsSpace)
                         .fixedSize(horizontal: false, vertical: true)
@@ -182,12 +183,11 @@ private struct CardFormSheet: View {
     }
 
     private func fields(_ form: CardsWindowState.CardForm) -> some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                let label = Text("Deck", comment: "In the Cards window's card form, the label of the card's deck.")
-                gridLabel(label)
+        VStack(alignment: .leading, spacing: 12) {
+            let deckLabel = Text("Deck", comment: "In the Cards window's card form, the label of the card's deck.")
+            row("deck", deckLabel) {
                 DeckPicker(
-                    deck: form.draft.deck, decks: state.deckFieldChoices(.form), label: label, fillsItsRow: true
+                    deck: form.draft.deck, decks: state.deckFieldChoices(.form), label: deckLabel, fillsItsRow: true
                 ) { deck in
                     draft(\.deck).wrappedValue = deck
                 } newDeck: {
@@ -195,17 +195,13 @@ private struct CardFormSheet: View {
                 }
                 .cardFormPart(.deck)
             }
-            GridRow {
-                Color.clear
-                    .gridCellUnsizedAxes([.horizontal, .vertical])
+            row("bar", nil) {
                 FormattingBar(side: $sides[barSide])
-                    .fillingItsColumn()
             }
-            GridRow {
-                let label = Text("Front", comment: "In the Cards window's card form, the label of the card's front.")
-                gridLabel(label)
+            let frontLabel = Text("Front", comment: "In the Cards window's card form, the label of the card's front.")
+            row("front", frontLabel) {
                 VStack(alignment: .leading, spacing: 6) {
-                    sideEditor(.front, label: label, height: 56)
+                    sideEditor(.front, label: frontLabel, height: 56)
                         .cardFormPart(.text(.front))
                         .pastesImages(while: focusedPart == .text(.front)) { image in
                             state.putImageInForm(image, on: .front)
@@ -218,13 +214,11 @@ private struct CardFormSheet: View {
                     imageWell(on: .front, of: form)
                     soundWell(on: .front, of: form)
                 }
-                .fillingItsColumn()
             }
-            GridRow {
-                let label = Text("Back", comment: "In the Cards window's card form, the label of the card's back.")
-                gridLabel(label)
+            let backLabel = Text("Back", comment: "In the Cards window's card form, the label of the card's back.")
+            row("back", backLabel) {
                 VStack(alignment: .leading, spacing: 6) {
-                    sideEditor(.back, label: label, height: 112)
+                    sideEditor(.back, label: backLabel, height: 112)
                         .cardFormPart(.text(.back))
                         .pastesImages(while: focusedPart == .text(.back)) { image in
                             state.putImageInForm(image, on: .back)
@@ -232,14 +226,38 @@ private struct CardFormSheet: View {
                     imageWell(on: .back, of: form)
                     soundWell(on: .back, of: form)
                 }
-                .fillingItsColumn()
             }
-            GridRow {
-                gridLabel(BothWaysToggle.label)
+            row("bothWays", BothWaysToggle.label) {
                 BothWaysToggle(bothWays: draft(\.bothWays))
-                    .fillingItsColumn()
                     .cardFormPart(.bothWays)
             }
+        }
+    }
+
+    /// A row of the form: its label, secondary, at the trailing edge of the
+    /// labels' width, or that width empty with none, then `field`, which
+    /// fills the rest of the row, to the sheet's trailing margin, at its
+    /// leading side. `id` names the label among those measured.
+    private func row<Field: View>(_ id: String, _ label: Text?, @ViewBuilder field: () -> Field) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Group {
+                if let label {
+                    label
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.width
+                        } action: { width in
+                            labelWidths[id] = width
+                        }
+                } else {
+                    Color.clear
+                        .frame(height: 0)
+                }
+            }
+            .frame(width: labelWidths.values.max(), alignment: .trailing)
+            field()
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -378,13 +396,6 @@ extension FocusedValues {
 }
 
 extension View {
-    /// Makes the view a field that fills the form's column of fields, to
-    /// the sheet's trailing margin, at its leading side, as every field of
-    /// the column does (#676).
-    fileprivate func fillingItsColumn() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     /// Marks the view as `part` of the card form, for the form to scroll to
     /// it once it, or a view in it, has the focus.
     fileprivate func cardFormPart(_ part: CardFormPart) -> some View {
