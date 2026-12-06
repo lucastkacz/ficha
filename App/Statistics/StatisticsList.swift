@@ -41,7 +41,7 @@ struct StatisticsList<DeckPicker: View>: View {
     @Environment(\.appSize) private var appSize
 
     /// A picture's width beside a card's name at 100%, a 4:3 tile.
-    private static let pictureWidth: CGFloat = 32
+    private static var pictureWidth: CGFloat { 32 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -165,7 +165,7 @@ struct StatisticsTableColumns {
     /// a time whose names and digits are among the widest.
     private static var longestBacks: [String] {
         var backs: [StatisticsState.CardLine.Back] = [
-            .new, .flagged, .setAside, .inReviews(.now), .inReviews(.outOfReviews),
+            .new, .flagged, .setAside, .inReviews(.now),
         ]
         // A Wednesday in September, at 22:58.
         let late = Calendar.autoupdatingCurrent.date(

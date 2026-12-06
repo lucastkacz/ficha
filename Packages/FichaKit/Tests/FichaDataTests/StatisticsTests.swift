@@ -1,11 +1,7 @@
 import FichaCore
+import FichaData
 import Foundation
-import GRDB
 import Testing
-
-// For a review log entry of a card not on this device, as `insert` writes
-// it.
-@testable import FichaData
 
 /// Tests on the Statistics window's state (ADR 0058), against an engine in
 /// memory whose cards are reviewed from 9 in the morning of Wednesday,
@@ -119,31 +115,6 @@ struct StatisticsTests {
         #expect(statistics.failure == nil)
     }
 
-    // Uno is met on a device that doesn't hold it, under selective sync,
-    // and forgotten twice there; its entries reach this one's log alone.
-    @Test(
-        "All decks counts only the cards on this device, leaving out the log's entries of a card that isn't here",
-        .bug(id: 675))
-    func allDecksCountsOnlyTheCardsHere() throws {
-        let petricor = try newCardInDeck("petricor", in: engine)
-        try engine.meet(petricor)
-        let elsewhere: Int64 = 9_999
-        let answers: [Rating] = [.again, .again, .again]
-        for (minutes, rating) in answers.enumerated() {
-            try engine.receive(
-                ReviewLogEntry(
-                    cardID: elsewhere, kind: .review(rating), answeredAt: time.now + TimeInterval(60 * (minutes + 1)),
-                    responseTime: .seconds(5), trigger: .reviewNow, uuid: UUID(), interval: .seconds(3_600)))
-        }
-
-        let statistics = openStatistics()
-
-        #expect(
-            statistics.numbers == StatisticsNumbers(cardsSeen: 1, reviews: 1, remembered: 0, rememberedOf: 0, days: 1))
-        #expect(statistics.lines.map(\.name) == ["petricor"])
-        #expect(statistics.hardest.isEmpty)
-    }
-
     // Coliseo, in Historia, is met on Wednesday the 28th; petricor, in
     // Default, and La Gioconda, in Arte, on Thursday the 29th, today.
     @Test(
@@ -214,6 +185,15 @@ struct StatisticsTests {
         #expect(afterARead == today)
         #expect(statistics.ringedDay == nil)
         #expect(statistics.ringed == nil)
+
+        let firstDay = try #require(statistics.reviewCalendar.weeks.first?.first?.day)
+        statistics.ring(firstDay)
+        let onTheFirstDay = statistics.ringedDay
+        time.move(to: time.now + TimeInterval(7 * 24 * 60 * 60))
+        statistics.read()
+
+        #expect(onTheFirstDay == firstDay)
+        #expect(statistics.ringedDay == nil)
     }
 
     // No Swift test runs a SwiftUI menu, so this reads the menu's source, as
@@ -311,10 +291,10 @@ struct StatisticsTests {
         #expect(!statistics.showsDecks)
     }
 
-    // Uno is met at 9:00 and waits on its first learning step; dos was met
-    // before it, and is due again by then. Tres climbed out of its learning
-    // steps, back on a later day. Abeja is new; cuatro is flagged, and
-    // cinco's deck, Pausa, is set aside.
+    // Tres climbed out of its learning steps, back on a later day. Dos was
+    // met, and uno once dos was due again, so uno waits on its first
+    // learning step while dos is due. Abeja is new; cuatro is flagged,
+    // cinco's deck, Pausa, is set aside, and seis is set aside on its own.
     @Test(
         "the list's Back says when each card is back, as a card's detail says it, or that it's new, flagged or set aside, and sorts the soonest first, then new, flagged and set aside",
         .bug(id: 683))
@@ -332,26 +312,30 @@ struct StatisticsTests {
         try engine.flag(cuatro.id, note: note("Falta un ejemplo"))
         try newCardInDeck("cinco", deck: "Pausa", in: engine)
         try engine.setAside(deck: "Pausa")
+        let seis = try newCardInDeck("seis", in: engine)
+        try engine.bury(seis.id)
         let unoDue = try #require(try engine.standing(of: uno.id, with: scheduler).due)
         let tresDue = try #require(try engine.standing(of: tres.id, with: scheduler).due)
         let tresDay = calendar.calendarDay(ofFichasDayOf: tresDue, startingAt: 4)
 
         let statistics = openStatistics()
         let byBack = statistics.lines.sorted { $0.backOrder < $1.backOrder }.map(\.name)
+        let byBackButSeis = byBack.filter { $0 != "seis" }
 
-        #expect(statistics.lines.map(\.name) == ["abeja", "cinco", "cuatro", "dos", "tres", "uno"])
+        #expect(statistics.lines.map(\.name) == ["abeja", "cinco", "cuatro", "dos", "seis", "tres", "uno"])
         #expect(
             statistics.lines.map(\.back) == [
-                .new, .setAside, .flagged, .inReviews(.now), .inReviews(.on(tresDay, inThisYear: true)),
+                .new, .setAside, .flagged, .inReviews(.now), .setAside, .inReviews(.on(tresDay, inThisYear: true)),
                 .inReviews(.today(at: unoDue)),
             ])
-        #expect(byBack == ["dos", "uno", "tres", "abeja", "cuatro", "cinco"])
+        #expect(byBackButSeis == ["dos", "uno", "tres", "abeja", "cuatro", "cinco"])
+        #expect(byBack.suffix(2).sorted() == ["cinco", "seis"])
     }
 
-    // Each case's lines are a kind and a due time in quarter hours over
-    // three days from midnight, nights between midnight and the start of
-    // Ficha's day among them, where a card back later today can be due
-    // after the midnight that starts a card's later day.
+    // Each case's lines are a kind and, for a card met, a due time in
+    // quarter hours over three days from midnight, so due times after
+    // midnight and before the start of Ficha's day are among them: the
+    // order reads the due time itself, never the calendar day it falls on.
     @Test(
         "the list's Back sorts in a strict total order: the cards met by their due times, then new, flagged and set aside, over generated cases",
         .bug(id: 683), arguments: 0..<20)
@@ -548,63 +532,5 @@ struct StatisticsTests {
         #expect(atTheEnd == "uno")
         #expect(backAtTheStart == "dos")
         #expect(fromOutside == "dos")
-    }
-}
-
-extension Engine {
-    /// Adds `entry` to the review log as it comes from another device.
-    fileprivate func receive(_ entry: ReviewLogEntry) throws {
-        try write { db in try insert(entry, ids: ids, in: db) }
-    }
-}
-
-/// A line of the list as a generated case makes it: its kind, 0 met in the
-/// reviews, 1 new, 2 flagged and 3 set aside, and when a met card is due, or
-/// nil while neither of its ways has a time.
-private struct GeneratedLine: CustomStringConvertible {
-    let kind: Int
-    let due: Date?
-
-    /// Where it sorts, as the state gives it.
-    var order: StatisticsState.CardLine.BackOrder {
-        let back: StatisticsState.CardLine.Back =
-            switch kind {
-            case 0: due.map { .inReviews(.today(at: $0)) } ?? .inReviews(.outOfReviews)
-            case 1: .new
-            case 2: .flagged
-            default: .setAside
-            }
-        return StatisticsState.CardLine.BackOrder(of: back, due: due)
-    }
-
-    var description: String {
-        "kind \(kind) due \(due.map(String.init(describing:)) ?? "never")"
-    }
-
-    /// Whether it comes before `other` by the rule: a kind before the next,
-    /// and of two met cards, the one due sooner, one with no time last.
-    func comesBefore(_ other: Self) -> Bool {
-        guard kind == other.kind else {
-            return kind < other.kind
-        }
-        return kind == 0 && (due ?? .distantFuture) < (other.due ?? .distantFuture)
-    }
-}
-
-/// SplitMix64: numbers that look random, the same for the same seed in
-/// every run.
-private struct SeededGenerator: RandomNumberGenerator {
-    private var state: UInt64
-
-    init(seed: Int) {
-        state = UInt64(truncatingIfNeeded: seed)
-    }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = state
-        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
     }
 }

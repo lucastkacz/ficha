@@ -1709,7 +1709,7 @@
       "comment" : "In the Cards window's detail: when the card is due."
     },
     "Due now" : {
-      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due, front first or back first, as the orange dot on its tile says."
+      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due, front first or back first, as the orange dot on its tile in the Cards window says."
     },
     "Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more." : {
       "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often, which counts Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key 1."
@@ -3023,7 +3023,7 @@
       "extractionState" : "manual"
     },
     "Out of your reviews" : {
-      "comment" : "In the Cards window's detail, in place of when the card is back, and in the Statistics window's list under Back: it's out of the user's reviews, so it isn't due until it's back in them. In the detail, the box above the card says why."
+      "comment" : "In the Cards window's detail, in place of when the card is back: it's out of the user's reviews, and the box above the card says why, so it isn't due until it's back in them."
     },
     "Pace" : {
       "comment" : "A tab of the Settings window: how fast new cards come, and the queue of decks they come from.\nThe name of How fast?'s group of paces, which VoiceOver reads."

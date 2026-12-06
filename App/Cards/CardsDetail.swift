@@ -395,7 +395,7 @@ extension CardRow.Wording.Back {
                 "Due now",
                 comment: """
                     In the Cards window's detail, and in the Statistics window's list under Back: the card is due, \
-                    front first or back first, as the orange dot on its tile says.
+                    front first or back first, as the orange dot on its tile in the Cards window says.
                     """)
         case .today(let time):
             LocalizedStringResource(
@@ -419,9 +419,8 @@ extension CardRow.Wording.Back {
             LocalizedStringResource(
                 "Out of your reviews",
                 comment: """
-                    In the Cards window's detail, in place of when the card is back, and in the Statistics window's \
-                    list under Back: it's out of the user's reviews, so it isn't due until it's back in them. In the \
-                    detail, the box above the card says why.
+                    In the Cards window's detail, in place of when the card is back: it's out of the user's \
+                    reviews, and the box above the card says why, so it isn't due until it's back in them.
                     """)
         }
     }
