@@ -9,7 +9,12 @@ import SwiftUI
 /// none, and the days with an answer, by Ficha's day. With no review yet, a
 /// line under them says they fill in as the user answers cards. Under them,
 /// the calendar of the days the user answered, its last 12 weeks
-/// (`StatisticsCalendarView`, #682), and then the hardest cards (#683).
+/// (`StatisticsCalendarView`, #682), and then Hardest cards, the five
+/// forgotten most, with Show All, which shows the list of every card in
+/// their place (`StatisticsHardestCards`, `StatisticsList`, #683). Beside
+/// them, at the trailing side, the card the user chose in either, whole,
+/// with Open in Cards (`StatisticsChosenCard`), which sets the card the
+/// Cards window shows (`AppModel.cardToShowInCards`) and calls `openCards`.
 /// `StatisticsState` decides what the window offers and shows, and the view
 /// draws it. It reads again whenever the engine says the cards or
 /// their review log changed, as when a review is logged, from the app or the
@@ -18,17 +23,26 @@ import SwiftUI
 /// 0056), within its screen, where what doesn't fit scrolls. The pop-up
 /// takes the keyboard as any pop-up does: Tab, while macOS's Keyboard
 /// navigation setting is on, and Space opens it; the calendar takes it next,
-/// and its arrow keys move through its days.
+/// and its arrow keys move through its days, then Hardest cards', whose up
+/// and down arrows move the choice; Show All's table's arrow keys move its
+/// selection.
 struct StatisticsView: View {
     let model: AppModel
-    /// What the pop-up picked, the decks it offers, the numbers and the
-    /// calendar.
+    /// Opens the Cards window, or brings it forward, as Open in Cards does.
+    let openCards: @MainActor () -> Void
+    /// What the pop-up picked, the decks it offers, the numbers, the
+    /// calendar, Hardest cards, the list and the card chosen.
     @State private var state: StatisticsState
 
+    /// The width of the chosen card's place, at the trailing side, at 100%.
+    private static let cardWidth: CGFloat = 340
+
     /// The content for the user's cards in `model`, opening with `state`, as
-    /// `AppModel.openStatistics(on:)` read it.
-    init(model: AppModel, state: StatisticsState) {
+    /// `AppModel.openStatistics(on:)` read it, whose Open in Cards calls
+    /// `openCards`.
+    init(model: AppModel, state: StatisticsState, openCards: @escaping @MainActor () -> Void) {
         self.model = model
+        self.openCards = openCards
         _state = State(initialValue: state)
     }
 
@@ -39,6 +53,46 @@ struct StatisticsView: View {
     }
 
     var body: some View {
+        HStack(spacing: 0) {
+            Group {
+                if state.showsAll {
+                    list
+                } else {
+                    overview
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Divider()
+            StatisticsChosenCard(chosen: state.chosenCard, images: state.chosenCardImages) {
+                model.cardToShowInCards = state.openInCards
+                openCards()
+            }
+            .scaledFrame(width: Self.cardWidth)
+        }
+        // Grown with the app's size, within its screen, where it scrolls.
+        .frame(of: .statistics)
+        .task {
+            // Listening before reading, so no change falls in between.
+            let changes = model.changes()
+            state.read()
+            for await _ in changes {
+                state.read()
+            }
+        }
+        // A deck's Statistics… in the Cards window, while the window is
+        // open.
+        .onChange(of: model.deckToOpenStatisticsOn) {
+            if let deck = model.deckToOpenStatisticsOn {
+                model.deckToOpenStatisticsOn = nil
+                state.pick(.deck(deck))
+            }
+        }
+        .sizedAsTheApp(model.size)
+    }
+
+    /// The numbers, the calendar and Hardest cards, under the pop-up,
+    /// scrolling where they don't fit.
+    private var overview: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 deckPicker
@@ -62,30 +116,25 @@ struct StatisticsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 StatisticsCalendarView(calendar: state.reviewCalendar)
-                // The hardest cards (#683) go here, under the calendar.
+                StatisticsHardestCards(
+                    hardest: state.hardest, chosenID: state.chosenCard?.id, choose: { state.choose($0) },
+                    moveChoice: { state.moveChoiceInHardest(forward: $0) }, showAll: { state.showAll(true) })
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // Grown with the app's size, within its screen, where it scrolls.
-        .frame(of: .statistics)
-        .task {
-            // Listening before reading, so no change falls in between.
-            let changes = model.changes()
-            state.read()
-            for await _ in changes {
-                state.read()
-            }
-        }
-        // A deck's Statistics… in the Cards window, while the window is
-        // open.
-        .onChange(of: model.deckToOpenStatisticsOn) {
-            if let deck = model.deckToOpenStatisticsOn {
-                model.deckToOpenStatisticsOn = nil
-                state.pick(.deck(deck))
-            }
-        }
-        .sizedAsTheApp(model.size)
+    }
+
+    /// Show All's list of every card of what's picked, with Back and the
+    /// pop-up above it.
+    private var list: some View {
+        StatisticsList(
+            lines: state.lines, showsDecks: state.picked == .allDecks, images: state.tileImages,
+            readAt: state.readAt,
+            selection: Binding(get: { state.chosenCard?.id }, set: { state.choose($0) }),
+            back: { state.showAll(false) }, picker: deckPicker
+        )
+        .padding(20)
     }
 
     /// The pop-up: All decks, then the user's decks by their whole names, as

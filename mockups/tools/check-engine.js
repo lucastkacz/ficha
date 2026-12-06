@@ -687,6 +687,26 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     none.weeks.length === 12 && none.weeks.flat().every((d) => d.reviews === 0 && none.level(d) === 0), none.weeks.length);
 }
 
+// StatisticsTests (FichaCoreTests), #683: how many times each card was
+// forgotten, a card's first answer, New to me, left out, and the order.
+{
+  const { forgotCounts } = E;
+  const card = (id, log) => ({ id, reviewLog: log.map(([g, t]) => ({ t, g })) });
+  // aLearningStepsAgainCounts: its first review, again, met the card; the
+  // next again was on its first learning step.
+  const learning = forgotCounts([card(1, [[1, at(6, 10)], [1, at(6, 11)], [3, at(6, 12)], [3, at(6, 16)]])]);
+  check("a new way's first again doesn't count as forgotten, and an again on a learning step does",
+    learning.length === 1 && learning[0].id === 1 && learning[0].times === 1 && learning[0].lastForgotAt === at(6, 11),
+    learning);
+  // theMostForgottenComeFirst: cards 1, 2 and 4 forgotten twice, card 2
+  // last, and 1 and 4 at the same moment; card 3 once; card 5 never.
+  const twice = (id, hour) => card(id, [[3, at(6, 8)], [1, at(6, 9)], [1, at(6, hour)]]);
+  const order = forgotCounts([twice(1, 15), twice(2, 16), twice(4, 15), card(3, [[3, at(6, 8)], [1, at(6, 18)]]),
+    card(5, [[3, at(6, 8)], [3, at(7, 8)]])]);
+  check('the cards forgotten most come first, a tie going to the card forgotten last, then to the lower id, and a card never forgotten isn\'t there',
+    order.map((c) => c.id).join() === '2,1,4,3' && order.map((c) => c.times).join() === '2,2,2,1', order);
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');

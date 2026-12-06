@@ -13,10 +13,26 @@ extension Statistics {
     /// review, "New to me", which met it; an again on a learning step
     /// counts. A tie goes to the card whose last such again is the latest,
     /// and then to the lower id.
-    ///
-    /// A stub until #683 fills it: it counts no card yet.
     public static func forgotCounts(of log: [ReviewLogEntry], cards: Set<Int64>) -> [ForgotCount] {
-        []
+        let entries = log.filter { cards.contains($0.cardID) }
+        let firstReviews = wayFirstReviews(in: entries)
+        var counts: [Int64: ForgotCount] = [:]
+        for (index, entry) in entries.enumerated() where !firstReviews.contains(index) {
+            guard case .review(.again) = entry.kind else { continue }
+            let before = counts[entry.cardID]
+            counts[entry.cardID] = ForgotCount(
+                cardID: entry.cardID, times: (before?.times ?? 0) + 1,
+                lastForgotAt: max(before?.lastForgotAt ?? entry.answeredAt, entry.answeredAt))
+        }
+        return counts.values.sorted { first, second in
+            if first.times != second.times {
+                return first.times > second.times
+            }
+            if first.lastForgotAt != second.lastForgotAt {
+                return first.lastForgotAt > second.lastForgotAt
+            }
+            return first.cardID < second.cardID
+        }
     }
 }
 

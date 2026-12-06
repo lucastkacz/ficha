@@ -389,18 +389,35 @@ enum Window: String, CaseIterable {
     case diagnostics
     /// The Statistics window on All decks, as the menu's Statistics… opens
     /// it, on the sample cards' twelve days of reviews, which the tool
-    /// makes as it loads them (`sampleEngine(at:)`): the pop-up, the four
-    /// numbers, cards seen, answers, remembered and days (#675), and the
+    /// makes as it loads them (`sampleEngine(at:)`), and the cards it
+    /// forgets on their last day (`statisticsEngine()`): the pop-up, the
+    /// four numbers, cards seen, answers, remembered and days (#675), the
     /// calendar of the last 12 weeks under them, green on the days with
-    /// answers (#682).
+    /// answers (#682), and Hardest cards under it, the five forgotten most,
+    /// with Show All, and beside them all "No card chosen" (#683).
     case statistics
     /// The same on Idiomas › Español, as its Statistics… in the Cards
     /// window opens it: the deck's own numbers and days.
     case statisticsDeck = "statistics-deck"
     /// The same on the sample cards with no review yet, as a new user's:
     /// zeros, a dash for remembered, "These fill in as you answer cards."
-    /// under them, and every day of the calendar gray.
+    /// under them, every day of the calendar gray, and "Nothing forgotten
+    /// yet." under Hardest cards.
     case statisticsEmpty = "statistics-empty"
+    /// The Statistics window as `statistics` draws it, with the first of
+    /// Hardest cards chosen, shown whole beside them, with Open in Cards
+    /// (#683).
+    case statisticsCard = "statistics-card"
+    /// The Statistics window on All decks once Show All showed the list of
+    /// every card in its place, with Back and the pop-up above it: a row a
+    /// card, its front's small picture and its name, its deck, Seen, Forgot
+    /// and when it's back, sorted by Forgot, the most first, as it opens.
+    /// `--click` on a column's header sorts it by that column, as a click
+    /// there does, and again the other way (#683).
+    case statisticsList = "statistics-list"
+    /// The same with the sample's card with a picture on each side
+    /// selected, shown whole beside the list, both its pictures with it.
+    case statisticsListCard = "statistics-list-card"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below
     /// the desktop picture. `--key space` flips it, showing its three buttons
@@ -1493,6 +1510,26 @@ func sampleEngine(at location: DatabaseLocation) throws -> (engine: Engine, time
     return (engine, time)
 }
 
+/// The sample cards' engine, as `sampleEngine(at:)` leaves it, in memory,
+/// once five of the cards its twelve days met were forgotten on their last
+/// day, from one to four times each, ten minutes apart, reviewed ahead
+/// where a way isn't due yet, so the Statistics
+/// window's Hardest cards lists five, beside the two those days forgot once
+/// (#683). Neither the flagged card nor the one set aside is among them.
+func statisticsEngine() throws -> Engine {
+    let (engine, time) = try sampleEngine(at: .inMemory)
+    let cards = try engine.cards()
+    for (index, times) in [(0, 4), (3, 3), (6, 2), (7, 2), (8, 1)] {
+        for _ in 0..<times {
+            try engine.record(
+                .review(.again), of: cards[index].id, responseTime: .seconds(3), trigger: .reviewNow,
+                settings: ReviewSettings.defaults, reviewingAhead: true)
+            time.advance(by: hours(1) / 6)
+        }
+    }
+    return engine
+}
+
 /// Ficha Dev's data folder in the tool's scratch home, which Settings' Backups
 /// shows as `~/Library/Application Support/Ficha Dev/Backups`: where Ficha
 /// Dev kept it before its sandbox, which the tool runs outside. On a Mac,
@@ -2184,7 +2221,8 @@ func model(for name: Window) throws -> AppModel {
         }
     case .advanced, .advancedFoot: return try progressSettingsModel()
     case .diagnostics: return try focusHeldBackModel()
-    case .statistics, .statisticsDeck: return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    case .statistics, .statisticsDeck, .statisticsCard, .statisticsList, .statisticsListCard:
+        return try AppModel(engine: try statisticsEngine())
     case .statisticsEmpty:
         let engine = try newUsersEngine()
         try SampleCards.load(into: engine)
@@ -2428,6 +2466,19 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
         return AppWindow(title: DiagnosticsView.windowTitle, content: DiagnosticsView(model: model, mac: mac))
     case .statistics, .statisticsEmpty: return AppWindow.statistics(model: model, onDeck: nil)
     case .statisticsDeck: return AppWindow.statistics(model: model, onDeck: "Idiomas::Español")
+    case .statisticsCard:
+        var state = model.openStatistics(on: nil)
+        state.choose(state.hardest.first?.id)
+        return AppWindow.statistics(model: model, state: state)
+    case .statisticsList:
+        var state = model.openStatistics(on: nil)
+        state.showAll(true)
+        return AppWindow.statistics(model: model, state: state)
+    case .statisticsListCard:
+        var state = model.openStatistics(on: nil)
+        state.showAll(true)
+        state.choose(state.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
+        return AppWindow.statistics(model: model, state: state)
     case .panelCard: return try panelWindow(model: model, on: "El sesgo de supervivencia")
     case .panelReview:
         return try panelWindow(model: model, on: try longestWaitingSampleCard(in: model.engine).row.card.front) {

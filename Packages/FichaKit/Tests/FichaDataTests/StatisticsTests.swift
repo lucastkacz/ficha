@@ -277,4 +277,31 @@ struct StatisticsTests {
         #expect(window.selectedRows.map(\.id) == [gioconda.id])
         #expect(window.cardToReveal == gioconda.id)
     }
+
+    // Each card is met, then forgotten once, dos after uno, so dos comes
+    // first.
+    @Test(
+        "the arrow keys move the choice through Hardest cards, from the first while none is chosen, staying at either end",
+        .bug(id: 683))
+    func theArrowKeysMoveThroughHardestCards() throws {
+        for name in ["uno", "dos"] {
+            let card = try newCardInDeck(name, in: engine)
+            try engine.meet(card)
+            try engine.reviewWhenDue(card, .again, movingForward: time)
+        }
+        var statistics = openStatistics()
+
+        statistics.moveChoiceInHardest(forward: true)
+        let first = statistics.chosenCard?.name
+        statistics.moveChoiceInHardest(forward: true)
+        statistics.moveChoiceInHardest(forward: true)
+        let atTheEnd = statistics.chosenCard?.name
+        statistics.moveChoiceInHardest(forward: false)
+        statistics.moveChoiceInHardest(forward: false)
+        let backAtTheStart = statistics.chosenCard?.name
+
+        #expect(first == "dos")
+        #expect(atTheEnd == "uno")
+        #expect(backAtTheStart == "dos")
+    }
 }

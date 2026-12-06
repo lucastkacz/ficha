@@ -362,7 +362,7 @@ private struct CardWords: View {
                         queue of new cards, as the grid's “New: waits its turn” says.
                         """)
             case .seen(let times, let back):
-                backText(back)
+                back.text
                 Text(
                     "Seen \(times) times",
                     comment: """
@@ -377,10 +377,13 @@ private struct CardWords: View {
         }
         .fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    /// When the card is back, as `back` says.
-    private func backText(_ back: CardRow.Wording.Back) -> Text {
-        switch back {
+extension CardRow.Wording.Back {
+    /// When a card is back, in words, as the Cards window's detail says
+    /// it, and the Statistics window's list under Back (#683).
+    var text: Text {
+        switch self {
         case .now:
             Text(
                 "Due now",

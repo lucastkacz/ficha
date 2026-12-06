@@ -449,6 +449,15 @@
       const cards = id == null ? this.state.cards : this.deckCards(id);
       return reviewCalendar(cards, this.state.now, this.settings, firstWeekday);
     }
+    /**
+     * How many times each card of the deck `id`, or of every card when it's
+     * null, was forgotten, for the cards forgotten at least once, the most
+     * first, as the Statistics window's Hardest cards and list order them
+     * (#683).
+     */
+    forgotCounts(id) {
+      return forgotCounts(id == null ? this.state.cards : this.deckCards(id));
+    }
     /** Every deck a card is in, its home first (#622). */
     cardDecks(card) {
       return [card.deckId, ...(card.alsoIn || [])];
@@ -1270,6 +1279,24 @@
     return { weeks, level };
   };
 
+  /**
+   * How many times the user forgot each of `cards` (#683), as FichaCore's
+   * `Statistics.forgotCounts` counts it: its answers rated Forgot (g 1), but
+   * its first, "New to me", which met it, so an answer on a learning step
+   * counts; for the cards forgotten at least once, as `{ id, times,
+   * lastForgotAt }`, the most first, a tie going to the card forgotten
+   * last, then to the lower id. The toy's cards go one way, so a card's
+   * first log entry is its way's first review.
+   */
+  const forgotCounts = (cards) =>
+    cards
+      .map((card) => {
+        const forgot = (card.reviewLog || []).filter((entry, i) => i > 0 && entry.g === 1);
+        return { id: card.id, times: forgot.length, lastForgotAt: Math.max(...forgot.map((entry) => entry.t)) };
+      })
+      .filter((count) => count.times > 0)
+      .sort((a, b) => b.times - a.times || b.lastForgotAt - a.lastForgotAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
   root.FichaEngine = {
     MINUTE,
     pictureHeight,
@@ -1294,6 +1321,7 @@
     statisticsNumbers,
     reviewsByDay,
     reviewCalendar,
+    forgotCounts,
     ToyFicha,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

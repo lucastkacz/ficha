@@ -121,9 +121,19 @@ struct FichaDeckGrid: View {
 /// text with its formatting, drawn as the Cards window's detail draws an
 /// added card's (`SideText`, #644), a plain back in the secondary color, as
 /// the mock draws it, scrolling when it's taller than its place. It offers
-/// nothing to do with it: the card isn't the user's until Add Deck….
+/// nothing to do with it: the card isn't the user's until Add Deck…. The
+/// Statistics window shows the card the user chose the same way, one of
+/// theirs, read-only (#683), whose Open in Cards, under it, is the window's.
 struct FichaDeckCardView: View {
-    let card: CardContent
+    /// What a side shows: its image, its text and its text's formatting.
+    struct Side {
+        let image: ImageName?
+        let text: String
+        let formatting: Formatting?
+    }
+
+    let front: Side
+    let back: Side
     /// The space around the box: the Cards window's detail's, or none in the
     /// Welcome page's preview, whose page has its own.
     var margin: CGFloat = 20
@@ -131,29 +141,53 @@ struct FichaDeckCardView: View {
     /// or less in the Welcome page's preview, so a card fits whole beside the
     /// grid (#640).
     var imageHeight: CGFloat = 320
-    /// The image named a name on the card's sides, as the file holds it.
+    /// The image named a name on the card's sides, as the file holds it, or
+    /// as Ficha keeps it, for one of the user's cards.
     let image: (ImageName) -> Result<Data, EngineError>?
     @Environment(\.appSize) private var appSize
+
+    /// The card `card`, of one of Ficha's decks not added.
+    init(
+        card: CardContent, margin: CGFloat = 20, imageHeight: CGFloat = 320,
+        image: @escaping (ImageName) -> Result<Data, EngineError>?
+    ) {
+        front = Side(image: card.frontImage, text: card.front, formatting: card.textFormatting(on: .front))
+        back = Side(image: card.backImage, text: card.back, formatting: card.textFormatting(on: .back))
+        self.margin = margin
+        self.imageHeight = imageHeight
+        self.image = image
+    }
+
+    /// The user's card `card`, as the Statistics window shows the one chosen.
+    init(
+        card: Card, margin: CGFloat = 20, imageHeight: CGFloat = 320,
+        image: @escaping (ImageName) -> Result<Data, EngineError>?
+    ) {
+        front = Side(image: card.frontImage, text: card.front, formatting: card.textFormatting(on: .front))
+        back = Side(image: card.backImage, text: card.back, formatting: card.textFormatting(on: .back))
+        self.margin = margin
+        self.imageHeight = imageHeight
+        self.image = image
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                if let name = card.frontImage {
+                if let name = front.image {
                     SideImage(image: image(name), maximumHeight: appSize.scaled(imageHeight))
                 }
-                if !card.front.isEmpty {
-                    SideText(text: card.front, formatting: card.textFormatting(on: .front), style: .title3)
+                if !front.text.isEmpty {
+                    SideText(text: front.text, formatting: front.formatting, style: .title3)
                 }
                 Divider()
-                if let name = card.backImage {
+                if let name = back.image {
                     SideImage(image: image(name), maximumHeight: appSize.scaled(imageHeight))
                 }
-                let backFormatting = card.textFormatting(on: .back)
                 // A formatted back draws as the review panel draws it, its
                 // own colors where its runs name one and the text's color
                 // elsewhere; a plain one in the secondary color, as the mock.
-                SideText(text: card.back, formatting: backFormatting, style: .body)
-                    .foregroundStyle(backFormatting == nil ? HierarchicalShapeStyle.secondary : .primary)
+                SideText(text: back.text, formatting: back.formatting, style: .body)
+                    .foregroundStyle(back.formatting == nil ? HierarchicalShapeStyle.secondary : .primary)
             }
             .textSelection(.enabled)
             .padding(.vertical, 14)

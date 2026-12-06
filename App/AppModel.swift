@@ -112,6 +112,12 @@ final class AppModel {
     /// at once: nil while none waits. A Statistics window that isn't open
     /// opens on the deck instead (`openStatistics(on:)`).
     var deckToOpenStatisticsOn: String?
+    /// The card, in a deck, by its whole name, the Statistics window's Open
+    /// in Cards asked the Cards window, which it opens, to show (#683),
+    /// until the window takes it, at once, and chooses the deck, selects the
+    /// card and scrolls to it (`CardsWindowState.showCard(_:inDeck:)`): nil
+    /// while none waits.
+    var cardToShowInCards: StatisticsState.CardToOpen?
     /// Whether `readFichaDecks()` reads Ficha's decks from the app's
     /// resources: always in the app. `make render`, whose app has no bundle
     /// of its own, turns it off, and gives a picture's windows the decks

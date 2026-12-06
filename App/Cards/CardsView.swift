@@ -10,7 +10,9 @@ import SwiftUI
 /// page made, the user's own (`AppModel.deckToOpenCardsOn`), when it made one;
 /// else on the first deck of the queue new cards come from, the one Lucas is
 /// meeting, or else on the first deck Your Decks lists, and on nothing while
-/// it lists none. The sidebar's Your Decks section lists every deck, and
+/// it lists none. The Statistics window's Open in Cards opens it, or brings
+/// it forward, on a card's deck with the card selected
+/// (`AppModel.cardToShowInCards`, #683). The sidebar's Your Decks section lists every deck, and
 /// the folders that hold decks, one level, in the order the state lists
 /// them (`CardsWindowDecks.swift`, ADR 0052): Default first while it holds
 /// cards or is set aside, then the decks with cards in Lucas's reviews in
@@ -171,6 +173,14 @@ struct CardsView: View {
                 if let deck = model.deckToOpenCardsOn {
                     model.deckToOpenCardsOn = nil
                     state.choose(.cards(.deck(deck)))
+                }
+            }
+            // The card the Statistics window's Open in Cards asked for, as
+            // it opens the window, or while it's open (#683).
+            .onChange(of: model.cardToShowInCards, initial: true) {
+                if let card = model.cardToShowInCards {
+                    model.cardToShowInCards = nil
+                    state.showCard(card.cardID, inDeck: card.deck)
                 }
             }
             .onChange(of: model.settings.scheduler) {

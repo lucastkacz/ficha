@@ -144,7 +144,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.deckToOpenStatisticsOn = deck
         }
         open(&statisticsWindow) {
-            AppWindow.statistics(model: model, onDeck: deck)
+            AppWindow.statistics(model: model, onDeck: deck) { [weak self] in
+                self?.openCards()
+            }
         }
     }
 

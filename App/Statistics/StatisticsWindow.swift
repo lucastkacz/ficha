@@ -1,4 +1,5 @@
 import AppKit
+import FichaData
 import SwiftUI
 
 extension AppWindow {
@@ -9,11 +10,24 @@ extension AppWindow {
     /// Statistics… does: drawn at the app's size, never past its screen
     /// (`StatisticsView`). It reads what it shows before its first layout,
     /// so it opens at its size with its numbers, and again as it listens for
-    /// the engine's changes.
-    static func statistics(model: AppModel, onDeck deck: String?) -> AppWindow {
+    /// the engine's changes. Its Open in Cards calls `openCards` once it
+    /// set the card the Cards window shows (`AppModel.cardToShowInCards`,
+    /// #683), which opens that window, or brings it forward.
+    static func statistics(
+        model: AppModel, onDeck deck: String?, openCards: @escaping @MainActor () -> Void = {}
+    ) -> AppWindow {
+        statistics(model: model, state: model.openStatistics(on: deck), openCards: openCards)
+    }
+
+    /// The Statistics window, as `statistics(model:onDeck:openCards:)`
+    /// opens it, showing `state`, already read, as `make render` gives it a
+    /// card chosen or Show All's list.
+    static func statistics(
+        model: AppModel, state: StatisticsState, openCards: @escaping @MainActor () -> Void = {}
+    ) -> AppWindow {
         AppWindow(
             title: StatisticsView.windowTitle,
-            content: StatisticsView(model: model, state: model.openStatistics(on: deck)))
+            content: StatisticsView(model: model, state: state, openCards: openCards))
     }
 }
 
