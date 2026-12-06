@@ -329,6 +329,10 @@ struct DeckMenuItems: View {
                         """)
             }
             .disabled(!menu.canShare)
+        case .statistics:
+            // Drawn by #675, which also lists it in `DeckMenu.items`: until
+            // then no menu holds it.
+            EmptyView()
         case .delete:
             Button {
                 state.askToDeleteDeck(menu.deck.name)
@@ -365,7 +369,7 @@ extension CardsWindowState.DeckMenuItem {
         switch self {
         case .setAside: 0
         case .rename, .moveToFolder, .color, .emoji, .description: 1
-        case .shareDeck: 2
+        case .shareDeck, .statistics: 2
         case .delete: 3
         }
     }

@@ -63,6 +63,9 @@ extension CardsWindowState {
         case description
         /// Share Deck….
         case shareDeck
+        /// Statistics…, which opens the Statistics window on the deck
+        /// (#675).
+        case statistics
         /// Delete….
         case delete
     }

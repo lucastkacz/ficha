@@ -49,7 +49,7 @@ struct CardsWindowDeckEditsTests {
     // deck's menu holds only what acts on that deck.
     @Test(
         "a deck's menu, in the sidebar and in the Actions menu, holds neither New Deck…, New Folder… nor Open Deck…, and the Your Decks title's holds all three",
-        .bug(id: 606), .bug(id: 620))
+        .bug(id: 606), .bug(id: 620), .bug(id: 675))
     func aDecksMenuHoldsOnlyWhatActsOnIt() throws {
         try newCardInDeck("petricor", in: engine)
         try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
@@ -59,8 +59,11 @@ struct CardsWindowDeckEditsTests {
         let onArte = try #require(window.chosenDeckMenu)
         let onDefault = try #require(window.menu(forDeck: Deck.defaultName))
 
-        #expect(onArte.items == [.setAside, .rename, .moveToFolder, .color, .emoji, .description, .shareDeck, .delete])
-        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .shareDeck])
+        #expect(
+            onArte.items == [
+                .setAside, .rename, .moveToFolder, .color, .emoji, .description, .shareDeck, .statistics, .delete,
+            ])
+        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .shareDeck, .statistics])
         #expect(CardsWindowState.yourDecksTitleMenu == [.newDeck, .newFolder, .openDeck])
         #expect(CardsWindowState.folderMenu == [.rename, .delete])
     }
