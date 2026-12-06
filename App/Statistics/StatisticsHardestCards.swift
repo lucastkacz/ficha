@@ -39,7 +39,9 @@ struct StatisticsHardestCards: View {
                         comment: """
                             A button of the Statistics window, beside Hardest cards: it shows the list of every card \
                             of what's picked, with their numbers, in the window's place.
-                            """)
+                            """
+                    )
+                    .scaledFont(.body)
                 }
             }
             if hardest.isEmpty {

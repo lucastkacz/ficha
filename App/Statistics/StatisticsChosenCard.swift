@@ -32,12 +32,17 @@ struct StatisticsChosenCard: View {
                             comment: """
                                 A button under the card the Statistics window shows whole: it opens the Cards window \
                                 on the card's deck, with the card selected, to fix it there.
-                                """)
+                                """
+                        )
+                        .scaledFont(.body)
                     }
                 }
                 .padding(12)
             }
         } else {
+            // Its symbol, title and line at the sizes the view gives them at
+            // 100%, as `make render`'s pictures measured them, scaled with
+            // the app's size, which the view's own fonts don't follow.
             ContentUnavailableView {
                 Label {
                     Text(
@@ -45,9 +50,12 @@ struct StatisticsChosenCard: View {
                         comment: """
                             The Statistics window, beside Hardest cards or Show All's list, in place of a card shown \
                             whole, while the user hasn't chosen one.
-                            """)
+                            """
+                    )
+                    .scaledFont(.largeTitle, weight: .bold)
                 } icon: {
                     Image(systemName: "rectangle.on.rectangle")
+                        .scaledFont(size: 38)
                 }
             } description: {
                 Text(
@@ -55,7 +63,9 @@ struct StatisticsChosenCard: View {
                     comment: """
                         The Statistics window, under “No card chosen”: a click on a card under Hardest cards, or in \
                         Show All's list, shows it whole there.
-                        """)
+                        """
+                )
+                .scaledFont(.body)
             }
         }
     }
