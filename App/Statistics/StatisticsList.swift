@@ -169,13 +169,16 @@ struct StatisticsTableColumns {
             String(
                 localized: "Card",
                 comment: "The Statistics window's list of every card: the column of each card's picture and name."),
-            at: size, min: CGFloat(size.scaled(160)))
+            at: size, min: CGFloat(size.scaled(120)))
         let deckHeader = String(
             localized: "Deck", comment: "The Statistics window's list of every card: the column of its deck.")
         let deckLeast = CGFloat(size.scaled(90))
         let deckFitted = ColumnWidth.fitting(header: deckHeader, cells: Array(Set(decks)), at: size)
         let deckWidth = min(max(deckFitted, deckLeast), CGFloat(size.scaled(160)))
-        deck = FittedColumn(deckHeader, at: size, min: deckLeast, ideal: deckWidth, max: deckWidth)
+        // Its least is its header's, so that at a large size, where the
+        // card beside the list leaves it little room, Deck narrows before
+        // Seen, Forgot and Back leave the list's trailing edge.
+        deck = FittedColumn(deckHeader, at: size, ideal: deckWidth, max: deckWidth)
         let counts = [9_999.formatted(.number)]
         // An ideal and a widest width of 0 rise to the fitted width, the
         // least's too, so the column keeps to it.
