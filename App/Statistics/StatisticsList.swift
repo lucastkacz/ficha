@@ -104,10 +104,13 @@ struct StatisticsList<DeckPicker: View>: View {
                 }
                 // The card chosen, which the list may hold far down, in
                 // view as the list shows and as its order changes, as the
-                // Cards window's grid reveals its card.
+                // Cards window's grid reveals its card: centered top to
+                // bottom, and at its leading edge side to side, since at a
+                // large size the table can be wider than its place and
+                // centering it there would slide its cells off their headers.
                 .onChange(of: revealRequests) {
                     if let id = selection.wrappedValue {
-                        proxy.scrollTo(id, anchor: .center)
+                        proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: 0.5))
                     }
                 }
             }
