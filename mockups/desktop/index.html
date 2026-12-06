@@ -1607,7 +1607,9 @@
    * Every card of the deck `deckId`, or of every deck the user added when
    * it's null, as the app's `StatisticsState.lines` lists them: its name,
    * the front's text or the back's first line when the front is a picture,
-   * its deck, Seen, Forgot and Back, in the order the list opens with, the
+   * or the front's text still when the back has none, its deck, Seen,
+   * Forgot and Back, which says when it's back, or that it's new, flagged
+   * or set aside, in the order the list opens with, the
    * cards forgotten first as `forgotCounts` orders them, then the others by
    * name.
    */
@@ -1616,14 +1618,17 @@
     const counts = app.forgotCounts(deckId);
     const forgot = new Map(counts.map((c) => [c.id, c.times]));
     const line = (c) => {
-      const out = app.deck(c.deckId).setAside || app.isSetAside(c.id) || app.isFlagged(c.id);
-      const isNew = c.state === 'new' && !out;
-      return { card: c, name: c.picture || !c.front ? firstLine(c.back) : c.front, deck: app.deck(c.deckId).name,
-        seen: (c.reviewLog || []).length, forgot: forgot.get(c.id) || 0,
-        back: isNew ? 'New' : backWords(c, out, state.now),
-        // Where Back sorts, as the app's `CardRow.Wording` compares: due now,
-        // then the soonest back, then new, then out of the reviews.
-        backOrder: out ? [3, 0] : isNew ? [2, 0] : c.due <= state.now ? [0, 0] : [1, c.due] };
+      // Where the card stands, as the app's `CardStanding` says: set aside
+      // on its own wins over a flag, which wins over a deck set aside.
+      const standing = app.isSetAside(c.id) ? 'aside' : app.isFlagged(c.id) ? 'flagged'
+        : app.deck(c.deckId).setAside ? 'aside' : c.state === 'new' ? 'new' : 'in';
+      return { card: c, name: c.picture || !c.front ? firstLine(c.back).trim() || c.front || '' : c.front,
+        deck: app.deck(c.deckId).name, seen: (c.reviewLog || []).length, forgot: forgot.get(c.id) || 0,
+        back: { aside: 'Set aside', flagged: 'Flagged', new: 'New' }[standing] || backWords(c, false, state.now),
+        // Where Back sorts, as the app's `StatisticsState.CardLine.BackOrder`
+        // compares: the cards met by when they're back, the soonest first,
+        // then new, flagged and set aside.
+        backOrder: [{ in: 0, new: 1, flagged: 2, aside: 3 }[standing], standing === 'in' ? c.due : 0] };
     };
     const byId = new Map(cards.map((c) => [c.id, line(c)]));
     return [...counts.filter((c) => byId.has(c.id)).map((c) => byId.get(c.id)),

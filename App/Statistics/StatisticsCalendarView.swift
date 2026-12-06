@@ -7,24 +7,30 @@ import SwiftUI
 /// Ficha's day, gray with no answer and green in three steps as the state
 /// says (`ReviewCalendar.level(of:)`), the last column ending on today. The
 /// weekdays' initials stand beside the rows, and a month's short name over
-/// the column it starts in, as the system writes them. It counts nothing in
-/// a row and sets no goal: an empty day is gray, and nothing more.
+/// the columns the state names one over (`ReviewCalendar.monthStarts`), as
+/// the system writes them. It counts nothing in a row and sets no goal: an
+/// empty day is gray, and nothing more.
 ///
 /// Pointing at a day says its date and its answers, "Tuesday, October 6 ·
 /// 14 answers", and VoiceOver reads the same of each cell. The calendar
-/// takes the keyboard as a whole, on Tab, while macOS's Keyboard navigation
-/// setting is on, or on a click on a day: then the arrow keys move a ring
-/// from day to day, up and down a day and sideways a week
-/// (`ReviewCalendar.day(_:from:)`), starting on today, and the line under
-/// the calendar says the day the ring is on.
+/// takes the keyboard as a whole, on Tab or on a click on a day: then the
+/// arrow keys move a ring from day to day, up and down a day and sideways a
+/// week, starting on today, as the state moves it
+/// (`StatisticsState.moveRing(_:)`), and the line under the calendar says
+/// the day the ring is on.
 struct StatisticsCalendarView: View {
     let calendar: ReviewCalendar
-    /// The day the ring is on, as the start of its calendar day, which the
-    /// arrow keys move while the calendar has the keyboard.
-    @State private var ringedDay: Date?
+    /// The day the ring is on, as the state holds it.
+    let ringed: ReviewsOnADay?
+    /// Puts the ring on a day clicked.
+    let ring: (Date) -> Void
+    /// Puts the ring on today, unless it's on a day, as the calendar takes
+    /// the keyboard.
+    let startRing: () -> Void
+    /// Moves the ring, as an arrow key does.
+    let moveRing: (ReviewCalendar.Move) -> Void
     @FocusState private var hasKeyboard: Bool
     @Environment(\.layoutDirection) private var layoutDirection
-    @Environment(\.calendar) private var systemCalendar
     /// The app's one size (ADR 0056), which the window sets.
     @Environment(\.appSize) private var appSize
 
@@ -52,12 +58,12 @@ struct StatisticsCalendarView: View {
             .focused($hasKeyboard)
             .focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                ringedDay = calendar.day(move(for: press.key), from: ringedDay)?.day
+                moveRing(move(for: press.key))
                 return .handled
             }
             .onChange(of: hasKeyboard) {
-                if hasKeyboard, ringedDay == nil {
-                    ringedDay = calendar.weeks.last?.last?.day
+                if hasKeyboard {
+                    startRing()
                 }
             }
             // VoiceOver goes into the days as a group.
@@ -85,11 +91,6 @@ struct StatisticsCalendarView: View {
         CGFloat(appSize.scaled(Self.gap))
     }
 
-    /// The day the ring is on, while the calendar holds it.
-    private var ringed: ReviewsOnADay? {
-        calendar.weeks.joined().first { $0.day == ringedDay }
-    }
-
     /// The column of the weekdays' initials, beside the rows, as the system
     /// writes them, from the first week's days, which are seven, under a
     /// blank where the months' names go.
@@ -108,15 +109,13 @@ struct StatisticsCalendarView: View {
         .accessibilityHidden(true)
     }
 
-    /// Over the column `column`, the short name of the month it starts, as
-    /// the system writes it, or of the first column's month, unless the
-    /// next one starts another; a blank over the others. A name wider than
-    /// its column runs on over the next one's blank.
+    /// Over the column `column`, the short name of the month the state
+    /// names there, as the system writes it, and a blank over the others. A
+    /// name wider than its column runs on over the next one's blank.
     private func monthLabel(ofColumn column: Int) -> some View {
-        let named = startsAMonth(column) || (column == 0 && !startsAMonth(1))
-        return Group {
-            if named, let first = calendar.weeks[column].first {
-                Text(first.day, format: .dateTime.month(.abbreviated))
+        Group {
+            if let first = calendar.monthStarts[column] {
+                Text(first, format: .dateTime.month(.abbreviated))
                     .foregroundStyle(.secondary)
             } else {
                 Text(verbatim: " ")
@@ -128,26 +127,12 @@ struct StatisticsCalendarView: View {
         .accessibilityHidden(true)
     }
 
-    /// Whether the column `column` starts a month: its first day's month
-    /// isn't the column before's. The first column doesn't, nor one past the
-    /// last.
-    private func startsAMonth(_ column: Int) -> Bool {
-        let weeks = calendar.weeks
-        guard column > 0, column < weeks.count, let first = weeks[column].first,
-            let before = weeks[column - 1].first
-        else {
-            return false
-        }
-        let month = systemCalendar.component(.month, from: first.day)
-        return month != systemCalendar.component(.month, from: before.day)
-    }
-
     /// The cell of `day`: gray with no answer, green in three steps with
     /// some, ringed while the keyboard's on it, saying its date and its
     /// answers to the pointer and to VoiceOver.
     private func cell(_ day: ReviewsOnADay) -> some View {
         let corner = CGFloat(appSize.scaled(3))
-        let isRinged = hasKeyboard && day.day == ringedDay
+        let isRinged = hasKeyboard && day.day == ringed?.day
         return RoundedRectangle(cornerRadius: corner)
             .fill(fill(ofLevel: calendar.level(of: day)))
             .overlay {
@@ -159,7 +144,7 @@ struct StatisticsCalendarView: View {
             .scaledFrame(width: Self.cellSide, height: Self.cellSide)
             .contentShape(.rect)
             .onTapGesture {
-                ringedDay = day.day
+                ring(day.day)
                 hasKeyboard = true
             }
             .help(sentence(of: day))

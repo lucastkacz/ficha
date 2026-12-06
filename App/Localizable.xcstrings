@@ -1060,10 +1060,10 @@
       "comment" : "A badge on a card the review panel shows back first, its back on top and its front under it once flipped, and beside a review that went that way in the Cards window's review log.\nIn the key of the Cards window's review log chart: the line of a card that goes both ways, back first."
     },
     "Back on %@" : {
-      "comment" : "In the Cards window's detail: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
+      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
     },
     "Back today at %@" : {
-      "comment" : "In the Cards window's detail: the card is due again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is back today."
+      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is back today."
     },
     "Back up" : {
       "comment" : "Settings, under Backups: how often Ficha backs up on its own."
@@ -1709,7 +1709,7 @@
       "comment" : "In the Cards window's detail: when the card is due."
     },
     "Due now" : {
-      "comment" : "In the Cards window's detail: the card is due, front first or back first, as the orange dot on its tile says."
+      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due, front first or back first, as the orange dot on its tile says."
     },
     "Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more." : {
       "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often, which counts Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key 1."
@@ -1849,7 +1849,7 @@
       "comment" : "The title of the Cards window's sheet that flags a card, with the card's front."
     },
     "Flagged" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nIn the Statistics window's list, under Back: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
     },
     "Flag…" : {
       "comment" : "A button of the Cards window that flags the card, asking for a note on what to fix.\nAn item of the review panel's ⋯ menu, whose key is M: it flags the card the panel shows, asking for a note on what to fix."
@@ -3023,7 +3023,7 @@
       "extractionState" : "manual"
     },
     "Out of your reviews" : {
-      "comment" : "In the Cards window's detail, in place of when the card is back: it's out of the user's reviews, and the box above the card says why, so it isn't due until it's back in them."
+      "comment" : "In the Cards window's detail, in place of when the card is back, and in the Statistics window's list under Back: it's out of the user's reviews, so it isn't due until it's back in them. In the detail, the box above the card says why."
     },
     "Pace" : {
       "comment" : "A tab of the Settings window: how fast new cards come, and the queue of decks they come from.\nThe name of How fast?'s group of paces, which VoiceOver reads."
@@ -3252,7 +3252,7 @@
       "comment" : "The tooltip of the Cards window's button that sets the cards aside."
     },
     "Set aside" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nIn the Statistics window's list, under Back: the card is set aside, on its own or with its decks, out of the user's reviews until it's put back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
     },
     "Set aside on %@" : {
       "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."

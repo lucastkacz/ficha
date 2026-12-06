@@ -18,13 +18,15 @@ import SwiftUI
 /// `StatisticsState` decides what the window offers and shows, and the view
 /// draws it. It reads again whenever the engine says the cards or
 /// their review log changed, as when a review is logged, from the app or the
-/// `ficha` CLI, and picks the deck a deck's Statistics… asks for while it's
-/// open (`AppModel.deckToOpenStatisticsOn`). It draws at the app's size (ADR
-/// 0056), within its screen, where what doesn't fit scrolls. The pop-up
-/// takes the keyboard as any pop-up does: Tab, while macOS's Keyboard
-/// navigation setting is on, and Space opens it; the calendar takes it next,
-/// and its arrow keys move through its days, then Hardest cards', whose up
-/// and down arrows move the choice; Show All's table's arrow keys move its
+/// `ficha` CLI, and every minute, as the Cards window does, so Ficha's day
+/// turning over shows; and it picks the deck a deck's Statistics… asks for
+/// while it's open (`AppModel.deckToOpenStatisticsOn`). It draws at the
+/// app's size (ADR 0056), within its screen, where what doesn't fit scrolls.
+/// The pop-up takes the keyboard as any pop-up does: Tab, while macOS's
+/// Keyboard navigation setting is on, and Space opens it; the calendar and
+/// Hardest cards take it on Tab, and on a click, as their docs say: the
+/// calendar's arrow keys move through its days, and Hardest cards' up and
+/// down arrows move the choice; Show All's table's arrow keys move its
 /// selection.
 struct StatisticsView: View {
     let model: AppModel
@@ -79,6 +81,18 @@ struct StatisticsView: View {
                 state.read()
             }
         }
+        // Every minute too, so a window left open as Ficha's day turns
+        // over moves its calendar to the new day, and its Back words with it.
+        .task {
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .seconds(60))
+                } catch {
+                    return
+                }
+                state.read()
+            }
+        }
         // A deck's Statistics… in the Cards window, while the window is
         // open.
         .onChange(of: model.deckToOpenStatisticsOn) {
@@ -115,7 +129,9 @@ struct StatisticsView: View {
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                StatisticsCalendarView(calendar: state.reviewCalendar)
+                StatisticsCalendarView(
+                    calendar: state.reviewCalendar, ringed: state.ringed, ring: { state.ring($0) },
+                    startRing: { state.startRing() }, moveRing: { state.moveRing($0) })
                 StatisticsHardestCards(
                     hardest: state.hardest, chosenID: state.chosenCard?.id, choose: { state.choose($0) },
                     moveChoice: { state.moveChoiceInHardest(forward: $0) }, showAll: { state.showAll(true) })
@@ -129,7 +145,7 @@ struct StatisticsView: View {
     /// pop-up above it.
     private var list: some View {
         StatisticsList(
-            lines: state.lines, showsDecks: state.picked == .allDecks, images: state.tileImages,
+            lines: state.lines, showsDecks: state.showsDecks, images: state.tileImages,
             readAt: state.readAt,
             selection: Binding(get: { state.chosenCard?.id }, set: { state.choose($0) }),
             back: { state.showAll(false) }, picker: deckPicker

@@ -23,8 +23,7 @@ final class CardsWindow: NSWindow {
     /// left it, as the app's preferences keep it under `frameName`: Ficha
     /// Dev's second device keeps its own, and a scratch run none. A deck's
     /// Statistics… calls `openStatistics` with the deck's whole name, and
-    /// does nothing where none is given, as on Ficha Dev's second device and
-    /// in `make render`.
+    /// does nothing where none is given, as in `make render`.
     init(
         model: AppModel, frameName: String = "Cards",
         openStatistics: @escaping @MainActor @Sendable (String) -> Void = { _ in }

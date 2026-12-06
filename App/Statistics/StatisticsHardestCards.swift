@@ -8,9 +8,10 @@ import SwiftUI
 /// state lists them (`StatisticsState.hardest`); and Show All, beside the
 /// title, which shows the list of every card in the window's place. A click
 /// on a card chooses it, which the window shows whole beside them; the five
-/// take the keyboard as a whole, on Tab, while macOS's Keyboard navigation
-/// setting is on, or on a click, and then the up and down arrows move the
-/// choice (`StatisticsState.moveChoiceInHardest(forward:)`).
+/// take the keyboard as a whole, on Tab or on a click, and then the up and
+/// down arrows move the choice
+/// (`StatisticsState.moveChoiceInHardest(forward:)`). A card's name reads
+/// as it's written, from its side (`TextAsItReads`).
 struct StatisticsHardestCards: View {
     let hardest: [StatisticsState.CardLine]
     /// The card chosen, in the five or in the list, which the five show
@@ -74,7 +75,7 @@ struct StatisticsHardestCards: View {
     private func row(_ line: StatisticsState.CardLine) -> some View {
         let isChosen = line.id == chosenID
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(line.name)
+            TextAsItReads(line.name)
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(

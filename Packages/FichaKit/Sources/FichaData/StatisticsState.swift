@@ -7,14 +7,15 @@ internal import GRDB
 /// window's Your Decks lists them, by their whole names, and the four numbers
 /// of what's picked, which `Statistics` sums from the review log, a card in
 /// several decks counting in each, and once in All decks, and the calendar
-/// of the days they were reviewed (#682); the five cards forgotten most,
-/// every card of what's picked with its numbers, which Show All lists, in
-/// the order it opens with, whether Show All shows that list in the window's
-/// place, and the card the user chose in either, shown whole beside them,
-/// with the deck and the card Open in Cards opens the Cards window on (#683).
-/// It reads them whenever the window asks: as it opens, and again on each of
-/// the engine's changes, such as a review logged, by the engine's time, by
-/// Ficha's days as the settings that decide progress start them.
+/// of the days they were reviewed, with the day its ring is on (#682); the
+/// five cards forgotten most, every card of what's picked with its numbers,
+/// which Show All lists, in the order it opens with, whether Show All shows
+/// that list in the window's place, and the card the user chose in either,
+/// shown whole beside them, with the deck and the card Open in Cards opens
+/// the Cards window on (#683). It reads them whenever the window asks: as it
+/// opens, again on each of the engine's changes, such as a review logged,
+/// and every minute, by the engine's time, by Ficha's days as the settings
+/// that decide progress start them.
 public struct StatisticsState: Sendable {
     /// What the window's pop-up picks: every deck, or one.
     public enum Pick: Sendable, Hashable {
@@ -43,8 +44,12 @@ public struct StatisticsState: Sendable {
         /// counts, which the list's Forgot and "forgot 6×" show.
         public let forgot: Int
         /// When it's back, in the words a card's detail in the Cards window
-        /// uses (`CardRow.Wording`), which the list's Back shows.
-        public let back: CardRow.Wording
+        /// uses (`CardRow.Wording.Back`), or that it's new, flagged or set
+        /// aside, which the list's Back shows (ADR 0058).
+        public let back: Back
+        /// Where it sorts when the list sorts by Back: by the time it's back,
+        /// the soonest first, then new, flagged and set aside.
+        public let backOrder: BackOrder
 
         public var id: Int64 {
             card.id
@@ -78,6 +83,11 @@ public struct StatisticsState: Sendable {
     /// weeks to today's Ficha's day, from the engine's calendar's first
     /// weekday (#682), as last read: no week until the first read.
     public private(set) var reviewCalendar = ReviewCalendar(weeks: [])
+    /// The day of the calendar the ring is on, as the start of its calendar
+    /// day, which the arrow keys move while the calendar has the keyboard:
+    /// none until it first takes it, or a day is clicked, and none again once
+    /// the day leaves the calendar.
+    public private(set) var ringedDay: Date?
     /// Hardest cards: the five cards of what's picked forgotten most, in
     /// `lines`' order, fewer when fewer were forgotten, and none when none
     /// was, as last read.
@@ -119,6 +129,19 @@ public struct StatisticsState: Sendable {
     /// `decks`.
     public var pickable: [Pick] {
         [.allDecks] + decks.map(Pick.deck)
+    }
+
+    /// Whether the list has a Deck column, naming each card's home deck: in
+    /// All decks alone, since in a deck it's that deck, or one the card is
+    /// also in.
+    public var showsDecks: Bool {
+        picked == .allDecks
+    }
+
+    /// The day the ring is on, with its reviews, while the calendar holds
+    /// it.
+    public var ringed: ReviewsOnADay? {
+        reviewCalendar.weeks.joined().first { $0.day == ringedDay }
     }
 
     /// Whether what's picked has no review yet, as last read, so its
@@ -167,6 +190,26 @@ public struct StatisticsState: Sendable {
         choose(hardest[next].id)
     }
 
+    /// Puts the calendar's ring on today, unless it's on a day already, as
+    /// the calendar does when it takes the keyboard.
+    public mutating func startRing() {
+        if ringed == nil {
+            ringedDay = reviewCalendar.weeks.last?.last?.day
+        }
+    }
+
+    /// Puts the calendar's ring on the day that starts at `day`, as a click
+    /// on it does, or on none when the calendar doesn't hold it.
+    public mutating func ring(_ day: Date) {
+        ringedDay = reviewCalendar.weeks.joined().first { $0.day == day }?.day
+    }
+
+    /// Moves the calendar's ring as `move` says, as the arrow keys do there,
+    /// from today while it's on no day (`ReviewCalendar.day(_:from:)`).
+    public mutating func moveRing(_ move: ReviewCalendar.Move) {
+        ringedDay = reviewCalendar.day(move, from: ringedDay)?.day
+    }
+
     /// Show All, which shows the list of every card in the window's place,
     /// or its Back, when `shows` is false, which shows the numbers, the
     /// calendar and Hardest cards again. The card chosen stays chosen.
@@ -205,6 +248,9 @@ public struct StatisticsState: Sendable {
         reviewCalendar = Statistics.reviewCalendar(
             of: reading.log, cards: cards, now: reading.now, calendar: engine.calendar,
             dayStartsAtHour: reading.dayStartsAtHour)
+        if ringed == nil {
+            ringedDay = nil
+        }
         lines = Self.lines(
             of: rows, forgot: Statistics.forgotCounts(of: reading.log, cards: cards), now: reading.now,
             calendar: engine.calendar, dayStartsAtHour: reading.dayStartsAtHour)
@@ -231,9 +277,10 @@ public struct StatisticsState: Sendable {
     ) -> [CardLine] {
         let timesForgotten = Dictionary(uniqueKeysWithValues: forgot.map { ($0.cardID, $0.times) })
         let unsorted = rows.map { row in
-            CardLine(
+            let back = CardLine.Back(of: row, at: now, calendar: calendar, dayStartsAtHour: dayStartsAtHour)
+            return CardLine(
                 card: row.card, name: name(of: row.card), seen: row.reviews, forgot: timesForgotten[row.id] ?? 0,
-                back: row.wording(at: now, calendar: calendar, dayStartsAtHour: dayStartsAtHour))
+                back: back, backOrder: CardLine.BackOrder(of: back, due: row.soonerDue))
         }
         let byID = Dictionary(uniqueKeysWithValues: unsorted.map { ($0.id, $0) })
         let forgotten = forgot.compactMap { byID[$0.cardID] }
@@ -250,13 +297,16 @@ public struct StatisticsState: Sendable {
     /// A card's name in Hardest cards and the list: its front's text, or
     /// its back's first line when its front has a picture, whose text is
     /// the question a picture deck's fronts share (ADR 0054), or no text,
-    /// as a front with a sound alone.
+    /// as a front with a sound alone; and its front's text still when its
+    /// back has none, as a back with a picture alone. Empty only when
+    /// neither side has text.
     private static func name(of card: Card) -> String {
         guard card.frontImage != nil || card.front.isEmpty else {
             return card.front
         }
         let firstLine = card.back.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-        return firstLine.trimmingCharacters(in: .whitespaces)
+        let backsName = firstLine.trimmingCharacters(in: .whitespaces)
+        return backsName.isEmpty ? card.front : backsName
     }
 
     /// Reads the images on the chosen card's sides, and lets go of the last

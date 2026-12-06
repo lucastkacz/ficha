@@ -3,9 +3,10 @@ import SwiftUI
 
 /// The text on a card's side, as the review panel, the Cards window's detail
 /// and the card of one of Ficha's decks not added, or the Statistics
-/// window's card chosen (`FichaDeckCardView`), show it in `style` at the app's size: with its formatting when it has some
-/// (`FormattedSideText`), and else as it always showed, a `TextAsItReads` in
-/// the style's font (`cardFont(_:)`).
+/// window's card chosen (`FichaDeckCardView`), show it in `style` at the
+/// app's size: with its formatting when it has some (`FormattedSideText`),
+/// and else as it always showed, a `TextAsItReads` in the style's font
+/// (`cardFont(_:)`).
 struct SideText: View {
     let text: String
     /// Its formatting, or nil when it has none.

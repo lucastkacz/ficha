@@ -12,8 +12,10 @@ import Foundation
 // write them from the String Catalog, as a finish date's
 // (`FinishDateWording.swift`), with a day or a time as the system's date
 // formats write it. The Statistics window's list of every card says the same
-// words under Back, and sorts by them (#683), so they're the row's
-// (`CardRow.wording(at:calendar:dayStartsAtHour:)`), which both call.
+// words under Back (#683), so they're the row's
+// (`CardRow.wording(at:calendar:dayStartsAtHour:)`), which both call; the
+// list says instead whether a card out of the reviews is flagged or set
+// aside, and sorts by the time it's back (`StatisticsBack.swift`).
 
 extension CardRow {
     /// How a card's detail says where the card is, in words.
@@ -69,8 +71,7 @@ extension CardRow {
     /// When the card is back, as `wording(at:calendar:dayStartsAtHour:)`
     /// says it.
     private func back(at now: Date, calendar: Calendar, dayStartsAtHour: Int) -> Wording.Back {
-        guard case .inReviews = cardStanding, let due = [frontFirst.due, backFirst?.due].compactMap(\.self).min()
-        else {
+        guard case .inReviews = cardStanding, let due = soonerDue else {
             return .outOfReviews
         }
         if isDue(at: now) {
@@ -83,27 +84,11 @@ extension CardRow {
         }
         return .on(day, inThisYear: calendar.isDate(day, equalTo: today, toGranularity: .year))
     }
-}
 
-extension CardRow.Wording: Comparable {
-    /// Whether `lhs` comes before `rhs` when the Statistics window's list
-    /// sorts by when its cards are back (#683): due now first, then back
-    /// later today and on later days, the soonest first, then new, then out
-    /// of the user's reviews. Our own order.
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.order < rhs.order
-    }
-
-    /// Where it sorts: its place among the kinds of wording, and the time
-    /// it's back, where it says one.
-    private var order: (Int, Date) {
-        switch self {
-        case .seen(_, .now): (0, .distantPast)
-        case .seen(_, .today(let time)): (1, time)
-        case .seen(_, .on(let day, _)): (1, day)
-        case .new: (2, .distantPast)
-        case .seen(_, .outOfReviews): (3, .distantPast)
-        }
+    /// When the sooner of its ways is due, while the card is in the user's
+    /// reviews and a way of it isn't new; nil otherwise.
+    var soonerDue: Date? {
+        [frontFirst.due, backFirst?.due].compactMap(\.self).min()
     }
 }
 

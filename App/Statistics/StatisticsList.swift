@@ -8,8 +8,10 @@ import SwiftUI
 /// a card of what's picked, with the small picture of its front, when it has
 /// one, and its name, its deck, in All decks alone, how many times it was
 /// seen, both ways, how many of those it was forgotten, and when it's back,
-/// in the words a card's detail in the Cards window uses. It opens sorted by
-/// Forgot, the most first, in the order the state gives
+/// in the words a card's detail in the Cards window uses, or that it's new,
+/// flagged or set aside (`StatisticsState.CardLine.Back`), which sorts in
+/// the state's order (`StatisticsState.CardLine.BackOrder`). It opens
+/// sorted by Forgot, the most first, in the order the state gives
 /// (`StatisticsState.lines`); a click on a column's title sorts by it, and
 /// again the other way, an order the view keeps, as `CODING_STANDARDS.md`'s
 /// Layers has it, sorting stably, so rows alike keep the state's order. A
@@ -81,8 +83,8 @@ struct StatisticsList<DeckPicker: View>: View {
                         .monospacedDigit()
                 }
                 .width(fitting: columns.forgot)
-                TableColumn(Text(columns.back.header), value: \.back) { line in
-                    backText(line.back)
+                TableColumn(Text(columns.back.header), value: \.backOrder) { line in
+                    Text(line.back.words)
                 }
                 .width(fitting: columns.back)
             }
@@ -105,24 +107,8 @@ struct StatisticsList<DeckPicker: View>: View {
             }
             .scaledFrame(width: Self.pictureWidth, height: Self.pictureWidth * 3 / 4)
             .accessibilityHidden(true)
-            Text(line.name)
+            TextAsItReads(line.name)
                 .lineLimit(1)
-        }
-    }
-
-    /// When a row's card is back, as the Cards window's detail says it, or
-    /// that it's new.
-    private func backText(_ wording: CardRow.Wording) -> Text {
-        switch wording {
-        case .new:
-            Text(
-                "New",
-                comment: """
-                    In the Statistics window's list, under Back: the card hasn't had its first review yet, and waits \
-                    its turn in the queue.
-                    """)
-        case .seen(_, let back):
-            back.text
         }
     }
 }
@@ -130,7 +116,9 @@ struct StatisticsList<DeckPicker: View>: View {
 /// The columns of the Statistics window's list, each with its header and its
 /// widths in the app's language, at the app's size: Card takes what the
 /// others leave it, and each of them is as wide as its header and its texts
-/// need, Back as its longest words in English.
+/// need: Seen and Forgot as a count of four digits, and Back as its longest
+/// words, a day with its year, a time later today, new, flagged and set
+/// aside, measured in the app's language.
 struct StatisticsTableColumns {
     let card: FittedColumn
     let deck: FittedColumn
@@ -148,7 +136,7 @@ struct StatisticsTableColumns {
         deck = FittedColumn(
             String(localized: "Deck", comment: "The Statistics window's list of every card: the column of its deck."),
             at: size, min: CGFloat(size.scaled(90)), ideal: CGFloat(size.scaled(110)))
-        let counts = [999.formatted(.number)]
+        let counts = [9_999.formatted(.number)]
         seen = FittedColumn(
             String(
                 localized: "Seen",
@@ -169,6 +157,55 @@ struct StatisticsTableColumns {
             String(
                 localized: "Back",
                 comment: "The Statistics window's list of every card: the column of when each card is back."),
-            at: size, min: CGFloat(size.scaled(150)))
+            cells: Self.longestBacks, at: size)
+    }
+
+    /// The longest words Back says, each as it says them: a day of another
+    /// year, a time later today, and new, flagged or set aside, at a day and
+    /// a time whose names and digits are among the widest.
+    private static var longestBacks: [String] {
+        var backs: [StatisticsState.CardLine.Back] = [
+            .new, .flagged, .setAside, .inReviews(.now), .inReviews(.outOfReviews),
+        ]
+        // A Wednesday in September, at 22:58.
+        let late = Calendar.autoupdatingCurrent.date(
+            from: DateComponents(year: 2028, month: 9, day: 27, hour: 22, minute: 58))
+        if let late {
+            backs += [.inReviews(.today(at: late)), .inReviews(.on(late, inThisYear: false))]
+        }
+        return backs.map { String(localized: $0.words) }
+    }
+}
+
+extension StatisticsState.CardLine.Back {
+    /// When a row's card is back, as the list's Back says it: in the words
+    /// of a card's detail in the Cards window, or that it's new, flagged or
+    /// set aside.
+    var words: LocalizedStringResource {
+        switch self {
+        case .inReviews(let back):
+            back.words
+        case .new:
+            LocalizedStringResource(
+                "New",
+                comment: """
+                    In the Statistics window's list, under Back: the card hasn't had its first review yet, and waits \
+                    its turn in the queue.
+                    """)
+        case .flagged:
+            LocalizedStringResource(
+                "Flagged",
+                comment: """
+                    In the Statistics window's list, under Back: the card is flagged, out of the user's reviews until \
+                    they fix it.
+                    """)
+        case .setAside:
+            LocalizedStringResource(
+                "Set aside",
+                comment: """
+                    In the Statistics window's list, under Back: the card is set aside, on its own or with its decks, \
+                    out of the user's reviews until it's put back.
+                    """)
+        }
     }
 }
