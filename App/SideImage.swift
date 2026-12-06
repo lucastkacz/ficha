@@ -8,9 +8,7 @@ extension Optional where Wrapped == Result<Data, EngineError> {
     /// read, rather than saying, as text, that it couldn't be read.
     var showsAsAPicture: Bool {
         switch self {
-        case .success(let data):
-            guard let picture = NSImage(data: data) else { return false }
-            return picture.size.width > 0 && picture.size.height > 0
+        case .success(let data): SideImage.picture(from: data) != nil
         case .failure: false
         case nil: true
         }
@@ -41,7 +39,7 @@ struct SideImage: View {
     var body: some View {
         switch image {
         case .success(let data):
-            if let picture = NSImage(data: data), picture.size.width > 0, picture.size.height > 0 {
+            if let picture = Self.picture(from: data) {
                 FittedImage(size: picture.size, maximumHeight: maximumHeight, appSize: appSize) {
                     Image(nsImage: picture)
                         .resizable()
@@ -58,6 +56,15 @@ struct SideImage: View {
         case nil:
             EmptyView()
         }
+    }
+
+    /// The picture `data` holds, or nil where it's no image, or one with no
+    /// width or height, which shows as text instead.
+    static func picture(from data: Data) -> NSImage? {
+        guard let picture = NSImage(data: data), picture.size.width > 0, picture.size.height > 0 else {
+            return nil
+        }
+        return picture
     }
 
     /// That the image couldn't be shown, and why.

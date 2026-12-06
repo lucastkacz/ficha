@@ -976,7 +976,8 @@ struct ReviewPanelView: View {
 
     /// The card the panel shows as it shows it once flipped, its sides under
     /// the line at its top and the answer buttons under them, with no
-    /// pictures, which keep their place in their sides with no height,
+    /// pictures, which keep their place in their sides with no height, but
+    /// one that couldn't be read, which shows as text, with its own height;
     /// hidden, never taking a key or a click, at the width of what the panel
     /// shows: the panel measures it, with its margins, as the rest of the
     /// card its pictures leave room to (ADR 0057).

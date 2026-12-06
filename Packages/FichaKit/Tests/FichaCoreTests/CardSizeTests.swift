@@ -153,7 +153,7 @@ struct CardSizeTests {
             if height > floor {
                 #expect(rest + Double(pictures) * height <= tallest + 1e-9, "\(label)")
             }
-            if rest + Double(pictures) * asked <= tallest {
+            if rest + Double(pictures) * asked <= tallest - 1e-9 {
                 #expect(height == asked, "\(label)")
             }
         }

@@ -821,8 +821,8 @@ let usage = """
       --dark     dark mode instead of light
       --size     the app's size to draw the window at, a percent: \(sizeSteps), by default 100
       --panel-tallest  with \(Window.panelsWithATallest.map(\.rawValue).joined(separator: ", ")),
-                 the tallest the review panel grows, in points, as its screen sets it, like 632, a laptop's, where a
-                 card's picture gives way to its text, by default none
+                 the tallest the review panel grows, in whole points, as its screen sets it, like 632, a laptop's,
+                 where a card's picture gives way to its text, by default none
       --frame    with welcome or welcome-answers, the seconds into its animation to draw, like 2.5, which wraps
                  past its loop, instead of its first frame
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
