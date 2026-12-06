@@ -2750,7 +2750,8 @@ func panelWindow(
 ) -> NSWindow {
     var view = ReviewPanelView(model: panel, player: SoundPlayer(), closeWindow: {}, readFichaDecks: { fichaDecks })
     view.maximumHeight = tallest
-    let content = view
+    let content =
+        view
         .sizedAsTheApp(size)
         .environment(\.appearsActive, true)
         .padding(32)
