@@ -223,7 +223,9 @@ public enum SizedWindow: Sendable, CaseIterable {
     case photoCredits
     /// The Statistics window (ADR 0058), wide enough for its numbers, its
     /// calendar and Hardest cards, or Show All's list, with the card chosen
-    /// whole beside them (#683).
+    /// whole beside them (#683): as wide as the Cards window, so the list's
+    /// five columns fit whole at 100% beside the card's 340 points, its
+    /// Card column with room for a name.
     case statistics
 
     /// Its size at 100%.
@@ -234,7 +236,7 @@ public enum SizedWindow: Sendable, CaseIterable {
         case .welcomePage: WindowArea(width: 732, height: 590)
         case .diagnostics: WindowArea(width: 460, height: 520)
         case .photoCredits: WindowArea(width: 460, height: 320)
-        case .statistics: WindowArea(width: 920, height: 600)
+        case .statistics: WindowArea(width: 1120, height: 600)
         }
     }
 

@@ -16,7 +16,10 @@ import SwiftUI
 /// again the other way, an order the view keeps, as `CODING_STANDARDS.md`'s
 /// Layers has it, sorting stably, so rows alike keep the state's order. A
 /// click on a row, or the arrow keys, choose its card, which the window
-/// shows whole beside the list.
+/// shows whole beside the list; a card already chosen as the list shows,
+/// as in Hardest cards, is scrolled into view, and again as the order
+/// changes, with `ScrollViewReader`, as the Cards window's grid reveals its
+/// card.
 struct StatisticsList<DeckPicker: View>: View {
     let lines: [StatisticsState.CardLine]
     /// Whether the list has a Deck column: in All decks.
@@ -39,6 +42,9 @@ struct StatisticsList<DeckPicker: View>: View {
     @State private var thumbnails = TileThumbnails()
     /// The app's size, which the table's cells draw at.
     @Environment(\.appSize) private var appSize
+    /// How many times the list asked to bring the chosen card into view:
+    /// once as it shows, and again each time its order changes.
+    @State private var revealRequests = 0
 
     /// A picture's width beside a card's name at 100%, a 4:3 tile.
     private static var pictureWidth: CGFloat { 32 }
@@ -53,40 +59,64 @@ struct StatisticsList<DeckPicker: View>: View {
                             comment: """
                                 A button of the Statistics window's list of every card, Show All's: back to the \
                                 numbers, the calendar and Hardest cards.
-                                """)
+                                """
+                        )
+                        .scaledFont(.body)
                     } icon: {
                         Image(systemName: "chevron.backward")
+                            .scaledFont(.body)
                     }
                 }
                 .keyboardShortcut("[", modifiers: .command)
                 picker
             }
-            let columns = StatisticsTableColumns(at: appSize)
-            Table(lines.sorted(using: sortOrder), selection: selection, sortOrder: $sortOrder) {
-                TableColumn(Text(columns.card.header), value: \.name) { line in
-                    nameCell(line)
-                }
-                .width(fitting: columns.card)
-                if showsDecks {
-                    TableColumn(Text(columns.deck.header), value: \.card.deck) { line in
-                        Text(Deck.shownName(line.card.deck))
+            let columns = StatisticsTableColumns(decks: lines.map { Deck.shownName($0.card.deck) }, at: appSize)
+            ScrollViewReader { proxy in
+                Table(lines.sorted(using: sortOrder), selection: selection, sortOrder: $sortOrder) {
+                    TableColumn(Text(columns.card.header), value: \.name) { line in
+                        nameCell(line)
                     }
-                    .width(fitting: columns.deck)
+                    .width(fitting: columns.card)
+                    if showsDecks {
+                        TableColumn(Text(columns.deck.header), value: \.card.deck) { line in
+                            Text(Deck.shownName(line.card.deck))
+                                .scaledFont(.body)
+                        }
+                        .width(fitting: columns.deck)
+                    }
+                    TableColumn(Text(columns.seen.header), value: \.seen) { line in
+                        Text(line.seen, format: .number)
+                            .scaledFont(.body)
+                            .monospacedDigit()
+                    }
+                    .width(fitting: columns.seen)
+                    TableColumn(Text(columns.forgot.header), value: \.forgot) { line in
+                        Text(line.forgot, format: .number)
+                            .scaledFont(.body)
+                            .monospacedDigit()
+                    }
+                    .width(fitting: columns.forgot)
+                    TableColumn(Text(columns.back.header), value: \.backOrder) { line in
+                        Text(line.back.words)
+                            .scaledFont(.body)
+                    }
+                    .width(fitting: columns.back)
                 }
-                TableColumn(Text(columns.seen.header), value: \.seen) { line in
-                    Text(line.seen, format: .number)
-                        .monospacedDigit()
+                // The card chosen, which the list may hold far down, in
+                // view as the list shows and as its order changes, as the
+                // Cards window's grid reveals its card.
+                .onChange(of: revealRequests) {
+                    if let id = selection.wrappedValue {
+                        proxy.scrollTo(id, anchor: .center)
+                    }
                 }
-                .width(fitting: columns.seen)
-                TableColumn(Text(columns.forgot.header), value: \.forgot) { line in
-                    Text(line.forgot, format: .number)
-                        .monospacedDigit()
-                }
-                .width(fitting: columns.forgot)
-                TableColumn(Text(columns.back.header), value: \.backOrder) { line in
-                    Text(line.back.words)
-                }
-                .width(fitting: columns.back)
+            }
+            // A turn after the list shows, once the table has its rows.
+            .task {
+                revealRequests += 1
+            }
+            .onChange(of: sortOrder) {
+                revealRequests += 1
             }
         }
     }
@@ -108,17 +138,23 @@ struct StatisticsList<DeckPicker: View>: View {
             .scaledFrame(width: Self.pictureWidth, height: Self.pictureWidth * 3 / 4)
             .accessibilityHidden(true)
             TextAsItReads(line.name)
+                .scaledFont(.body)
                 .lineLimit(1)
         }
     }
 }
 
 /// The columns of the Statistics window's list, each with its header and its
-/// widths in the app's language, at the app's size: Card takes what the
-/// others leave it, and each of them is as wide as its header and its texts
-/// need: Seen and Forgot as a count of four digits, and Back as its longest
-/// words, a day with its year, a time later today, new, flagged and set
-/// aside, measured in the app's language.
+/// widths in the app's language, at the app's size. Seen, Forgot and Back
+/// are as wide as their header and their texts need, and no wider: Seen and
+/// Forgot as a count of four digits, and Back as its longest words, a day
+/// with its year, a time later today, new, flagged and set aside, measured
+/// in the app's language. Deck is as wide as the longest of the decks'
+/// names it shows, up to a cap, past which a name is cut, and narrows down
+/// to its least when the table is short of room. Card, the one without a
+/// widest width, takes the room the others leave, from a least that holds a
+/// card's small picture and a short name. Our own split, since a column
+/// with no widest width shares out the table's room.
 struct StatisticsTableColumns {
     let card: FittedColumn
     let deck: FittedColumn
@@ -126,17 +162,23 @@ struct StatisticsTableColumns {
     let forgot: FittedColumn
     let back: FittedColumn
 
-    /// The columns at the app's size, `size`.
-    init(at size: CardSize) {
+    /// The columns at the app's size, `size`, whose Deck shows `decks`, the
+    /// decks' names as the list shows them.
+    init(decks: [String], at size: CardSize) {
         card = FittedColumn(
             String(
                 localized: "Card",
                 comment: "The Statistics window's list of every card: the column of each card's picture and name."),
-            at: size, min: CGFloat(size.scaled(140)))
-        deck = FittedColumn(
-            String(localized: "Deck", comment: "The Statistics window's list of every card: the column of its deck."),
-            at: size, min: CGFloat(size.scaled(90)), ideal: CGFloat(size.scaled(110)))
+            at: size, min: CGFloat(size.scaled(160)))
+        let deckHeader = String(
+            localized: "Deck", comment: "The Statistics window's list of every card: the column of its deck.")
+        let deckLeast = CGFloat(size.scaled(90))
+        let deckFitted = ColumnWidth.fitting(header: deckHeader, cells: Array(Set(decks)), at: size)
+        let deckWidth = min(max(deckFitted, deckLeast), CGFloat(size.scaled(160)))
+        deck = FittedColumn(deckHeader, at: size, min: deckLeast, ideal: deckWidth, max: deckWidth)
         let counts = [9_999.formatted(.number)]
+        // An ideal and a widest width of 0 rise to the fitted width, the
+        // least's too, so the column keeps to it.
         seen = FittedColumn(
             String(
                 localized: "Seen",
@@ -144,7 +186,7 @@ struct StatisticsTableColumns {
                     The Statistics window's list of every card: the column of how many times the user answered it, \
                     both ways.
                     """),
-            cells: counts, at: size)
+            cells: counts, at: size, ideal: 0, max: 0)
         forgot = FittedColumn(
             String(
                 localized: "Forgot",
@@ -152,12 +194,12 @@ struct StatisticsTableColumns {
                     The Statistics window's list of every card: the column of how many of its answers were Forgot, \
                     after the first.
                     """),
-            cells: counts, at: size)
+            cells: counts, at: size, ideal: 0, max: 0)
         back = FittedColumn(
             String(
                 localized: "Back",
                 comment: "The Statistics window's list of every card: the column of when each card is back."),
-            cells: Self.longestBacks, at: size)
+            cells: Self.longestBacks, at: size, ideal: 0, max: 0)
     }
 
     /// The longest words Back says, each as it says them: a day of another
