@@ -336,7 +336,7 @@ final class ImportCardsTests {
         try engine.create(try content("thanks", "gracias"), deck: "Inglés")
         var window = sheet(on: "Inglés")
 
-        try await give(&window, "Front\nuno,one\ndos,two\ntres,three\n,vacío\n")
+        try await give(&window, ",Back\nuno,one\ndos,two\ntres,three\n,vacío\n")
         let read = try #require(window.importSheet)
         window.moveImportChoice(.forward, tilesPerRow: 2)
         let moved = window.importSheet?.preview?.chosenIndex
@@ -350,7 +350,7 @@ final class ImportCardsTests {
         #expect(read.preview?.chosenIndex == 0)
         #expect(
             read.preview?.leftOut == [
-                LeftOutLine(line: 1, reason: .oneColumn), LeftOutLine(line: 5, reason: .blankFront),
+                LeftOutLine(line: 1, reason: .blankFront), LeftOutLine(line: 5, reason: .blankFront),
             ])
         #expect(moved == 1)
         #expect(swapped.chosenIndex == 2)
