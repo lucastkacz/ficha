@@ -1,3 +1,4 @@
+import AppKit
 import FichaCore
 import SwiftUI
 
@@ -53,6 +54,8 @@ private struct SheetWithinWindow<Sheet: View>: ViewModifier {
     /// the window's bottom edge. macOS 26 draws a sheet as tall as its
     /// content, with no frame around it.
     private let bottomMargin: CGFloat = 16
+    /// The app's size, which the window's least height grows with.
+    @Environment(\.appSize) private var appSize
 
     func body(content: Content) -> some View {
         content
@@ -77,9 +80,10 @@ private struct SheetWithinWindow<Sheet: View>: ViewModifier {
 
     /// The tallest the sheet's content gets: what the window has under its
     /// toolbar, or until that's known, as when the window opens with the
-    /// sheet, the least it can have at 100%, less the margin, so that the
-    /// sheet fits from the moment it opens.
+    /// sheet, the least it can have at the app's size on the main screen,
+    /// as the window grows to it, less the margin, so that the sheet fits
+    /// from the moment it opens.
     private var maximumHeight: CGFloat {
-        (windowHeight ?? CGFloat(SizedWindow.cardsWindowLeast.normal.height)) - bottomMargin
+        (windowHeight ?? SizedWindow.cardsWindowLeast.size(at: appSize, on: NSScreen.main).height) - bottomMargin
     }
 }
