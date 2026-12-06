@@ -70,7 +70,8 @@ private struct CreatingCards: ViewModifier {
 /// card's, the form says so under it, with Show Card (⌘R), which sets the form
 /// aside, as it is, until it's opened the same way again, and selects that
 /// card in the window. Each field reaches the sheet's trailing margin, as
-/// Close and Add do, at every size (#676). A form taller than the window
+/// Close and Add do, at every size, but the Deck pop-up, as wide as its
+/// widest deck (#676). A form taller than the window
 /// scrolls above Close and Add. `CardsWindowState` decides what the form
 /// holds after each change, whether Add is on and what it warns about; the
 /// sheet draws it, keeps which field has the focus, and keeps the text the
@@ -184,9 +185,7 @@ private struct CardFormSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             let deckLabel = Text("Deck", comment: "In the Cards window's card form, the label of the card's deck.")
             row("deck", deckLabel) {
-                DeckPicker(
-                    deck: form.draft.deck, decks: state.deckFieldChoices(.form), label: deckLabel, fillsItsRow: true
-                ) { deck in
+                DeckPicker(deck: form.draft.deck, decks: state.deckFieldChoices(.form), label: deckLabel) { deck in
                     draft(\.deck).wrappedValue = deck
                 } newDeck: {
                     state.askForNewDeck(in: .form)
