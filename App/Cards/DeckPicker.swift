@@ -27,6 +27,17 @@ struct DeckPicker: View {
     let newDeck: () -> Void
 
     var body: some View {
+        if fillsItsRow {
+            picker
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            picker
+                .fixedSize()
+        }
+    }
+
+    /// The pop-up, at its ideal width until its frame says otherwise.
+    private var picker: some View {
         Picker(selection: choice) {
             ForEach(decks, id: \.name) { deck in
                 Text(verbatim: deck.title)
@@ -45,8 +56,6 @@ struct DeckPicker: View {
             label
         }
         .labelsHidden()
-        .fixedSize(horizontal: !fillsItsRow, vertical: true)
-        .frame(maxWidth: fillsItsRow ? .infinity : nil, alignment: .leading)
     }
 
     /// An item of the pop-up: a deck, or New Deck….

@@ -103,10 +103,6 @@ private struct CardFormSheet: View {
     /// `Grid` gave its column of fields no more than its cells' ideal
     /// width, whatever width it was offered.
     @State private var labelWidths: [String: CGFloat] = [:]
-    /// The width the scroll view shows, a scroll bar left out, which a
-    /// mouse can keep in sight, once it's known: what scrolls is as wide,
-    /// since the scroll view offers it no width of its own.
-    @State private var shownWidth: CGFloat?
     /// The height of Close and Add at 100%, which stay in view under what
     /// scrolls, and grow with the app's size above it.
     private let buttonsHeight: CGFloat = 28
@@ -138,14 +134,9 @@ private struct CardFormSheet: View {
                                     .scaledFont(.headline)
                                 fields(form)
                             }
-                            .frame(width: shownWidth.map { $0 - 2 * padding }, alignment: .leading)
                             .padding([.horizontal, .top], padding)
                             .padding(.bottom, spacing)
-                        }
-                        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                            geometry.containerSize.width
-                        } action: { _, width in
-                            shownWidth = width
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxHeight: maximumHeight - buttonsSpace)
                         .fixedSize(horizontal: false, vertical: true)
