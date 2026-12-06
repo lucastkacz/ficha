@@ -9,7 +9,8 @@ import SwiftUI
 /// (`GroupWithLook.title`), and last New Deck…, which asks for a new deck's
 /// name, in the New Deck sheet, and leaves the deck as it was until one is
 /// named. `label` names it for VoiceOver, since the label beside it is a
-/// view of its own.
+/// view of its own. As wide as its widest deck, or, where `fillsItsRow`,
+/// as the card form's other fields, to the trailing edge of its row.
 struct DeckPicker: View {
     /// The deck it holds, by its whole name, or Default's.
     let deck: String
@@ -17,6 +18,9 @@ struct DeckPicker: View {
     /// them.
     let decks: [Deck]
     let label: Text
+    /// Whether it reaches the trailing edge of its row, as the card form's
+    /// fields do (#676), rather than keep to its widest deck.
+    var fillsItsRow = false
     /// Picks a deck, by its whole name, or Default's.
     let choose: (String) -> Void
     /// New Deck….
@@ -41,7 +45,8 @@ struct DeckPicker: View {
             label
         }
         .labelsHidden()
-        .fixedSize()
+        .fixedSize(horizontal: !fillsItsRow, vertical: true)
+        .frame(maxWidth: fillsItsRow ? .infinity : nil, alignment: .leading)
     }
 
     /// An item of the pop-up: a deck, or New Deck….

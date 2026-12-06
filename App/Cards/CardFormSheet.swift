@@ -69,12 +69,13 @@ private struct CreatingCards: ViewModifier {
 /// list, and Escape closes, as Close does. While the front repeats another
 /// card's, the form says so under it, with Show Card (⌘R), which sets the form
 /// aside, as it is, until it's opened the same way again, and selects that
-/// card in the window. A form taller than the window scrolls above Close and
-/// Add. `CardsWindowState` decides what the form holds after each change,
-/// whether Add is on and what it warns about; the sheet draws it, keeps which
-/// field has the focus, and keeps the text the user types in each side, which
-/// it hands the state as the side's plain text and formatting each time it
-/// changes, and again as Add adds. When a card can't be added, an alert says
+/// card in the window. Each field reaches the sheet's trailing margin, as
+/// Close and Add do, at every size (#676). A form taller than the window
+/// scrolls above Close and Add. `CardsWindowState` decides what the form
+/// holds after each change, whether Add is on and what it warns about; the
+/// sheet draws it, keeps which field has the focus, and keeps the text the
+/// user types in each side, which it hands the state as the side's plain
+/// text and formatting each time it changes, and again as Add adds. When a card can't be added, an alert says
 /// why, and the fields stay as the user left them.
 private struct CardFormSheet: View {
     @Binding var state: CardsWindowState
@@ -126,6 +127,7 @@ private struct CardFormSheet: View {
                             }
                             .padding([.horizontal, .top], padding)
                             .padding(.bottom, spacing)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxHeight: maximumHeight - buttonsSpace)
                         .fixedSize(horizontal: false, vertical: true)
@@ -174,7 +176,9 @@ private struct CardFormSheet: View {
             GridRow {
                 let label = Text("Deck", comment: "In the Cards window's card form, the label of the card's deck.")
                 gridLabel(label)
-                DeckPicker(deck: form.draft.deck, decks: state.deckFieldChoices(.form), label: label) { deck in
+                DeckPicker(
+                    deck: form.draft.deck, decks: state.deckFieldChoices(.form), label: label, fillsItsRow: true
+                ) { deck in
                     draft(\.deck).wrappedValue = deck
                 } newDeck: {
                     state.askForNewDeck(in: .form)
@@ -185,6 +189,7 @@ private struct CardFormSheet: View {
                 Color.clear
                     .gridCellUnsizedAxes([.horizontal, .vertical])
                 FormattingBar(side: $sides[barSide])
+                    .fillingItsColumn()
             }
             GridRow {
                 let label = Text("Front", comment: "In the Cards window's card form, the label of the card's front.")
@@ -203,6 +208,7 @@ private struct CardFormSheet: View {
                     imageWell(on: .front, of: form)
                     soundWell(on: .front, of: form)
                 }
+                .fillingItsColumn()
             }
             GridRow {
                 let label = Text("Back", comment: "In the Cards window's card form, the label of the card's back.")
@@ -216,10 +222,12 @@ private struct CardFormSheet: View {
                     imageWell(on: .back, of: form)
                     soundWell(on: .back, of: form)
                 }
+                .fillingItsColumn()
             }
             GridRow {
                 gridLabel(BothWaysToggle.label)
                 BothWaysToggle(bothWays: draft(\.bothWays))
+                    .fillingItsColumn()
                     .cardFormPart(.bothWays)
             }
         }
@@ -360,6 +368,14 @@ extension FocusedValues {
 }
 
 extension View {
+    /// Makes the view a field that fills the form's column of fields, to
+    /// the trailing edge of the sheet, at its leading side (#676): a grid's
+    /// column keeps to its widest cell that doesn't stretch, such as the
+    /// Deck pop-up at its widest deck, unless every cell in it stretches.
+    fileprivate func fillingItsColumn() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     /// Marks the view as `part` of the card form, for the form to scroll to
     /// it once it, or a view in it, has the focus.
     fileprivate func cardFormPart(_ part: CardFormPart) -> some View {
