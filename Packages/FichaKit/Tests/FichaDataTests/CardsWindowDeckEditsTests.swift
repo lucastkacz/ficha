@@ -59,8 +59,11 @@ struct CardsWindowDeckEditsTests {
         let onArte = try #require(window.chosenDeckMenu)
         let onDefault = try #require(window.menu(forDeck: Deck.defaultName))
 
-        #expect(onArte.items == [.setAside, .rename, .moveToFolder, .color, .emoji, .description, .shareDeck, .delete])
-        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .shareDeck])
+        #expect(
+            onArte.items == [
+                .setAside, .rename, .moveToFolder, .color, .emoji, .description, .importCards, .shareDeck, .delete,
+            ])
+        #expect(onDefault.items == [.setAside, .color, .emoji, .description, .importCards, .shareDeck])
         #expect(CardsWindowState.yourDecksTitleMenu == [.newDeck, .newFolder, .openDeck])
         #expect(CardsWindowState.folderMenu == [.rename, .delete])
     }

@@ -363,6 +363,15 @@
     background: var(--window-bg); box-shadow: var(--window-shadow); display: flex; flex-direction: column; gap: 12px;
     max-height: calc(100% - 20px); overflow: auto; animation: panel-in 0.2s ease-out;
   }
+  /* Import Cards… (#674, ADR 0058): a sheet that takes a file or pasted text and shows its cards before they come in. */
+  .import-sheet { width: min(620px, calc(100% - 40px)); }
+  .import-sheet h3 { font-size: var(--text-headline); font-weight: 600; }
+  .import-sheet .drop { border: 1.5px dashed var(--separator); border-radius: 10px; padding: 26px 12px; text-align: center; color: var(--secondary-label); }
+  .import-sheet .grid { max-height: 230px; overflow: auto; }
+  .import-sheet .tile.yours { opacity: 0.45; }
+  .import-sheet .checks { display: flex; gap: 16px; }
+  .import-sheet .problem { color: var(--label); }
+  .import-sheet details { color: var(--secondary-label); font-size: var(--text-footnote); }
   /* The card form, as New Card opens it (#538): no tags and no type. */
   .card-form { width: min(460px, calc(100% - 40px)); }
   .card-form h3 { font-size: var(--text-headline); font-weight: 600; }
@@ -477,8 +486,9 @@
    * six tabs, with where each of today's rows went (#492) and Panel
    * (#663), each setting saying what it does under its name; the card form,
    * with no tags and no type (#538); Open Deck…, which brings in a deck's
-   * .ficha someone sent, with How fast? for it (#554), the one file that
-   * comes in, with no Import or Export (#542); a deck's description,
+   * .ficha someone sent, with How fast? for it (#554), with no Export
+   * (#542); Import Cards…, a text's cards into a deck of the user's, seen
+   * as cards before they come in (#674); a deck's description,
    * Description… and Share Deck…'s menu (#557); a card in several decks,
    * which lists in each and whose detail names them, with Add to Deck… in
    * its detail (#622). And, as before,
@@ -1188,6 +1198,96 @@
     </div></div>`;
   }
 
+  /*
+   * Import Cards… (#674, ADR 0058): a deck's sheet for a CSV, TSV or text
+   * file, dropped or chosen, or text pasted with ⌘V. Each line's first two
+   * columns are a card's front and back; before they come in, they show as
+   * cards, those the deck already has dimmed, with First row is titles,
+   * ticked when the first line looks like one, Swap front and back, the
+   * counts and the lines left out. Import brings the new ones in and asks
+   * nothing. The mock's file and pasted text are made up, as the render
+   * tool's palabras.csv; a file it can't read says how to save it.
+   */
+  const IMPORT_SAMPLE = ['Palabra,Significado', 'madrugada,Las primeras horas del día.',
+    'atardecer,"El final de la tarde, cuando se pone el sol."', 'sobremesa,La charla en la mesa después de comer.',
+    'ojalá,Expresa el deseo de que algo pase.', 'resolana'];
+  const TITLE_WORDS = ['front', 'back', 'question', 'answer', 'term', 'definition', 'word', 'meaning',
+    'frente', 'dorso', 'pregunta', 'respuesta', 'termino', 'definicion', 'palabra', 'significado'];
+  const fold = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  function importColumns(line) {
+    if (line.includes('\t')) return line.split('\t');
+    const separator = line.includes(',') ? ',' : ';';
+    const out = [];
+    let cell = '';
+    let quoted = false;
+    for (const ch of line) {
+      if (ch === '"') quoted = !quoted;
+      else if (ch === separator && !quoted) (out.push(cell), cell = '');
+      else cell += ch;
+    }
+    out.push(cell);
+    return out;
+  }
+  function ImportCardsSheet({ app, deck, existing, onClose }) {
+    const [source, setSource] = useState(null);
+    const [lines, setLines] = useState([]);
+    const [titles, setTitles] = useState(false);
+    const [swapped, setSwapped] = useState(false);
+    const read = (name, text) => {
+      const all = text.split(/\r?\n/).filter((l) => l.trim() !== '');
+      const rows = all.map(importColumns);
+      setSource(name);
+      setLines(rows);
+      const [a, b] = rows[0] || [];
+      const isTitle = (w) => w !== undefined && TITLE_WORDS.includes(fold(w));
+      setTitles(isTitle(a) && isTitle(b) && fold(a) !== fold(b));
+      setSwapped(false);
+    };
+    const rows = titles ? lines.slice(1) : lines;
+    const cards = rows.filter((r) => r.length >= 2 && r[0].trim() && r[1].trim())
+      .map(([f, b]) => (swapped ? { front: b.trim(), back: f.trim() } : { front: f.trim(), back: b.trim() }));
+    const leftOut = rows.filter((r) => !(r.length >= 2 && r[0].trim() && r[1].trim())).map((r) => r.join(','));
+    const fronts = new Set(existing.map((c) => c.front));
+    const fresh = cards.filter((c) => !fronts.has(c.front));
+    const problem = source && !cards.length
+      ? (lines.length ? 'No line of the pasted text has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and paste again.'
+        : "There's no text to paste. Copy the rows of a spreadsheet, or lines with a front and a back separated by a tab, a comma or a semicolon, and paste again.")
+      : null;
+    const importCards = () => {
+      if (!fresh.length) return;
+      fresh.forEach((c) => app.addCard(deck.id, c));
+      onClose();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Enter') (e.preventDefault(), importCards());
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v') (e.preventDefault(), read('pasted text', IMPORT_SAMPLE.slice(1).join('\n')));
+    };
+    return html`<div className="sheet-cover"><div className="sheet import-sheet" role="dialog" aria-label=${`Import Cards into ${deck.name}`}
+      tabIndex="-1" onKeyDown=${onKeyDown} ref=${(el) => el && !el.contains(document.activeElement) && el.focus()}>
+      <h3>Import Cards into ${deck.name}</h3>
+      ${!source || problem
+        ? html`<div className="drop">Drop a CSV, TSV or text file here, or paste its text.<br /><small>Each line's first two columns are a card's front and back.</small></div>
+          ${problem && html`<p className="problem">${problem}</p>`}`
+        : html`<p className="sub">${source === 'pasted text' ? `${cards.length} cards · pasted text` : `${cards.length} cards in ${source}`}</p>
+          <div className="grid" role="list" aria-label="The cards coming in">${cards.map((c, i) => html`<div role="listitem" key=${i}
+            className=${fronts.has(c.front) ? 'tile yours' : 'tile'} title=${fronts.has(c.front) ? 'You already have it' : c.back}>
+            <span className="f">${c.front}</span></div>`)}</div>
+          <div className="checks"><label className="check"><input type="checkbox" checked=${titles} onChange=${(e) => setTitles(e.target.checked)} />First row is titles</label>
+            <label className="check"><input type="checkbox" checked=${swapped} onChange=${(e) => setSwapped(e.target.checked)} />Swap front and back</label></div>
+          <p className="sub">${fresh.length} new · ${cards.length - fresh.length} you already have</p>
+          ${leftOut.length > 0 && html`<details><summary>${leftOut.length === 1 ? '1 line left out' : `${leftOut.length} lines left out`}</summary>
+            ${leftOut.map((l, i) => html`<div key=${i}>“${l}”: one column, no back</div>`)}</details>`}`}
+      <div className="actions">
+        <${Button} title="Choose File…" onClick=${() => read('palabras.csv', IMPORT_SAMPLE.join('\n'))} />
+        <${Button} title="Paste Text" k="⌘V" onClick=${() => read('pasted text', IMPORT_SAMPLE.slice(1).join('\n'))} />
+        <span style=${{ flex: 1 }} />
+        <${Button} title="Cancel" k="esc" onClick=${onClose} />
+        <${Button} prominent title=${`Import ${fresh.length} Cards`} k="↩" disabled=${!fresh.length} onClick=${importCards} />
+      </div>
+    </div></div>`;
+  }
+
   function CardsWindow({ app, state, request, ...win }) {
     // The queue's decks with cards, in its order, then the decks with none
     // yet, by name, then those set aside, as the app's Your Decks lists them.
@@ -1210,6 +1310,8 @@
     const [makingDeck, setMakingDeck] = useState(null);
     // Whether the card form is open, over the window (#538).
     const [form, setForm] = useState(false);
+    // Import Cards…'s sheet, open on a deck of the user's (#674).
+    const [importing, setImporting] = useState(false);
     const [cardId, setCardId] = useState(null);
     useEffect(() => setCardId(null), [selected]);
     // One of Ficha's folders chosen in the sidebar, by name, which the
@@ -1422,6 +1524,7 @@
                   <option value="">None</option>${folderNames.map((f) => html`<option key=${f} value=${f}>${f}</option>`)}</select></label>
                 ${describing !== deck.id && html`<${Button} title="Description…"
                   onClick=${() => (setDescriptionText(deck.description || ''), setDescribing(deck.id), setSharing(null))} />`}
+                <${Button} title="Import Cards…" onClick=${() => setImporting(true)} />
                 ${!status.empty && html`<span className="share-anchor"><${Button} title="Share Deck…"
                   onClick=${() => setSharing(sharing === deck.id ? null : deck.id)} />
                   ${sharing === deck.id && html`<div className="share-menu" role="menu" aria-label="Share">
@@ -1432,7 +1535,8 @@
               </div>
               ${deck.setAside && html`<p className="deck-aside-note">${Icon.setAside(13)}Set aside. Ficha doesn't show these cards. Their progress is kept.</p>`}
               ${status.empty ? html`<div className="empty-place"><h3>No cards in ${deck.name}</h3><p className="sub">Add its first card.</p>
-                <div className="row-actions"><${Button} prominent title="New Card" onClick=${() => setForm(true)} /></div></div>` : html`
+                <div className="row-actions"><${Button} prominent title="New Card" onClick=${() => setForm(true)} />
+                  <${Button} title="Import Cards…" onClick=${() => setImporting(true)} /></div></div>` : html`
               <div className="legend"><span><i className="met" />Met</span><span><i className="due" />Due</span>
                 <span><i className="new" />New: waits its turn</span>
                 ${marks.includes('flagged') && html`<span><span className="flag-mark">${Icon.flag(12)}</span>Flagged</span>`}
@@ -1517,6 +1621,8 @@
         </div></div>`}
         ${form && html`<${CardForm} app=${app} decks=${yours} deckId=${deck.added ? deck.id : (yours[0] || deck).id}
           onClose=${() => setForm(false)} />`}
+        ${importing && deck.added && html`<${ImportCardsSheet} app=${app} deck=${deck} existing=${cards}
+          onClose=${() => setImporting(false)} />`}
       </div>
     </${Window}>`;
   }
@@ -1944,7 +2050,7 @@
         appearance (#597). No appearance comes while the page is open.</li>
       <li>Ficha's eight decks, in three folders, in Spanish for now, offered at the Welcome page and in the Cards window. In the Cards
         window, Open Deck… stands for its open panel, on a made-up Capitales.ficha someone sent you: Add Deck… asks How fast? for it, as a double-click on the file does. A deck's
-        .ficha is the one file that comes in: no Import or Export, and no Anki packages, text files or zips. At the
+        .ficha comes in whole, and a CSV, TSV or text file, or pasted text, brings its cards into a deck of yours through Import Cards…, seen as cards first; no Export, and no Anki packages or zips. At the
         first launch, "iCloud brings" in this bar makes one of them the user's, as iCloud would from another Mac: the
         Welcome page, on its folders or a folder's decks, or once Back leaves How fast?, offers it no more and says
         "You already have Flores de florería.", going back to the folders when its folder has no other deck left (#651),

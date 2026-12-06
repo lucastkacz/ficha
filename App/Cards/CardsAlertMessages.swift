@@ -28,7 +28,7 @@ extension EngineError {
             .copyMigratedByNewerVersion, .backupsFolder, .notAnImage, .notASound, .soundConversion,
             .unreadableFileForSide, .noSuchFile, .fileNotInDownloads, .fileNotAnImage, .fileNotASound,
             .notAnImageOrSound, .noFileNamed, .imagesFolder, .soundsFolder, .unreadableFile, .unwritableFile,
-            .fichaDeckMissing, .descriptionTooLong:
+            .fichaDeckMissing, .descriptionTooLong, .unreadableCardsFile, .unreadablePastedCards:
             localizedDescription
         }
     }

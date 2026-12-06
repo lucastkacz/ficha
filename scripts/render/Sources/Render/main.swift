@@ -44,9 +44,27 @@ enum Window: String, CaseIterable {
     case cardsEmpty = "cards-empty"
     /// The Cards window on Recetas, a deck with no card the tool makes beside
     /// the sample's: "No cards in Recetas", "Add its first card." and New
-    /// Card, prominent, in the grid's place, and at the sidebar's foot, under
-    /// New Deck… and New Folder…, the row Open Deck… with ⌘O (#660).
+    /// Card, prominent, with Import Cards… beside it (#674), in the grid's
+    /// place, and at the sidebar's foot, under New Deck… and New Folder…, the
+    /// row Open Deck… with ⌘O (#660).
     case cardsEmptyDeck = "cards-empty-deck"
+    /// The Cards window on Idiomas › Español with Import Cards…'s sheet over
+    /// it, as the deck's menu opens it, which the tool can't open (#674): its
+    /// title, the box a file is dropped on, Choose File…, Paste with ⌘V, and
+    /// Import 0 Cards, off.
+    case cardsImport = "cards-import"
+    /// The same once the sheet read a CSV file the tool writes in its
+    /// scratch home, palabras.csv, as Choose File… would give it, since the
+    /// tool can't drive the open panel: its row of titles, Palabra and
+    /// Significado, left out, as First row is titles guessed; its cards as
+    /// tiles, the first chosen and shown whole, one the sample cards already
+    /// have dimmed, with "You already have it"; "5 cards in palabras.csv",
+    /// "4 new · 1 you already have", the deck's finish date, one line left
+    /// out, and Import 4 Cards.
+    case cardsImportPreview = "cards-import-preview"
+    /// The same with Swap front and back ticked: each card's meaning on its
+    /// front.
+    case cardsImportSwapped = "cards-import-swapped"
     /// The Cards window on the folder Idiomas, which holds three of the
     /// decks the sample's cards sit in, with its sidebar's Your Decks
     /// section: Default first, then every deck with cards in the reviews in
@@ -112,8 +130,8 @@ enum Window: String, CaseIterable {
     /// A deck's menu in the Cards window, Idiomas › Español's, as its row's
     /// context menu in the sidebar and the Actions menu above the grid hold
     /// it, its content drawn in a window, since the tool can't open the menu:
-    /// only the deck's own actions, Move to Folder ▸, Description… and Share
-    /// Deck… among them, with neither New Deck… nor Open Deck… (#606, ADR
+    /// only the deck's own actions, Move to Folder ▸, Description…, Import
+    /// Cards… (#674) and Share Deck… among them, with neither New Deck… nor Open Deck… (#606, ADR
     /// 0052).
     case cardsDeckMenu = "cards-deck-menu"
     /// The Cards window on the folder Idiomas with the New Folder sheet over
@@ -1586,6 +1604,48 @@ func deckFileState(of model: AppModel) throws -> CardsWindowState {
     return state
 }
 
+/// The Cards window's state on Idiomas › Español with Import Cards…'s sheet
+/// open on it (#674), and, when `reading`, once the sheet read palabras.csv,
+/// a CSV file the tool writes in its scratch home, as Choose File… would
+/// give it, with Swap ticked when `swapped`: a row of titles, the first card
+/// of the deck the sample cards have, which comes in dimmed, four new ones,
+/// and a line with no back, which is left out.
+func importState(of model: AppModel, reading: Bool, swapped: Bool) throws -> CardsWindowState {
+    let deck = "Idiomas::Español"
+    var state = cardsWindow(on: .deck(deck), of: model)
+    state.askToImportCards(intoDeck: deck)
+    guard state.importSheet != nil else {
+        throw RenderError(description: "Import Cards… opened no sheet on \(deck): fix CardsWindowImportCards.swift.")
+    }
+    guard reading else { return state }
+    guard let yours = try model.engine.cards().first(where: { $0.deck == deck }) else {
+        throw RenderError(description: "The sample cards have none in \(deck): fix SampleCards.swift.")
+    }
+    let lines = [
+        "Palabra,Significado", "\"\(yours.front)\",\"\(yours.back)\"", "madrugada,Las primeras horas del día.",
+        "atardecer,\"El final de la tarde, cuando se pone el sol.\"", "merienda,La comida de la tarde.",
+        "\"tertulia\",\"Una charla de amigos que se repite.\"", "resolana",
+    ]
+    let file = URL.documentsDirectory.appending(path: "palabras.csv")
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    if let work = state.readCardsFile(file) {
+        state.finishCardsText(try waitFor { await work.run() })
+    }
+    guard let preview = state.importSheet?.preview, preview.yoursCount == 1, preview.newCount == 4 else {
+        throw RenderError(
+            description: """
+                Import Cards… didn't read palabras.csv as four new cards and one of the sample's: it says \
+                \(String(describing: state.importSheet)). Fix importState(of:reading:swapped:).
+                """)
+    }
+    if swapped {
+        state.setImportSwapped(true)
+    }
+    return state
+}
+
 /// The Cards window's state once Add Deck… on Flores de florería, one of
 /// Ficha's decks, which the sidebar's Ficha's Decks section lists, read from
 /// the repo's `App/FichaDecks/`, asked How fast? after the deck's cards came
@@ -2028,7 +2088,8 @@ func hours(_ count: Int) -> TimeInterval {
 /// and `menu-all-for-now` on a new user's (`newUsersEngine()`).
 func model(for name: Window) throws -> AppModel {
     switch name {
-    case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast,
+    case .cards, .cardsCard, .cardsCardDetails, .cardsNewCard, .cardsNewDeck, .cardsHowFast, .cardsImport,
+        .cardsImportPreview, .cardsImportSwapped,
         .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
         .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
         .cardsHowFastFichaFolder, .general, .photoCredits, .pace, .interruptions, .settingsPanel, .panelCard,
@@ -2222,6 +2283,11 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
     case .cardsHowFast:
         let window = CardsWindow(model: model)
         window.makeContent(opening: try howFastState(of: model))
+        return window
+    case .cardsImport, .cardsImportPreview, .cardsImportSwapped:
+        let window = CardsWindow(model: model)
+        let state = try importState(of: model, reading: name != .cardsImport, swapped: name == .cardsImportSwapped)
+        window.makeContent(opening: state)
         return window
     case .cardsSidebarNewDeck:
         var state = model.openCardsWindow()

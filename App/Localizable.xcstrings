@@ -264,6 +264,39 @@
         }
       }
     },
+    "%lld cards in %@" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many cards the text holds, and the file's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@cards@ in %2$@"
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld cards selected" : {
       "comment" : "In the Cards window's detail, when Lucas selected several cards in the grid.",
       "localizations" : {
@@ -359,6 +392,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld cards · one of Ficha's decks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards · pasted text" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many cards the pasted text holds.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card · pasted text"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards · pasted text"
                 }
               }
             }
@@ -498,6 +554,29 @@
         }
       }
     },
+    "%lld lines left out" : {
+      "comment" : "In the Cards window's Import Cards… sheet: a disclosure that shows the lines of the text that make no card, each with why.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line left out"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines left out"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld minutes" : {
       "comment" : "A stop on the Welcome page's line of time, in minutes.",
       "localizations" : {
@@ -567,8 +646,30 @@
         }
       }
     },
+    "%lld new" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many come in, while none repeats a card the user already has.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld new"
+          }
+        }
+      }
+    },
     "%lld new a day" : {
       "comment" : "In How fast?, beside a pace's name, and in Settings' Pace tab, below it: how many new cards a day it brings."
+    },
+    "%lld new · %lld you already have" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many come in, and how many repeat cards the user already has, which stay as they are.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld new · %2$lld you already have"
+          }
+        }
+      }
     },
     "%lld of %lld" : {
       "comment" : "Under a deck's name in the Cards window's sidebar: how many of its cards are met.",
@@ -1105,6 +1206,9 @@
     "Cards per appearance" : {
       "comment" : "Settings, under Interruptions: how many cards the review panel brings each time."
     },
+    "Cards to import" : {
+      "comment" : "What VoiceOver names the grid of cards in the Cards window's Import Cards… sheet."
+    },
     "Cards to sync" : {
       "comment" : "Settings, under Sync: the choice of which cards sync."
     },
@@ -1128,6 +1232,9 @@
     },
     "Chill" : {
       "comment" : "A pace in How fast? and in Settings' Pace tab, the slowest: 1 new card a day."
+    },
+    "Choose File…" : {
+      "comment" : "A button of the Cards window's Import Cards… sheet: it opens an open panel for a CSV, TSV or text file of cards."
     },
     "Close" : {
       "comment" : "The button that closes the Cards window's card form."
@@ -1240,6 +1347,9 @@
     },
     "Couldn't get your deck ready" : {
       "comment" : "An alert's title on the Welcome page."
+    },
+    "Couldn't import cards into “%@”" : {
+      "comment" : "An alert's title over the Cards window's Import Cards… sheet, after its Import button, with the deck."
     },
     "Couldn't load the cards" : {
 
@@ -1573,6 +1683,9 @@
     "Done" : {
       "comment" : "A button that closes the review panel once every card was gone through.\nThe button under the field of a deck's description in the Cards window, which gives the deck what the field holds."
     },
+    "Drop a CSV, TSV or text file here, or paste rows from a spreadsheet." : {
+      "comment" : "In the box of the Cards window's Import Cards… sheet, before it has a text to read."
+    },
     "Drop or paste a sound" : {
       "comment" : "In the empty place for the sound on a side of a card."
     },
@@ -1584,6 +1697,9 @@
     },
     "Due now" : {
       "comment" : "In the Cards window's detail: the card is due, front first or back first, as the orange dot on its tile says."
+    },
+    "Each line is a card: its front, then its back, separated by a tab, a comma or a semicolon." : {
+      "comment" : "In the box of the Cards window's Import Cards… sheet, under what it takes."
     },
     "Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more." : {
       "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often, which counts Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key 1."
@@ -1670,6 +1786,14 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "Ficha couldn't read the lines at the top of the pasted text that start with #. Fix them or take them out, and paste again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "Ficha couldn't read the lines at the top of “%@” that start with #. Fix them or take them out, and try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "Ficha couldn't read “%@”. Check that the file is still there and that you can open it, and try again." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -1715,6 +1839,9 @@
     },
     "First deck" : {
       "comment" : "The second field of the Cards window's sheet that makes a folder: the name of the deck it makes in it."
+    },
+    "First row is titles" : {
+      "comment" : "A switch of the Cards window's Import Cards… sheet: the text's first row names its columns, so it doesn't come in as a card."
     },
     "Flag" : {
       "comment" : "The button that flags the card with the note written above it."
@@ -2295,6 +2422,35 @@
     "Images they share: %@" : {
       "comment" : "Settings, under Backups, below how many copies there are: what the images on their cards weigh, each kept once for all the copies."
     },
+    "Import %lld Cards" : {
+      "comment" : "The button of the Cards window's Import Cards… sheet that brings the text's new cards into the deck, with how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Import %lld Card"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Import %lld Cards"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Import Cards into %@" : {
+      "comment" : "The title of the Cards window's Import Cards… sheet, with the deck the cards come into."
+    },
+    "Import Cards…" : {
+      "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, and a button beside New Card while the deck has no cards: it opens a sheet that brings cards into the deck from a CSV, TSV or text file, or from pasted text."
+    },
     "Imported" : {
       "comment" : "In the key of the Cards window's review log chart, and for VoiceOver, the name of the chart's point: an import from Anki brought the card in with its progress."
     },
@@ -2398,6 +2554,54 @@
     },
     "Learning steps" : {
       "comment" : "Settings, under Advanced: the header of the learning steps."
+    },
+    "Line %lld has a quote inside a quoted field that isn't doubled." : {
+      "comment" : "In Import Cards…'s lines left out: a line with a stray quote."
+    },
+    "Line %lld has a side with only a sound, “%@”, and sounds don't come in." : {
+      "comment" : "In Import Cards…'s lines left out: a line whose side is only a sound, which a text lacks.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Line %1$lld has a side with only a sound, “%2$@”, and sounds don't come in."
+          }
+        }
+      }
+    },
+    "Line %lld has a side with only an image, “%@”, and images don't come in." : {
+      "comment" : "In Import Cards…'s lines left out: a line whose side is only an image, which a text lacks.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Line %1$lld has a side with only an image, “%2$@”, and images don't come in."
+          }
+        }
+      }
+    },
+    "Line %lld has no back." : {
+      "comment" : "In Import Cards…'s lines left out: a line whose back is blank."
+    },
+    "Line %lld has no front." : {
+      "comment" : "In Import Cards…'s lines left out: a line whose front is blank."
+    },
+    "Line %lld has one column, with no back." : {
+      "comment" : "In Import Cards…'s lines left out: a line with no separator."
+    },
+    "Line %lld names a card type Ficha doesn't have, “%@”." : {
+      "comment" : "In Import Cards…'s lines left out: a line whose Type column names no type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Line %1$lld names a card type Ficha doesn't have, “%2$@”."
+          }
+        }
+      }
+    },
+    "Line %lld opens a quote it never closes." : {
+      "comment" : "In Import Cards…'s lines left out: a line whose quoted field never ends."
     },
     "Longest interval" : {
       "comment" : "Settings, under Advanced: the longest a card can wait after a review, in days."
@@ -2717,6 +2921,14 @@
     "No limit" : {
       "comment" : "Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes."
     },
+    "No line of the pasted text has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and paste again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "No line of “%@” has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "No reviews yet" : {
       "comment" : "In the Cards window's detail, in place of the review log of a card not seen yet."
     },
@@ -2895,6 +3107,9 @@
     },
     "Paste" : {
       "comment" : "A hidden button of the Cards window: ⌘V in a side's text, which takes a copied image too."
+    },
+    "Paste Text" : {
+      "comment" : "A button of the Cards window's Import Cards… sheet: it reads the pasteboard's text, such as rows copied from a spreadsheet."
     },
     "Photo credits" : {
       "comment" : "The title of the sheet that lists the photos of Ficha's decks."
@@ -3205,6 +3420,9 @@
     "Stop Sound (r)" : {
       "comment" : "The tooltip of the review panel's button that stops the sound of a card's side as it plays, with its key."
     },
+    "Swap front and back" : {
+      "comment" : "A switch of the Cards window's Import Cards… sheet: the second column is the front."
+    },
     "Sync" : {
       "comment" : "A tab of the Settings window: sync through iCloud."
     },
@@ -3353,6 +3571,10 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "There's no text to paste. Copy the rows of a spreadsheet, or lines with a front and a back separated by a tab, a comma or a semicolon, and paste again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "These decks come with %@, ready to start. Pick a category, or make your own deck." : {
       "comment" : "On the Welcome page, under What do you want to remember? and over the folders of the decks that come with the app, which it calls categories, while it offers one of those decks. The name is the app's."
     },
@@ -3466,6 +3688,17 @@
     "With review now" : {
       "comment" : "In Diagnostics: Lucas opened the review panel with Review now, from the menu or the Shortcuts app."
     },
+    "With them, %@ is on track for %@." : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: when the deck's cards will all be met at the user's pace, once the new ones come in.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "With them, %1$@ is on track for %2$@."
+          }
+        }
+      }
+    },
     "Write “::” between a folder and the deck's name in it, as in “Idiomas::Inglés”. A name another deck has joins the two." : {
       "comment" : "Under the title of the Cards window's sheet that renames a deck."
     },
@@ -3501,6 +3734,9 @@
           }
         }
       }
+    },
+    "You already have it" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under a card's tile, dimmed, and under the card shown whole: the user already has a card with that front, so it doesn't come in."
     },
     "You can change it later in Settings, under Pace." : {
       "comment" : "On the Welcome page, under How fast?'s paces."
@@ -3738,6 +3974,10 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "“%@” holds no text. Choose a file with a card on each line, its front and its back separated by a tab, a comma or a semicolon." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "“%@” is Default's name, and Default holds the cards no other deck does, so nothing changed. To move cards there, pick Default; to make a deck, write another name." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -3755,6 +3995,10 @@
       "extractionState" : "manual"
     },
     "“%@” isn't pinned, maybe since another of your devices unpinned it, so nothing moved. Pin it first." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” isn't saved as UTF-8 text, which Ficha reads. In Excel, save it as CSV UTF-8 (Comma delimited); in Numbers or another app, export it as CSV in Unicode (UTF-8). Then import that file." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
