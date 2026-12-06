@@ -1623,8 +1623,8 @@ func importState(of model: AppModel, reading: Bool, swapped: Bool) throws -> Car
     }
     let lines = [
         "Palabra,Significado", "\"\(yours.front)\",\"\(yours.back)\"", "madrugada,Las primeras horas del día.",
-        "atardecer,El final de la tarde, cuando se pone el sol.", "sobremesa,La charla en la mesa después de comer.",
-        "\"ojalá\",\"Expresa el deseo de que algo pase.\"", "resolana",
+        "atardecer,\"El final de la tarde, cuando se pone el sol.\"", "merienda,La comida de la tarde.",
+        "\"tertulia\",\"Una charla de amigos que se repite.\"", "resolana",
     ]
     let file = URL.documentsDirectory.appending(path: "palabras.csv")
     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
