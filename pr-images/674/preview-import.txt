@@ -1,0 +1,41 @@
+make preview-import on Ficha's eight decks, App/FichaDecks/*.ficha (#674)
+
+Branch: claude/project-thread-k8s5er at 02a29b98 (PR #684's head)
+main:   50da59d6
+Mac:    Lucas's, one run at a time, release builds
+
+Timing, branch (make preview-import ARGS="App/FichaDecks/*.ficha"):
+esculturas.ficha: 0.01 s, cards 14, left out 0, peak memory footprint 11 MB
+flores-de-argentina.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 13 MB
+flores-de-floreria.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 12 MB
+flores-del-mundo.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 12 MB
+lunfardo.ficha: 0.00 s, cards 30, left out 0, peak memory footprint 6 MB
+originarias.ficha: 0.00 s, cards 30, left out 0, peak memory footprint 6 MB
+palabras-lindas.ficha: 0.01 s, cards 40, left out 0, peak memory footprint 6 MB
+pinturas.ficha: 0.02 s, cards 50, left out 0, peak memory footprint 15 MB
+
+Timing, main (make preview-import ARGS="--at 50da59d6… App/FichaDecks/*.ficha"):
+esculturas.ficha: 0.01 s, cards 14, left out 0, peak memory footprint 11 MB
+flores-de-argentina.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 13 MB
+flores-de-floreria.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 12 MB
+flores-del-mundo.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 12 MB
+lunfardo.ficha: 0.00 s, cards 30, left out 0, peak memory footprint 6 MB
+originarias.ficha: 0.01 s, cards 30, left out 0, peak memory footprint 6 MB
+palabras-lindas.ficha: 0.01 s, cards 40, left out 0, peak memory footprint 6 MB
+pinturas.ficha: 0.02 s, cards 50, left out 0, peak memory footprint 15 MB
+
+Cards, branch against main: each deck dumped on both with --dump (and
+--at for main), which also adds the deck in the engine, then diffed, raw
+and with the sounds' names reduced to whether a side has one
+(jq -c '(.frontSound, .backSound) |= (. != null)' | sort):
+esculturas: no difference (14 lines on each; raw diff: 0 lines)
+flores-de-argentina: no difference (30 lines on each; raw diff: 0 lines)
+flores-de-floreria: no difference (30 lines on each; raw diff: 0 lines)
+flores-del-mundo: no difference (30 lines on each; raw diff: 0 lines)
+lunfardo: no difference (30 lines on each; raw diff: 0 lines)
+originarias: no difference (30 lines on each; raw diff: 0 lines)
+palabras-lindas: no difference (40 lines on each; raw diff: 0 lines)
+pinturas: no difference (50 lines on each; raw diff: 0 lines)
+
+Verdict: the branch reads all eight decks as main does, 254 cards, none left
+out, same time and memory.
