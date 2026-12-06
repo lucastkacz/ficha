@@ -65,6 +65,100 @@ struct CardSizeTests {
         }
     }
 
+    // 632 pt is the panel's tallest on Lucas's laptop, two thirds of its
+    // screen's visible height (#215), where a picture is 210.67 pt tall at
+    // 100% and 379.2 pt at 180%.
+    private static let laptopTallest = 632.0
+    private static let laptopFloor = CardSize.normal.imageHeightLimit(panelTallest: laptopTallest)
+
+    @Test(
+        "in the review panel, a picture is what the size asks while its whole card fits, and gives way to the text when it doesn't",
+        .bug(id: 673))
+    func aPictureGivesWayToTheText() throws {
+        let size180 = try #require(CardSize(percent: 180))
+        let asked = size180.imageHeightLimit(panelTallest: Self.laptopTallest)
+        #expect(abs(asked - 379.2) < 1e-9)
+
+        // A card whose rest takes 200 pt fits with its picture at 379.2 pt.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 200, pictures: 1) == asked)
+        // One whose rest takes 312 pt leaves its picture 320 pt.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 312, pictures: 1) == 320)
+        // One whose rest takes 500 pt leaves 132 pt: its picture stops at its
+        // height at 100%, and the card scrolls.
+        #expect(
+            size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 500, pictures: 1) == Self.laptopFloor)
+        // A card with no picture has none to give way: what the size asks.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 900, pictures: 0) == asked)
+        // The room is whole points, so a picture never takes a hair past it.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 311.4, pictures: 1) == 320)
+    }
+
+    @Test(
+        "two pictures share the room the rest of the card leaves, half each, down to their height at 100%",
+        .bug(id: 673))
+    func twoPicturesShareTheRoom() throws {
+        let size180 = try #require(CardSize(percent: 180))
+
+        // 632 − 132 leaves 500 pt: 250 pt each.
+        #expect(size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 132, pictures: 2) == 250)
+        // 632 − 232 leaves 400 pt: 200 pt each would be under 210.67 pt.
+        #expect(
+            size180.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 232, pictures: 2) == Self.laptopFloor)
+        // With room for both at what the size asks, both are.
+        let large = 1_400.0
+        #expect(
+            size180.imageHeight(panelTallest: large, restOfCard: 300, pictures: 2)
+                == size180.imageHeightLimit(panelTallest: large))
+    }
+
+    @Test(
+        "under 100%, and at 100%, a picture is what the size asks, even on a card that doesn't fit", .bug(id: 673),
+        arguments: [80, 90, 100])
+    func underNormalAPictureIsWhatTheSizeAsks(percent: Int) throws {
+        let size = try #require(CardSize(percent: percent))
+        #expect(
+            size.imageHeight(panelTallest: Self.laptopTallest, restOfCard: 600, pictures: 1)
+                == size.imageHeightLimit(panelTallest: Self.laptopTallest))
+    }
+
+    @Test("with no tallest, as `make render`'s window, a picture is what the size asks", .bug(id: 673))
+    func withNoTallestAPictureIsWhatTheSizeAsks() throws {
+        let largest = try #require(CardSize(percent: 200))
+        #expect(largest.imageHeight(panelTallest: .infinity, restOfCard: 900, pictures: 1) == 560)
+    }
+
+    // Generated cases, seeded so a failure reproduces: every size, panel's
+    // tallest, rest of the card and count of pictures.
+    @Test(
+        "a picture never shows past what the size asks, nor under its height at 100% from 100% up, and lets its whole card fit whenever it shows above that height",
+        .bug(id: 673))
+    func thePicturesRuleOverGeneratedCases() {
+        var generator = SeededGenerator(seed: 673)
+        for _ in 0..<2_000 {
+            let size = CardSize.steps[Int.random(in: 0..<CardSize.steps.count, using: &generator)]
+            let tallest = Double.random(in: 200...1_400, using: &generator).rounded()
+            let rest = Double.random(in: 0...1_400, using: &generator).rounded()
+            let pictures = Int.random(in: 1...2, using: &generator)
+            let height = size.imageHeight(panelTallest: tallest, restOfCard: rest, pictures: pictures)
+            let asked = size.imageHeightLimit(panelTallest: tallest)
+            let floor = CardSize.normal.imageHeightLimit(panelTallest: tallest)
+            let label = "\(size.percent)% in \(tallest) pt, rest \(rest) pt, \(pictures) pictures: \(height) pt"
+
+            #expect(height <= asked, "\(label)")
+            if size.percent >= 100 {
+                #expect(height >= floor, "\(label)")
+            } else {
+                #expect(height == asked, "\(label)")
+            }
+            if height > floor {
+                #expect(rest + Double(pictures) * height <= tallest + 1e-9, "\(label)")
+            }
+            if rest + Double(pictures) * asked <= tallest - 1e-9 {
+                #expect(height == asked, "\(label)")
+            }
+        }
+    }
+
     @Test(
         "an image takes less of the width it's offered below 100%, and all of it from 100% up",
         arguments: [(80, 288.0), (90, 324), (100, 360), (150, 360), (200, 360)])
@@ -200,5 +294,23 @@ struct AppSizeTests {
         #expect(largest.largestFitting(welcome, within: Self.smallScreen).percent == 140)
         #expect(CardSize.normal.largestFitting(welcome, within: Self.smallScreen) == .normal)
         #expect(largest.largestFitting(welcome, within: WindowArea(width: 500, height: 400)).percent == 80)
+    }
+}
+
+/// SplitMix64: numbers that look random, the same for the same seed in
+/// every run.
+private struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: Int) {
+        state = UInt64(truncatingIfNeeded: seed)
+    }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
     }
 }

@@ -180,6 +180,12 @@ extension Card {
         }
     }
 
+    /// How many pictures the card has: none, one, or one on each side, which
+    /// share the room the review panel leaves them (ADR 0057).
+    public var pictureCount: Int {
+        CardSide.allCases.count(where: { image(on: $0) != nil })
+    }
+
     /// The sound on `side`, or nil for none.
     public func sound(on side: CardSide) -> SoundName? {
         switch side {
