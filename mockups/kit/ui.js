@@ -528,12 +528,19 @@
    * carry no images, so it draws a stand-in where one goes; a page that
    * publishes a mock with the decks' pictures, small, sets `FichaPictures`
    * (each deck's id to its cards' image URLs, in the deck's order), and then
-   * it draws the card's own. `className` sizes it where it goes.
+   * it draws the card's own. `className` sizes it where it goes, and
+   * `maxHeight`, in points at 100%, where the review panel gives it one.
    */
-  function CardPicture({ card, className = 'card-picture' } = {}) {
+  function CardPicture({ card, className = 'card-picture', maxHeight = null } = {}) {
     const src = card && root.FichaPictures && (root.FichaPictures[card.deckId] || [])[card.order];
-    if (src) return html`<img className=${`${className} real`} src=${src} alt="The card's image" />`;
-    return html`<div className=${className} role="img" aria-label="The card's image">Image</div>`;
+    // The review panel gives the picture its tallest (ADR 0057); the stand-in
+    // keeps its 4:3 shape within it.
+    const fit = maxHeight == null ? undefined : { maxHeight: `${maxHeight}px`, maxWidth: `${(maxHeight * 4) / 3}px` };
+    if (src) {
+      const real = maxHeight == null ? undefined : { maxHeight: `${maxHeight}px` };
+      return html`<img className=${`${className} real`} src=${src} style=${real} alt="The card's image" />`;
+    }
+    return html`<div className=${className} style=${fit} role="img" aria-label="The card's image">Image</div>`;
   }
 
   /**
@@ -597,6 +604,19 @@
     const moreOpen = useRef(false);
     moreOpen.current = more;
     const field = useRef(null);
+    // The card as the panel shows it once flipped, with its picture at no
+    // height, hidden, which the panel measures to give the picture the room
+    // its text leaves (ADR 0057), as the app's `measuredRest(of:_:isNew:isAhead:in:)`;
+    // and its height, for the card it's of, at 100%.
+    const restRef = useRef(null);
+    const [rest, setRest] = useState(null);
+    useLayoutEffect(() => {
+      const copy = restRef.current;
+      if (!copy) return;
+      // With the panel's margins, 20 points above and below.
+      const measured = { cardId: copy.dataset.card, height: copy.offsetHeight + 40 };
+      if (!rest || rest.cardId !== measured.cardId || rest.height !== measured.height) setRest(measured);
+    });
     const buttons = FACES[face] || FACES.new;
     // The keys read the face's buttons, which the bar above can change.
     const faceButtons = useRef(buttons);
@@ -756,14 +776,20 @@
       </form>`;
     } else if (!panel.flipped) {
       controls = html`<div className="flip-row"><${Button} prominent title="Flip" k="space" onClick=${() => app.flip()} /></div>`;
-    } else if (face === 'new') {
-      controls = html`<div className="ratings controls" style=${{ '--count': buttons.length }}>
-        ${buttons.map((b) => html`<${Button} key=${b.g} wide prominent=${b.prominent} yellow=${b.yellow}
-          title=${isNew ? b.first : b.name} k=${b.key} onClick=${() => app.rate(b.g)} />`)}
-      </div>`;
     } else {
+      controls = ratings();
+    }
+    // The answer buttons, as they show once the card is flipped, and in the
+    // hidden copy the panel measures.
+    function ratings() {
+      if (face === 'new') {
+        return html`<div className="ratings controls" style=${{ '--count': buttons.length }}>
+          ${buttons.map((b) => html`<${Button} key=${b.g} wide prominent=${b.prominent} yellow=${b.yellow}
+            title=${isNew ? b.first : b.name} k=${b.key} onClick=${() => app.rate(b.g)} />`)}
+        </div>`;
+      }
       const previews = E.preview(card, state.now, app.scheduler);
-      controls = html`<div className="ratings controls" style=${{ '--count': buttons.length }}>
+      return html`<div className="ratings controls" style=${{ '--count': buttons.length }}>
         ${buttons.map(
           (b) => html`<div className="rating" key=${b.g}>
             <span className="ivl">${E.formatInterval(previews[b.g].wait)}</span>
@@ -771,29 +797,52 @@
           </div>`,
         )}</div>`;
     }
+    // The picture's height, the same on the front and once flipped, from the
+    // panel's tallest, the size and the rest of the card (ADR 0057), at 100%,
+    // since the panel's zoom grows it.
+    const pictureMax = card.picture
+      ? E.pictureHeight(
+          state.size,
+          maxHeight * zoom,
+          rest && rest.cardId === card.id ? rest.height * zoom : 0,
+          1,
+        ) / zoom
+      : null;
     // The card's upper side: beside the icons, or, with a picture, under
     // them, so the picture centers in the panel's width, as the app has it (#642).
-    const upper = html`${card.picture && html`<${CardPicture} card=${card} />`}
+    const upperOf = (picture) => html`${card.picture && picture}
       ${card.front && html`<div className="upper">${card.front}</div>`}`;
-    return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}
-      onPointerDown=${() => app.touch()}>
-      <div className="sides">
-      <div className="header">
+    const upper = upperOf(html`<${CardPicture} card=${card} maxHeight=${pictureMax} />`);
+    const header = (upperSide) => html`<div className="header">
         <div className="lead">
           ${face === 'today' && html`<div className="topline">
             <${Capsule}>${deck.emoji} ${deck.name}</${Capsule}>
             ${card.tags.map((t) => html`<${Capsule} key=${t}>${t}</${Capsule}>`)}
             ${isNew && html`<${Capsule} tint>New</${Capsule}>`}
           </div>`}
-          ${!card.picture && upper}
+          ${!card.picture && upperSide}
         </div>
         <div className="icons">${icons}</div>
-      </div>
+      </div>`;
+    const lower = html`<div className="lower"><${Divider} /><div className="text">${card.back}</div></div>`;
+    // The copy the panel measures: the flipped card, its picture keeping its
+    // place with no height, the panel's margins included.
+    const restUpper = upperOf(html`<div className="picture-place" />`);
+    const restCopy = html`<div className="panel-rest" aria-hidden="true" ref=${restRef} data-card=${card.id}>
+      ${header(restUpper)}
+      ${card.picture && html`<div className="upper-side">${restUpper}</div>`}
+      ${lower}
+      ${ratings()}
+    </div>`;
+    return html`<div className=${cls} style=${style} role="dialog" aria-label="Review" ...${hover}
+      onPointerDown=${() => app.touch()}>
+      <div className="sides">
+      ${header(upper)}
       ${card.picture && html`<div className="upper-side">${upper}</div>`}
-      ${panel.flipped &&
-      html`<div className="lower"><${Divider} /><div className="text">${card.back}</div></div>`}
+      ${panel.flipped && lower}
       </div>
       ${controls}
+      ${restCopy}
       ${moreMenu}${toast}
     </div>`;
   }

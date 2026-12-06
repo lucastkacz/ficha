@@ -43,6 +43,8 @@ struct ReviewPanelView: View {
     /// panel's window clips its content to it, which matches the glass while
     /// the glass is the view's outermost modifier.
     static let cornerRadius: CGFloat = 24
+    /// The panel's margin around what it shows, on each side.
+    private static let margin: CGFloat = 20
 
     /// The note the panel offers to flag a card forgotten often with, which
     /// says how many times Lucas forgot it, and back first when it was that
@@ -90,8 +92,10 @@ struct ReviewPanelView: View {
     /// Opens the Cards window on one of Ficha's decks with How fast?, as its
     /// Add Deck… does, as the panel closes.
     var addFichaDeck: (FichaDeck) -> Void = { _ in }
-    /// The tallest a side's image shows.
-    private var imageHeight: CGFloat { appSize.imageHeightLimit(panelTallest: maximumHeight) }
+    /// The height of the card the panel shows, as the panel would show it
+    /// once flipped, but its pictures, which the panel measures to give its
+    /// pictures the room it leaves (ADR 0057), and the card and way it's of.
+    @State private var restOfCard: RestOfCard?
     /// The panel's width: as the app's size says, up to its screen's.
     private var panelWidth: CGFloat { CGFloat(appSize.panelWidth(within: Double(maximumWidth))) }
     /// The widest the answer buttons and the writing fields show: the inside
@@ -156,7 +160,7 @@ struct ReviewPanelView: View {
                     panel.state.offerFichaDecks(read)
                 }
             }
-            .padding(20)
+            .padding(Self.margin)
             .frame(width: panelWidth, alignment: .leading)
         }
         .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius, style: .continuous))
@@ -281,9 +285,12 @@ struct ReviewPanelView: View {
                     closeButton(closeByLucas)
                 }
             }
-        case .upperSide(let card, let way, _, let isAhead):
+        case .upperSide(let card, let way, let isNew, let isAhead):
             sides(of: card, way, showingLowerSide: false, buttons: .forTheCard, in: panel) {
                 marks(way, isAhead: isAhead)
+            }
+            .background(alignment: .top) {
+                measuredRest(of: card, way, isNew: isNew, isAhead: isAhead, in: panel)
             }
             HStack {
                 Spacer()
@@ -299,7 +306,12 @@ struct ReviewPanelView: View {
             sides(of: card, way, showingLowerSide: true, buttons: .forTheCard, in: panel) {
                 marks(way, isAhead: isAhead)
             }
+            .background(alignment: .top) {
+                measuredRest(of: card, way, isNew: isNew, isAhead: isAhead, in: panel)
+            }
             answerButtons(isNew: isNew, in: panel)
+        // The card's pictures keep the height they had before the note, the
+        // card and way's measured rest (ADR 0057).
         case .flagging(let card, let way, let showsLowerSide):
             sides(of: card, way, showingLowerSide: showsLowerSide, buttons: .whileWriting, in: panel) {}
             noteEditor(of: panel)
@@ -636,13 +648,14 @@ struct ReviewPanelView: View {
     /// the picture centers in the panel's width, as its lower side's does,
     /// rather than in what the menu leaves of it (#642).
     private func sides<TopLine: View>(
-        of card: Card, _ way: Way, showingLowerSide: Bool, buttons: TopButtons, in panel: ReviewPanelModel,
+        of card: Card, _ way: Way, showingLowerSide: Bool, buttons: TopButtons, picturesShown: Bool = true,
+        in panel: ReviewPanelModel,
         @ViewBuilder topLine: () -> TopLine
     ) -> some View {
         let line = topLine()
         let room = moreMenu(of: panel).hidden()
-        let upper = upperSide(of: card, way, in: panel)
-        let lower = lowerSide(of: card, way, in: panel)
+        let upper = upperSide(of: card, way, picturesShown: picturesShown, in: panel)
+        let lower = lowerSide(of: card, way, picturesShown: picturesShown, in: panel)
         let bothSides = VStack(alignment: .leading, spacing: 16) {
             upper
             if showingLowerSide {
@@ -729,6 +742,9 @@ struct ReviewPanelView: View {
         /// None, while Lucas writes a note to flag the card, where Esc goes
         /// back to the card.
         case whileWriting
+        /// None, in the hidden copy of the card the panel measures
+        /// (`measuredRest(of:_:isNew:isAhead:in:)`).
+        case measured
     }
 
     /// The ⋯ menu at the panel's top trailing corner, for whoever doesn't
@@ -944,15 +960,57 @@ struct ReviewPanelView: View {
         }
     }
 
+    /// The tallest a side's picture shows on `card`, shown `way`, the same on
+    /// its front and on its back and before the flip and after it: what the
+    /// app's size asks while the whole card fits the panel's tallest, and
+    /// less when it doesn't, as FichaCore works it out from the height of
+    /// the rest of the card, which the panel measures (ADR 0057). Until it's
+    /// measured, what the size asks.
+    private func imageHeight(of card: Card, _ way: Way) -> CGFloat {
+        guard let rest = restOfCard, rest.cardWay == CardWay(cardID: card.id, way: way) else {
+            return appSize.imageHeightLimit(panelTallest: maximumHeight)
+        }
+        let pictures = CardSide.allCases.filter { card.image(on: $0) != nil }.count
+        return appSize.imageHeight(panelTallest: maximumHeight, restOfCard: rest.height, pictures: pictures)
+    }
+
+    /// The card the panel shows as it shows it once flipped, its sides under
+    /// the line at its top and the answer buttons under them, with no
+    /// pictures, which keep their place in their sides with no height,
+    /// hidden, never taking a key or a click, at the width of what the panel
+    /// shows: the panel measures it, with its margins, as the rest of the
+    /// card its pictures leave room to (ADR 0057).
+    private func measuredRest(
+        of card: Card, _ way: Way, isNew: Bool, isAhead: Bool, in panel: ReviewPanelModel
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            sides(of: card, way, showingLowerSide: true, buttons: .measured, picturesShown: false, in: panel) {
+                marks(way, isAhead: isAhead)
+            }
+            answerButtons(isNew: isNew, takingKeys: false, in: panel)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .hidden()
+        .disabled(true)
+        .accessibilityHidden(true)
+        .onGeometryChange(for: CGFloat.self) { geometry in
+            geometry.size.height
+        } action: { height in
+            restOfCard = RestOfCard(cardWay: CardWay(cardID: card.id, way: way), height: height + 2 * Self.margin)
+        }
+    }
+
     /// The side on top, which `way` says, and Lucas sees first: its image,
-    /// fitted to the panel's width and centered in it, above its text, large,
-    /// with its formatting (`SideText`), and its sound's ▶ under them, each
-    /// when it has one.
-    private func upperSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
+    /// fitted to the panel's width, as tall as `imageHeight(of:_:)` lets it,
+    /// and centered in it, above its text, large, with its formatting
+    /// (`SideText`), and its sound's ▶ under them, each when it has one.
+    private func upperSide(
+        of card: Card, _ way: Way, picturesShown: Bool, in panel: ReviewPanelModel
+    ) -> some View {
         let side = way.upperSide
         return VStack(alignment: .leading, spacing: 8) {
             if let image = card.image(on: side) {
-                SideImage(image: panel.state.images[image], maximumHeight: imageHeight)
+                picture(image, of: card, way, shown: picturesShown, in: panel)
             }
             if !card.text(on: side).isEmpty {
                 SideText(text: card.text(on: side), formatting: card.textFormatting(on: side), style: .title)
@@ -964,15 +1022,18 @@ struct ReviewPanelView: View {
     }
 
     /// The other side, under a line, once Lucas flips the card: its image,
-    /// fitted to the panel's width and centered in it, above its text, with
-    /// its formatting, and its sound's ▶ under them, each when it has one.
-    /// Not the card's source, which shows nowhere (#607).
-    private func lowerSide(of card: Card, _ way: Way, in panel: ReviewPanelModel) -> some View {
+    /// fitted to the panel's width, as tall as `imageHeight(of:_:)` lets it,
+    /// and centered in it, above its text, with its formatting, and its
+    /// sound's ▶ under them, each when it has one. Not the card's source,
+    /// which shows nowhere (#607).
+    private func lowerSide(
+        of card: Card, _ way: Way, picturesShown: Bool, in panel: ReviewPanelModel
+    ) -> some View {
         let side = way.lowerSide
         return VStack(alignment: .leading, spacing: 8) {
             Divider()
             if let image = card.image(on: side) {
-                SideImage(image: panel.state.images[image], maximumHeight: imageHeight)
+                picture(image, of: card, way, shown: picturesShown, in: panel)
             }
             if !card.text(on: side).isEmpty {
                 SideText(text: card.text(on: side), formatting: card.textFormatting(on: side), style: .body)
@@ -980,6 +1041,20 @@ struct ReviewPanelView: View {
             if let sound = card.sound(on: side) {
                 soundControls(sound, on: side, in: panel)
             }
+        }
+    }
+
+    /// A side's picture, `image`, as tall as `imageHeight(of:_:)` lets it
+    /// show; or, when it isn't `shown`, its place in its side with no
+    /// height, as the panel measures the rest of the card.
+    @ViewBuilder
+    private func picture(
+        _ image: ImageName, of card: Card, _ way: Way, shown: Bool, in panel: ReviewPanelModel
+    ) -> some View {
+        if shown {
+            SideImage(image: panel.state.images[image], maximumHeight: imageHeight(of: card, way))
+        } else {
+            Color.clear.frame(height: 0)
         }
     }
 
@@ -1001,16 +1076,18 @@ struct ReviewPanelView: View {
     /// since a button takes one key, and Got it's is Space. Key 4 has none, so
     /// it rates nothing (ADR 0039). The note's field never shows with them,
     /// so Space in it types a space.
-    private func answerButtons(isNew: Bool, in panel: ReviewPanelModel) -> some View {
+    private func answerButtons(isNew: Bool, takingKeys: Bool = true, in panel: ReviewPanelModel) -> some View {
         HStack {
             ForEach(AnswerButton.allCases, id: \.self) { button in
-                answerButton(button, isNew: isNew, in: panel)
+                answerButton(button, isNew: isNew, takingKeys: takingKeys, in: panel)
             }
         }
         .frame(maxWidth: controlsWidth)
         .frame(maxWidth: .infinity)
         .background {
-            ForEach(AnswerButton.allCases, id: \.self) { button in
+            // The hidden copy the panel measures takes no key
+            // (`measuredRest(of:_:isNew:isAhead:in:)`).
+            ForEach(takingKeys ? AnswerButton.allCases : [], id: \.self) { button in
                 Button {
                     rate(button.rating, in: panel)
                 } label: {
@@ -1031,7 +1108,9 @@ struct ReviewPanelView: View {
     /// draws Kind of and Got it gray too, and Kind of's title takes the others'
     /// color, since a dark one barely reads on dark gray.
     @ViewBuilder
-    private func answerButton(_ button: AnswerButton, isNew: Bool, in panel: ReviewPanelModel) -> some View {
+    private func answerButton(
+        _ button: AnswerButton, isNew: Bool, takingKeys: Bool, in panel: ReviewPanelModel
+    ) -> some View {
         let label = KeyLabel(title: Self.answerName(of: button, isNew: isNew), key: keyName(of: button.key))
             .frame(maxWidth: .infinity)
         let answer = { rate(button.rating, in: panel) }
@@ -1039,7 +1118,7 @@ struct ReviewPanelView: View {
         case .gotIt:
             Button(action: answer) { label }
                 .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.space, modifiers: [])
+                .keyboardShortcut(takingKeys ? KeyboardShortcut(.space, modifiers: []) : nil)
         case .kindOf:
             Button(action: answer) {
                 if appearsActive {
@@ -1193,6 +1272,14 @@ private struct HeightUpTo: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
+}
+
+/// The height of the rest of a card in the review panel, all the panel
+/// would show of it once flipped but its pictures, its margins included, and
+/// the card and way it's of (ADR 0057).
+private struct RestOfCard: Equatable {
+    let cardWay: CardWay
+    let height: CGFloat
 }
 
 /// A button's title, followed by the key that does the same, small, as the

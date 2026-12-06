@@ -63,21 +63,34 @@ public struct CardSize: Sendable, Hashable {
     }
 
     /// The tallest a side's image shows in the review panel, whose tallest is
-    /// `panelTallest`: a third of that, so a card with an image on each side
-    /// and a line or two of text on each fits without scrolling at 100%, and
-    /// never more than 280 pt, at this size. A card with an image on each side
-    /// may scroll above 100%, but an image never runs past the panel's tallest,
-    /// so all of it can be seen by scrolling.
+    /// `panelTallest`, as this size asks: a third of that, so a card with an
+    /// image on each side and a line or two of text on each fits without
+    /// scrolling at 100%, and never more than 280 pt, at this size, and never
+    /// past the panel's tallest, so all of it can be seen by scrolling. Above
+    /// 100%, the image gives way to its card's text where the card wouldn't
+    /// fit (`imageHeight(panelTallest:restOfCard:pictures:)`).
     public func imageHeightLimit(panelTallest: Double) -> Double {
         min(scaled(min(280, panelTallest / 3)), panelTallest)
     }
 
     /// The tallest a side's picture shows in the review panel, whose tallest
-    /// is `panelTallest`, on a card with `pictures` pictures, one or one on
+    /// is `panelTallest`, on a card with `pictures` pictures, one, or one on
     /// each side, whose rest, all the panel shows of it once flipped but its
-    /// pictures, takes `restOfCard` (ADR 0057).
+    /// pictures, takes `restOfCard` (ADR 0057): what this size asks
+    /// (`imageHeightLimit(panelTallest:)`) while the whole card fits; when it
+    /// doesn't, the room the rest leaves, shared by its pictures, half each,
+    /// so the picture gives way to the text, which keeps the size the user
+    /// chose; and never under its height at 100% (provisional), past which
+    /// the card scrolls. Under 100%, what this size asks. The floor and the
+    /// share are our own.
     public func imageHeight(panelTallest: Double, restOfCard: Double, pictures: Int) -> Double {
-        imageHeightLimit(panelTallest: panelTallest)
+        let asked = imageHeightLimit(panelTallest: panelTallest)
+        guard percent > 100, pictures > 0 else {
+            return asked
+        }
+        let floor = CardSize.normal.imageHeightLimit(panelTallest: panelTallest)
+        let room = (panelTallest - restOfCard) / Double(pictures)
+        return max(floor, min(asked, room))
     }
 
     /// The widest a side's image shows when it's offered `offered`: the image
