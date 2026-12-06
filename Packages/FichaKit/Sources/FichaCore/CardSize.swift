@@ -91,8 +91,8 @@ public struct CardSize: Sendable, Hashable {
             return asked
         }
         let floor = CardSize.normal.imageHeightLimit(panelTallest: panelTallest)
-        let room = ((panelTallest - restOfCard) / Double(pictures)).rounded(.down)
-        return max(floor, min(asked, room))
+        let room = (panelTallest - restOfCard) / Double(pictures)
+        return max(floor, room >= asked ? asked : room.rounded(.down))
     }
 
     /// The widest a side's image shows when it's offered `offered`: the image

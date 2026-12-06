@@ -1169,7 +1169,8 @@
     const at100 = Math.min(Math.min(280, panelTallest / 3), panelTallest);
     const asked = Math.min((Math.min(280, panelTallest / 3) * size) / 100, panelTallest);
     if (size <= 100 || pictures < 1) return asked;
-    return Math.max(at100, Math.min(asked, Math.floor((panelTallest - restOfCard) / pictures)));
+    const room = (panelTallest - restOfCard) / pictures;
+    return Math.max(at100, room >= asked ? asked : Math.floor(room));
   }
 
   root.FichaEngine = {
