@@ -72,6 +72,14 @@ public struct CardSize: Sendable, Hashable {
         min(scaled(min(280, panelTallest / 3)), panelTallest)
     }
 
+    /// The tallest a side's picture shows in the review panel, whose tallest
+    /// is `panelTallest`, on a card with `pictures` pictures, one or one on
+    /// each side, whose rest, all the panel shows of it once flipped but its
+    /// pictures, takes `restOfCard` (ADR 0057).
+    public func imageHeight(panelTallest: Double, restOfCard: Double, pictures: Int) -> Double {
+        imageHeightLimit(panelTallest: panelTallest)
+    }
+
     /// The widest a side's image shows when it's offered `offered`: the image
     /// shrinks below 100% with the rest of the card, in a panel that stays
     /// 400 pt wide, and doesn't grow past what it's offered above it.
