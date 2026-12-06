@@ -89,7 +89,7 @@ _Avoid_: tile, complication
 
 **Review**:
 One pass over one card: the user sees its front, or back first its back, flips it to check the other side, and rates it.
-_Avoid_: answer, attempt, study
+_Avoid_: attempt, study, answer, but as Statistics' label for reviews
 
 **Rating**:
 How well the user says they knew a card in a review, kept as one of Anki's four: again, hard, good or easy. Hard means they remembered it, with effort; only again means they didn't. The review panel shows three buttons, Forgot for again, Kind of for hard and Got it for good; easy comes only from Anki.
@@ -121,7 +121,7 @@ _Avoid_: correct
 
 **Forgotten often**:
 A card with eight lapses, or as many as the user set, since its front or back last changed, counting each way apart. The review panel offers to flag it, so it gets fixed, unless the user turned that off.
-_Avoid_: leech, hard card
+_Avoid_: leech, hard card, but in Hardest cards
 
 **Standing**:
 Where a card stands, the first of these that holds: set aside on its own; flagged, waiting to be fixed; set aside with every deck it's in; or in the user's reviews: new, in its learning or relearning steps, or graduated, until it's due. Out of their reviews, a card keeps its progress, or stays new, and returns to them that way.
@@ -142,7 +142,7 @@ Taking a card out of Ficha for good, with its review log, which setting it aside
 _Avoid_: remove, erase
 
 **Import**:
-Bringing cards into Ficha: a deck's, from its `.ficha` file, after Open Deck…, a double-click in Finder or Add Deck… on one of Ficha's decks; or a text file's, or pasted text's, into a deck the user has, with Import Cards… among the deck's actions, which shows them as cards before they come in, the first two columns their front and back (ADR 0058). Those that repeat none of the user's come in as new, and the rest are skipped. Zips and Anki's packages don't come in (ADR 0041).
+Bringing cards into Ficha: a deck's, from its `.ficha` file, after Open Deck…, a double-click in Finder or Add Deck… on one of Ficha's decks; or a text file's, or pasted text's, into a deck the user has, with Import Cards… among the deck's actions, which shows them as cards before they come in, the first two columns their front and back (ADR 0058). Those that repeat none of the user's come in as new, and the rest are skipped. Other zips and Anki's packages don't come in (ADR 0041).
 _Avoid_: load, refine
 
 **Duplicate**:
@@ -271,11 +271,11 @@ _Avoid_: history, session log
 ### Statistics
 
 **Statistics**:
-The window that tells the user how they're doing, for all of Ficha or one deck they pick: four numbers, the calendar, the hardest cards, and the list of every card with its numbers, where a click shows the card whole (ADR 0058). Statistics… opens it, from the menu bar's menu and among a deck's actions. Its four numbers are the cards seen, those with a review; the reviews, which it calls answers (provisional word); the share remembered; and the days with a review, by Ficha's day. Each device works them out from the review log.
+The window that tells the user how they're doing, for all of Ficha or one deck they pick: four numbers, the calendar, the hardest cards, and the list of every card with its numbers, where a click shows the card whole (ADR 0058). Statistics… opens it, from the menu bar's menu and among a deck's actions. Its four numbers are the cards met, those with a review, which it labels cards seen; the reviews, which it labels answers; the share remembered; and the days with a review, by Ficha's day. Each device works them out from the review log.
 _Avoid_: stats page, dashboard, insights
 
 **Remembered**:
-The share of the user's reviews of cards already met, a new card's first review left out, that they didn't rate again, as Statistics shows it (provisional rule). Not the desired retention, which the user sets.
+The share of the user's reviews of cards already met that they didn't rate again, as Statistics shows it; a new card's first review isn't one of them (provisional rule). Not the desired retention, which the user sets.
 _Avoid_: retention, accuracy, success rate
 
 **Calendar**:
@@ -283,7 +283,7 @@ Statistics' drawing of the last weeks, a cell for each of Ficha's days, greener 
 _Avoid_: heatmap, streak, activity
 
 **Hardest cards**:
-The cards with the most answers of Forgot, of which Statistics shows the first five: reviews rated again of a card already met, in its learning steps too, so more than its lapses, and never a new card's first review (provisional rule). Not a card forgotten often, which the review panel offers to flag.
+The five cards Statistics shows with the most reviews rated again, which the review panel's Forgot gives. A review of a card in its learning steps counts too, so more than the card's lapses, and a new card's first review never does (provisional rule). Not the cards of highest difficulty, nor a card forgotten often, which the review panel offers to flag.
 _Avoid_: leech, difficult card, worst cards
 
 ### Backups
