@@ -63,7 +63,8 @@ import SwiftUI
 /// above its cards, and one of Ficha's in the grid's place; Description… in a
 /// deck's menu edits it in place, and Share Deck… opens macOS's Share menu on
 /// the deck's `.ficha`, ending in Save to File… (`DeckMenu.swift`,
-/// `ShareDeck.swift`). The grid lists the cards in the order they came in. He
+/// `ShareDeck.swift`); its Statistics… opens the Statistics window on the
+/// deck (`App/Statistics/`). The grid lists the cards in the order they came in. He
 /// edits a card right there, in fields that take the detail's place while the
 /// sidebar and the grid wait. He selects several tiles with ⌘ or Shift, as in
 /// the Finder, or all of them with Select All, ⌘A, and then the detail says how

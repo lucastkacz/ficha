@@ -1,5 +1,6 @@
 import FichaCore
 import Foundation
+internal import GRDB
 
 /// The Statistics window while it's open (ADR 0058): what its pop-up picked,
 /// All decks or one of the user's decks, the decks it offers, as the Cards
@@ -14,8 +15,6 @@ import Foundation
 /// whenever the window asks: as it opens, and again on each of the engine's
 /// changes, such as a review logged, by the engine's time, by Ficha's days
 /// as the settings that decide progress start them.
-///
-/// A stub until #675 fills it: it reads nothing yet.
 public struct StatisticsState: Sendable {
     /// What the window's pop-up picks: every deck, or one.
     public enum Pick: Sendable, Hashable {
@@ -102,21 +101,26 @@ public struct StatisticsState: Sendable {
     public private(set) var chosenCard: CardLine?
     /// Why the last read failed, while it did, which the window says.
     public private(set) var failure: EngineError?
-    /// The deck the window was asked to open on, or nil for All decks.
-    let deckAskedFor: String?
     let engine: Engine
 
+    /// The window on `engine`, picking the deck `deck`, by its whole name,
+    /// or All decks when it's nil.
     init(engine: Engine, on deck: String?) {
         self.engine = engine
-        deckAskedFor = deck
+        picked = deck.map(Pick.deck) ?? .allDecks
     }
 
     /// What the pop-up offers, in its order: All decks, then each of
     /// `decks`.
-    ///
-    /// A stub until #675 fills it: it offers All decks alone.
     public var pickable: [Pick] {
-        [.allDecks]
+        [.allDecks] + decks.map(Pick.deck)
+    }
+
+    /// Whether what's picked has no review yet, as last read, so its
+    /// numbers are zero and the window says they fill in as the user
+    /// answers cards.
+    public var hasNoReview: Bool {
+        numbers.reviews == 0
     }
 
     /// The card Open in Cards opens the Cards window on, the chosen card,
@@ -136,19 +140,70 @@ public struct StatisticsState: Sendable {
     public mutating func choose(_ cardID: Int64?) {}
 
     /// Picks `pick` in the pop-up, and reads what it shows.
-    ///
-    /// A stub until #675 fills it: it picks nothing.
-    public mutating func pick(_ pick: Pick) {}
+    public mutating func pick(_ pick: Pick) {
+        picked = pick
+        read()
+    }
 
     /// Reads the decks and what's picked shows again, from the cards and the
     /// review log as they are, at the engine's time, falling back to All
-    /// decks when the deck picked is gone.
-    ///
-    /// A stub until #675 fills it: it reads nothing.
-    public mutating func read() {}
+    /// decks when the deck picked is gone. When they can't be read, what the
+    /// window shows stays as it was, and `failure` says why.
+    public mutating func read() {
+        let reading: StatisticsReading
+        do throws(EngineError) {
+            reading = try engine.readStatistics()
+        } catch {
+            failure = error
+            return
+        }
+        failure = nil
+        decks = reading.decks
+        if case .deck(let deck) = picked, !decks.contains(deck) {
+            picked = .allDecks
+        }
+        numbers = Statistics.numbers(
+            of: reading.log, cards: cardIDs(of: reading.cards), calendar: engine.calendar,
+            dayStartsAtHour: reading.dayStartsAtHour)
+    }
+
+    /// The ids of the cards of what's picked among `cards`: every card in
+    /// All decks, and in a deck those whose home it is and those also in it
+    /// (#622).
+    private func cardIDs(of cards: [Card]) -> Set<Int64> {
+        switch picked {
+        case .allDecks: Set(cards.map(\.id))
+        case .deck(let deck): Set(cards.filter { $0.decks.contains(deck) }.map(\.id))
+        }
+    }
+}
+
+/// What the Statistics window reads, in one read, so its decks, its cards
+/// and their review log agree.
+struct StatisticsReading: Sendable {
+    /// The decks `Engine.decks()` lists, by their whole names, in its order.
+    let decks: [String]
+    /// Every card on this device.
+    let cards: [Card]
+    /// Every review and placement.
+    let log: [ReviewLogEntry]
+    /// The hour Ficha's day starts at, as the settings that decide progress
+    /// say.
+    let dayStartsAtHour: Int
 }
 
 extension Engine {
+    /// The decks, the cards, the review log and the hour Ficha's day starts
+    /// at, as the Statistics window reads them, in one read.
+    func readStatistics() throws(EngineError) -> StatisticsReading {
+        try read { db in
+            let cards = try allCards(in: db)
+            return StatisticsReading(
+                decks: try listedDeckNames(of: OwnDecks(in: db), livedInBy: cards, in: db), cards: cards,
+                log: try logEntries(in: db), dayStartsAtHour: try FichaData.progressSettings(in: db).dayStartsAtHour)
+        }
+    }
+
     /// Opens the Statistics window on the deck `deck`, by its whole name, as
     /// a deck's Statistics… does, or on All decks when it's nil, as the
     /// menu's Statistics… does. It reads once the window asks

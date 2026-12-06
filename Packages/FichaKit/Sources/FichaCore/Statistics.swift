@@ -16,12 +16,47 @@ public enum Statistics {
     /// of those, and the Ficha's days with a review. A way's first review,
     /// "New to me", which met it, isn't one of a way already met. Entries of
     /// other cards, and placements, count for nothing.
-    ///
-    /// A stub until #675 fills it: it counts nothing yet.
     public static func numbers(
         of log: [ReviewLogEntry], cards: Set<Int64>, calendar: Calendar, dayStartsAtHour: Int
     ) -> StatisticsNumbers {
-        .zero
+        let entries = log.filter { cards.contains($0.cardID) }
+        let firstReviews = wayFirstReviews(in: entries)
+        var seen: Set<Int64> = []
+        var days: Set<Date> = []
+        var reviews = 0
+        var remembered = 0
+        var rememberedOf = 0
+        for (index, entry) in entries.enumerated() {
+            guard case .review(let rating) = entry.kind else { continue }
+            reviews += 1
+            seen.insert(entry.cardID)
+            days.insert(calendar.startOfFichasDay(for: entry.answeredAt, startingAt: dayStartsAtHour))
+            guard !firstReviews.contains(index) else { continue }
+            rememberedOf += 1
+            if rating != .again {
+                remembered += 1
+            }
+        }
+        return StatisticsNumbers(
+            cardsSeen: seen.count, reviews: reviews, remembered: remembered, rememberedOf: rememberedOf,
+            days: days.count)
+    }
+
+    /// The places in `entries` of each way's first review, "New to me",
+    /// which met it: the way's first entry, as the scheduler replays its log
+    /// (`ReviewLogEntry.precedes(_:)`), when that entry is a review. A way
+    /// whose first entry is a placement, which an import gave it with the
+    /// other app's progress, was met there, so none of its reviews is its
+    /// first.
+    static func wayFirstReviews(in entries: [ReviewLogEntry]) -> Set<Int> {
+        var firstEntries: [CardWay: Int] = [:]
+        for (index, entry) in entries.enumerated() {
+            if let first = firstEntries[entry.cardWay], entries[first].precedes(entry) {
+                continue
+            }
+            firstEntries[entry.cardWay] = index
+        }
+        return Set(firstEntries.values.filter { !entries[$0].isPlacement })
     }
 }
 
@@ -54,9 +89,7 @@ public struct StatisticsNumbers: Sendable, Equatable {
     /// The share remembered, from 0 to 1, `remembered` out of
     /// `rememberedOf`, or nil while there's no review of a way already met,
     /// which the window shows as a dash.
-    ///
-    /// A stub until #675 fills it: it's nil yet.
     public var rememberedShare: Double? {
-        nil
+        rememberedOf == 0 ? nil : Double(remembered) / Double(rememberedOf)
     }
 }

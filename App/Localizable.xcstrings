@@ -41,6 +41,9 @@
         }
       }
     },
+    "%@ remembered" : {
+      "comment" : "What VoiceOver says of the Statistics window's third number: the share of answers to cards already met that weren't Forgot, like “83% remembered”."
+    },
     "%@ shows you cards only while it's open. You can change this later in Settings." : {
       "comment" : "On the Welcome page, under whether the app opens at login. The name is the app's."
     },
@@ -212,6 +215,29 @@
     "%@…" : {
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
+    "%lld answers" : {
+      "comment" : "What VoiceOver says of the Statistics window's second number: the times the user answered a card, in all decks or the deck picked.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld answer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld answers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld cards" : {
       "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
       "localizations" : {
@@ -257,6 +283,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "No card here goes with it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards seen" : {
+      "comment" : "What VoiceOver says of the Statistics window's first number: the cards answered at least once, in all decks or the deck picked.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card seen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards seen"
                 }
               }
             }
@@ -415,6 +464,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days with an answer" : {
+      "comment" : "What VoiceOver says of the Statistics window's fourth number: the days the user answered a card, by Ficha's day, in all decks or the deck picked.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day with an answer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days with an answer"
                 }
               }
             }
@@ -782,6 +854,9 @@
     "Ahead" : {
       "comment" : "A badge on a card the review panel brings before it's due, in a review ahead, and beside such a review in the Cards window's review log."
     },
+    "All decks" : {
+      "comment" : "The first item of the Statistics window's pop-up, above the user's decks: the numbers of every card, each once."
+    },
     "Allow it in System Settings, in Login Items." : {
 
     },
@@ -917,6 +992,9 @@
     },
     "Answer" : {
       "comment" : "For VoiceOver, the Cards window's chart: what Lucas answered, which colors each point."
+    },
+    "Answers" : {
+      "comment" : "In the Statistics window, under the number of times the user answered a card, in all decks or the deck picked."
     },
     "Apps using the microphone" : {
       "comment" : "In Diagnostics: which apps use a microphone."
@@ -1104,6 +1182,9 @@
     },
     "Cards per appearance" : {
       "comment" : "Settings, under Interruptions: how many cards the review panel brings each time."
+    },
+    "Cards seen" : {
+      "comment" : "In the Statistics window, under the number of cards answered at least once, in all decks or the deck picked."
     },
     "Cards to sync" : {
       "comment" : "Settings, under Sync: the choice of which cards sync."
@@ -1482,6 +1563,9 @@
     },
     "Created" : {
       "comment" : "In the Cards window's detail: when the card was made."
+    },
+    "Days" : {
+      "comment" : "In the Statistics window, under the number of days the user answered a card, by Ficha's day, in all decks or the deck picked."
     },
     "Deck" : {
       "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it."
@@ -2979,6 +3063,12 @@
     "Relearning steps" : {
       "comment" : "Settings, under Advanced: the header of the relearning steps."
     },
+    "Remembered" : {
+      "comment" : "In the Statistics window, under the share of answers to cards already met that weren't Forgot, or under a dash while there's none."
+    },
+    "Remembered: no answer to count yet" : {
+      "comment" : "What VoiceOver says of the Statistics window's third number, a dash, while no answer to a card already met counts for the share remembered."
+    },
     "Remove Image" : {
       "comment" : "The button that removes the image on a side of a card."
     },
@@ -3193,6 +3283,15 @@
     "Start the day at %@" : {
       "comment" : "Settings, under Interruptions: the button under the bar of the app's day that starts the day at the hour the active hours end at, as Advanced's Next day starts at does."
     },
+    "Statistics" : {
+      "comment" : "The Statistics window's title."
+    },
+    "Statistics of" : {
+      "comment" : "The label of the Statistics window's pop-up, which VoiceOver says: whose numbers the window shows, all decks or one."
+    },
+    "Statistics…" : {
+      "comment" : "A menu item that opens the Statistics window, with the numbers of the user's answers, in all decks or one.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens the Statistics window on the deck, with the numbers of its cards' answers."
+    },
     "Steady" : {
       "comment" : "A pace in How fast? and in Settings' Pace tab, the one Ficha starts at: 2 new cards a day."
     },
@@ -3355,6 +3454,9 @@
     },
     "These decks come with %@, ready to start. Pick a category, or make your own deck." : {
       "comment" : "On the Welcome page, under What do you want to remember? and over the folders of the decks that come with the app, which it calls categories, while it offers one of those decks. The name is the app's."
+    },
+    "These fill in as you answer cards." : {
+      "comment" : "A line under the Statistics window's four numbers while what its pop-up picked, all decks or one, has no answer yet, so each number is zero."
     },
     "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends all your cards to your iCloud." : {
       "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends every card."

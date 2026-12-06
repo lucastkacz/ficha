@@ -434,6 +434,13 @@
     deckCards(id) {
       return this.state.cards.filter((c) => c.deckId === id || (c.alsoIn || []).includes(id));
     }
+    /**
+     * The Statistics window's four numbers of the deck `id`, its cards in it
+     * too (#622), or, when it's null, of every card, each once (#675).
+     */
+    statistics(id) {
+      return statisticsNumbers(id == null ? this.state.cards : this.deckCards(id), this.settings);
+    }
     /** Every deck a card is in, its home first (#622). */
     cardDecks(card) {
       return [card.deckId, ...(card.alsoIn || [])];
@@ -1156,6 +1163,37 @@
     }
   }
 
+  /**
+   * The Statistics window's four numbers (ADR 0058, #675), as FichaCore's
+   * `Statistics.numbers` sums them, over `cards`' review logs, each card
+   * once: the cards with an answer, every answer, the answers to a card
+   * already met that weren't Forgot (g 1), out of all of those, a card's
+   * first answer, "New to me", left out, and Ficha's days with an answer,
+   * which start at the hour `s.dayStartsAtHour`. The toy's cards go one
+   * way and come with no placement, so a card's first log entry is its
+   * first review.
+   */
+  const statisticsNumbers = (cards, s = SETTINGS) => {
+    const days = new Set();
+    let cardsSeen = 0;
+    let reviews = 0;
+    let remembered = 0;
+    let rememberedOf = 0;
+    for (const card of cards) {
+      const log = card.reviewLog || [];
+      if (log.length) cardsSeen++;
+      log.forEach((entry, i) => {
+        reviews++;
+        days.add(startOfDay(entry.t, s));
+        if (i === 0) return;
+        rememberedOf++;
+        if (entry.g !== 1) remembered++;
+      });
+    }
+    return { cardsSeen, reviews, remembered, rememberedOf, days: days.size,
+      rememberedShare: rememberedOf ? remembered / rememberedOf : null };
+  };
+
   root.FichaEngine = {
     MINUTE,
     HOUR,
@@ -1176,6 +1214,7 @@
     startOfDay,
     seeded,
     pretendRating,
+    statisticsNumbers,
     ToyFicha,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

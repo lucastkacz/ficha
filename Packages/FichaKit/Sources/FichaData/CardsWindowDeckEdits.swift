@@ -41,7 +41,7 @@ extension CardsWindowState.DeckMenu {
     public var items: [CardsWindowState.DeckMenuItem] {
         let rename: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.rename, .moveToFolder] : []
         let delete: [CardsWindowState.DeckMenuItem] = offersRenameAndDelete ? [.delete] : []
-        return [.setAside] + rename + [.color, .emoji, .description, .shareDeck] + delete
+        return [.setAside] + rename + [.color, .emoji, .description, .shareDeck, .statistics] + delete
     }
 }
 

@@ -324,6 +324,14 @@
   }
   .cards .description-edit .refusal { color: var(--red); font-size: var(--text-callout); }
   .cards .description-edit .row-actions { justify-content: flex-end; }
+  /* The Statistics window (ADR 0058, #675): a pop-up, All decks or a deck, and four numbers, each big over its name. */
+  .stats { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+  .stats .stats-pick { align-self: flex-start; font: inherit; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
+  .stats .stats-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stats .stats-nums > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 10px; background: var(--fill); }
+  .stats .stats-nums b { font-size: var(--text-title); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--label); }
+  .stats .stats-nums span { font-size: var(--text-callout); color: var(--secondary-label); text-align: center; }
+  .stats .empty { margin: 0; font-size: var(--text-callout); color: var(--secondary-label); }
   /* Share Deck…'s menu, macOS's Share menu, ending in the app's own Save to File… (#557). */
   .cards .share-anchor { position: relative; }
   .share-menu {
@@ -481,7 +489,8 @@
    * comes in, with no Import or Export (#542); a deck's description,
    * Description… and Share Deck…'s menu (#557); a card in several decks,
    * which lists in each and whose detail names them, with Add to Deck… in
-   * its detail (#622). And, as before,
+   * its detail (#622); the Statistics window, from the menu and from a
+   * deck's Statistics…, with its pop-up and four numbers (#675). And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
    * A deck's bar says, under its name, whether the deck is in the user's
    * reviews, after a green dot, or set aside, with Set Aside, or Put Back,
@@ -1188,7 +1197,7 @@
     </div></div>`;
   }
 
-  function CardsWindow({ app, state, request, ...win }) {
+  function CardsWindow({ app, state, request, onStatistics, ...win }) {
     // The queue's decks with cards, in its order, then the decks with none
     // yet, by name, then those set aside, as the app's Your Decks lists them.
     const queued = app.state.queue.map((id) => app.deck(id)).filter((d) => !d.setAside);
@@ -1429,6 +1438,7 @@
                     ${['AirDrop', 'Messages', 'Mail', 'Save to File…'].map((s) => html`<button type="button" role="menuitem" key=${s}
                       className=${s === 'Save to File…' ? 'save' : ''} onClick=${() => setSharing(null)}>${s}</button>`)}
                   </div>`}</span>`}
+                ${onStatistics && html`<${Button} title="Statistics…" onClick=${() => onStatistics(deck.id)} />`}
               </div>
               ${deck.setAside && html`<p className="deck-aside-note">${Icon.setAside(13)}Set aside. Ficha doesn't show these cards. Their progress is kept.</p>`}
               ${status.empty ? html`<div className="empty-place"><h3>No cards in ${deck.name}</h3><p className="sub">Add its first card.</p>
@@ -1517,6 +1527,42 @@
         </div></div>`}
         ${form && html`<${CardForm} app=${app} decks=${yours} deckId=${deck.added ? deck.id : (yours[0] || deck).id}
           onClose=${() => setForm(false)} />`}
+      </div>
+    </${Window}>`;
+  }
+
+  // ---------------------------------------------------------------------
+  // StatisticsWindow: all of Ficha, or one deck (ADR 0058, #675). A
+  // pop-up at its top picks All decks or a deck the user added, and four
+  // numbers of what's picked, as FichaCore's Statistics.numbers sums them
+  // (the toy's `statistics`): cards seen, answers, remembered, a dash while
+  // no answer counts for it, and days, by Ficha's day; with no answer yet,
+  // a line under them. A deck's Statistics… opens it on that deck, the
+  // menu's on All decks; a deck picked that's gone goes back to All decks.
+  // ---------------------------------------------------------------------
+  function StatisticsWindow({ app, state, request, ...win }) {
+    const [picked, setPicked] = useState(request ? request.deckId : null);
+    useEffect(() => {
+      if (request) setPicked(request.deckId);
+    }, [request && request.n]);
+    const decks = state.decks.filter((d) => d.added);
+    const shown = decks.find((d) => String(d.id) === String(picked));
+    const n = app.statistics(shown ? shown.id : null);
+    const tiles = [
+      [n.cardsSeen.toLocaleString(), 'Cards seen'],
+      [n.reviews.toLocaleString(), 'Answers'],
+      [n.rememberedShare == null ? '−' : `${Math.round(n.rememberedShare * 100)}%`, 'Remembered'],
+      [n.days.toLocaleString(), 'Days'],
+    ];
+    return html`<${Window} title="Statistics" onClose=${win.onClose} ...${win}>
+      <div className="stats">
+        <select className="stats-pick" aria-label="Statistics of" value=${shown ? String(shown.id) : ''}
+          onChange=${(e) => setPicked(e.target.value || null)}>
+          <option value="">All decks</option>
+          ${decks.map((d) => html`<option key=${d.id} value=${String(d.id)}>${d.name}</option>`)}
+        </select>
+        <div className="stats-nums">${tiles.map(([value, name]) => html`<div key=${name}><b>${value}</b><span>${name}</span></div>`)}</div>
+        ${n.reviews === 0 && html`<p className="empty">These fill in as you answer cards.</p>`}
       </div>
     </${Window}>`;
   }
@@ -1809,16 +1855,18 @@
     welcome: { name: 'Ficha', menus: FICHA_MENUS },
     cards: { name: 'Ficha', menus: FICHA_MENUS },
     settings: { name: 'Ficha', menus: FICHA_MENUS },
+    statistics: { name: 'Ficha', menus: FICHA_MENUS },
     call: { name: 'Call', menus: ['View', 'Window', 'Help'] },
     video: { name: 'Player', menus: ['File', 'View', 'Playback', 'Window', 'Help'] },
   };
-  const FICHA_WINDOWS = ['welcome', 'cards', 'settings'];
+  const FICHA_WINDOWS = ['welcome', 'cards', 'settings', 'statistics'];
 
   function Desktop({ app, state, face, prefs, setPrefs, scenario }) {
     const { w, h, menuBar, notch } = useScreen();
     const [order, setOrder] = useState(scenario === 'welcome' ? ['doc', 'welcome'] : ['doc']);
     const [menu, setMenu] = useState(false);
     const [cardsRequest, setCardsRequest] = useState(null);
+    const [statisticsRequest, setStatisticsRequest] = useState(null);
     const ficha = useRef(null);
     const full = state.suppression === 'fullScreen';
     const free = h - menuBar - DOCK;
@@ -1829,6 +1877,8 @@
     // Ficha's own windows leave a full-screen app, as opening them would.
     const openFicha = (id) => (full && app.setSuppression(null), focus(id));
     const openCards = (deckId, add) => (setCardsRequest({ deckId, add, n: Date.now() }), openFicha('cards'));
+    // The Statistics window on a deck, or on All decks for null (#675).
+    const openStatistics = (deckId) => (setStatisticsRequest({ deckId, n: Date.now() }), openFicha('statistics'));
     // No appearance comes while the Welcome page is open, as in the app.
     useEffect(() => {
       app.state.welcomeOpen = order.includes('welcome');
@@ -1880,6 +1930,8 @@
     // Its width grows with the app's size, and its height stays three
     // quarters at any size (ADR 0056).
     const settingsSize = { width: 560, height: Math.round(free * 0.75) };
+    // The Statistics window, 560 by 480 at 100%, as SizedWindow.statistics.
+    const statisticsSize = { width: 560, height: Math.min(480, free - 30) };
     return html`
       <${MenuBar} appName=${app0.name} menus=${app0.menus} now=${state.now} status=${status} autohide=${full} />
       ${full && notch && html`<div className="notch-band" style=${{ height: menuBar }} />`}
@@ -1903,18 +1955,23 @@
           if (done) openCards(done.deckId || (app.queueDecks()[0] || state.decks.find((d) => d.ficha) || state.decks[0]).id, false);
         }} />`}
       ${isOpen('cards') &&
-      html`<${CardsWindow} id="cards" app=${app} state=${state} request=${cardsRequest} ...${centered(cardsSize.width, cardsSize.height)}
+      html`<${CardsWindow} id="cards" app=${app} state=${state} request=${cardsRequest} onStatistics=${openStatistics} ...${centered(cardsSize.width, cardsSize.height)}
         ...${cardsSize} minWidth=${620} minHeight=${420} size=${state.size} z=${z('cards')} active=${front === 'cards'} onFocus=${focus}
         onClose=${() => close('cards')} />`}
       ${isOpen('settings') &&
       html`<${SettingsWindow} id="settings" app=${app} state=${state} prefs=${prefs} setPrefs=${setPrefs}
         ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minHeight=${320} resizesWidth=${false}
         size=${state.size} growsHeight=${false} z=${z('settings')} active=${front === 'settings'} onFocus=${focus} onClose=${() => close('settings')} />`}
+      ${isOpen('statistics') &&
+      html`<${StatisticsWindow} id="statistics" app=${app} state=${state} request=${statisticsRequest}
+        ...${centered(statisticsSize.width, statisticsSize.height)} ...${statisticsSize} size=${state.size}
+        z=${z('statistics')} active=${front === 'statistics'} onFocus=${focus} onClose=${() => close('statistics')} />`}
       ${!full && html`<${Dock} running=${running} />`}
       ${menu &&
       html`<${Menu} left=${Math.min(ficha.current ? ficha.current.offsetLeft - 6 : w, w - 296)} onDismiss=${() => setMenu(false)}>
         <${MenuContent} app=${app} dismiss=${() => setMenu(false)} onReviewNow=${() => app.reviewNow()}
-          onCards=${() => openCards((app.currentDeck() || state.decks[0]).id, false)} onSettings=${() => openFicha('settings')} />
+          onCards=${() => openCards((app.currentDeck() || state.decks[0]).id, false)}
+          onStatistics=${() => openStatistics(null)} onSettings=${() => openFicha('settings')} />
       </${Menu}>`}
       <${ReviewPanelView} app=${app} state=${state} face=${face} dock=${!full}
         onOfferDeck=${(id) => (app.close(), openCards(id, true))} />

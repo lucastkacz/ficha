@@ -603,6 +603,32 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
     panel.state.panel.nextCard);
 }
 
+// StatisticsTests (FichaCoreTests), #675: the four numbers over a card's
+// review log, its first review, New to me, left out of the share
+// remembered, and Ficha's days from 4:00.
+{
+  const { statisticsNumbers } = E;
+  const card = (log) => ({ reviewLog: log.map(([g, t]) => ({ t, g })) });
+  // theDaysCountFichasDays: 23:00 and 3:00 are one Ficha's day from 4:00,
+  // and two from midnight; 5:00 on the 8th starts another either way.
+  const late = [card([[3, at(6, 23)], [3, at(7, 3)], [3, at(8, 5)]])];
+  check("the days count Ficha's days, so a review at 3:00 counts for the day before at 4:00",
+    statisticsNumbers(late, { ...E.SETTINGS, dayStartsAtHour: 4 }).days === 2
+      && statisticsNumbers(late, { ...E.SETTINGS, dayStartsAtHour: 0 }).days === 3,
+    statisticsNumbers(late));
+  // theFirstReviewIsLeftOutOfTheShare: met, then forgotten the next day.
+  const met = statisticsNumbers([card([[3, at(6, 10)]])]);
+  const forgot = statisticsNumbers([card([[3, at(6, 10)], [1, at(7, 10)]])]);
+  check("a new card's first review is left out of the share remembered, which is none until a card already met is reviewed",
+    met.rememberedOf === 0 && met.rememberedShare === null && met.reviews === 1
+      && forgot.rememberedOf === 1 && forgot.remembered === 0 && forgot.rememberedShare === 0 && forgot.days === 2,
+    { met, forgot });
+  // noReviewCountsNothing.
+  const none = statisticsNumbers([card([])]);
+  check('with no review, the numbers are zero and the share remembered is none',
+    none.cardsSeen === 0 && none.reviews === 0 && none.days === 0 && none.rememberedShare === null, none);
+}
+
 console.log(failed
   ? `\n${failed} failed: mockups/kit/engine.js no longer matches FichaKit's tests. Change engine.js until they pass, or the case above if the Swift test it copies changed (mockups/README.md).`
   : '\nAll match FichaKit.');

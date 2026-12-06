@@ -56,6 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var diagnosticsWindow: AppWindow?
     /// The Settings window, from the last time it showed.
     private var settingsWindow: AppWindow?
+    /// The Statistics window, from the last time it showed.
+    private var statisticsWindow: AppWindow?
     /// The Welcome page, from the last time it showed.
     private var welcomeWindow: WelcomeWindow?
     /// The Welcome page while it's open.
@@ -108,7 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// a model.
     private func cardsWindowMadeIfNeeded() -> CardsWindow? {
         guard let model else { return nil }
-        let window = cardsWindow ?? CardsWindow(model: model)
+        let statistics: @MainActor @Sendable (String) -> Void = { [weak self] deck in
+            self?.openStatistics(onDeck: deck)
+        }
+        let window = cardsWindow ?? CardsWindow(model: model, openStatistics: statistics)
         cardsWindow = window
         return window
     }
@@ -120,6 +125,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let model, let mac else { return }
         open(&diagnosticsWindow) {
             AppWindow(title: DiagnosticsView.windowTitle, content: DiagnosticsView(model: model, mac: mac))
+        }
+    }
+
+    /// Opens the Statistics window on All decks, as the menu's Statistics…
+    /// does (ADR 0058). When it's open, it comes forward as it is.
+    func openStatistics() {
+        openStatistics(onDeck: nil)
+    }
+
+    /// Opens the Statistics window on `deck`, by its whole name, as a deck's
+    /// Statistics… in the Cards window does, or on All decks when it's nil.
+    /// When it's open, it comes forward, and picks `deck` if there's one:
+    /// there's only one.
+    private func openStatistics(onDeck deck: String?) {
+        guard let model else { return }
+        if let deck, statisticsWindow?.isVisible == true {
+            model.deckToOpenStatisticsOn = deck
+        }
+        open(&statisticsWindow) {
+            AppWindow.statistics(model: model, onDeck: deck)
         }
     }
 

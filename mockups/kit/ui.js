@@ -472,9 +472,10 @@
   // now", as NextCard.menuLine says; Review now, the deck in progress, the
   // queue's first deck with new cards left, with how many of its cards are
   // met, as its row in the Cards window counts them, none while no deck has
-  // new cards left; then Cards…, Settings… and Quit.
+  // new cards left; then Cards…, Statistics…, which opens the Statistics
+  // window on All decks (#675), Settings… and Quit.
   // ---------------------------------------------------------------------
-  function MenuContent({ app, onReviewNow, onCards, onSettings, dismiss }) {
+  function MenuContent({ app, onReviewNow, onCards, onStatistics, onSettings, dismiss }) {
     const due = app.dueCount();
     const next = app.menuLine(due);
     const current = app.currentDeck();
@@ -490,6 +491,7 @@
       <${MenuSeparator} />
       ${current && html`<${MenuNote}>${current.name} · ${total - app.newLeft(current.id)} of ${total}</${MenuNote}>`}
       <${MenuRow} title="Cards…" disabled=${!onCards} onClick=${run(onCards)} />
+      <${MenuRow} title="Statistics…" disabled=${!onStatistics} onClick=${run(onStatistics)} />
       <${MenuRow} title="Settings…" shortcut="⌘ ," disabled=${!onSettings} onClick=${run(onSettings)} />
       <${MenuSeparator} />
       <${MenuRow} title="Quit" shortcut="⌘ Q" disabled=${true} />`;

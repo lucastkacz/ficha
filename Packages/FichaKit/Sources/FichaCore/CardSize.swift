@@ -198,6 +198,8 @@ public enum SizedWindow: Sendable, CaseIterable {
     case diagnostics
     /// Photo credits, a sheet over Settings.
     case photoCredits
+    /// The Statistics window (ADR 0058).
+    case statistics
 
     /// Its size at 100%.
     public var normal: WindowArea {
@@ -207,6 +209,7 @@ public enum SizedWindow: Sendable, CaseIterable {
         case .welcomePage: WindowArea(width: 732, height: 590)
         case .diagnostics: WindowArea(width: 460, height: 520)
         case .photoCredits: WindowArea(width: 460, height: 320)
+        case .statistics: WindowArea(width: 560, height: 480)
         }
     }
 

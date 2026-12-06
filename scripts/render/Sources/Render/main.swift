@@ -387,6 +387,18 @@ enum Window: String, CaseIterable {
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
+    /// The Statistics window on All decks, as the menu's Statistics… opens
+    /// it, on the sample cards' twelve days of reviews, which the tool
+    /// makes as it loads them (`sampleEngine(at:)`): the pop-up, and the
+    /// four numbers, cards seen, answers, remembered and days (#675).
+    case statistics
+    /// The same on Idiomas › Español, as its Statistics… in the Cards
+    /// window opens it: the deck's own numbers.
+    case statisticsDeck = "statistics-deck"
+    /// The same on the sample cards with no review yet, as a new user's:
+    /// zeros, a dash for remembered, and "These fill in as you answer
+    /// cards." under them.
+    case statisticsEmpty = "statistics-empty"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below
     /// the desktop picture. `--key space` flips it, showing its three buttons
@@ -2143,6 +2155,11 @@ func model(for name: Window) throws -> AppModel {
         }
     case .advanced, .advancedFoot: return try progressSettingsModel()
     case .diagnostics: return try focusHeldBackModel()
+    case .statistics, .statisticsDeck: return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
+    case .statisticsEmpty:
+        let engine = try newUsersEngine()
+        try SampleCards.load(into: engine)
+        return try AppModel(engine: engine)
     case .backups: return try AppModel(engine: try backupsEngine())
     case .backupsFailed:
         let model = try AppModel(engine: try backupsEngine())
@@ -2379,6 +2396,8 @@ func window(_ name: Window, model: AppModel, frame: Double?) throws -> NSWindow 
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)
         return AppWindow(title: DiagnosticsView.windowTitle, content: DiagnosticsView(model: model, mac: mac))
+    case .statistics, .statisticsEmpty: return AppWindow.statistics(model: model, onDeck: nil)
+    case .statisticsDeck: return AppWindow.statistics(model: model, onDeck: "Idiomas::Español")
     case .panelCard: return try panelWindow(model: model, on: "El sesgo de supervivencia")
     case .panelReview:
         return try panelWindow(model: model, on: try longestWaitingSampleCard(in: model.engine).row.card.front) {
@@ -3033,7 +3052,7 @@ func waitingPanelWindow(model: AppModel) throws -> NSWindow {
 func menuWindow(model: AppModel) -> NSWindow {
     let content = VStack(alignment: .leading) {
         MenuContent(
-            model: model, openReviewPanel: {}, openCards: {}, openSettings: {},
+            model: model, openReviewPanel: {}, openCards: {}, openStatistics: {}, openSettings: {},
             openBackupSettings: {}, openSyncSettings: {},
             checkAppearance: { nil }, timeMoved: {},
             secondDevice: SecondDeviceActions(openCards: {}, reviewNow: {}, syncNow: {}), showWelcomePage: {})

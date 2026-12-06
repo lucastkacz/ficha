@@ -199,14 +199,17 @@ struct YourDecksTitleMenuItems: View {
 /// with a swatch, the deck's own ticked; Emoji…, which opens the emoji sheet;
 /// Description…, which edits the deck's description in place above its cards
 /// (`DeckBar`); Share Deck…, off while the deck holds no card, which opens
-/// macOS's Share menu on its `.ficha` (`ShareDeck.swift`); and Delete…, which
-/// asks first. Default's has no Rename…, Move to Folder ▸ or Delete….
-/// Dividers part Set
-/// Aside, the deck's name and looks, Share Deck… and Delete…. Each calls the
-/// state, which reads the decks as they are when Lucas chooses it.
+/// macOS's Share menu on its `.ficha` (`ShareDeck.swift`); Statistics…,
+/// which opens the Statistics window on the deck (ADR 0058); and Delete…,
+/// which asks first. Default's has no Rename…, Move to Folder ▸ or Delete….
+/// Dividers part Set Aside, the deck's name and looks, Share Deck… with
+/// Statistics…, and Delete…. Each calls the state, which reads the decks as
+/// they are when Lucas chooses it, but Statistics…, which opens a window of
+/// the app's (`\.openStatistics`).
 struct DeckMenuItems: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
+    @Environment(\.openStatistics) private var openStatistics
 
     var body: some View {
         ForEach(Array(menu.items.enumerated()), id: \.element) { index, item in
@@ -330,9 +333,17 @@ struct DeckMenuItems: View {
             }
             .disabled(!menu.canShare)
         case .statistics:
-            // Drawn by #675, which also lists it in `DeckMenu.items`: until
-            // then no menu holds it.
-            EmptyView()
+            Button {
+                openStatistics(menu.deck.name)
+            } label: {
+                Text(
+                    "Statistics…",
+                    comment: """
+                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
+                        above the grid: it opens the Statistics window on the deck, with the numbers of its cards' \
+                        answers.
+                        """)
+            }
         case .delete:
             Button {
                 state.askToDeleteDeck(menu.deck.name)
@@ -363,8 +374,8 @@ struct DeckMenuItems: View {
 
 extension CardsWindowState.DeckMenuItem {
     /// The group of a deck's menu the item is in, which dividers part: Set
-    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Share Deck…;
-    /// Delete….
+    /// Aside; Rename…, Move to Folder ▸ and the deck's looks; Share Deck…
+    /// and Statistics…; Delete….
     fileprivate var group: Int {
         switch self {
         case .setAside: 0
