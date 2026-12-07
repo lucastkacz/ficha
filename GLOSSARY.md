@@ -289,11 +289,11 @@ _Avoid_: leech, difficult card, worst cards
 ### Settings
 
 **Setting's animation**:
-The small animation that shows what a setting does over time, as the Welcome page shows Ficha working: a click on the ⓘ beside the setting opens it, in a popover, over the line that says what the setting does. Each of the 31 rows of Settings that hold a setting has one, and the rows that hold none, such as the version, don't (ADR 0062). It loops while its popover is open, and holds still under Reduce Motion. Not the line under a setting's name, which stays (ADR 0056).
+The small animation that shows what a setting does over time, as the Welcome page shows Ficha working: a click on the ⓘ beside the setting opens it, in a popover, over the line that says what the setting does. Each of the 31 rows of Settings that hold a setting has one, and the rows that hold none, such as the version, don't (ADR 0062). Provisional: its popover shows that line under it, it loops while the popover is open and holds still under Reduce Motion, and the line under a setting's name stays (ADR 0056).
 _Avoid_: help video, tutorial, tour, tooltip
 
 **Scene**:
-One of the five drawings the settings' animations share: the day, the panel, a card over time, iCloud and the copies. A setting's script says what moves in its scene and when, with the setting's own value (ADR 0062, provisional).
+One of the five drawings the settings' animations share: the day, the panel, a card over time, iCloud and the backups (ADR 0062). A setting's script says what moves in its scene and when; provisional: what each script shows, and that it reads the setting's own value.
 _Avoid_: template, storyboard, slide
 
 ### Backups
