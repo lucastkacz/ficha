@@ -2087,12 +2087,9 @@ func isNearerLeadingSide(_ view: NSView, than other: NSView, in window: NSWindow
 /// `scrollSidebarToEnd(of:)`.
 func scrollDetailToEnd(of window: NSWindow) throws {
     // The sidebar and the grid scroll too: the detail is the one at the
-    // trailing side. In Statistics the whole page scrolls, with the detail
-    // inside it, so only a scroll view whose document is taller than its
-    // clip counts.
-    let detail = scrollViews(in: window.contentView)
-        .filter { ($0.documentView?.bounds.height ?? 0) > $0.contentView.bounds.height }
-        .max { isNearerLeadingSide($0, than: $1, in: window) }
+    // trailing side. In Statistics it sits inside the page's own scroll
+    // view, which starts further to the leading side.
+    let detail = scrollViews(in: window.contentView).max { isNearerLeadingSide($0, than: $1, in: window) }
     guard let detail, let document = detail.documentView else {
         throw RenderError(description: "The Cards window shows no detail to scroll: fix scrollDetailToEnd(of:).")
     }
