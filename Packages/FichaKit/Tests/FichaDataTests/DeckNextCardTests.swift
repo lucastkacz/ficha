@@ -127,10 +127,88 @@ struct DeckNextCardTests {
         let petricor = try newCardInDeck("petricor", in: engine)
         try newCardInDeck("serendipia", in: engine)
         try engine.climb(petricor, goods: 2, movingForward: time)
+        let due = try #require(try engine.standing(of: petricor.id, with: scheduler).due)
+
+        let window = window(on: Deck.defaultName)
+
+        #expect(day(of: due) > day(of: time.now + days(1)))
+        #expect(window.chosenDeckNextCard == .on(day(of: time.now + days(1)), inThisYear: true))
+    }
+
+    // Past the default active hours, at 22:30, today brings no more new
+    // cards, though none was met: Default's two wait, new, for Ficha's next
+    // day, the 15th.
+    @Test(
+        "the deck new cards come from, past the active hours, says its next card comes on Ficha's next day",
+        .bug(id: 691))
+    func theDeckNewCardsComeFromPastTheActiveHours() throws {
+        try newCardInDeck("ojalá", in: engine)
+        try newCardInDeck("serendipia", in: engine)
+        time.advance(by: hours(13) + minutes(30))
 
         let window = window(on: Deck.defaultName)
 
         #expect(window.chosenDeckNextCard == .on(day(of: time.now + days(1)), inThisYear: true))
+    }
+
+    // Ficha's day of the 14th runs to 4:00 on the 15th. ojalá, met at
+    // 23:30, is due at 0:30, still that day; then serendipia, met at 3:30,
+    // is due at 4:30, Ficha's next day. Each deck holds one card.
+    @Test(
+        "a met card due before 4:00 comes today, and one due after it on Ficha's next day",
+        .bug(id: 691))
+    func aDecksNextCardByFichasDay() throws {
+        time.advance(by: hours(14) + minutes(30))
+        let ojala = try newCardInDeck("ojalá", in: engine)
+        try engine.meet(ojala)
+        let ojalaDue = try #require(try engine.standing(of: ojala.id, with: scheduler).due)
+
+        #expect(window(on: Deck.defaultName).chosenDeckNextCard == .today(at: ojalaDue))
+
+        time.advance(by: hours(4))
+        let serendipia = try newCardInDeck("serendipia", deck: "Palabras", in: engine)
+        try engine.meet(serendipia)
+        let serendipiaDue = try #require(try engine.standing(of: serendipia.id, with: scheduler).due)
+
+        #expect(day(of: serendipiaDue) > day(of: time.now))
+        #expect(window(on: "Palabras").chosenDeckNextCard == .on(day(of: serendipiaDue), inThisYear: true))
+    }
+
+    // At no new cards a day, Default's new card never comes.
+    @Test("a deck whose new cards never come, at no new cards a day, says nothing of a next card", .bug(id: 691))
+    func aDeckAtNoNewCardsADay() throws {
+        let old = try engine.progressSettings()
+        var none = old
+        none.newCardsPerDay = 0
+        try engine.saveProgressSettings(none, changedFrom: old)
+        try newCardInDeck("ojalá", in: engine)
+
+        #expect(window(on: Deck.defaultName).chosenDeckNextCard == nil)
+    }
+
+    // Música's met card is flagged, and its new one set aside on its own.
+    @Test("a deck whose cards are all flagged or set aside on their own says nothing of a next card", .bug(id: 691))
+    func aDeckWhoseCardsAreAllOut() throws {
+        let bach = try newCardInDeck("Bach", deck: "Música", in: engine)
+        try engine.meet(bach)
+        _ = try engine.flag(bach.id, note: note("Falta el año"))
+        let piazzolla = try newCardInDeck("Piazzolla", deck: "Música", in: engine)
+        _ = try engine.bury(piazzolla.id)
+
+        #expect(window(on: "Música").chosenDeckNextCard == nil)
+    }
+
+    // ojalá, met at 9, is due at 10; at 10 a search for serendipia hides it.
+    @Test("a search that hides a deck's due card leaves its next card as it is", .bug(id: 691))
+    func aSearchLeavesTheNextCard() throws {
+        try engine.meet(try newCardInDeck("ojalá", in: engine))
+        try newCardInDeck("serendipia", deck: "Palabras", in: engine)
+        time.advance(by: hours(1))
+        var window = window(on: Deck.defaultName)
+
+        window.search(for: "serendipia")
+
+        #expect(window.chosenDeckNextCard == .dueNow)
     }
 
     // Música, with a met card, is set aside; Recetas, which New Deck… named,

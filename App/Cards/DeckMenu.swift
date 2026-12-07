@@ -508,13 +508,13 @@ struct DeckBar: View {
         .background(.bar)
     }
 
-    /// Where the deck stands, under its name, and after it, while the deck is
-    /// in the user's reviews and the state says when its next card comes, the
-    /// line that says it: on one line while both fit the bar's width, and
-    /// otherwise the line under where the deck stands, so neither is cut.
+    /// Where the deck stands, under its name, and after it, while the state
+    /// says when its next card comes, the line that says it: on one line
+    /// while both fit the bar's width, and otherwise the line under where the
+    /// deck stands, so neither is cut.
     @ViewBuilder
     private var standingAndNextCard: some View {
-        if let next = state.chosenDeckNextCard, menu.standing == .inReviews {
+        if let next = state.chosenDeckNextCard {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
                     standing

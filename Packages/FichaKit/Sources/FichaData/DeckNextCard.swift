@@ -25,7 +25,8 @@ extension DeckNextCard {
     /// When the next card of a deck whose cards are in `rows` comes, at
     /// `now`, by Ficha's days in `calendar`, which start at the hour
     /// `dayStartsAtHour` (ADR 0045), by its cards' own times, not the day's
-    /// limit of reviews (ADR 0046) or the active hours (provisional): due now
+    /// limit of reviews (ADR 0046), and with the active hours only in
+    /// whether today still brings a new card (provisional): due now
     /// while one of its cards the user met is; today while it's the first
     /// deck of the queue new cards come from (ADR 0034), `isFirstInQueue`,
     /// and today still brings one of them, `bringsNewCardsToday`; else when
@@ -33,9 +34,9 @@ extension DeckNextCard {
     /// or on a later day, or, sooner, as the first deck of the queue once
     /// today brings no more new cards, on Ficha's next day, while
     /// `newCardsADay` brings any; else, for a deck that still has new cards in
-    /// the user's reviews, `isInQueue`, that they wait their turn; and nil
-    /// otherwise, as for a deck whose cards are all flagged or set aside on
-    /// their own.
+    /// the user's reviews, `isInQueue`, that they wait their turn, while
+    /// `newCardsADay` brings any; and nil otherwise, as for a deck whose cards
+    /// are all flagged or set aside on their own, since none of them comes.
     static func of(
         _ rows: [CardRow], isFirstInQueue: Bool, isInQueue: Bool, bringsNewCardsToday: Bool, newCardsADay: Int,
         now: Date, calendar: Calendar, dayStartsAtHour: Int
@@ -61,7 +62,7 @@ extension DeckNextCard {
         if let day = [soonestDay, newCardsDay].compactMap(\.self).min() {
             return .on(day, inThisYear: calendar.isDate(day, equalTo: today, toGranularity: .year))
         }
-        return isInQueue ? .newCardsWaitTheirTurn : nil
+        return isInQueue && newCardsADay > 0 ? .newCardsWaitTheirTurn : nil
     }
 }
 

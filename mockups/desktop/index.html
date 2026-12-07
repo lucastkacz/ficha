@@ -1122,7 +1122,8 @@
    * met cards is back, or, sooner, Ficha's next day for the deck new cards
    * come from; else that its new cards wait their turn; nothing for a deck
    * set aside or with no cards. By the cards' own times, not the reviews a
-   * day or the active hours.
+   * day, and with the active hours only in whether today still brings a new
+   * card.
    */
   function nextCardWords(app, deck, cards, now) {
     if (!deck.added || deck.setAside || !cards.length) return null;
