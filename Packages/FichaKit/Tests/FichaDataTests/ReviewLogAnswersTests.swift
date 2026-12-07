@@ -60,7 +60,7 @@ struct ReviewLogAnswersTests {
         let placement = ReviewLogEntry(
             placing: ojala.id, on: Placement(interval: .seconds(days(3)), due: time.now + days(2)),
             at: time.now - days(1))
-        try engine.write { db in try insert(placement, ids: CountingIDSource(), in: db) }
+        try engine.write { db in try insert(placement, ids: CountingIDSource(device: 1), in: db) }
         try engine.meet(serendipia)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)

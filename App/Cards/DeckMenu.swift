@@ -416,11 +416,10 @@ extension CardsWindowState.DeckMenuItem {
 /// the deck's whole name, after its emoji and its symbol in its color, and
 /// under it where the deck stands, as the state says it (`DeckMenu.standing`):
 /// "In your reviews", after a green dot, or "Set aside", in gray (#665),
-/// and after it, small, while the deck is in the user's reviews, when its
-/// next card comes, as the state says it (`chosenDeckNextCard`): "Next card
-/// due now", "Next card today", "Next card today at 3:00 PM", "Next card on
-/// Thu, Dec 24", with the year when it isn't this one's, or "New cards wait
-/// their turn" (#691, ADR 0059).
+/// and after it, small, when its next card comes, as the state says it
+/// (`chosenDeckNextCard`): "Next card due now", "Next card today", "Next
+/// card today at 3:00 PM", "Next card on Thu, Dec 24", with the year when
+/// it isn't this one's, or "New cards wait their turn" (#691, ADR 0059).
 /// Beside them, the Set Aside button, which does what the deck's menu's Set
 /// Aside does, and, while the deck is set aside, is Put Back, prominent; and
 /// the Actions menu, which holds the deck's menu, as its row's context menu
