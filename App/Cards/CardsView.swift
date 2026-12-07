@@ -206,6 +206,10 @@ struct CardsView: View {
             .onChange(of: state.lastDeckAddedTo) {
                 Preferences.lastDeckAddedTo = state.lastDeckAddedTo
             }
+            // This Mac's own too, for the next window's card in Statistics.
+            .onChange(of: state.statisticsCardPlace) {
+                Preferences.statisticsCardWidths = state.statisticsCardPlace.given
+            }
             // The color panel the formatting bar opened goes as an edit of a
             // card's text ends or another starts (#643).
             .onChange(of: state.textEdits) {

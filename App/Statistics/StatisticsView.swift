@@ -15,7 +15,8 @@ import SwiftUI
 /// All, which shows the list of every card in their place, and the calendar's
 /// (`StatisticsHardestCards`, `StatisticsList`, #683), and the card the user
 /// chose in either, as the Cards view's detail shows its own, with its
-/// actions (`detail`, #688). A double click on a card's row, or Return on it,
+/// actions (`detail`, #688), in a place whose divider drags, as the state
+/// says (`BesideTheCard`, #700). A double click on a card's row, or Return on it,
 /// goes to it in the Cards view, in its deck. `CardsWindowState` decides what
 /// Statistics shows (`CardsWindowState.statistics`) and reads it with the
 /// window, and the view draws it, at the app's size (ADR 0056), where what
@@ -35,15 +36,6 @@ struct StatisticsView<Bar: View, Detail: View>: View {
     /// Hardest cards and the card chosen take what's left of.
     @State private var topHeight: CGFloat = 0
 
-    /// The width of the chosen card's place beside Hardest cards, at 100%.
-    private static var cardWidth: CGFloat { 340 }
-    /// Its width beside Show All's list, at 100%, narrower, so the list's
-    /// five columns fit beside it in Statistics' 860 points.
-    private static var cardWidthBesideTheList: CGFloat { 260 }
-    /// The most the chosen card's place grows, as a share of its width at
-    /// 100%, so Hardest cards and the list keep their room at a large size,
-    /// where Statistics is no wider than its screen lets it be.
-    private static var cardGrowth: CGFloat { 1.25 }
     /// The least height of Hardest cards and the card chosen, at 100%, under
     /// which the whole view scrolls.
     private static var leastLowerHeight: CGFloat { 300 }
@@ -65,24 +57,16 @@ struct StatisticsView<Bar: View, Detail: View>: View {
         state.editing != nil
     }
 
-    /// The chosen card's width, beside Hardest cards or beside the list:
-    /// grown with the app's size, up to `cardGrowth` of its width at 100%.
-    private var cardPlaceWidth: CGFloat {
-        let width = statistics.showsAll ? Self.cardWidthBesideTheList : Self.cardWidth
-        return min(CGFloat(appSize.scaled(width)), width * Self.cardGrowth)
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             bar
                 .waiting(while: isEditing)
             if statistics.showsAll {
-                HStack(spacing: 0) {
+                BesideTheCard(state: $state) {
                     list
                         .waiting(while: isEditing)
-                    Divider()
+                } card: {
                     detail
-                        .frame(width: cardPlaceWidth)
                 }
             } else {
                 overview
@@ -105,7 +89,7 @@ struct StatisticsView<Bar: View, Detail: View>: View {
                             topHeight = height
                         }
                         .waiting(while: isEditing)
-                    HStack(alignment: .top, spacing: 0) {
+                    BesideTheCard(state: $state) {
                         ScrollView {
                             StatisticsHardestCards(
                                 hardest: statistics.hardest, chosenID: state.chosenInStatistics,
@@ -117,9 +101,8 @@ struct StatisticsView<Bar: View, Detail: View>: View {
                             .padding(.trailing, scaled(16))
                         }
                         .waiting(while: isEditing)
-                        Divider()
+                    } card: {
                         detail
-                            .frame(width: cardPlaceWidth)
                     }
                     .frame(height: lowerHeight(in: proxy.size.height))
                 }
@@ -181,6 +164,101 @@ struct StatisticsView<Bar: View, Detail: View>: View {
     /// `points`, a length at 100%, at the app's size.
     private func scaled(_ points: CGFloat) -> CGFloat {
         CGFloat(appSize.scaled(points))
+    }
+}
+
+/// What the card chosen in Statistics is beside, Hardest cards or Show All's
+/// list, and the card's place at its trailing side, with the divider between
+/// them, which drags, as the Cards view's detail's does, and over which the
+/// pointer says so (ADR 0061, #700). The state gives the card's width for the
+/// room the two share and keeps the width a drag gives it, beside each apart
+/// (`StatisticsCardPlace`), within its limits. Like the system's split view,
+/// the divider takes no keyboard; VoiceOver adjusts it, as AppKit's
+/// split view's.
+private struct BesideTheCard<Beside: View, Card: View>: View {
+    @Binding var state: CardsWindowState
+    let beside: Beside
+    let card: Card
+    @Environment(\.appSize) private var appSize
+    @Environment(\.layoutDirection) private var layoutDirection
+    /// The card's width as a drag of the divider started, until it ends.
+    @State private var widthAtDragStart: Double?
+
+    /// How wide the divider takes the pointer, at every size.
+    private static var dividerHitWidth: CGFloat { 9 }
+    /// How much VoiceOver's adjustment widens or narrows the card, at 100%.
+    private static var adjustment: Double { 20 }
+
+    init(state: Binding<CardsWindowState>, @ViewBuilder beside: () -> Beside, @ViewBuilder card: () -> Card) {
+        _state = state
+        self.beside = beside()
+        self.card = card()
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let room = Double(proxy.size.width)
+            let width = state.statisticsCardWidth(in: room, at: appSize)
+            HStack(alignment: .top, spacing: 0) {
+                beside
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                Divider()
+                    .overlay {
+                        handle(width: width, room: room)
+                    }
+                    .zIndex(1)
+                card
+                    .frame(width: CGFloat(width))
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+    }
+
+    /// Where the divider takes the pointer: wider than its line, for a drag,
+    /// with the pointer a split view's divider shows.
+    private func handle(width: Double, room: Double) -> some View {
+        Color.clear
+            .frame(width: Self.dividerHitWidth)
+            .contentShape(Rectangle())
+            .pointerStyle(.columnResize)
+            .gesture(drag(from: width, in: room))
+            .accessibilityElement()
+            .accessibilityLabel(
+                Text(
+                    "Width of the card chosen",
+                    comment: """
+                        What VoiceOver calls the divider beside the card chosen in Statistics, which widens or \
+                        narrows the card's place.
+                        """)
+            )
+            .accessibilityAdjustableAction { direction in
+                let step = appSize.scaled(Self.adjustment)
+                switch direction {
+                case .increment: state.giveStatisticsCardWidth(width + step, in: room, at: appSize)
+                case .decrement: state.giveStatisticsCardWidth(width - step, in: room, at: appSize)
+                @unknown default: break
+                }
+            }
+    }
+
+    /// The divider's drag, which gives the card the width it had as the drag
+    /// started, widened by how far the drag went toward the leading side.
+    /// The drag is read in the window's space, which stays still as the
+    /// divider moves; that space keeps the screen's sides, so a drag to the
+    /// left widens the card at the right, and the other way round in a
+    /// right-to-left layout.
+    private func drag(from width: Double, in room: Double) -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { drag in
+                let start = widthAtDragStart ?? width
+                widthAtDragStart = start
+                let distance = Double(drag.translation.width)
+                let towardLeading = layoutDirection == .leftToRight ? -distance : distance
+                state.giveStatisticsCardWidth(start + towardLeading, in: room, at: appSize)
+            }
+            .onEnded { _ in
+                widthAtDragStart = nil
+            }
     }
 }
 
