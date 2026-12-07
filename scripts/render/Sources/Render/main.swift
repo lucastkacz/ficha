@@ -26,7 +26,8 @@ enum Window: String, CaseIterable {
     /// new cards come from, with its four cards as tiles: petricor, which
     /// Lucas met, and the three made by hand, the flag's picture first. The
     /// bar above them says "In your reviews", after a green dot, under the
-    /// deck's name, with Set Aside beside the Actions menu (#665).
+    /// deck's name, and beside it when its next card comes, as the sample
+    /// has it (#691), with Set Aside beside the Actions menu (#665).
     case cards
     /// The Cards window on the sample's graduated card that waits longest,
     /// selected in its deck, its detail saying in words when it's back, on a
@@ -164,7 +165,8 @@ enum Window: String, CaseIterable {
     /// cards, which the tool's clicks don't press, set it aside, as `cards`
     /// opens on it while it's in the reviews: "Set aside" in gray under its
     /// name, Put Back, prominent, beside the Actions menu, and the line that
-    /// says Ficha doesn't show its cards and keeps their progress (#665).
+    /// says Ficha doesn't show its cards and keeps their progress (#665),
+    /// with no next card (#691).
     case cardsDeckSetAside = "cards-deck-set-aside"
     /// The Cards window on Palabras lindas, one of Ficha's decks, which its
     /// sidebar's Ficha's Decks section lists after Your Decks under its
@@ -500,10 +502,10 @@ enum Window: String, CaseIterable {
     /// See more (#580).
     case panelReviewNowWaiting = "panel-review-now-waiting"
     /// The Cards window with a sample card that goes both ways selected, its
-    /// back-first way rated Again and then Good, its Details open and its
+    /// back-first way answered Forgot and then Got it, its Details open and its
     /// detail scrolled to its end, below both ways' interval, due time,
     /// stability, difficulty and retrievability: its chart, with a line for
-    /// each way, and its key.
+    /// each way, and its key, in the panel's answers (#687).
     case cardsBothWays = "cards-both-ways"
     /// The review panel on a new card in Arabic, which the tool adds to the
     /// sample, as `panel-card` draws it: its text reads, and is aligned, right

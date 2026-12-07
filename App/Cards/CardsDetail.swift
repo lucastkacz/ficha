@@ -80,6 +80,8 @@ struct CardDetail: View {
     /// The card's review log, oldest first, or why it couldn't be read, or
     /// nil until it's read.
     let reviewLog: Result<[ReviewLogRow], EngineError>?
+    /// The key under the review log's chart, as the window's state says it.
+    let reviewLogKey: [ReviewLogKeyItem]
     /// Whether Details is open, as the window keeps it from card to card.
     @Binding var isDetailsOpen: Bool
     /// The ▶ and the length of a side's sound, which the window fills.
@@ -147,7 +149,7 @@ struct CardDetail: View {
             switch reviewLog {
             case .success(let rows):
                 Divider()
-                ReviewLogView(rows: rows)
+                ReviewLogView(rows: rows, key: reviewLogKey)
             case .failure(let error):
                 Divider()
                 Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
@@ -426,8 +428,9 @@ extension CardRow.Wording.Back {
     }
 
     /// How "Back on" writes a later day: by its weekday, month and day, and
-    /// its year too when it isn't this year's.
-    private static func dayFormat(inThisYear: Bool) -> Date.FormatStyle {
+    /// its year too when it isn't this year's, as a deck's bar writes its
+    /// next card's (`DeckBar`).
+    static func dayFormat(inThisYear: Bool) -> Date.FormatStyle {
         let format: Date.FormatStyle = .dateTime.weekday(.abbreviated).month(.abbreviated).day()
         return inThisYear ? format : format.year()
     }
