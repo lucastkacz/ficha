@@ -46,7 +46,7 @@ The subject a card lives in, like "historia" or "Great Works of Art". Each card 
 _Avoid_: collection, category, nested deck, subdeck, parent
 
 **Folder**:
-What sorts the user's decks in the Cards window, as "Flores" holds Flores de Argentina and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one shows its decks' cards, or, in the Statistics view, their numbers, each card once (ADR 0060), and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052). Ficha's decks come in three folders, and each comes into its own, made when the user has none by that name (ADR 0054). The Welcome page's line over them, "Pick a category, or make your own deck.", calls them categories, Lucas's word, and nothing else does (ADR 0055, provisional).
+What sorts the user's decks in the Cards window, as "Flores" holds Flores de Argentina and Flores nocturnas: a folder holds decks, no cards of its own and no other folder. Choosing one, in the sidebar or by its name in the bar of one of its decks (ADR 0062), shows its decks' cards, or, in the Statistics view, their numbers, each card once (ADR 0060), and each of its decks still takes its own turn of new cards. Deleting a folder deletes no deck: its decks stay, in no folder (ADR 0052). Ficha's decks come in three folders, and each comes into its own, made when the user has none by that name (ADR 0054). The Welcome page's line over them, "Pick a category, or make your own deck.", calls them categories, Lucas's word, and nothing else does (ADR 0055, provisional).
 _Avoid_: collection, group, parent deck, category, but in that line
 
 **Default**:
@@ -130,7 +130,7 @@ _Avoid_: status, state
 ### Managing cards
 
 **Cards window**:
-The window where the user sees their decks, each deck's cards as cards, with their fronts, flagged ones with their flag, creates cards, and acts on them. A switch in its toolbar, Cards or Statistics, shows one of its two views beside the sidebar: the Cards view, a deck's or a folder's cards and the chosen card's detail, or the Statistics view (ADR 0060).
+The window where the user sees their decks, each deck's cards as cards, with their fronts, flagged ones with their flag, creates cards, and acts on them. It shows one of its two views beside the sidebar: the Cards view, a deck's or a folder's cards and the chosen card's detail, or the Statistics view (ADR 0060). The button in a deck's bar or a folder's turns between them, Statistics, green, in the Cards view, and Cards, blue, in the Statistics view, and no switch does (ADR 0062). The name in that bar is a path whose parts lead up a level: in the Cards view, a deck's folder, and in the Statistics view, All Decks too.
 _Avoid_: browser, card list
 
 **Edit**:
@@ -271,7 +271,7 @@ _Avoid_: history, session log
 ### Statistics
 
 **Statistics**:
-The Cards window's Statistics view, which tells the user how they're doing, for what the sidebar chose, All Decks, a folder or one deck: four numbers, the calendar, the hardest cards, and the list of every card with its numbers, where a click shows the card beside it as the Cards view shows a chosen card, with Edit, in a place the user widens by dragging its edge (ADR 0058, ADR 0060, ADR 0061). The switch in the window's toolbar shows it across the width beside the sidebar, whose first row is then All Decks, every card once, and which then lists none of Ficha's decks the user hasn't added. Statistics… in the menu bar's menu opens the Cards window on it, on All Decks, and the Statistics button in a deck's bar or a folder's, green, before Set Aside and the Actions menu, shows it for that deck or folder, and stays on above it. Provisional: ⌘1 and ⌘2 turn the switch; Statistics… stays among a deck's and a folder's actions; pressing the bar's button again goes back to the cards; a double click on a row, or Return, goes to the card in its deck, in the Cards view; all the detail's actions show, not only Edit; and the chosen card's place starts at half the width beside the hardest cards and a third beside the list, and keeps the width the user gave it, on that Mac. Its four numbers are the cards met, those with a review, which it labels cards seen; the reviews, which it labels answers; the share remembered; and the days with a review, by Ficha's day. Each device works them out from the review log.
+The Cards window's Statistics view, which tells the user how they're doing, for what the sidebar chose, All Decks, a folder or one deck: four numbers, the calendar, the hardest cards, and the list of every card with its numbers, where a click shows the card beside it as the Cards view shows a chosen card, with Edit, in a place the user widens by dragging its edge (ADR 0058, ADR 0060, ADR 0061). It shows across the width beside the sidebar, whose first row is then All Decks, every card once, and which then lists none of Ficha's decks the user hasn't added. The Statistics button in a deck's bar or a folder's, green, before Set Aside and the Actions menu, shows it for that deck or folder, and nothing else in sight does: neither a switch in the toolbar nor a line in the menu bar's menu (ADR 0062). While it shows, the button in that place reads Cards, blue, and leads back to the cards, and All Decks has a bar of its own, with that button. The bar's name leads up a level there: "All Decks › Ciencias › Naturales", where Ciencias shows the folder's and All Decks everything's. Provisional: ⌘1 and ⌘2 show the Cards view and the Statistics view; Statistics… stays among a deck's and a folder's actions; a double click on a row, or Return, goes to the card in its deck, in the Cards view; all the detail's actions show, not only Edit; and the chosen card's place starts at half the width beside the hardest cards and a third beside the list, and keeps the width the user gave it, on that Mac. Its four numbers are the cards met, those with a review, which it labels cards seen; the reviews, which it labels answers; the share remembered; and the days with a review, by Ficha's day. Each device works them out from the review log.
 _Avoid_: stats page, dashboard, insights
 
 **Remembered**:
@@ -285,6 +285,16 @@ _Avoid_: heatmap, streak, activity
 **Hardest cards**:
 The five cards Statistics shows with the most reviews rated again, which the review panel's Forgot gives. A review of a card in its learning steps counts too, so more than the card's lapses, and the first review of each way of a card never does (provisional rule). Not the cards of highest difficulty, nor a card forgotten often, which the review panel offers to flag.
 _Avoid_: leech, difficult card, worst cards
+
+### Settings
+
+**Setting's animation**:
+The small animation that shows what a setting does over time, as the Welcome page shows Ficha working: a click on the ⓘ beside the setting opens it, in a popover, over the line that says what the setting does. Each of the 31 rows of Settings that hold a setting has one, and the rows that hold none, such as the version, don't (ADR 0062). It loops while its popover is open, and holds still under Reduce Motion. Not the line under a setting's name, which stays (ADR 0056).
+_Avoid_: help video, tutorial, tour, tooltip
+
+**Scene**:
+One of the five drawings the settings' animations share: the day, the panel, a card over time, iCloud and the copies. A setting's script says what moves in its scene and when, with the setting's own value (ADR 0062, provisional).
+_Avoid_: template, storyboard, slide
 
 ### Backups
 
