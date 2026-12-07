@@ -143,8 +143,8 @@ struct ReviewLogPartsTests {
         #expect(window.reviewLogKey == [.imported, .answer(.forgot), .answer(.kindOf), .answer(.gotIt)])
     }
 
-    // petricor's log holds an import's placement it can't follow, with an
-    // interval below none.
+    // petricor's log holds an import's placement it can't follow: a card
+    // graduated in Anki that came with no ease, which the database allows.
     @Test(
         "the review log shows no part while two cards are selected, nor for a log that can't be read, and Show More then does nothing",
         .bug(id: 696))
@@ -153,7 +153,7 @@ struct ReviewLogPartsTests {
         let petricor = try newCard("petricor", in: engine)
         try engine.logForgotten(serendipia, entries: 30, movingForward: time)
         let unfollowable = ReviewLogEntry(
-            placing: petricor.id, on: Placement(interval: .seconds(-1), due: time.now, ease: 2.5), at: time.now)
+            placing: petricor.id, on: Placement(interval: .seconds(days(3)), due: time.now, ease: nil), at: time.now)
         try engine.write { db in try insert(unfollowable, ids: engine.ids, in: db) }
         var window = openWindow()
 
