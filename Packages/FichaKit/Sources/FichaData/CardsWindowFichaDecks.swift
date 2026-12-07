@@ -235,6 +235,8 @@ extension CardsWindowState {
         else { return }
         fichaDeckAskedToAdd = nil
         guard fichaDecksNotAdded.contains(where: { $0.deck == deck }) else { return }
+        // Ficha's decks show with the cards alone (ADR 0060).
+        show(.cards)
         choose(.fichaDeck(deck))
         askToAddFichaDeck()
     }

@@ -158,9 +158,9 @@ extension CardsWindowState {
     /// Actions menu, which is how the keyboard reaches it. The same menu
     /// in both places, which acts on the one deck: Set Aside, Color, Emoji…
     /// and Description… (`CardsWindowDeckDescription.swift`), Share Deck…
-    /// (`CardsWindowShareDeck.swift`), Statistics…, which opens the
-    /// Statistics window on the deck (`StatisticsState`), and Rename…, Move to Folder ▸ and
-    /// Delete… while it offers them (`offersRenameAndDelete`), in the order
+    /// (`CardsWindowShareDeck.swift`), Statistics…, which turns the switch
+    /// to Statistics on the deck (`CardsWindowStatistics.swift`), and
+    /// Rename…, Move to Folder ▸ and Delete… while it offers them (`offersRenameAndDelete`), in the order
     /// `items` lists.
     /// New Deck… and Open Deck… act on no deck, so neither is in it (#606):
     /// they're the Your Decks title's menu (`yourDecksTitleMenu`), the

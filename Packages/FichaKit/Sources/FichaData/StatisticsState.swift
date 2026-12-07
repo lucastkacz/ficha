@@ -2,25 +2,31 @@ import FichaCore
 import Foundation
 internal import GRDB
 
-/// The Statistics window while it's open (ADR 0058): what its pop-up picked,
-/// All decks or one of the user's decks, the decks it offers, as the Cards
-/// window's Your Decks lists them, by their whole names, and the four numbers
-/// of what's picked, which `Statistics` sums from the review log, a card in
-/// several decks counting in each, and once in All decks, and the calendar
-/// of the days they were reviewed, with the day its ring is on (#682); the
-/// five cards forgotten most, every card of what's picked with its numbers,
-/// which Show All lists, in the order it opens with, whether Show All shows
-/// that list in the window's place, and the card the user chose in either,
-/// shown whole beside them, with the deck and the card Open in Cards opens
-/// the Cards window on (#683). It reads them whenever the window asks: as it
-/// opens, again on each of the engine's changes, such as a review logged,
-/// and every minute, by the engine's time, by Ficha's days as the settings
-/// that decide progress start them.
+/// Statistics, the Cards window's view behind the switch in its toolbar
+/// (ADR 0058, ADR 0060), as the window's state holds it
+/// (`CardsWindowState.statistics`): what the sidebar picked, All Decks, a
+/// folder or one of the user's decks, and the four numbers of what's picked,
+/// which `Statistics` sums from the review log, a card in several decks
+/// counting in each deck, and once in a folder and in All Decks; the
+/// calendar of a year's days they were reviewed, the year shown, which two
+/// buttons step back to the first review's year and forward to this one, and
+/// the day its ring is on (#682, #686); the five cards forgotten most, every
+/// card of what's picked with its numbers, which Show All lists, in the order
+/// it opens with, and whether Show All shows that list in place of the rest
+/// (#683). The card the user chose there is the window's, which shows it as
+/// its Cards view does (#688). It reads them as the window reads its cards,
+/// while the switch is on Statistics: as it turns on, on each of the
+/// engine's changes, such as a review logged, and every minute, by the
+/// engine's time, by Ficha's days as the settings that decide progress
+/// start them.
 public struct StatisticsState: Sendable {
-    /// What the window's pop-up picks: every deck, or one.
+    /// What the sidebar picks while the switch is on Statistics.
     public enum Pick: Sendable, Hashable {
-        /// All decks, each card once.
+        /// All Decks, each card once.
         case allDecks
+        /// A folder, by its name, the cards of its decks, each once, as the
+        /// Cards view lists them (`CardGroup.folder`).
+        case folder(String)
         /// One of the user's decks, by its whole name, or `Deck.defaultName`
         /// for Default, its cards those whose home it is and those also in
         /// it (#622).
@@ -56,33 +62,26 @@ public struct StatisticsState: Sendable {
         }
     }
 
-    /// A card in a deck, which Open in Cards opens the Cards window on.
-    public struct CardToOpen: Sendable, Equatable {
-        /// The deck, by its whole name, or `Deck.defaultName` for Default.
-        public let deck: String
-        public let cardID: Int64
-
-        public init(deck: String, cardID: Int64) {
-            self.deck = deck
-            self.cardID = cardID
-        }
-    }
-
-    /// What the pop-up picked: the deck the window was opened on until the
-    /// user picks another, and All decks once a deck picked is gone, deleted
-    /// or renamed, as the next read finds.
+    /// What the sidebar picked: All Decks until the window picks another.
     public private(set) var picked: Pick = .allDecks
-    /// The user's decks the pop-up offers after All decks, by their whole
-    /// names, in the order the Cards window's Your Decks lists them, Default
-    /// while it lists it, as last read.
-    public private(set) var decks: [String] = []
     /// The four numbers of what's picked, as last read: zero each until the
     /// first read, and while there's no review.
     public private(set) var numbers = StatisticsNumbers.zero
-    /// The calendar of the days what's picked was reviewed, its last 12
-    /// weeks to today's Ficha's day, from the engine's calendar's first
-    /// weekday (#682), as last read: no week until the first read.
-    public private(set) var reviewCalendar = ReviewCalendar(weeks: [])
+    /// The calendar of the year shown of the days what's picked was
+    /// reviewed, from the engine's calendar's first weekday (#682, #686), as
+    /// last read: no day until the first read.
+    public private(set) var reviewCalendar = ReviewCalendar.none
+    /// The year the calendar shows: this year, by Ficha's day, as it opens,
+    /// until a button steps it, and this year again once what's picked has
+    /// no review in it.
+    public private(set) var year: Int?
+    /// The year of the first review of what's picked, by Ficha's day, as
+    /// last read, which the calendar steps back to and no further: nil
+    /// while it has none.
+    public private(set) var firstYear: Int?
+    /// This year, by today's Ficha's day, as last read, which the calendar
+    /// steps forward to and no further.
+    public private(set) var thisYear: Int?
     /// The day of the calendar the ring is on, as the start of its calendar
     /// day, which the arrow keys move while the calendar has the keyboard:
     /// none until it first takes it, or a day is clicked, and none again once
@@ -98,15 +97,12 @@ public struct StatisticsState: Sendable {
     /// never forgotten by name, as the Mac sorts text; as last read. The
     /// view keeps the order the user sorts it by.
     public private(set) var lines: [CardLine] = []
-    /// The card the user chose, in Hardest cards or the list, shown whole
-    /// beside them, as last read, while `lines` has it: none once what's
-    /// picked no longer holds it.
-    public private(set) var chosenCard: CardLine?
-    /// The images on the chosen card's sides, by name, as Ficha keeps them,
-    /// or why each couldn't be read, which the card shown whole draws; none
-    /// for an image on its way from another device, which it shows without.
-    public private(set) var chosenCardImages: [ImageName: Result<Data, EngineError>] = [:]
-    /// Whether Show All shows the list of every card in the window's place,
+    /// The cards of what's picked, each standing as the scheduler replays its
+    /// review log, as last read: the card the user chose shows from them as
+    /// the Cards view shows its own, with its actions (#688).
+    private(set) var rows: [CardRow] = []
+    /// Whether Show All shows the list of every card in place of the
+    /// numbers, the calendar and Hardest cards,
     /// until its Back goes back to the numbers, the calendar and Hardest
     /// cards.
     public private(set) var showsAll = false
@@ -118,48 +114,49 @@ public struct StatisticsState: Sendable {
     public private(set) var failure: EngineError?
     let engine: Engine
 
-    /// The window on `engine`, picking the deck `deck`, by its whole name,
-    /// or All decks when it's nil.
-    init(engine: Engine, on deck: String?) {
+    /// Statistics on `engine`, picking All Decks, before its first read.
+    init(engine: Engine) {
         self.engine = engine
-        picked = deck.map(Pick.deck) ?? .allDecks
-    }
-
-    /// What the pop-up offers, in its order: All decks, then each of
-    /// `decks`.
-    public var pickable: [Pick] {
-        [.allDecks] + decks.map(Pick.deck)
     }
 
     /// Whether the list has a Deck column, naming each card's home deck: in
-    /// All decks alone, since in a deck it's that deck, or one the card is
-    /// also in.
+    /// All Decks and in a folder, since in a deck it's that deck, or one the
+    /// card is also in.
     public var showsDecks: Bool {
-        picked == .allDecks
+        if case .deck = picked { false } else { true }
     }
 
     /// The day the ring is on, with its reviews, while the calendar holds
     /// it.
     public var ringed: ReviewsOnADay? {
-        reviewCalendar.weeks.joined().first { $0.day == ringedDay }
+        reviewCalendar.days.first { $0.day == ringedDay }
     }
 
     /// Whether what's picked has no review yet, as last read, so its
-    /// numbers are zero and the window says they fill in as the user
-    /// answers cards.
+    /// numbers are zero and the view says they fill in as the user answers
+    /// cards.
     public var hasNoReview: Bool {
         numbers.reviews == 0
     }
 
-    /// The card Open in Cards opens the Cards window on, the chosen card,
-    /// in the deck picked, or in its home deck in All decks; nil while no
-    /// card is chosen.
-    public var openInCards: CardToOpen? {
-        guard let chosenCard else { return nil }
-        switch picked {
-        case .allDecks: return CardToOpen(deck: chosenCard.card.deck, cardID: chosenCard.id)
-        case .deck(let deck): return CardToOpen(deck: deck, cardID: chosenCard.id)
-        }
+    /// Whether the calendar offers its buttons that step a year: while what's
+    /// picked has a review, and neither with none.
+    public var offersYearSteps: Bool {
+        firstYear != nil
+    }
+
+    /// Whether the button that steps back a year is on: while the year shown
+    /// is after the year of the first review of what's picked.
+    public var stepsBack: Bool {
+        guard let year, let firstYear else { return false }
+        return year > firstYear
+    }
+
+    /// Whether the button that steps forward a year is on: while what's
+    /// picked has a review, and the year shown is before this one.
+    public var stepsForward: Bool {
+        guard let year, let thisYear, firstYear != nil else { return false }
+        return year < thisYear
     }
 
     /// What reads the small pictures of the cards' fronts, which the list
@@ -169,65 +166,69 @@ public struct StatisticsState: Sendable {
         CardsWindowState.TileImages(source: .engine(engine))
     }
 
-    /// Chooses the card with the id `cardID`, which the window shows whole,
-    /// or none when it's nil, or when what's picked doesn't hold it, as a
-    /// click on a row of Hardest cards or the list does.
-    public mutating func choose(_ cardID: Int64?) {
-        chosenCard = cardID.flatMap { id in lines.first { $0.id == id } }
-        readChosenCardImages()
+    /// The line of the card with the id `cardID` among what's picked, while
+    /// it's there.
+    public func line(of cardID: Int64) -> CardLine? {
+        lines.first { $0.id == cardID }
     }
 
-    /// Moves the choice in Hardest cards to the next card, `forward`, or the
-    /// one before, as the arrow keys do there: to the first while none of
-    /// them is chosen, and staying at either end.
-    public mutating func moveChoiceInHardest(forward: Bool) {
-        guard !hardest.isEmpty else { return }
-        guard let chosenCard, let place = hardest.firstIndex(where: { $0.id == chosenCard.id }) else {
-            choose(hardest[0].id)
-            return
-        }
-        let next = min(max(place + (forward ? 1 : -1), 0), hardest.count - 1)
-        choose(hardest[next].id)
-    }
-
-    /// Puts the calendar's ring on today, unless it's on a day already, as
-    /// the calendar does when it takes the keyboard.
-    public mutating func startRing() {
+    /// Puts the calendar's ring where the arrow keys start, unless it's on a
+    /// day already, as the calendar does when it takes the keyboard: on
+    /// today, or on the year's last day in a year before this one.
+    mutating func startRing() {
         if ringed == nil {
-            ringedDay = reviewCalendar.weeks.last?.last?.day
+            ringedDay = reviewCalendar.firstRinged?.day
         }
     }
 
     /// Puts the calendar's ring on the day that starts at `day`, as a click
     /// on it does, or on none when the calendar doesn't hold it.
-    public mutating func ring(_ day: Date) {
-        ringedDay = reviewCalendar.weeks.joined().first { $0.day == day }?.day
+    mutating func ring(_ day: Date) {
+        ringedDay = reviewCalendar.days.first { $0.day == day }?.day
     }
 
     /// Moves the calendar's ring as `move` says, as the arrow keys do there,
-    /// from today while it's on no day (`ReviewCalendar.day(_:from:)`).
-    public mutating func moveRing(_ move: ReviewCalendar.Move) {
+    /// from where they start while it's on no day
+    /// (`ReviewCalendar.day(_:from:)`).
+    mutating func moveRing(_ move: ReviewCalendar.Move) {
         ringedDay = reviewCalendar.day(move, from: ringedDay)?.day
     }
 
-    /// Show All, which shows the list of every card in the window's place,
-    /// or its Back, when `shows` is false, which shows the numbers, the
-    /// calendar and Hardest cards again. The card chosen stays chosen.
-    public mutating func showAll(_ shows: Bool) {
+    /// Show All, which shows the list of every card in place of the
+    /// numbers, the calendar and Hardest cards, or its Back, when `shows` is
+    /// false, which shows them again.
+    mutating func showAll(_ shows: Bool) {
         showsAll = shows
     }
 
-    /// Picks `pick` in the pop-up, and reads what it shows.
-    public mutating func pick(_ pick: Pick) {
+    /// Steps the calendar a year forward, or back when `forward` is false,
+    /// while that button is on, and reads it again.
+    mutating func stepYear(forward: Bool) {
+        guard let year, forward ? stepsForward : stepsBack else { return }
+        self.year = year + (forward ? 1 : -1)
+        read()
+    }
+
+    /// Shows this year again, as Statistics opens on it, and reads it.
+    mutating func showThisYear() {
+        year = nil
+        read()
+    }
+
+    /// Picks `pick`, as the sidebar chose it, and reads what it shows. The
+    /// year shown stays while the reviews of what's picked reach it, and
+    /// goes to this year otherwise.
+    mutating func pick(_ pick: Pick) {
         picked = pick
         read()
     }
 
-    /// Reads the decks and what's picked shows again, from the cards and the
-    /// review log as they are, at the engine's time, falling back to All
-    /// decks when the deck picked is gone. When they can't be read, what the
-    /// window shows stays as it was, and `failure` says why.
-    public mutating func read() {
+    /// Reads what's picked shows again, from the cards and the review log as
+    /// they are, at the engine's time. The year shown goes to this year when
+    /// it's none yet, and when what's picked has no review in it, or none
+    /// at all. When they can't be read, what it shows stays as it was, and
+    /// `failure` says why.
+    mutating func read() {
         let reading: StatisticsReading
         do throws(EngineError) {
             reading = try engine.readStatistics()
@@ -237,33 +238,37 @@ public struct StatisticsState: Sendable {
         }
         failure = nil
         readAt = reading.now
-        decks = reading.decks
-        if case .deck(let deck) = picked, !decks.contains(deck) {
-            picked = .allDecks
-        }
-        let rows = rowsPicked(among: reading.rows)
+        rows = rowsPicked(among: reading.rows)
         let cards = Set(rows.map(\.id))
-        numbers = Statistics.numbers(
-            of: reading.log, cards: cards, calendar: engine.calendar, dayStartsAtHour: reading.dayStartsAtHour)
+        let hour = reading.dayStartsAtHour
+        numbers = Statistics.numbers(of: reading.log, cards: cards, calendar: engine.calendar, dayStartsAtHour: hour)
+        let thisYear = Statistics.year(ofFichasDayOf: reading.now, calendar: engine.calendar, dayStartsAtHour: hour)
+        let firstYear = Statistics.firstYear(
+            of: reading.log, cards: cards, calendar: engine.calendar, dayStartsAtHour: hour)
+        self.thisYear = thisYear
+        self.firstYear = firstYear
+        let shown = year.flatMap { year in firstYear.flatMap { year >= $0 && year <= thisYear ? year : nil } }
+        year = shown ?? thisYear
         reviewCalendar = Statistics.reviewCalendar(
-            of: reading.log, cards: cards, now: reading.now, calendar: engine.calendar,
-            dayStartsAtHour: reading.dayStartsAtHour)
+            of: reading.log, cards: cards, year: shown ?? thisYear, now: reading.now, calendar: engine.calendar,
+            dayStartsAtHour: hour)
         if ringed == nil {
             ringedDay = nil
         }
         lines = Self.lines(
             of: rows, forgot: Statistics.forgotCounts(of: reading.log, cards: cards), now: reading.now,
-            calendar: engine.calendar, dayStartsAtHour: reading.dayStartsAtHour)
+            calendar: engine.calendar, dayStartsAtHour: hour)
         hardest = Array(lines.filter { $0.forgot > 0 }.prefix(5))
-        choose(chosenCard?.id)
     }
 
-    /// The rows of what's picked among `rows`: every card in All decks, and
-    /// in a deck those whose home it is and those also in it (#622).
+    /// The rows of what's picked among `rows`: every card in All Decks, in
+    /// a folder those in any of its decks, and in a deck those whose home it
+    /// is and those also in it (#622), as the Cards view lists them.
     private func rowsPicked(among rows: [CardRow]) -> [CardRow] {
         switch picked {
         case .allDecks: rows
-        case .deck(let deck): rows.filter { $0.card.decks.contains(deck) }
+        case .folder(let folder): rows.filter { CardGroup.folder(folder).holds($0) }
+        case .deck(let deck): rows.filter { CardGroup.deck(deck).holds($0) }
         }
     }
 
@@ -308,23 +313,11 @@ public struct StatisticsState: Sendable {
         let backsName = firstLine.trimmingCharacters(in: .whitespaces)
         return backsName.isEmpty ? card.front : backsName
     }
-
-    /// Reads the images on the chosen card's sides, and lets go of the last
-    /// one's.
-    private mutating func readChosenCardImages() {
-        var images: [ImageName: Result<Data, EngineError>] = [:]
-        for name in chosenCard?.card.images ?? [] {
-            images[name] = engine.imageToShow(name)
-        }
-        chosenCardImages = images
-    }
 }
 
-/// What the Statistics window reads, in one read, so its decks, its cards
-/// and their review log agree.
+/// What Statistics reads, in one read, so its cards and their review log
+/// agree.
 struct StatisticsReading: Sendable {
-    /// The decks `Engine.decks()` lists, by their whole names, in its order.
-    let decks: [String]
     /// Every card on this device, each standing as the settings that decide
     /// progress have the scheduler replay its review log, in the order they
     /// came in.
@@ -339,9 +332,9 @@ struct StatisticsReading: Sendable {
 }
 
 extension Engine {
-    /// The decks, the cards, each standing as the scheduler replays its
-    /// review log, the log, and the hour Ficha's day starts at, as the
-    /// Statistics window reads them, in one read, at the engine's time.
+    /// The cards, each standing as the scheduler replays its review log, the
+    /// log, and the hour Ficha's day starts at, as Statistics reads them, in
+    /// one read, at the engine's time.
     func readStatistics() throws(EngineError) -> StatisticsReading {
         let now = self.now
         return try read { db in
@@ -349,17 +342,8 @@ extension Engine {
             let log = try logEntries(in: db)
             let settings = try FichaData.progressSettings(in: db)
             return StatisticsReading(
-                decks: try listedDeckNames(of: OwnDecks(in: db), livedInBy: cards, in: db),
                 rows: try FichaData.cardRows(of: cards, after: log, with: settings.scheduler, at: now), log: log,
                 dayStartsAtHour: settings.dayStartsAtHour, now: now)
         }
-    }
-
-    /// Opens the Statistics window on the deck `deck`, by its whole name, as
-    /// a deck's Statistics… does, or on All decks when it's nil, as the
-    /// menu's Statistics… does. It reads once the window asks
-    /// (`StatisticsState.read()`).
-    public func openStatistics(on deck: String? = nil) -> StatisticsState {
-        StatisticsState(engine: self, on: deck)
     }
 }

@@ -1,7 +1,7 @@
 import FichaCore
 import Foundation
 
-// What the Statistics window's list says of a card under Back (#683, ADR
+// What Statistics' list says of a card under Back (#683, ADR
 // 0058), and the order that column sorts in: a card in the user's reviews
 // that they met is back when a card's detail in the Cards window says it
 // is, in its words (`CardRow.Wording.Back`), and a new one waits its turn;

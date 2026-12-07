@@ -270,7 +270,7 @@ struct CardTile: View {
     /// makes another at a new size.
     @State private var made: (name: ImageName, side: Int, picture: Picture)? = nil
     /// The radius of the tile's corners: a grid's tile's, or less for the
-    /// small picture beside a card's name in the Statistics window's list
+    /// small picture beside a card's name in Statistics' list
     /// (#683).
     let cornerRadius: CGFloat
 

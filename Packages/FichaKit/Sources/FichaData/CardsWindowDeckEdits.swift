@@ -67,8 +67,8 @@ extension CardsWindowState {
         case importCards
         /// Share Deck….
         case shareDeck
-        /// Statistics…, which opens the Statistics window on the deck
-        /// (#675).
+        /// Statistics…, which turns the window's switch to Statistics on
+        /// the deck, as the Statistics button in its bar does (#690).
         case statistics
         /// Delete….
         case delete
@@ -96,13 +96,17 @@ extension CardsWindowState {
     public enum FolderMenuItem: Sendable, Hashable, CaseIterable {
         /// Rename…, which renames each of its decks' first level.
         case rename
+        /// Statistics…, which turns the window's switch to Statistics on the
+        /// folder, the sum of its decks, as the Statistics button in its bar
+        /// does (#690).
+        case statistics
         /// Delete Folder…, which asks first, and leaves its decks out of
         /// any.
         case delete
     }
 
     /// The items of a folder's menu, in its order.
-    public static let folderMenu: [FolderMenuItem] = [.rename, .delete]
+    public static let folderMenu: [FolderMenuItem] = [.rename, .statistics, .delete]
 
     /// What a folder's menu offers (ADR 0052): in the sidebar, as its row's
     /// context menu, and above the grid while the sidebar chose it, as the

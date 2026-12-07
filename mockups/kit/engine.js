@@ -435,28 +435,42 @@
       return this.state.cards.filter((c) => c.deckId === id || (c.alsoIn || []).includes(id));
     }
     /**
-     * The Statistics window's four numbers of the deck `id`, its cards in it
-     * too (#622), or, when it's null, of every card, each once (#675).
+     * The cards Statistics counts for `pick` (#689): every card when it's
+     * null, All Decks; the cards of the decks a folder holds, each once,
+     * when it's an array of deck ids, as `CardGroup.folder` lists them; or a
+     * deck's, its cards in it too (#622).
      */
-    statistics(id) {
-      return statisticsNumbers(id == null ? this.state.cards : this.deckCards(id), this.settings);
+    pickedCards(pick) {
+      if (pick == null) return this.state.cards;
+      if (Array.isArray(pick)) return this.state.cards.filter((c) => this.cardDecks(c).some((id) => pick.includes(id)));
+      return this.deckCards(pick);
+    }
+    /** Statistics' four numbers of `pick`, as `pickedCards` takes it (#675, #689). */
+    statistics(pick) {
+      return statisticsNumbers(this.pickedCards(pick), this.settings);
     }
     /**
-     * The Statistics window's calendar of the deck `id`, or of every card
-     * when it's null, at the toy's time, its weeks from Sunday (#682).
+     * Statistics' calendar of the year `year` of `pick`, as `pickedCards`
+     * takes it, at the toy's time, its weeks from Sunday (#682, #686).
      */
-    reviewCalendar(id, firstWeekday = 1) {
-      const cards = id == null ? this.state.cards : this.deckCards(id);
-      return reviewCalendar(cards, this.state.now, this.settings, firstWeekday);
+    reviewCalendar(pick, year, firstWeekday = 1) {
+      return reviewCalendar(this.pickedCards(pick), year, this.state.now, this.settings, firstWeekday);
+    }
+    /** The year of `pick`'s first review, which the calendar goes back to, or null with none (#686). */
+    firstYear(pick) {
+      return firstYear(this.pickedCards(pick), this.settings);
+    }
+    /** This year, by Ficha's day at the toy's time (#686). */
+    thisYear() {
+      return yearOfFichasDay(this.state.now, this.settings);
     }
     /**
-     * How many times each card of the deck `id`, or of every card when it's
-     * null, was forgotten, for the cards forgotten at least once, the most
-     * first, as the Statistics window's Hardest cards and list order them
-     * (#683).
+     * How many times each card of `pick`, as `pickedCards` takes it, was
+     * forgotten, for the cards forgotten at least once, the most first, as
+     * Statistics' Hardest cards and list order them (#683).
      */
-    forgotCounts(id) {
-      return forgotCounts(id == null ? this.state.cards : this.deckCards(id));
+    forgotCounts(pick) {
+      return forgotCounts(this.pickedCards(pick));
     }
     /** Every deck a card is in, its home first (#622). */
     cardDecks(card) {
@@ -814,6 +828,17 @@
           reviewLog: [] },
       ];
       this.log(`Added “${front}” to ${this.deck(deckId).name}`, 'deck');
+      this.changed();
+      this.emit();
+    }
+    /**
+     * A card's new front and back, from Edit's card form, as the app's
+     * Save keeps them, its progress kept and its edit time now.
+     */
+    editCard(id, { front, back }) {
+      const card = this.card(id);
+      Object.assign(card, { front, back, frontHTML: null, backHTML: null, editedAt: this.state.now });
+      this.log(`Edited “${front}”`, 'deck');
       this.changed();
       this.emit();
     }
@@ -1181,7 +1206,7 @@
   }
 
   /**
-   * The Statistics window's four numbers (ADR 0058, #675), as FichaCore's
+   * Statistics' four numbers (ADR 0058, #675), as FichaCore's
    * `Statistics.numbers` sums them, over `cards`' review logs, each card
    * once: the cards with an answer, every answer, the answers to a card
    * already met that weren't Forgot (g 1), out of all of those, a card's
@@ -1259,24 +1284,75 @@
   };
 
   /**
-   * The Statistics window's calendar (#682), as FichaCore's
-   * `Statistics.reviewCalendar` and `ReviewCalendar.level(of:)` work it
-   * out: 12 weeks, each from `firstWeekday`, 1 for Sunday as Foundation
-   * counts, the last ending on today's Ficha's day at `now`, with no day
-   * after it, and `level(day)`, 0, gray, with no answer, else 1 to 3, three
-   * times its answers over the busiest day's, rounded up.
+   * The calendar year of the Ficha's day `t` is in, as FichaCore's
+   * `Statistics.year(ofFichasDayOf:calendar:dayStartsAtHour:)` says it: a
+   * review at 2:00 on January 1 is in the year before, from 4:00 (#686).
    */
-  const reviewCalendar = (cards, now, s = SETTINGS, firstWeekday = 1) => {
+  const yearOfFichasDay = (t, s = SETTINGS) => new Date(calendarDayOf(t, s)).getFullYear();
+
+  /**
+   * The year of the first review of `cards`, by Ficha's days, as FichaCore's
+   * `Statistics.firstYear` finds it, which the calendar goes back to and no
+   * further; null while they have none (#686).
+   */
+  const firstYear = (cards, s = SETTINGS) => {
+    const years = cards.flatMap((card) => (card.reviewLog || []).map((entry) => yearOfFichasDay(entry.t, s)));
+    return years.length ? Math.min(...years) : null;
+  };
+
+  /**
+   * Statistics' calendar of the year `year` (#682, #686), as FichaCore's
+   * `Statistics.reviewCalendar(of:cards:year:now:calendar:dayStartsAtHour:)`
+   * and `ReviewCalendar` work it out: `weeks`, a column a week, each seven
+   * slots from `firstWeekday`, 1 for Sunday as Foundation counts, from the
+   * week that holds January 1 to the one that holds December 31, 53 or 54,
+   * a day of another year null; `monthStarts`, the columns a month's name
+   * goes over, each with its first day, by column: the first, and each
+   * whose first day's month isn't the one before's; `today`, today's
+   * Ficha's day at `now`, after which a day `isToCome`; `days`, the year's
+   * days in order; `level(day)`, 0, gray, with no answer, else 1 to 3,
+   * three times its answers over the year's busiest day's, rounded up;
+   * `firstRinged`, the day the arrow keys start from, today while the year
+   * holds it, else its last; and `day(move, from)`, the day a move goes to,
+   * as `ReviewCalendar.day(_:from:)`.
+   */
+  const reviewCalendar = (cards, year, now, s = SETTINGS, firstWeekday = 1) => {
     const today = calendarDayOf(now, s);
-    const first = new Date(today);
-    const into = (first.getDay() + 1 - firstWeekday + 7) % 7;
-    first.setDate(first.getDate() - into - 7 * 11);
-    const days = reviewsByDay(cards, first.getTime(), today, s);
+    const first = new Date(year, 0, 1).getTime();
+    const days = reviewsByDay(cards, first, new Date(year, 11, 31).getTime(), s);
+    const before = (new Date(first).getDay() + 1 - firstWeekday + 7) % 7;
+    const slots = [...Array(before).fill(null), ...days];
+    while (slots.length % 7) slots.push(null);
     const weeks = [];
-    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+    for (let i = 0; i < slots.length; i += 7) weeks.push(slots.slice(i, i + 7));
+    const firstDays = weeks.map((w) => (w.find(Boolean) || {}).day);
+    const monthStarts = {};
+    firstDays.forEach((day, column) => {
+      if (day == null) return;
+      const prior = column > 0 ? firstDays[column - 1] : null;
+      if (prior != null && new Date(prior).getMonth() === new Date(day).getMonth()) return;
+      monthStarts[column] = day;
+    });
     const busiest = Math.max(0, ...days.map((d) => d.reviews));
     const level = (day) => (day.reviews && busiest ? Math.min(3, Math.ceil((3 * day.reviews) / busiest)) : 0);
-    return { weeks, level };
+    const isToCome = (day) => day.day > today;
+    const firstRinged = days.find((d) => d.day === today) || days[days.length - 1] || null;
+    const firstWeek = weeks.length ? weeks[0].filter(Boolean).length : 0;
+    const lastWeek = days.length - (weeks.length ? weeks[weeks.length - 1].filter(Boolean).length : 0);
+    const day = (move, from) => {
+      if (!days.length) return null;
+      const index = from == null ? -1 : days.findIndex((d) => d.day === from);
+      if (index < 0) return firstRinged;
+      const last = days.length - 1;
+      const target = {
+        dayBefore: index - 1,
+        dayAfter: index + 1,
+        weekBefore: index >= firstWeek ? Math.max(index - 7, 0) : index - 7,
+        weekAfter: index < lastWeek ? Math.min(index + 7, last) : index + 7,
+      }[move];
+      return days[target >= 0 && target <= last ? target : index];
+    };
+    return { year, weeks, monthStarts, today, days, level, isToCome, firstRinged, day };
   };
 
   /**
@@ -1321,6 +1397,8 @@
     statisticsNumbers,
     reviewsByDay,
     reviewCalendar,
+    firstYear,
+    yearOfFichasDay,
     forgotCounts,
     ToyFicha,
   };

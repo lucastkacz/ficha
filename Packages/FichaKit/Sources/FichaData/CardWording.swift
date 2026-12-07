@@ -11,7 +11,7 @@ import Foundation
 // window's decision, so FichaData works them out here, and the app's views
 // write them from the String Catalog, as a finish date's
 // (`FinishDateWording.swift`), with a day or a time as the system's date
-// formats write it. The Statistics window's list of every card says the same
+// formats write it. Statistics' list of every card says the same
 // words under Back (#683), so they're the row's
 // (`CardRow.wording(at:calendar:dayStartsAtHour:)`), which both call; the
 // list says instead whether a card out of the reviews is flagged or set
@@ -51,7 +51,7 @@ extension CardRow {
 }
 
 extension CardRow {
-    /// How a card's detail, and the Statistics window's list (#683), say
+    /// How a card's detail, and Statistics' list (#683), say
     /// where the card in this row is, in words, at `now`, by Ficha's days in
     /// `calendar`, which start at the hour `dayStartsAtHour`: new while its
     /// front-first way is, as its tile says (`Tile.Mark.new`), since its

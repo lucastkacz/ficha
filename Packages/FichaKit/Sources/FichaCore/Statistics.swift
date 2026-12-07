@@ -1,12 +1,12 @@
 import Foundation
 
-// What the Statistics window sums from the review log (ADR 0058), as pure
+// What Statistics sums from the review log (ADR 0058), as pure
 // functions over its entries and the cards of what's picked, passed in by
 // id, so a card in several decks counts in each, and once in all of them:
 // the four numbers (#675). Only reviews count, an import's reviews from
 // another app too; a placement is no review. Days are Ficha's (ADR 0045).
 
-/// The sums of the Statistics window, a namespace for its functions over the
+/// The sums of Statistics, a namespace for its functions over the
 /// review log.
 public enum Statistics {
     /// The four numbers of the cards whose ids are `cards`, from the reviews
@@ -60,7 +60,7 @@ public enum Statistics {
     }
 }
 
-/// The Statistics window's four numbers, for All decks or one deck (#675).
+/// Statistics' four numbers, for All Decks, a folder or a deck (#675).
 public struct StatisticsNumbers: Sendable, Equatable {
     /// The cards with at least one review, either way, which the window
     /// labels cards seen.

@@ -2,11 +2,11 @@ import FichaCore
 import Foundation
 import Testing
 
-/// Tests on what the Statistics window sums from the review log (ADR 0058),
+/// Tests on what Statistics sums from the review log (ADR 0058),
 /// over logs made by hand in Buenos Aires, in October 2026, whose Ficha's
 /// day starts at 4:00 unless a test says otherwise: the four numbers (#675),
-/// the calendar of the days reviewed (#682), and how many times each card
-/// was forgotten (#683).
+/// the calendar of a year's days reviewed (#682, #686), and how many times
+/// each card was forgotten (#683).
 struct StatisticsTests {
     let calendar: Calendar
 
@@ -175,93 +175,143 @@ struct StatisticsTests {
         #expect(inOne == zip(days, [0, 2, 0, 0, 0]).map { ReviewsOnADay(day: $0, reviews: $1) })
     }
 
-    // At 2:00 on Thursday, October 29, today's Ficha's day is Wednesday's,
-    // the 28th. Twelve weeks back from the week it's in start on Monday,
-    // August 10, or on Sunday, August 9.
+    /// The start of the calendar day `day` of `month`, in `year`, by the
+    /// tests' calendar.
+    private func midnight(of day: Int, month: Int, year: Int) throws -> Date {
+        try #require(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+
+    /// The tests' calendar, its weeks starting on `firstWeekday`: 1 for
+    /// Sunday, 2 for Monday.
+    private func calendar(from firstWeekday: Int) -> Calendar {
+        var calendar = calendar
+        calendar.firstWeekday = firstWeekday
+        return calendar
+    }
+
+    // 2026 starts on a Thursday and ends on a Thursday: 4 days of 2025 before
+    // it from Sunday, 3 from Monday. 2028, a leap year, starts on a Saturday
+    // and ends on a Sunday: from Sunday, 6 days of 2027 before it and 6 of
+    // 2029 after it, 54 columns.
     @Test(
-        "the calendar holds 12 weeks, each from the calendar's first weekday, the last ending on today's Ficha's day",
-        .bug(id: 682))
-    func theCalendarHoldsTwelveWeeks() throws {
-        let log = reviews([(.good, try october(28, at: 10)), (.good, try october(29, at: 1))])
-        let now = try october(29, at: 2)
-        var fromMonday = calendar
-        fromMonday.firstWeekday = 2
-        var fromSunday = calendar
-        fromSunday.firstWeekday = 1
+        "the calendar holds a year, a column a week from January 1's week to December 31's, from Sunday or Monday, with no day of another year",
+        .bug(id: 686),
+        arguments: [(2026, 1, 53, 4, 2), (2026, 2, 53, 3, 3), (2028, 1, 54, 6, 6), (2028, 2, 53, 5, 0)])
+    func theCalendarHoldsAYear(year: Int, firstWeekday: Int, columns: Int, before: Int, after: Int) throws {
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10)))
 
-        let mondays = Statistics.reviewCalendar(
-            of: log, cards: [1], now: now, calendar: fromMonday, dayStartsAtHour: 4)
-        let sundays = Statistics.reviewCalendar(
-            of: log, cards: [1], now: now, calendar: fromSunday, dayStartsAtHour: 4)
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], year: year, now: now, calendar: calendar(from: firstWeekday), dayStartsAtHour: 4)
 
-        let monday = try midnight(of: 10, month: 8)
-        let sunday = try midnight(of: 9, month: 8)
-        let today = ReviewsOnADay(day: try midnight(of: 28), reviews: 2)
-        #expect(mondays.weeks.count == ReviewCalendar.weekCount)
-        #expect(mondays.weeks.map(\.count) == Array(repeating: 7, count: 11) + [3])
-        #expect(mondays.weeks.first?.first?.day == monday)
-        #expect(mondays.weeks.last?.last == today)
-        #expect(sundays.weeks.map(\.count) == Array(repeating: 7, count: 11) + [4])
-        #expect(sundays.weeks.first?.first?.day == sunday)
-        #expect(sundays.weeks.last?.last == today)
-        let days = mondays.weeks.flatMap { $0 }.map(\.day)
+        let slots = grid.weeks.flatMap { $0 }
+        let days = grid.days.map(\.day)
         let consecutive = zip(days, days.dropFirst()).allSatisfy { earlier, later in
             calendar.date(byAdding: .day, value: 1, to: earlier) == later
         }
+        #expect(grid.year == year)
+        #expect(grid.weeks.count == columns)
+        #expect(grid.weeks.allSatisfy { $0.count == 7 })
+        #expect(slots.prefix(before).allSatisfy { $0 == nil })
+        #expect(slots.suffix(after).allSatisfy { $0 == nil })
+        #expect(slots.count == before + days.count + after)
+        #expect(days.first == (try midnight(of: 1, month: 1, year: year)))
+        #expect(days.last == (try midnight(of: 31, month: 12, year: year)))
+        #expect(days.count == (year == 2028 ? 366 : 365))
         #expect(consecutive)
     }
 
-    // From Monday on Wednesday, October 28, the first column starts on
-    // Monday, August 10, and September and October start on the 7th's and
-    // the 5th's. From Sunday on Wednesday, November 18, the first starts on
-    // Sunday, August 30, and the second on September 6, which names
-    // September, so August goes unnamed.
+    // A region may give a Hebrew, Islamic, Japanese or Buddhist calendar,
+    // whose years and months aren't January to December: the calendar still
+    // shows the Gregorian year, numbered as it is, from the region's first
+    // weekday.
     @Test(
-        "the calendar names a month over each column that starts one, and over the first unless the second starts one",
-        .bug(id: 682))
-    func theMonthsNameTheirColumns() throws {
-        var fromMonday = calendar
-        fromMonday.firstWeekday = 2
-        var fromSunday = calendar
-        fromSunday.firstWeekday = 1
-        let november18 = try #require(
-            calendar.date(from: DateComponents(year: 2026, month: 11, day: 18, hour: 10)))
+        "the calendar's year is the Gregorian one, January to December, whatever calendar the region gives",
+        .bug(id: 686), arguments: [Calendar.Identifier.hebrew, .islamicUmmAlQura, .japanese, .buddhist])
+    func theYearIsGregorianInAnyRegion(identifier: Calendar.Identifier) throws {
+        var regions = Calendar(identifier: identifier)
+        regions.timeZone = calendar.timeZone
+        regions.firstWeekday = 2
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10)))
 
-        let mondays = Statistics.reviewCalendar(
-            of: [], cards: [], now: try october(28, at: 10), calendar: fromMonday, dayStartsAtHour: 4)
-        let sundays = Statistics.reviewCalendar(
-            of: [], cards: [], now: november18, calendar: fromSunday, dayStartsAtHour: 4)
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], year: 2026, now: now, calendar: regions, dayStartsAtHour: 4)
 
-        #expect(
-            mondays.monthStarts == [
-                0: try midnight(of: 10, month: 8), 4: try midnight(of: 7, month: 9), 8: try midnight(of: 5),
-            ])
-        #expect(
-            sundays.monthStarts == [
-                1: try midnight(of: 6, month: 9), 5: try midnight(of: 4), 9: try midnight(of: 1, month: 11),
-            ])
-        #expect(ReviewCalendar(weeks: []).monthStarts.isEmpty)
+        #expect(Statistics.year(ofFichasDayOf: now, calendar: regions, dayStartsAtHour: 4) == 2026)
+        #expect(grid.weeks.count == 53)
+        #expect(grid.weeks.flatMap { $0 }.prefix(3).allSatisfy { $0 == nil })
+        #expect(grid.days.first?.day == (try midnight(of: 1, month: 1, year: 2026)))
+        #expect(grid.days.last?.day == (try midnight(of: 31, month: 12, year: 2026)))
+        #expect(grid.days.count == 365)
     }
 
-    // Each review is of a card of its own, met that day.
+    // 2026 from Monday: February 1 is a Sunday, so February's column is the
+    // next, which starts on Monday the 2nd; March 1 too, Monday the 2nd.
     @Test(
-        "a day's green steps up to 3 with its reviews against the busiest day shown, and a day with none is gray",
-        .bug(id: 682))
-    func theGreenStepsUp() throws {
-        let counts = [20: 1, 21: 2, 22: 3, 23: 6]
+        "the calendar names January over its first column, and each other month over the first column that starts in it",
+        .bug(id: 686))
+    func theMonthsNameTheirColumns() throws {
+        let now = try october(28, at: 10)
+
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], year: 2026, now: now, calendar: calendar(from: 2), dayStartsAtHour: 4)
+
+        let named = grid.monthStarts.sorted { $0.key < $1.key }
+        #expect(named.count == 12)
+        #expect(named.first?.key == 0)
+        #expect(named.first?.value == (try midnight(of: 1, month: 1, year: 2026)))
+        #expect(named.map { calendar.component(.month, from: $0.value) } == Array(1...12))
+        #expect(grid.monthStarts[5] == (try midnight(of: 2, month: 2, year: 2026)))
+        #expect(ReviewCalendar.none.monthStarts.isEmpty)
+    }
+
+    // At 2:00 on January 1, 2027, the Ficha's day is still December 31,
+    // 2026's.
+    @Test(
+        "a review at 2:00 on January 1 counts on December 31 of the year before, which is its first review's year",
+        .bug(id: 686))
+    func aReviewBeforeFourOnNewYearsDayIsTheYearBefore() throws {
+        let newYear = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 2)))
+        let later = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 10)))
+        let log = reviews([(.good, newYear)]) + reviews([(.good, later)], cardID: 2)
+
+        let in2026 = Statistics.reviewCalendar(
+            of: log, cards: [1, 2], year: 2026, now: later, calendar: calendar, dayStartsAtHour: 4)
+        let in2027 = Statistics.reviewCalendar(
+            of: log, cards: [1, 2], year: 2027, now: later, calendar: calendar, dayStartsAtHour: 4)
+
+        let lastOf2026 = in2026.days.last
+        let firstOf2027 = in2027.days.first
+        #expect(lastOf2026 == ReviewsOnADay(day: try midnight(of: 31, month: 12, year: 2026), reviews: 1))
+        #expect(firstOf2027 == ReviewsOnADay(day: try midnight(of: 1, month: 1, year: 2027), reviews: 0))
+        #expect(Statistics.firstYear(of: log, cards: [1, 2], calendar: calendar, dayStartsAtHour: 4) == 2026)
+        #expect(Statistics.firstYear(of: log, cards: [2], calendar: calendar, dayStartsAtHour: 4) == 2027)
+        #expect(Statistics.firstYear(of: log, cards: [3], calendar: calendar, dayStartsAtHour: 4) == nil)
+        #expect(Statistics.year(ofFichasDayOf: newYear, calendar: calendar, dayStartsAtHour: 4) == 2026)
+    }
+
+    // Each review is of a card of its own, met that day. December 2025's
+    // busiest day, of 12, isn't in 2026's calendar.
+    @Test(
+        "a day's green steps up to 3 with its reviews against the busiest day of the year shown, and a day with none is gray",
+        .bug(id: 686))
+    func theGreenStepsUpAgainstTheYearsBusiest() throws {
         var log: [ReviewLogEntry] = []
-        for (day, count) in counts.sorted(by: { $0.key < $1.key }) {
+        func review(_ count: Int, on day: Date, from firstID: Int64) {
             for index in 0..<count {
-                let cardID = Int64(day * 10 + index)
-                log += reviews([(.good, try october(day, at: 10 + index))], cardID: cardID)
+                log += reviews([(.good, day + TimeInterval(index * 60))], cardID: firstID + Int64(index))
             }
+        }
+        let lastYear = try #require(calendar.date(from: DateComponents(year: 2025, month: 12, day: 20, hour: 10)))
+        review(12, on: lastYear, from: 1000)
+        for (day, count) in [20: 1, 21: 2, 22: 3, 23: 6] {
+            review(count, on: try october(day, at: 10), from: Int64(day * 10))
         }
         let cards = Set(log.map(\.cardID))
 
         let grid = Statistics.reviewCalendar(
-            of: log, cards: cards, now: try october(28, at: 10), calendar: calendar, dayStartsAtHour: 4)
+            of: log, cards: cards, year: 2026, now: try october(28, at: 10), calendar: calendar, dayStartsAtHour: 4)
 
-        let byDay = Dictionary(grid.weeks.flatMap { $0 }.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
+        let byDay = Dictionary(grid.days.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
         var levels: [Int] = []
         for day in 20...24 {
             let date = try midnight(of: day)
@@ -270,52 +320,64 @@ struct StatisticsTests {
         #expect(levels == [1, 1, 2, 3, 0])
     }
 
-    @Test("with no review, the calendar's 12 weeks are there, every day gray", .bug(id: 682))
+    @Test("with no review, the year's days are there, every day gray", .bug(id: 686))
     func withNoReviewEveryDayIsGray() throws {
         let grid = Statistics.reviewCalendar(
-            of: [], cards: [], now: try october(28, at: 10), calendar: calendar, dayStartsAtHour: 4)
+            of: [], cards: [], year: 2026, now: try october(28, at: 10), calendar: calendar, dayStartsAtHour: 4)
 
-        let days = grid.weeks.flatMap { $0 }
-        let levels = days.map { grid.level(of: $0) }
-        #expect(grid.weeks.count == ReviewCalendar.weekCount)
-        #expect(days.allSatisfy { $0.reviews == 0 })
+        let levels = grid.days.map { grid.level(of: $0) }
+        #expect(grid.days.count == 365)
+        #expect(grid.days.allSatisfy { $0.reviews == 0 })
         #expect(levels.allSatisfy { $0 == 0 })
     }
 
-    // Weeks from Sunday: today, Wednesday the 28th, ends the last, which
-    // started on Sunday the 25th; the first starts on Sunday, August 9.
-    @Test(
-        "the arrow keys go a day up and down and a week sideways, to today from a weekday its week hasn't reached, and stay at the ends",
-        .bug(id: 682))
-    func theArrowKeysMoveThroughTheDays() throws {
-        var fromSunday = calendar
-        fromSunday.firstWeekday = 1
+    // At 2:00 on Thursday, October 29, today's Ficha's day is still
+    // Wednesday the 28th's.
+    @Test("the days after today's Ficha's day are still to come, today and the days before it aren't", .bug(id: 686))
+    func theDaysAfterTodayAreToCome() throws {
         let grid = Statistics.reviewCalendar(
-            of: [], cards: [], now: try october(28, at: 10), calendar: fromSunday, dayStartsAtHour: 4)
-        let firstDay = try midnight(of: 9, month: 8)
-        let the21st = try midnight(of: 21)
-        let the23rd = try midnight(of: 23)
-        let the24th = try midnight(of: 24)
-        let the25th = try midnight(of: 25)
-        let the26th = try midnight(of: 26)
-        let the27th = try midnight(of: 27)
-        let today = try midnight(of: 28)
+            of: [], cards: [], year: 2026, now: try october(29, at: 2), calendar: calendar, dayStartsAtHour: 4)
+
+        let toCome = grid.days.filter { grid.isToCome($0) }.map(\.day)
+        #expect(grid.today == (try midnight(of: 28)))
+        #expect(toCome.first == (try midnight(of: 29)))
+        #expect(toCome.last == (try midnight(of: 31, month: 12, year: 2026)))
+        #expect(toCome.count == 64)
+    }
+
+    // 2026 from Sunday: its first week holds Thursday, January 1, to
+    // Saturday the 3rd; its last, Sunday, December 27, to Thursday the 31st.
+    @Test(
+        "the arrow keys go a day up and down and a week sideways, to the year's first or last day from a weekday the first or last week doesn't hold, and stay at the ends",
+        .bug(id: 686))
+    func theArrowKeysMoveThroughTheYear() throws {
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], year: 2026, now: try october(28, at: 10), calendar: calendar(from: 1),
+            dayStartsAtHour: 4)
+        let past = Statistics.reviewCalendar(
+            of: [], cards: [], year: 2025, now: try october(28, at: 10), calendar: calendar(from: 1),
+            dayStartsAtHour: 4)
+        func day(_ day: Int, _ month: Int) throws -> Date {
+            try midnight(of: day, month: month, year: 2026)
+        }
 
         func move(_ step: ReviewCalendar.Move, from day: Date?) -> Date? {
             grid.day(step, from: day).map(\.day)
         }
 
-        #expect(move(.dayBefore, from: nil) == today)
-        #expect(move(.dayBefore, from: today) == the27th)
-        #expect(move(.dayAfter, from: the24th) == the25th)
-        #expect(move(.weekBefore, from: today) == the21st)
-        #expect(move(.weekAfter, from: the21st) == today)
-        #expect(move(.weekAfter, from: the23rd) == today)
-        #expect(move(.dayAfter, from: today) == today)
-        #expect(move(.weekAfter, from: the26th) == the26th)
-        #expect(move(.weekBefore, from: firstDay) == firstDay)
-        #expect(move(.dayBefore, from: firstDay) == firstDay)
-        #expect(ReviewCalendar(weeks: []).day(.dayAfter, from: today) == nil)
+        #expect(move(.dayBefore, from: nil) == (try day(28, 10)))
+        #expect(move(.dayBefore, from: try day(28, 10)) == (try day(27, 10)))
+        #expect(move(.dayAfter, from: try day(28, 10)) == (try day(29, 10)))
+        #expect(move(.weekBefore, from: try day(28, 10)) == (try day(21, 10)))
+        #expect(move(.weekAfter, from: try day(28, 10)) == (try day(4, 11)))
+        #expect(move(.weekBefore, from: try day(4, 1)) == (try day(1, 1)))
+        #expect(move(.weekBefore, from: try day(2, 1)) == (try day(2, 1)))
+        #expect(move(.dayBefore, from: try day(1, 1)) == (try day(1, 1)))
+        #expect(move(.weekAfter, from: try day(26, 12)) == (try day(31, 12)))
+        #expect(move(.weekAfter, from: try day(30, 12)) == (try day(30, 12)))
+        #expect(move(.dayAfter, from: try day(31, 12)) == (try day(31, 12)))
+        #expect(past.day(.dayBefore, from: nil)?.day == (try midnight(of: 31, month: 12, year: 2025)))
+        #expect(ReviewCalendar.none.day(.dayAfter, from: try day(28, 10)) == nil)
     }
 
     // Its first review, again, met the card; the next again was on its

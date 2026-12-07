@@ -208,7 +208,7 @@
   .welcome .question h2 { font-size: var(--text-title2); font-weight: 600; }
 
   /* ---------- CardsWindow: the decks and their queue (#491, #458) ---------- */
-  .cards { position: absolute; inset: 0; display: grid; grid-template-columns: 250px 1fr; }
+  .cards { position: absolute; inset: 0; display: grid; grid-template-columns: 260px 1fr; }
   .cards .sidebar { margin: 0 0 10px 10px; padding: 6px; border-radius: 12px; background: var(--sidebar-bg); display: flex; flex-direction: column; min-height: 0; }
   .cards .side-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
   /* New Deck…, at the sidebar's foot, always in sight, a plus and its name, as the app's (#606). */
@@ -296,7 +296,7 @@
   .cards .standing b.dot { width: 3px; height: 3px; border-radius: 50%; background: var(--secondary-label); }
   .cards .deck-aside-note { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--secondary-label); font-size: var(--text-callout); }
   .cards .card-pane .aside-note { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--fill); color: var(--secondary-label); font-size: var(--text-callout); }
-  .cards.with-detail { grid-template-columns: 230px 1fr 240px; }
+  .cards.with-detail { grid-template-columns: 260px 1fr 360px; }
   .cards .card-pane { min-width: 0; margin-bottom: 10px; padding: 6px 14px 18px; border-left: 1px solid var(--separator); overflow: auto; display: flex; flex-direction: column; gap: 8px; }
   .cards .card-pane .none { margin: auto; color: var(--secondary-label); font-size: var(--text-callout); text-align: center; }
   /* The card in words, and its numbers under Details (#537). */
@@ -325,30 +325,42 @@
   }
   .cards .description-edit .refusal { color: var(--red); font-size: var(--text-callout); }
   .cards .description-edit .row-actions { justify-content: flex-end; }
-  /* The Statistics window (ADR 0058, #675): a pop-up, All decks or a deck, and four numbers, each big over its name. */
-  .stats { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
-  .stats .stats-pick { align-self: flex-start; font: inherit; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--separator); background: var(--fill); color: var(--label); }
+  /* Statistics, the Cards window's other view (ADR 0058, ADR 0060, #675, #689): across the grid's and the detail's place
+     together, the bar on top, then four numbers, each big over its name, the year's calendar across the width, and
+     Hardest cards beside the card chosen. */
+  .cards.stats-on { grid-template-columns: 260px 1fr; }
+  .stats-main { min-width: 0; min-height: 0; padding: 6px 22px 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  .stats { display: flex; flex-direction: column; gap: 12px; }
   .stats .stats-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .stats .stats-nums > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 10px; background: var(--fill); }
+  .stats .stats-nums > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 10px; background: var(--fill); }
   .stats .stats-nums b { font-size: var(--text-title); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--label); }
   .stats .stats-nums span { font-size: var(--text-callout); color: var(--secondary-label); text-align: center; }
-  .stats .empty { margin: 0; font-size: var(--text-callout); color: var(--secondary-label); }
-  /* Its calendar (#682): a column a week, a cell a day, gray with no answer and green in three steps; weekdays' initials beside the rows, a month's short name over the column it starts in. */
-  .stats .stats-cal { align-self: flex-start; display: flex; gap: 4px; padding: 4px; border-radius: 6px; outline: none; }
+  .stats .empty, .stats-main .empty { margin: 0; font-size: var(--text-callout); color: var(--secondary-label); }
+  /* Its calendar (#682, #686): the year with a button back and one forward; a column a week, square cells that fill the
+     width, gray with no answer and green in three steps, a day to come empty and fainter, a day of another year not
+     drawn; weekdays' initials beside the rows, a month's short name over the first column that starts in it. */
+  .stats-year { display: flex; flex-direction: column; gap: 6px; }
+  .stats-year .year-bar { display: flex; align-items: center; gap: 8px; }
+  .stats-year .year-bar h3 { margin: 0; min-width: 3ch; text-align: center; font-size: var(--text-headline, var(--text-body)); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats-year .year-step { width: 24px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .stats .stats-cal { display: grid; grid-template-columns: max-content repeat(var(--weeks), minmax(0, 1fr)); column-gap: 3px; padding: 4px; margin: -4px; border-radius: 6px; outline: none; }
   .stats .stats-cal:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
-  .stats .stats-cal .col { display: flex; flex-direction: column; gap: 4px; }
-  .stats .stats-cal .lab { height: 16px; width: 16px; font-size: var(--text-caption, 10px); line-height: 16px; color: var(--secondary-label); white-space: nowrap; overflow: visible; }
-  .stats .stats-cal .days .lab { width: auto; text-align: end; }
-  .stats .stats-cal .cell { width: 16px; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--secondary-label) 20%, transparent); box-sizing: border-box; }
+  .stats .stats-cal .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .stats .stats-cal .lab { font-size: 10px; line-height: 1; color: var(--secondary-label); white-space: nowrap; overflow: visible; display: flex; align-items: center; }
+  .stats .stats-cal .lab.month { height: 13px; }
+  .stats .stats-cal .days .lab { aspect-ratio: auto; justify-content: flex-end; padding-inline-end: 3px; }
+  .stats .stats-cal .days .lab:not(.month) { flex: 1; min-height: 0; }
+  .stats .stats-cal .cell { width: 100%; aspect-ratio: 1; border-radius: 2px; background: color-mix(in srgb, var(--secondary-label) 20%, transparent); box-sizing: border-box; }
+  .stats .stats-cal .cell.none { visibility: hidden; }
   .stats .stats-cal .cell.l1 { background: color-mix(in srgb, var(--green) 35%, transparent); }
   .stats .stats-cal .cell.l2 { background: color-mix(in srgb, var(--green) 65%, transparent); }
   .stats .stats-cal .cell.l3 { background: var(--green); }
-  .stats .stats-cal .cell.ringed { border: 2px solid var(--accent); }
-  /* Hardest cards, Show All's list and the card chosen beside them (#683). */
-  .stats-window { display: flex; height: 100%; min-height: 0; }
-  .stats-window > .stats { flex: 1; min-width: 0; overflow: auto; }
-  .stats-window > .stats-list { flex: 1; min-width: 0; overflow: hidden; }
-  .stats-list .table-wrap { flex: 1; min-height: 0; overflow: auto; }
+  .stats .stats-cal .cell.to-come { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary-label) 22%, transparent); }
+  .stats .stats-cal .cell.ringed { box-shadow: inset 0 0 0 2px var(--accent); }
+  .stats-year .stats-day { margin: 0 0 0 auto; font-size: var(--text-callout); color: var(--secondary-label); }
+  /* Hardest cards, or Show All's list, beside the card chosen, shown as the Cards view shows one (#683, #688). */
+  .stats-split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+  .stats-split.list { flex: 1; min-height: 260px; align-items: stretch; }
   .stats .stats-hard { display: flex; flex-direction: column; gap: 8px; }
   .stats .stats-hard header { display: flex; align-items: baseline; justify-content: space-between; }
   .stats .stats-hard h3 { margin: 0; font-size: var(--text-headline, var(--text-body)); font-weight: 600; }
@@ -357,12 +369,13 @@
   .stats .stats-hard li button .n { color: var(--secondary-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .stats .stats-hard li button:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
   .stats .stats-hard li button[aria-pressed="true"], .stats .stats-hard li button[aria-pressed="true"] .n { background: var(--accent); color: #fff; }
-  .stats-list { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+  .stats-list { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+  .stats-list .table-wrap { flex: 1; min-height: 0; overflow: auto; }
   .stats-list .list-bar { flex: none; display: flex; gap: 12px; align-items: center; }
   .stats-list table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-body); outline: none; }
   .stats-list col.c-seen, .stats-list col.c-forgot { width: 58px; }
-  .stats-list col.c-deck { width: 26%; }
-  .stats-list col.c-back { width: 30%; }
+  .stats-list col.c-deck { width: 24%; }
+  .stats-list col.c-back { width: 26%; }
   .stats-list th { text-align: start; font-size: var(--text-caption, 11px); font-weight: 600; color: var(--secondary-label); border-bottom: 1px solid var(--separator); padding: 0; }
   .stats-list th button { all: unset; display: block; width: 100%; padding: 4px 8px; cursor: default; white-space: nowrap; }
   .stats-list th button:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
@@ -373,12 +386,29 @@
   .stats-list tbody tr[aria-selected="true"] { background: var(--accent); color: #fff; }
   .stats-list .pic { display: inline-block; width: 32px; height: 24px; margin-inline-end: 8px; vertical-align: middle; border-radius: 3px; overflow: hidden; }
   .stats-list .pic > * { width: 100%; height: 100%; }
-  .stats-card { flex: none; width: 340px; display: flex; flex-direction: column; border-inline-start: 1px solid var(--separator); }
-  .stats-card .one-card { margin: 16px; max-width: none; overflow: auto; }
-  .stats-card .open { margin-top: auto; display: flex; justify-content: flex-end; padding: 12px; border-top: 1px solid var(--separator); }
-  .stats-card .none { margin: auto; text-align: center; color: var(--secondary-label); padding: 20px; }
+  .stats-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-inline-start: 18px; border-inline-start: 1px solid var(--separator); }
+  .stats-split.list .stats-card { overflow: auto; }
+  .stats-card .none { margin: 24px auto; text-align: center; color: var(--secondary-label); padding: 20px; font-size: var(--text-callout); }
   .stats-card .none b { display: block; color: var(--label); font-size: var(--text-title3); margin-bottom: 4px; }
-  .stats .stats-day { margin: -10px 0 0; min-height: 1.3em; font-size: var(--text-callout); color: var(--secondary-label); }
+  /* A deck's or a folder's bar (#665, #690): its name, cut when it's narrow, and Statistics, green, Set Aside, red, and
+     the Actions menu, gray, at its trailing side. */
+  .cards .deck-bar .deck-words { flex: 1; min-width: 0; }
+  .cards .deck-bar h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cards .bar-buttons { flex: none; display: flex; gap: 8px; align-items: center; }
+  .btn.tint-green { background: color-mix(in srgb, var(--green) 20%, transparent); color: color-mix(in srgb, var(--green) 55%, var(--label)); }
+  .btn.tint-green:hover { background: color-mix(in srgb, var(--green) 28%, transparent); }
+  .btn.tint-green.on { background: var(--green); color: #fff; }
+  .btn.tint-red { background: color-mix(in srgb, var(--red) 16%, transparent); color: color-mix(in srgb, var(--red) 70%, var(--label)); }
+  .btn.tint-red:hover { background: color-mix(in srgb, var(--red) 24%, transparent); }
+  .cards .actions-btn { display: inline-flex; align-items: center; gap: 5px; }
+  .cards .actions-btn svg { color: var(--secondary-label); }
+  .share-menu.actions-menu { left: auto; right: 0; width: 200px; }
+  .share-menu .menu-sep { height: 1px; margin: 3px 6px; background: var(--separator); }
+  .share-menu .menu-head { padding: 4px 8px 0; font-size: var(--text-footnote); font-weight: 600; color: var(--secondary-label); }
+  .share-menu button.checked::before { content: '✓'; margin-inline-start: -2px; margin-inline-end: 4px; }
+  .share-menu button:not(.checked) { padding-inline-start: 8px; }
+  .cards .side-row.all-decks { grid-template-columns: 22px 1fr; align-items: center; margin-bottom: 2px; }
+  .cards .side-row.all-decks svg { display: block; color: var(--accent); }
   /* Share Deck…'s menu, macOS's Share menu, ending in the app's own Save to File… (#557). */
   .cards .share-anchor { position: relative; }
   .share-menu {
@@ -546,11 +576,18 @@
    * as cards before they come in (#674); a deck's description,
    * Description… and Share Deck…'s menu (#557); a card in several decks,
    * which lists in each and whose detail names them, with Add to Deck… in
-   * its detail (#622); the Statistics window, from the menu and from a
-   * deck's Statistics…, with its pop-up and four numbers (#675), the
-   * calendar of its last 12 weeks under them (#682), and Hardest cards
-   * under it, with Show All's sortable list of every card, and a card
-   * clicked in either shown whole beside them, with Open in Cards (#683).
+   * its detail (#622); Statistics inside the Cards window, behind a
+   * switch in its toolbar's center, Cards or Statistics, ⌘1 and ⌘2, across
+   * the grid's and the detail's place, with All Decks first in the sidebar,
+   * a folder's sum and no Ficha's Decks, and the menu's Statistics… opening
+   * it on All Decks (#689); four numbers (#675), the calendar of a year,
+   * January to December, across the width, with the year and its two
+   * buttons (#682, #686), and Hardest cards under it, with Show All's
+   * sortable list of every card, and a card clicked in either shown as the
+   * Cards view shows it, with Edit first, a double click or Return going to
+   * it in its deck (#683, #688); and a deck's bar with Statistics, green,
+   * Set Aside, red, and Actions, gray, and a folder's with Statistics and
+   * Actions (#690).
    * And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
    * A deck's bar says, under its name, whether the deck is in the user's
@@ -559,9 +596,9 @@
    * A deck with no card says so in the grid's place, with "Add its first
    * card." and New Card, which opens the card form on it; and Open Deck…
    * is a row at the sidebar's foot, under New Deck…, with ⌘O (#660).
-   * Ahead of the app, in CardsWindow: a deck's bar, with Put it first,
-   * where the app has it in How fast?, the New Deck sheet and Settings'
-   * Pace tab. The sidebar's New Deck… button, at its foot, and ⇧⌘N, are
+   * Ahead of the app, in CardsWindow: a deck's Actions menu, with Put it
+   * first, where the app has it in How fast?, the New Deck sheet and
+   * Settings' Pace tab. The sidebar's New Deck… button, at its foot, and ⇧⌘N, are
    * the app's; no deck's menu holds New Deck… or Open Deck… (#606). The
    * mock's Open Deck… shows the deck its made-up .ficha holds, as the app's
    * open panel would choose it, with Add Deck… for How fast?.
@@ -570,7 +607,7 @@
   const { useState, useEffect, useRef, createContext, useContext } = React;
   const {
     html, Icon, useStore, useClock, useTheme, useScreen, Stage, MenuBar, Menu, MenuContent,
-    ReviewPanelView, DocumentWindow, CallWindow, VideoWindow, Dock, DOCK, Window, Button, Capsule, Divider,
+    ReviewPanelView, DocumentWindow, CallWindow, VideoWindow, Dock, DOCK, Window, Button, Capsule, Divider, Segmented,
     DisclosureGroup, DeskToast, MockControls, HudGroup, HudChoice, CardPicture, formatDay, formatTime, sameCalendarDay,
     formatFinish,
     metBy,
@@ -1066,7 +1103,10 @@
   // for it, "12 cards · from Capitales.ficha" (#554).
   // A deck's description shows above its cards, and in Ficha's Decks;
   // Description… edits it in place, and Share Deck… opens macOS's Share
-  // menu, which ends in Save to File… (#557).
+  // menu, which ends in Save to File… (#557); both are in the Actions menu
+  // of the deck's bar, beside Statistics and Set Aside (#690). A folder of
+  // Your Decks, chosen, shows its decks' cards, each once (ADR 0052), and
+  // the switch in the toolbar shows Statistics in the window (#689).
   // ---------------------------------------------------------------------
   /** A deck's line, as its row says it (#491). */
   function deckStatus(app, state, d) {
@@ -1175,7 +1215,7 @@
     if (c.createdAt != null) rows.push(['Created', `${formatDay(c.createdAt)}, ${formatTime(c.createdAt)}`]);
     if (c.editedAt != null) rows.push(['Edited', `${formatDay(c.editedAt)}, ${formatTime(c.editedAt)}`]);
     const log = c.reviewLog || [];
-    return html`<dl className="numbers">${rows.map(([k, v]) => html`<dt key=${`${k}-t`}>${k}</dt><dd key=${`${k}-d`}>${v}</dd>`)}</dl>
+    return html`<dl className="numbers">${rows.flatMap(([k, v]) => [html`<dt key=${`${k}-t`}>${k}</dt>`, html`<dd key=${`${k}-d`}>${v}</dd>`])}</dl>
       ${log.length
         ? html`<ol className="review-log">${[...log].reverse().map((r, i) => html`<li key=${i}>
             <span className="sub">${formatDay(r.t)}, ${formatTime(r.t)}</span>
@@ -1236,12 +1276,15 @@
    * app's face, and the database keeps a card's own. Add puts the card in its deck, new,
    * clears the front and the back for the next one and stays open, as Anki's
    * Add window does; Return adds too, Option-Return starts a new line, and
-   * Escape closes it. The mock's cards keep their text alone.
+   * Escape closes it. The mock's cards keep their text alone. Given a
+   * `card`, it's the detail's Edit (⌘L): Edit Card, its front and back
+   * filled in, with no deck and no Both ways, and Save, which keeps them
+   * and closes it (#688).
    */
-  function CardForm({ app, decks, deckId, onClose }) {
+  function CardForm({ app, decks, deckId, card, onClose }) {
     const [deck, setDeck] = useState(deckId);
-    const [front, setFront] = useState('');
-    const [back, setBack] = useState('');
+    const [front, setFront] = useState(card ? card.front : '');
+    const [back, setBack] = useState(card ? card.back : '');
     const [bothWays, setBothWays] = useState(false);
     const [added, setAdded] = useState(null);
     const first = useRef(null);
@@ -1249,9 +1292,15 @@
     useEffect(() => {
       if (first.current) first.current.focus();
     }, [added]);
+    useEffect(() => {
+      if (!card) return;
+      first.current.innerText = card.front;
+      second.current.innerText = card.back;
+    }, []);
     const canAdd = front.trim() !== '' && back.trim() !== '';
     const add = () => {
       if (!canAdd) return;
+      if (card) return (app.editCard(card.id, { front: front.trim(), back: back.trim() }), onClose());
       app.addCard(deck, { front: front.trim(), back: back.trim(), bothWays });
       setAdded(front.trim());
       setFront('');
@@ -1270,26 +1319,26 @@
         <div className="well">Drop or paste an image</div>
         <div className="well">Drop or paste a sound</div>
       </div>`;
-    return html`<div className="sheet-cover"><div className="sheet card-form" role="dialog" aria-label="New Card" onKeyDown=${onKeyDown}>
-      <h3>New Card</h3>
+    return html`<div className="sheet-cover"><div className="sheet card-form" role="dialog" aria-label=${card ? 'Edit Card' : 'New Card'} onKeyDown=${onKeyDown}>
+      <h3>${card ? 'Edit Card' : 'New Card'}</h3>
       <div className="form-grid">
-        <label>Deck</label>
+        ${!card && html`<label>Deck</label>
         <${Popup} label="Deck" value=${deck} onChange=${setDeck}
-          options=${decks.map((d) => ({ value: d.id, label: `${d.emoji} ${d.name}` }))} />
+          options=${decks.map((d) => ({ value: d.id, label: `${d.emoji} ${d.name}` }))} />`}
         <span />
         <${FormattingBar} />
         ${side('form-front', 'Front', first, setFront, 1)}
         ${side('form-back', 'Back', second, setBack, 3)}
-        <label>Review</label>
+        ${!card && html`<label>Review</label>
         <div className="side-fields">
           <label className="check"><input type="checkbox" checked=${bothWays} onChange=${(e) => setBothWays(e.target.checked)} />Both ways</label>
           <span className="note">Also review it back first: its back, then its front once you flip it.</span>
-        </div>
+        </div>`}
       </div>
       <div className="actions">
         ${added && html`<span className="added">Added “${added}”</span>`}
-        <${Button} title="Close" k="esc" onClick=${onClose} />
-        <${Button} prominent title="Add" k="↩" disabled=${!canAdd} onClick=${add} />
+        <${Button} title=${card ? 'Cancel' : 'Close'} k="esc" onClick=${onClose} />
+        <${Button} prominent title=${card ? 'Save' : 'Add'} k="↩" disabled=${!canAdd} onClick=${add} />
       </div>
     </div></div>`;
   }
@@ -1384,7 +1433,65 @@
     </div></div>`;
   }
 
-  function CardsWindow({ app, state, request, onStatistics, ...win }) {
+  /**
+   * A chosen card's detail, as the app's `CardDetail` draws it
+   * (`App/Cards/CardsDetail.swift`), in the Cards view's card pane and
+   * beside Statistics' Hardest cards and list alike (#688): a flagged
+   * card's note (#540), whether it's set aside on its own or with `deck`,
+   * the deck it's shown in, its front and back, when it's back and how
+   * many times it was seen, the decks it's in, its numbers under Details
+   * (#537), and its actions, Edit (⌘L) first, which opens the card form on
+   * it, Set Aside or Put Back (⌘E), and Add to Deck… (#622).
+   */
+  function CardDetail({ app, state, card, deck, decks, detailsOpen, setDetailsOpen, onEdit }) {
+    const flag = state.flagged[card.id];
+    const setAsideAt = state.cardsSetAside[card.id];
+    const outOfReviews = deck.setAside || setAsideAt != null || Boolean(flag);
+    return html`${flag && html`<div className="flag-note">${Icon.flag(13)}<span>${flag.note}</span></div>`}
+      ${setAsideAt != null
+        ? html`<p className="aside-note">${Icon.setAside(13)}Set aside on ${formatDay(setAsideAt)}, ${formatTime(setAsideAt)}</p>`
+        : deck.setAside && html`<p className="aside-note">${Icon.setAside(13)}Set aside with ${deck.name}</p>`}
+      <div className="sides"><div className="side"><small>Front</small>${card.picture ? html`<${CardPicture} card=${card} />` : card.front}</div>
+        <div className="side"><small>Back</small>${card.back}</div></div>
+      <div className="words">${card.state === 'new' && !outOfReviews
+        ? html`<p>New: it waits its turn in the queue.</p>`
+        : html`<p>${backWords(card, outOfReviews, state.now)}</p><p className="sub">${seenWords(card.reps || 0)}</p>`}
+        ${app.cardDecks(card).length > 1 &&
+        html`<p className="sub">In ${nameList(app.cardDecks(card).map((id) => app.deck(id)))}</p>`}</div>
+      <${DisclosureGroup} label="Details" open=${detailsOpen} onChange=${setDetailsOpen}>
+        <${CardNumbers} card=${card} outOfReviews=${outOfReviews} now=${state.now} /></${DisclosureGroup}>
+      <div className="row-actions"><${Button} title="Edit" k="⌘L" onClick=${onEdit} />
+        ${setAsideAt != null
+          ? html`<${Button} title="Put Back" k="⌘E" onClick=${() => app.setCardAside(card.id, false)} />`
+          : html`<${Button} title="Set Aside" k="⌘E" onClick=${() => app.setCardAside(card.id)} />`}
+        <label className="sub">Add to Deck… <select className="move-to-folder" value=""
+          onChange=${(e) => e.target.value && app.addToDeck(card.id, e.target.value)}>
+          <option value="">Choose</option>${decks.filter((d) => !app.cardDecks(card).includes(d.id))
+            .map((d) => html`<option key=${d.id} value=${d.id}>${d.emoji} ${d.name}</option>`)}</select></label></div>`;
+  }
+
+  /**
+   * A tinted bordered button, as `.buttonStyle(.bordered)` with `.tint`:
+   * the system's green for a bar's Statistics, drawn on while the
+   * Statistics view shows (#690), and red for Set Aside.
+   */
+  const TintButton = ({ title, tint, on, onClick, ...rest }) => html`<button type="button"
+    className=${`btn tint-${tint}${on ? ' on' : ''}`} aria-pressed=${on == null ? undefined : on} onClick=${onClick} ...${rest}>${title}</button>`;
+
+  /** All Decks' symbol, a stack of cards, as SF Symbols' `square.stack`. */
+  const stackIcon = (size) => html`<svg width=${size} height=${size} viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="3" y="6.5" width="14" height="11" rx="2.5" /><path d="M5 4.2h10M7 2h6" strokeLinecap="round" /></g></svg>`;
+
+  /** A menu's chevron, as an Actions button draws it. */
+  const chevron = html`<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>`;
+
+  // The Cards window's two views (#689, ADR 0060): a switch in its
+  // toolbar's center, Cards or Statistics, ⌘1 and ⌘2. On Cards, a deck's
+  // or a folder's cards, as before; on Statistics, what the sidebar chose
+  // as numbers, across the grid's and the detail's place together, with
+  // All Decks first in the sidebar and no Ficha's Decks. A deck's bar
+  // holds Statistics, green, Set Aside, red, or Put Back, blue, and the
+  // Actions menu (#690); a folder's, Statistics and Actions.
+  function CardsWindow({ app, state, request, ...win }) {
     // The queue's decks with cards, in its order, then the decks with none
     // yet, by name, then those set aside, as the app's Your Decks lists them.
     const queued = app.state.queue.map((id) => app.deck(id)).filter((d) => !d.setAside);
@@ -1397,25 +1504,42 @@
     const [sheet, setSheet] = useState(null);
     // Folders hold decks, one level (ADR 0052): the mock keeps each deck's
     // folder here, by its id, where the app keeps it in the deck's whole
-    // name, "Folder::Deck"; and the folders closed in the sidebar.
-    const [folders, setFolders] = useState({});
+    // name, "Folder::Deck", one of Ficha's decks added in its own (#644);
+    // and the folders closed in the sidebar.
+    const [folders, setFolders] = useState(() =>
+      Object.fromEntries(state.decks.filter((d) => d.added && d.ficha && d.folder).map((d) => [d.id, d.folder])));
     const [closedFolders, setClosedFolders] = useState([]);
+    // A folder of Your Decks chosen in the sidebar, by name, which shows its
+    // decks' cards, each once, or their sum on Statistics (#689).
+    const [yourFolder, setYourFolder] = useState(null);
+    // The switch: 'cards' or 'statistics' (#689); All Decks, chosen with
+    // Statistics alone, over what the sidebar chose before it, which
+    // turning back to Cards returns to.
+    const [view, setView] = useState(request && request.view === 'statistics' ? 'statistics' : 'cards');
+    const [allDecks, setAllDecks] = useState(Boolean(request && request.view === 'statistics'));
+    // Statistics' year, which opens on this one (#686); Show All's list in
+    // the numbers' place; and the card chosen in Hardest cards or the list.
+    const [statsYear, setStatsYear] = useState(() => app.thisYear());
+    const [showsAll, setShowsAll] = useState(false);
+    const [statsCardId, setStatsCardId] = useState(null);
     // New Folder…'s sheet: a folder's name and its first deck's (ADR 0052).
     const [makingFolder, setMakingFolder] = useState(null);
     // New Deck…'s sheet: the deck's name, and Put it first (#662).
     const [makingDeck, setMakingDeck] = useState(null);
-    // Whether the card form is open, over the window (#538).
+    // Whether the card form is open, over the window (#538), and the card
+    // the detail's Edit opened it on (#688).
     const [form, setForm] = useState(false);
+    const [editingId, setEditingId] = useState(null);
     // Import Cards…'s sheet, open on a deck of the user's (#674).
     const [importing, setImporting] = useState(false);
     const [cardId, setCardId] = useState(null);
-    // The card the Statistics window's Open in Cards asked for, which the
-    // deck it chooses selects, rather than none (#683).
+    // The card a double click in Statistics asked for, which the deck it
+    // chooses selects, rather than none (#688).
     const cardAskedFor = useRef(null);
     useEffect(() => {
       setCardId(cardAskedFor.current);
       cardAskedFor.current = null;
-    }, [selected]);
+    }, [selected, yourFolder]);
     // One of Ficha's folders chosen in the sidebar, by name, which the
     // detail shows in place of a deck (#645); its folders closed there, apart
     // from Your Decks' closed folders; and How fast? for a folder's Add All….
@@ -1432,9 +1556,15 @@
     // characters (#557); the mock keeps each deck's on the deck.
     const [describing, setDescribing] = useState(null);
     const [descriptionText, setDescriptionText] = useState('');
-    // Share Deck…'s menu, open on this deck (#557).
+    // Share Deck…'s menu, open on this deck (#557), and the bar's Actions
+    // menu, open on a deck's id or a folder's "folder:" name (#690).
     const [sharing, setSharing] = useState(null);
-    useEffect(() => (setDescribing(null), setSharing(null)), [selected]);
+    const [actionsOpen, setActionsOpen] = useState(null);
+    useEffect(() => {
+      setDescribing(null);
+      setSharing(null);
+      setActionsOpen(null);
+    }, [selected, yourFolder]);
     const openSheet = (id) => (setSheet(id), setPace(app.state.pace), setFirst(false));
     const askNewDeck = () => setMakingDeck({ name: '', first: false });
     // ⇧⌘N presses the sidebar's New Deck… button, while the window is in
@@ -1451,6 +1581,12 @@
     }, [win.active]);
     useEffect(() => {
       if (!request) return;
+      // The menu's Statistics…: the switch on Statistics, All Decks chosen.
+      if (request.view === 'statistics') return (setView('statistics'), setAllDecks(true), setShowsAll(false));
+      setView('cards');
+      setAllDecks(false);
+      setYourFolder(null);
+      setFichaFolder(null);
       cardAskedFor.current = request.cardId || null;
       setSelected(request.deckId);
       if (request.cardId) setCardId(request.cardId);
@@ -1472,7 +1608,8 @@
     const sheetFolder = fichaFolders.find((f) => f.name === folderSheet);
     const openFolderSheet = (name) => (setFolderSheet(name), setPace(app.state.pace), setFirst(false));
     // Add All…'s Start: every deck not added, each into the folder, in its
-    // order in the queue, first in that order with Put it first.
+    // order in the queue, first in that order with Put it first, and the
+    // folder chosen.
     const startFolder = () => {
       const ids = sheetFolder.decks.map((d) => d.id);
       app.setPace(pace);
@@ -1481,6 +1618,8 @@
       setFolderSheet(null);
       setFichaFolder(null);
       setSelected(ids[0]);
+      // The sidebar chooses the folder in Your Decks, as the app's (#645).
+      setYourFolder(sheetFolder.name);
     };
     useEffect(() => {
       if (!folderSheet) return undefined;
@@ -1506,13 +1645,14 @@
     const deck = app.deck(selected);
     const status = deckStatus(app, state, deck);
     const current = app.currentDeck();
-    const cards = app.deckCards(deck.id);
+    // A folder of Your Decks, its decks in the sidebar's order (#689).
+    const folderDecks = (name) => yours.filter((d) => folders[d.id] === name);
+    const chosenYourFolder = yourFolder != null && !fichaFolder && folderDecks(yourFolder).length ? yourFolder : null;
+    const cards = chosenYourFolder ? app.pickedCards(folderDecks(chosenYourFolder).map((d) => d.id)) : app.deckCards(deck.id);
     const chosenCard = cards.find((c) => c.id === cardId);
-    const chosenFlag = chosenCard && state.flagged[chosenCard.id];
-    const chosenSetAsideAt = chosenCard ? state.cardsSetAside[chosenCard.id] : null;
-    const chosenOutOfReviews = Boolean(chosenCard) && (deck.setAside || chosenSetAsideAt != null || Boolean(chosenFlag));
-    const marks = cards.map((c) => markOf(app, c, deck, state.now));
-    const nextCard = nextCardWords(app, deck, cards, state.now);
+    // The deck a card shows in: the one chosen, when it's in it, else its home.
+    const deckOf = (c, inDeck) => (inDeck && app.cardDecks(c).includes(inDeck) ? app.deck(inDeck) : app.deck(c.deckId));
+    const marks = cards.map((c) => markOf(app, c, chosenYourFolder ? app.deck(c.deckId) : deck, state.now));
     const sheetDeck = sheet && app.deck(sheet);
     // The New Deck sheet's Create makes the deck, with no card and no How
     // fast? (#662): last in the queue, or first with Put it first, offered
@@ -1524,15 +1664,86 @@
       setMakingDeck(null);
       setSelected(id);
     };
+
+    // What Statistics shows (#689): All Decks, every card once; a folder,
+    // its decks' cards, each once; or a deck, its own. Turning it on keeps
+    // a deck or a folder of the user's chosen, and else chooses All Decks;
+    // turning back to Cards from All Decks returns to the choice before it.
+    const statistics = view === 'statistics';
+    const pickFolder = statistics && !allDecks && chosenYourFolder;
+    const statsDeck = statistics && !allDecks && !pickFolder && !fichaFolder && deck.added ? deck : null;
+    const onAll = statistics && !pickFolder && !statsDeck;
+    const pick = !statistics || onAll ? null : pickFolder ? folderDecks(pickFolder).map((d) => d.id) : statsDeck.id;
+    const pickKey = !statistics ? 'none' : onAll ? 'all' : pickFolder ? `folder:${pickFolder}` : `deck:${statsDeck.id}`;
+    const showStatistics = () => {
+      if (statistics) return;
+      setAllDecks(Boolean(fichaFolder) || !(chosenYourFolder || deck.added));
+      setView('statistics');
+      setShowsAll(false);
+      setActionsOpen(null);
+    };
+    const showCards = () => (setView('cards'), setAllDecks(false), setActionsOpen(null));
+    // A bar's Statistics: the switch on Statistics on its deck or folder,
+    // and back to Cards when it's already on (#690).
+    const barStatistics = (folderName, deckId) => {
+      if (statistics) return showCards();
+      setFichaFolder(null);
+      setYourFolder(folderName);
+      if (deckId) setSelected(deckId);
+      setAllDecks(false);
+      setView('statistics');
+      setShowsAll(false);
+    };
+    // Another pick keeps the year shown while its reviews reach it, and
+    // goes to this year otherwise (#686); and chooses no card.
+    useEffect(() => {
+      if (!statistics) return;
+      const since = app.firstYear(pick);
+      if (since == null || since > statsYear) setStatsYear(app.thisYear());
+      setStatsCardId(null);
+    }, [pickKey, statistics]);
+    // ⌘1 and ⌘2 choose Cards and Statistics, and ⌘L edits the card chosen,
+    // while the window is in front (#689, #688).
+    const statsCard = statistics && statsCardId ? app.card(statsCardId) : null;
+    const editable = statistics ? statsCard : chosenCard && (chosenYourFolder || deck.added) ? chosenCard : null;
+    useEffect(() => {
+      if (!win.active) return undefined;
+      const onKey = (e) => {
+        if (app.state.panel || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
+        if (e.key === '1') (e.preventDefault(), showCards());
+        if (e.key === '2') (e.preventDefault(), showStatistics());
+        if (e.key.toLowerCase() === 'l' && editable) (e.preventDefault(), setEditingId(editable.id));
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    });
+    // A double click on a row of Hardest cards or of the list, or Return on
+    // the chosen one: the switch to Cards on the card's deck, the deck
+    // picked when the card is in it, else its home, with the card selected
+    // (#688).
+    const goToCard = (card) => {
+      const deckId = statsDeck && app.cardDecks(card).includes(statsDeck.id) ? statsDeck.id : card.deckId;
+      cardAskedFor.current = card.id;
+      setView('cards');
+      setAllDecks(false);
+      setYourFolder(null);
+      setFichaFolder(null);
+      setSelected(deckId);
+      setCardId(card.id);
+    };
+
+    const chooseDeck = (id) => (setFichaFolder(null), setYourFolder(null), setAllDecks(false), setSelected(id));
     const row = (d, inFolder = false) => {
       const st = deckStatus(app, state, d);
+      const chosen = statistics ? statsDeck && statsDeck.id === d.id : d.id === selected && !shownFolder && !chosenYourFolder;
       return html`<button type="button" key=${d.id} className=${['side-row', d.setAside && 'aside', inFolder && 'in-folder'].filter(Boolean).join(' ')}
-        aria-selected=${d.id === selected && !shownFolder} onClick=${() => (setFichaFolder(null), setSelected(d.id))}>
+        aria-selected=${Boolean(chosen)} onClick=${() => chooseDeck(d.id)}>
         <span>${d.emoji}</span><span className="name">${d.name}</span><small>${st.line}</small></button>`;
     };
     // Your Decks as the app's sidebar lists them (ADR 0052): a folder where
     // its first deck would be, its decks under it in the same order, one
-    // level, each deck alone in the queue.
+    // level, each deck alone in the queue. A click on its triangle opens or
+    // closes it, and on its name chooses it (#689).
     const folderNames = [...new Set(Object.values(folders).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const yourRows = [];
     for (const d of yours) {
@@ -1541,21 +1752,24 @@
         yourRows.push(row(d));
       } else if (!yourRows.some((r) => r.key === `folder-${f}`)) {
         const open = !closedFolders.includes(f);
+        const toggle = (e) => (e.stopPropagation(), setClosedFolders(open ? [...closedFolders, f] : closedFolders.filter((x) => x !== f)));
+        const chosen = statistics ? pickFolder === f : chosenYourFolder === f && !shownFolder;
         yourRows.push(html`<button type="button" key=${`folder-${f}`} className="folder-row" aria-expanded=${open}
-          onClick=${() => setClosedFolders(open ? [...closedFolders, f] : closedFolders.filter((x) => x !== f))}>
-          <span className="tri">${open ? '▾' : '▸'}</span><span>${Icon.folder(14)}</span><span className="name">${f}</span></button>`);
-        if (open) yours.filter((x) => folders[x.id] === f).forEach((x) => yourRows.push(row(x, true)));
+          aria-selected=${chosen} onClick=${() => (setFichaFolder(null), setAllDecks(false), setYourFolder(f))}>
+          <span className="tri" onClick=${toggle}>${open ? '▾' : '▸'}</span><span>${Icon.folder(14)}</span><span className="name">${f}</span></button>`);
+        if (open) folderDecks(f).forEach((x) => yourRows.push(row(x, true)));
       }
     }
     // Ficha's Decks as the app's sidebar lists them (#645): each folder as
     // Your Decks draws one, its first deck's emoji before its name, open at
-    // first, which a click chooses, and its decks not added under it.
+    // first, which a click chooses, and its decks not added under it. Not
+    // listed while Statistics shows (#689).
     const fichaRows = [];
     for (const f of fichaFolders) {
       const open = !closedFichaFolders.includes(f.name);
       const toggle = (e) => (e.stopPropagation(), setClosedFichaFolders(open ? [...closedFichaFolders, f.name] : closedFichaFolders.filter((x) => x !== f.name)));
       fichaRows.push(html`<button type="button" key=${`ficha-folder-${f.name}`} className="folder-row" aria-expanded=${open}
-        aria-selected=${fichaFolder === f.name} onClick=${() => setFichaFolder(f.name)}>
+        aria-selected=${fichaFolder === f.name} onClick=${() => (setYourFolder(null), setFichaFolder(f.name))}>
         <span className="tri" onClick=${toggle}>${open ? '▾' : '▸'}</span><span>${Icon.folder(14)}</span>
         <span className="name">${f.decks[0].emoji} ${f.name}</span></button>`);
       if (open) f.decks.forEach((d) => fichaRows.push(row(d, true)));
@@ -1569,8 +1783,8 @@
     };
     // One of Ficha's decks not added shows all its cards, and the one chosen
     // whole, read-only, in the card pane (#598).
-    const previewing = !shownFolder && !deck.added && Boolean(deck.ficha);
-    const browsing = !shownFolder && ((deck.added && !status.empty) || previewing);
+    const previewing = !shownFolder && !chosenYourFolder && !deck.added && Boolean(deck.ficha);
+    const browsing = !statistics && !shownFolder && ((chosenYourFolder && cards.length > 0) || (!chosenYourFolder && ((deck.added && !status.empty) || previewing)));
     // One of Ficha's folders chosen, in the detail's place (#645): its name,
     // its decks not added and their cards, Add All… with two or more, and
     // its decks as tiles, each choosing its deck in the sidebar.
@@ -1580,116 +1794,179 @@
           <p className="sub">${shownFolder.decks.length} ${shownFolder.decks.length === 1 ? 'deck' : 'decks'} · ${shownFolder.decks.reduce((n, d) => n + cardsIn(app, d.id), 0)} cards</p></div></div>
       ${shownFolder.decks.length >= 2 && html`<div className="row-actions"><${Button} prominent title="Add All…" k="↩" onClick=${() => openFolderSheet(shownFolder.name)} /></div>`}
       <div className="folder-tiles" role="list" aria-label=${`Decks in ${shownFolder.name}`}>${shownFolder.decks.map((d) => html`<button type="button" role="listitem" key=${d.id}
-        className="folder-tile" onClick=${() => (setFichaFolder(null), setSelected(d.id))}>
+        className="folder-tile" onClick=${() => chooseDeck(d.id)}>
         <span className="emoji">${d.emoji}</span><b>${d.name}</b><small>${cardsIn(app, d.id)} cards</small></button>`)}</div>
     </div>`;
-    // New Card and the search field sit in the window's toolbar, alone, as
-    // the app's, which offers no Import… or Export… (#542). New Card opens
-    // the card form (#538).
-    const toolbar = html`<${Button} title="New Card" onClick=${() => setForm(true)} />
+
+    // The Actions menu of a deck's or a folder's bar (#690): gray, at the
+    // bar's trailing end, its items as the app's menu has them, Statistics…
+    // among them, each doing what its button does.
+    const actionsMenu = (key, items) => html`<span className="share-anchor">
+      <button type="button" className="btn actions-btn" aria-haspopup="menu" aria-expanded=${actionsOpen === key}
+        onClick=${() => (setSharing(null), setActionsOpen(actionsOpen === key ? null : key))}><span>Actions</span>${chevron}</button>
+      ${actionsOpen === key && html`<div className="share-menu actions-menu" role="menu" aria-label="Actions">
+        ${items.filter(Boolean).map((item) => (item.sep
+          ? html`<div key=${item.sep} className="menu-sep" />`
+          : item.head
+            ? html`<div key=${item.head} className="menu-head">${item.head}</div>`
+            : html`<button type="button" role="menuitem" key=${item.title} className=${item.checked ? 'checked' : ''}
+                onClick=${() => (setActionsOpen(null), item.run())}>${item.title}</button>`))}
+      </div>`}
+      ${typeof key === 'string' && sharing === key && html`<div className="share-menu" role="menu" aria-label="Share">
+        <div className="file">${deck.name}.ficha<small>${cards.length} cards, with their pictures, emoji and description; not your progress</small></div>
+        ${['AirDrop', 'Messages', 'Mail', 'Save to File…'].map((s) => html`<button type="button" role="menuitem" key=${s}
+          className=${s === 'Save to File…' ? 'save' : ''} onClick=${() => setSharing(null)}>${s}</button>`)}
+      </div>`}</span>`;
+    // A deck's bar (#665, #690): its emoji, its name, cut when the bar is
+    // narrow, with its whole name in its tooltip, whether it's in the
+    // user's reviews or set aside, and after it, small, when its next card
+    // comes (#691), and its line under it; at its trailing
+    // side Statistics, green, drawn on while Statistics shows, Set Aside,
+    // red, or Put Back, prominent and blue, while it's set aside, and the
+    // Actions menu, gray.
+    const deckBar = (d) => {
+      const st = deckStatus(app, state, d);
+      const next = nextCardWords(app, d, app.deckCards(d.id), state.now);
+      return html`<div className="deck-head deck-bar"><span className="deck-emoji">${d.emoji}</span>
+        <div className="deck-words"><h2 title=${d.name}>${d.name}</h2>
+          <p className="standing">${d.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews${next && html`<b className="dot" aria-hidden="true" />${next}`}`}</p>
+          <p className="sub">${st.line}</p></div>
+        <div className="bar-buttons">
+          <${TintButton} title="Statistics" tint="green" on=${statistics} onClick=${() => barStatistics(null, d.id)} />
+          ${d.setAside
+            ? html`<${Button} prominent title="Put Back" onClick=${() => app.setAside(d.id, false)} />`
+            : html`<${TintButton} title="Set Aside" tint="red" onClick=${() => app.setAside(d.id, true)} />`}
+          ${actionsMenu(d.id, [
+            !d.setAside && !st.done && !st.empty && !(current && current.id === d.id) && { title: 'Put it first', run: () => app.putFirst(d.id) },
+            { title: d.setAside ? 'Put Back' : 'Set Aside', run: () => app.setAside(d.id, !d.setAside) },
+            { sep: 'a' },
+            { title: 'Description…', run: () => (chooseDeck(d.id), setView('cards'), setDescriptionText(d.description || ''), setDescribing(d.id)) },
+            { title: 'Import Cards…', run: () => setImporting(true) },
+            !st.empty && { title: 'Share Deck…', run: () => setSharing(d.id) },
+            { sep: 'b' },
+            { head: 'Move to Folder' },
+            { title: 'None', checked: !folders[d.id], run: () => setFolders({ ...folders, [d.id]: undefined }) },
+            ...folderNames.map((f) => ({ title: f, checked: folders[d.id] === f, run: () => setFolders({ ...folders, [d.id]: f }) })),
+            { sep: 'c' },
+            { title: 'Statistics…', run: () => barStatistics(null, d.id) },
+          ])}
+        </div></div>`;
+    };
+    // A folder's bar (#689, #690): its name, its decks and cards, each card
+    // once, and Statistics before its Actions menu, with no Set Aside.
+    const folderBar = (name) => {
+      const ds = folderDecks(name);
+      const n = app.pickedCards(ds.map((d) => d.id)).length;
+      return html`<div className="deck-head deck-bar"><span className="deck-emoji">${Icon.folder(30)}</span>
+        <div className="deck-words"><h2 title=${name}>${name}</h2>
+          <p className="sub">${ds.length} ${ds.length === 1 ? 'deck' : 'decks'} · ${n} ${n === 1 ? 'card' : 'cards'}</p></div>
+        <div className="bar-buttons">
+          <${TintButton} title="Statistics" tint="green" on=${statistics} onClick=${() => barStatistics(name)} />
+          ${actionsMenu(`folder:${name}`, [{ title: 'Statistics…', run: () => barStatistics(name) }])}
+        </div></div>`;
+    };
+    // All Decks' bar, on Statistics alone: every deck of the user's, and
+    // its cards, each once.
+    const allBar = () => {
+      const added = state.decks.filter((d) => d.added);
+      const n = state.cards.filter((c) => app.deck(c.deckId).added).length;
+      return html`<div className="deck-head deck-bar"><span className="deck-emoji">${stackIcon(30)}</span>
+        <div className="deck-words"><h2>All Decks</h2>
+          <p className="sub">${added.length} ${added.length === 1 ? 'deck' : 'decks'} · ${n} cards</p></div></div>`;
+    };
+    // The grid of tiles: each card's front's picture or its text, and its
+    // mark (#536, #539, #540).
+    const grid = (label) => html`<div className="legend"><span><i className="met" />Met</span><span><i className="due" />Due</span>
+        <span><i className="new" />New: waits its turn</span>
+        ${marks.includes('flagged') && html`<span><span className="flag-mark">${Icon.flag(12)}</span>Flagged</span>`}
+        ${marks.includes('aside') && html`<span><span className="aside-mark">${Icon.setAside(12)}</span>Set aside</span>`}</div>
+      <div className="gridwrap"><div className="grid" role="list" aria-label=${label}>${cards.map((c, i) => {
+        const mark = marks[i];
+        return html`<button type="button" role="listitem" key=${c.id} aria-pressed=${c.id === cardId}
+          className=${['tile', mark === 'aside' ? 'aside' : !mark && c.state === 'new' && 'new', c.picture && 'picture'].filter(Boolean).join(' ')}
+          onClick=${() => setCardId(c.id === cardId ? null : c.id)}>
+          ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<span className="f">${c.front}</span>`}
+          ${mark === 'flagged'
+            ? html`<span className="flag-mark" aria-label="Flagged">${Icon.flag(13)}</span>`
+            : mark === 'aside'
+              ? html`<span className="aside-mark" aria-label="Set aside">${Icon.setAside(12)}</span>`
+              : mark && html`<span className=${`dot ${mark}`} aria-label=${mark === 'met' ? 'Met' : 'Due'} />`}</button>`;
+      })}</div></div>`;
+
+    const deckPage = html`<div className=${browsing ? 'detail browsing' : 'detail'}>
+      ${deck.added ? deckBar(deck) : html`<div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
+        <div><h2>${deck.name}</h2>
+          <p className="sub">${`${cards.length} cards · ${deck.ficha ? "one of Ficha's decks" : `from ${deck.file}`}`}</p></div></div>`}
+      ${describing === deck.id
+        ? html`<div className="description-edit"><textarea rows="2" aria-label="Description" value=${descriptionText}
+            onInput=${(e) => setDescriptionText(e.target.value)} />
+            ${descriptionText.trim().length > 160 && html`<p className="refusal">A deck's description can't be longer than 160 characters, so nothing changed. Shorten it.</p>`}
+            <div className="row-actions"><${Button} title="Cancel" k="esc" onClick=${() => setDescribing(null)} />
+              <${Button} prominent title="Done" k="↩" disabled=${descriptionText.trim().length > 160}
+                onClick=${() => { deck.description = descriptionText.trim() || undefined; setDescribing(null); }} /></div></div>`
+        : (deck.added || deck.ficha) && deck.description && html`<p className="description">${deck.description}</p>`}
+      ${deck.added
+        ? html`${!status.empty && html`<div className=${status.done ? 'bar done' : 'bar'}><i style=${{ width: `${Math.round(status.share * 100)}%` }} /></div>`}
+          ${deck.setAside && html`<p className="deck-aside-note">${Icon.setAside(13)}Set aside. Ficha doesn't show these cards. Their progress is kept.</p>`}
+          ${status.empty ? html`<div className="empty-place"><h3>No cards in ${deck.name}</h3><p className="sub">Add its first card.</p>
+            <div className="row-actions"><${Button} prominent title="New Card" onClick=${() => setForm(true)} />
+              <${Button} title="Import Cards…" onClick=${() => setImporting(true)} /></div></div>` : grid(`${deck.name}'s cards`)}`
+        : deck.ficha
+          ? html`<div className="row-actions"><${Button} prominent title="Add Deck…" onClick=${() => openSheet(deck.id)} /></div>
+            <${PreviewGrid} deck=${deck} cards=${cards} cardId=${cardId} setCardId=${setCardId} />`
+          : html`${deck.blurb ? html`<p className="sub">${deck.blurb}</p>` : null}
+          <div className="peek">${cards.slice(0, 5).map((c) => html`<${Capsule} key=${c.id}>${c.front}</${Capsule}>`)}
+            ${cards.length > 5 && html`<${Capsule}>+${cards.length - 5} more</${Capsule}>`}</div>
+          <div className="row-actions"><${Button} prominent title="Add Deck…"
+            onClick=${() => openSheet(deck.id)} /></div>`}
+    </div>`;
+    // A folder of Your Decks on Cards: its bar, and its decks' cards, each once.
+    const yourFolderPage = chosenYourFolder && html`<div className=${browsing ? 'detail browsing' : 'detail'}>
+      ${folderBar(chosenYourFolder)}
+      ${cards.length ? grid(`${chosenYourFolder}'s cards`) : html`<div className="empty-place"><h3>No cards in ${chosenYourFolder}</h3></div>`}
+    </div>`;
+    const detail = (c, inDeck, none) => (c
+      ? html`<${CardDetail} app=${app} state=${state} card=${c} deck=${deckOf(c, inDeck)} decks=${yours}
+          detailsOpen=${detailsOpen} setDetailsOpen=${setDetailsOpen} onEdit=${() => setEditingId(c.id)} />`
+      : none);
+
+    // The switch, in the toolbar's center (#689); New Card and the search
+    // field at its trailing end with the Cards view alone, as the app's,
+    // which offers no Import… or Export… (#542). New Card opens the card
+    // form (#538).
+    const principal = html`<div className="view-switch" title="Cards (⌘1) · Statistics (⌘2)"><${Segmented} label="View" value=${view}
+      onChange=${(v) => (v === 'statistics' ? showStatistics() : showCards())}
+      options=${[{ value: 'cards', label: 'Cards' }, { value: 'statistics', label: 'Statistics' }]} /></div>`;
+    const toolbar = !statistics && html`<${Button} title="New Card" onClick=${() => setForm(true)} />
       <span className="toolbar-search" role="search">${Icon.search(12)}Search</span>`;
-    return html`<${Window} title="Cards" toolbar=${toolbar} onClose=${win.onClose} ...${win}>
-      <div className=${browsing ? 'cards with-detail' : 'cards'}>
+    const editing = editingId && app.card(editingId);
+    return html`<${Window} title="Cards" principal=${principal} toolbar=${toolbar} onClose=${win.onClose} ...${win}>
+      <div className=${statistics ? 'cards stats-on' : browsing ? 'cards with-detail' : 'cards'}>
         <nav className="sidebar" aria-label="Decks">
           <div className="side-list">
+            ${statistics && html`<button type="button" className="side-row all-decks" aria-selected=${onAll}
+              onClick=${() => setAllDecks(true)}><span>${stackIcon(14)}</span><span className="name">All Decks</span></button>`}
             ${yours.length ? html`<div className="side-title">Your Decks</div>${yourRows}` : null}
-            ${toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${fichaRows}` : null}
+            ${!statistics && toAdd.length ? html`<div className="side-title">Ficha's Decks</div>${fichaRows}` : null}
           </div>
           <div className="side-feet">
             <button type="button" className="side-foot" aria-pressed=${Boolean(makingDeck)} title="New Deck… (⇧⌘N)" onClick=${askNewDeck}>
               ${Icon.plus(12)}<span>New Deck…</span></button>
             <button type="button" className="side-foot" aria-pressed=${Boolean(makingFolder)} title="New Folder…" aria-label="New Folder…"
               onClick=${() => setMakingFolder({ folder: '', deck: '' })}>${Icon.folderPlus(15)}</button></div>
-          <button type="button" className="side-foot open-deck" aria-pressed=${Boolean(sent) && selected === sent.id}
+          <button type="button" className="side-foot open-deck" aria-pressed=${!statistics && Boolean(sent) && selected === sent.id}
             title=${sent ? `Open Deck… (⌘O). Mock: ${sent.file}, a deck someone sent you` : 'Open Deck… (⌘O)'}
-            onClick=${() => sent && setSelected(sent.id)}>${Icon.openDeck(13)}<span>Open Deck…</span><kbd>⌘O</kbd></button>
+            onClick=${() => sent && (showCards(), chooseDeck(sent.id))}>${Icon.openDeck(13)}<span>Open Deck…</span><kbd>⌘O</kbd></button>
         </nav>
-        ${shownFolder ? folderPage : html`<div className=${browsing ? 'detail browsing' : 'detail'}>
-          <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
-            <div><h2>${deck.name}</h2>
-              ${deck.added && html`<p className="standing">${deck.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews${nextCard && html`<b className="dot" aria-hidden="true" />${nextCard}`}`}</p>`}
-              <p className="sub">${deck.added ? status.line : `${cards.length} cards · ${deck.ficha ? "one of Ficha's decks" : `from ${deck.file}`}`}</p></div></div>
-          ${describing === deck.id
-            ? html`<div className="description-edit"><textarea rows="2" aria-label="Description" value=${descriptionText}
-                onInput=${(e) => setDescriptionText(e.target.value)} />
-                ${descriptionText.trim().length > 160 && html`<p className="refusal">A deck's description can't be longer than 160 characters, so nothing changed. Shorten it.</p>`}
-                <div className="row-actions"><${Button} title="Cancel" k="esc" onClick=${() => setDescribing(null)} />
-                  <${Button} prominent title="Done" k="↩" disabled=${descriptionText.trim().length > 160}
-                    onClick=${() => { deck.description = descriptionText.trim() || undefined; setDescribing(null); }} /></div></div>`
-            : (deck.added || deck.ficha) && deck.description && html`<p className="description">${deck.description}</p>`}
-          ${deck.added
-            ? html`${!status.empty && html`<div className=${status.done ? 'bar done' : 'bar'}><i style=${{ width: `${Math.round(status.share * 100)}%` }} /></div>`}
-              <div className="row-actions">
-                ${!deck.setAside && !status.done && !status.empty && !(current && current.id === deck.id) &&
-                html`<${Button} title="Put it first" onClick=${() => app.putFirst(deck.id)} />`}
-                <${Button} title=${deck.setAside ? 'Put Back' : 'Set Aside'} prominent=${deck.setAside}
-                  onClick=${() => app.setAside(deck.id, !deck.setAside)} />
-                <label className="sub">Move to Folder <select className="move-to-folder" value=${folders[deck.id] || ''}
-                  onChange=${(e) => setFolders({ ...folders, [deck.id]: e.target.value || undefined })}>
-                  <option value="">None</option>${folderNames.map((f) => html`<option key=${f} value=${f}>${f}</option>`)}</select></label>
-                ${describing !== deck.id && html`<${Button} title="Description…"
-                  onClick=${() => (setDescriptionText(deck.description || ''), setDescribing(deck.id), setSharing(null))} />`}
-                <${Button} title="Import Cards…" onClick=${() => setImporting(true)} />
-                ${!status.empty && html`<span className="share-anchor"><${Button} title="Share Deck…"
-                  onClick=${() => setSharing(sharing === deck.id ? null : deck.id)} />
-                  ${sharing === deck.id && html`<div className="share-menu" role="menu" aria-label="Share">
-                    <div className="file">${deck.name}.ficha<small>${cards.length} cards, with their pictures, emoji and description; not your progress</small></div>
-                    ${['AirDrop', 'Messages', 'Mail', 'Save to File…'].map((s) => html`<button type="button" role="menuitem" key=${s}
-                      className=${s === 'Save to File…' ? 'save' : ''} onClick=${() => setSharing(null)}>${s}</button>`)}
-                  </div>`}</span>`}
-                ${onStatistics && html`<${Button} title="Statistics…" onClick=${() => onStatistics(deck.id)} />`}
-              </div>
-              ${deck.setAside && html`<p className="deck-aside-note">${Icon.setAside(13)}Set aside. Ficha doesn't show these cards. Their progress is kept.</p>`}
-              ${status.empty ? html`<div className="empty-place"><h3>No cards in ${deck.name}</h3><p className="sub">Add its first card.</p>
-                <div className="row-actions"><${Button} prominent title="New Card" onClick=${() => setForm(true)} />
-                  <${Button} title="Import Cards…" onClick=${() => setImporting(true)} /></div></div>` : html`
-              <div className="legend"><span><i className="met" />Met</span><span><i className="due" />Due</span>
-                <span><i className="new" />New: waits its turn</span>
-                ${marks.includes('flagged') && html`<span><span className="flag-mark">${Icon.flag(12)}</span>Flagged</span>`}
-                ${marks.includes('aside') && html`<span><span className="aside-mark">${Icon.setAside(12)}</span>Set aside</span>`}</div>
-              <div className="gridwrap"><div className="grid" role="list" aria-label=${`${deck.name}'s cards`}>${cards.map((c, i) => {
-                const mark = marks[i];
-                return html`<button type="button" role="listitem" key=${c.id} aria-pressed=${c.id === cardId}
-                  className=${['tile', mark === 'aside' ? 'aside' : !mark && c.state === 'new' && 'new', c.picture && 'picture'].filter(Boolean).join(' ')}
-                  onClick=${() => setCardId(c.id === cardId ? null : c.id)}>
-                  ${c.picture ? html`<${CardPicture} card=${c} className="tile-picture" />` : html`<span className="f">${c.front}</span>`}
-                  ${mark === 'flagged'
-                    ? html`<span className="flag-mark" aria-label="Flagged">${Icon.flag(13)}</span>`
-                    : mark === 'aside'
-                      ? html`<span className="aside-mark" aria-label="Set aside">${Icon.setAside(12)}</span>`
-                      : mark && html`<span className=${`dot ${mark}`} aria-label=${mark === 'met' ? 'Met' : 'Due'} />`}</button>`;
-              })}</div></div>`}`
-            : deck.ficha
-              ? html`<div className="row-actions"><${Button} prominent title="Add Deck…" onClick=${() => openSheet(deck.id)} /></div>
-                <${PreviewGrid} deck=${deck} cards=${cards} cardId=${cardId} setCardId=${setCardId} />`
-              : html`${deck.blurb ? html`<p className="sub">${deck.blurb}</p>` : null}
-              <div className="peek">${cards.slice(0, 5).map((c) => html`<${Capsule} key=${c.id}>${c.front}</${Capsule}>`)}
-                ${cards.length > 5 && html`<${Capsule}>+${cards.length - 5} more</${Capsule}>`}</div>
-              <div className="row-actions"><${Button} prominent title="Add Deck…"
-                onClick=${() => openSheet(deck.id)} /></div>`}
-        </div>`}
+        ${statistics
+          ? html`<${StatisticsView} app=${app} state=${state} pick=${pick} year=${statsYear} setYear=${setStatsYear}
+              bar=${onAll ? allBar() : pickFolder ? folderBar(pickFolder) : deckBar(statsDeck)}
+              showsAll=${showsAll} setShowsAll=${setShowsAll} chosenId=${statsCardId} choose=${setStatsCardId} goToCard=${goToCard}
+              detail=${statsCard && detail(statsCard, statsDeck && statsDeck.id, null)} />`
+          : shownFolder ? folderPage : chosenYourFolder ? yourFolderPage : deckPage}
         ${browsing && html`<aside className="card-pane" aria-label="The card's detail">
-          ${previewing ? html`<${PreviewCard} card=${chosenCard} />` : chosenCard ? html`${chosenFlag && html`<div className="flag-note">${Icon.flag(13)}<span>${chosenFlag.note}</span></div>`}
-            ${chosenSetAsideAt != null
-              ? html`<p className="aside-note">${Icon.setAside(13)}Set aside on ${formatDay(chosenSetAsideAt)}, ${formatTime(chosenSetAsideAt)}</p>`
-              : deck.setAside && html`<p className="aside-note">${Icon.setAside(13)}Set aside with ${deck.name}</p>`}
-            <div className="sides"><div className="side"><small>Front</small>${chosenCard.picture ? html`<${CardPicture} card=${chosenCard} />` : chosenCard.front}</div>
-              <div className="side"><small>Back</small>${chosenCard.back}</div></div>
-            <div className="words">${chosenCard.state === 'new' && !chosenOutOfReviews
-              ? html`<p>New: it waits its turn in the queue.</p>`
-              : html`<p>${backWords(chosenCard, chosenOutOfReviews, state.now)}</p><p className="sub">${seenWords(chosenCard.reps || 0)}</p>`}
-              ${app.cardDecks(chosenCard).length > 1 &&
-              html`<p className="sub">In ${nameList(app.cardDecks(chosenCard).map((id) => app.deck(id)))}</p>`}</div>
-            <${DisclosureGroup} label="Details" open=${detailsOpen} onChange=${setDetailsOpen}>
-              <${CardNumbers} card=${chosenCard} outOfReviews=${chosenOutOfReviews} now=${state.now} /></${DisclosureGroup}>
-            <div className="row-actions">${chosenSetAsideAt != null
-              ? html`<${Button} title="Put Back" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id, false)} />`
-              : html`<${Button} title="Set Aside" k="⌘E" onClick=${() => app.setCardAside(chosenCard.id)} />`}
-              <label className="sub">Add to Deck… <select className="move-to-folder" value=""
-                onChange=${(e) => e.target.value && app.addToDeck(chosenCard.id, e.target.value)}>
-                <option value="">Choose</option>${yours.filter((d) => !app.cardDecks(chosenCard).includes(d.id))
-                  .map((d) => html`<option key=${d.id} value=${d.id}>${d.emoji} ${d.name}</option>`)}</select></label></div>`
-          : html`<p className="none">No card selected</p>`}</aside>`}
+          ${previewing ? html`<${PreviewCard} card=${chosenCard} />`
+            : detail(chosenCard, chosenYourFolder ? null : deck.id, html`<p className="none">No card selected</p>`)}</aside>`}
         ${makingFolder && html`<div className="sheet-cover"><div className="sheet folder-sheet" role="dialog" aria-label="New Folder">
           <h2>New Folder</h2>
           <p className="sub">A folder holds decks. Name its first one too.</p>
@@ -1727,6 +2004,8 @@
         </div></div>`}
         ${form && html`<${CardForm} app=${app} decks=${yours} deckId=${deck.added ? deck.id : (yours[0] || deck).id}
           onClose=${() => setForm(false)} />`}
+        ${editing && html`<${CardForm} key=${editing.id} app=${app} decks=${yours} deckId=${editing.deckId} card=${editing}
+          onClose=${() => setEditingId(null)} />`}
         ${importing && deck.added && html`<${ImportCardsSheet} app=${app} deck=${deck} existing=${cards}
           onClose=${() => setImporting(false)} />`}
       </div>
@@ -1734,35 +2013,37 @@
   }
 
   // ---------------------------------------------------------------------
-  // StatisticsWindow: all of Ficha, or one deck (ADR 0058, #675). A
-  // pop-up at its top picks All decks or a deck the user added, and four
-  // numbers of what's picked, as FichaCore's Statistics.numbers sums them
-  // (the toy's `statistics`): cards seen, answers, remembered, a dash while
-  // no answer counts for it, and days, by Ficha's day; with no answer yet,
-  // a line under them; under them the calendar of the days answered
-  // (#682, `StatisticsCalendar`); and under it Hardest cards, the five
-  // forgotten most, as the toy's `forgotCounts` orders them, with Show All,
-  // which shows the list of every card in their place (#683,
-  // `StatisticsList`). A card clicked in either shows whole beside them,
-  // with Open in Cards, which opens the Cards window on the card's deck,
-  // the deck picked or its home in All decks, with the card selected. A
-  // deck's Statistics… opens it on that deck, the menu's on All decks; a
-  // deck picked that's gone goes back to All decks.
+  // StatisticsView: the Cards window's Statistics view (ADR 0058, ADR 0060,
+  // #675, #689), what the sidebar chose as numbers, across the grid's and
+  // the detail's place together: the deck's or the folder's bar on top,
+  // its Statistics button on, or All Decks'; four numbers of what's
+  // picked, as FichaCore's Statistics.numbers sums them (the toy's
+  // `statistics`): cards seen, answers, remembered, a dash while no answer
+  // counts for it, and days, by Ficha's day; with no answer yet, a line
+  // under them; under them the year's calendar across the width, with the
+  // year and its two buttons (#686, `StatisticsCalendar`); and under it
+  // Hardest cards, the five forgotten most, as the toy's `forgotCounts`
+  // orders them, with Show All, which shows the list of every card in
+  // their place (#683, `StatisticsList`), each beside the card chosen in
+  // it, shown as the Cards view shows a card (#688, `CardDetail`). A
+  // double click on a row, or Return on the chosen one, goes to the card
+  // in its deck on Cards. The numbers, Hardest cards and the list count
+  // since the first review; the year moves the calendar alone.
   // ---------------------------------------------------------------------
   const firstLine = (text) => (text || '').split('\n').find((line) => line.trim()) || '';
   /**
-   * Every card of the deck `deckId`, or of every deck the user added when
-   * it's null, as the app's `StatisticsState.lines` lists them: its name,
-   * the front's text or the back's first line when the front is a picture,
-   * or the front's text still when the back has none, its deck, Seen,
-   * Forgot and Back, which says when it's back, or that it's new, flagged
-   * or set aside, in the order the list opens with, the
-   * cards forgotten first as `forgotCounts` orders them, then the others by
-   * name.
+   * Every card of `pick`, as the toy's `pickedCards` takes it, of every
+   * deck the user added when it's null, as the app's
+   * `StatisticsState.lines` lists them: its name, the front's text or the
+   * back's first line when the front is a picture, or the front's text
+   * still when the back has none, its home deck, Seen, Forgot and Back,
+   * which says when it's back, or that it's new, flagged or set aside, in
+   * the order the list opens with, the cards forgotten first as
+   * `forgotCounts` orders them, then the others by name.
    */
-  function statisticsLines(app, state, deckId) {
-    const cards = deckId == null ? state.cards.filter((c) => app.deck(c.deckId).added) : app.deckCards(deckId);
-    const counts = app.forgotCounts(deckId);
+  function statisticsLines(app, state, pick) {
+    const cards = pick == null ? state.cards.filter((c) => app.deck(c.deckId).added) : app.pickedCards(pick);
+    const counts = app.forgotCounts(pick);
     const forgot = new Map(counts.map((c) => [c.id, c.times]));
     const line = (c) => {
       // Where the card stands, as the app's `CardStanding` says: set aside
@@ -1781,75 +2062,62 @@
     return [...counts.filter((c) => byId.has(c.id)).map((c) => byId.get(c.id)),
       ...cards.filter((c) => !forgot.get(c.id)).map(line).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }))];
   }
-  function StatisticsWindow({ app, state, request, onOpenInCards, ...win }) {
-    const [picked, setPicked] = useState(request ? request.deckId : null);
-    const [showsAll, setShowsAll] = useState(false);
-    const [chosenId, setChosenId] = useState(null);
-    useEffect(() => {
-      if (request) setPicked(request.deckId);
-    }, [request && request.n]);
-    const decks = state.decks.filter((d) => d.added);
-    const shown = decks.find((d) => String(d.id) === String(picked));
-    const n = app.statistics(shown ? shown.id : null);
-    const lines = statisticsLines(app, state, shown ? shown.id : null);
+  function StatisticsView({ app, state, pick, year, setYear, bar, showsAll, setShowsAll, chosenId, choose, goToCard, detail }) {
+    const n = app.statistics(pick);
+    const lines = statisticsLines(app, state, pick);
     const hardest = lines.filter((l) => l.forgot > 0).slice(0, 5);
-    const chosen = lines.find((l) => l.card.id === chosenId) || null;
     const tiles = [
       [n.cardsSeen.toLocaleString(), 'Cards seen'],
       [n.reviews.toLocaleString(), 'Answers'],
       [n.rememberedShare == null ? '−' : `${Math.round(n.rememberedShare * 100)}%`, 'Remembered'],
       [n.days.toLocaleString(), 'Days'],
     ];
-    const picker = html`<select className="stats-pick" aria-label="Statistics of" value=${shown ? String(shown.id) : ''}
-      onChange=${(e) => setPicked(e.target.value || null)}>
-      <option value="">All decks</option>
-      ${decks.map((d) => html`<option key=${d.id} value=${String(d.id)}>${d.name}</option>`)}
-    </select>`;
+    const chosen = lines.find((l) => l.card.id === chosenId) || null;
     // As the five's arrow keys move the choice: from the first while none
-    // of them is chosen, staying at either end.
+    // of them is chosen, staying at either end; Return goes to the card.
     const moveInHardest = (by) => {
       const at = hardest.findIndex((l) => l.card.id === chosenId);
       const to = at < 0 ? 0 : Math.min(Math.max(at + by, 0), hardest.length - 1);
-      if (hardest[to]) setChosenId(hardest[to].card.id);
+      if (hardest[to]) choose(hardest[to].card.id);
     };
-    return html`<${Window} title="Statistics" onClose=${win.onClose} ...${win}>
-      <div className="stats-window">
-        ${showsAll
-          ? html`<${StatisticsList} lines=${lines} showsDecks=${!shown} chosenId=${chosenId} choose=${setChosenId}
-              back=${() => setShowsAll(false)} picker=${picker} />`
-          : html`<div className="stats">
-              ${picker}
-              <div className="stats-nums">${tiles.map(([value, name]) => html`<div key=${name}><b>${value}</b><span>${name}</span></div>`)}</div>
-              ${n.reviews === 0 && html`<p className="empty">These fill in as you answer cards.</p>`}
-              <${StatisticsCalendar} calendar=${app.reviewCalendar(shown ? shown.id : null)} />
+    const cardSide = html`<aside className="stats-card" aria-label="The card chosen">
+      ${detail || html`<p className="none"><b>No card chosen</b>Click a card to see it here.</p>`}</aside>`;
+    return html`<div className="stats-main">
+      ${bar}
+      ${showsAll
+        ? html`<div className="stats-split list"><${StatisticsList} lines=${lines} showsDecks=${pick == null || Array.isArray(pick)} chosenId=${chosenId}
+            choose=${choose} back=${() => setShowsAll(false)} open=${(l) => goToCard(l.card)} />${cardSide}</div>`
+        : html`<div className="stats">
+            <div className="stats-nums">${tiles.map(([value, name]) => html`<div key=${name}><b>${value}</b><span>${name}</span></div>`)}</div>
+            ${n.reviews === 0 && html`<p className="empty">These fill in as you answer cards.</p>`}
+            <${StatisticsCalendar} calendar=${app.reviewCalendar(pick, year)} firstYear=${app.firstYear(pick)}
+              thisYear=${app.thisYear()} setYear=${setYear} />
+            <div className="stats-split">
               <section className="stats-hard">
                 <header><h3>Hardest cards</h3><${Button} title="Show All" onClick=${() => setShowsAll(true)} /></header>
                 ${hardest.length
-                  ? html`<ol onKeyDown=${(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.preventDefault(), moveInHardest(e.key === 'ArrowDown' ? 1 : -1))}>
+                  ? html`<ol onKeyDown=${(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp')
+                      ? (e.preventDefault(), moveInHardest(e.key === 'ArrowDown' ? 1 : -1))
+                      : e.key === 'Enter' && chosen && (e.preventDefault(), goToCard(chosen.card))}>
                       ${hardest.map((l) => html`<li key=${l.card.id}><button type="button" aria-pressed=${l.card.id === chosenId}
-                        onClick=${() => setChosenId(l.card.id)}><span>${l.name}</span>
+                        title="Double-click to see it in its deck" onClick=${() => choose(l.card.id)} onDoubleClick=${() => goToCard(l.card)}><span>${l.name}</span>
                         <span className="n">${l.forgot === 1 ? 'forgot once' : `forgot ${l.forgot}×`}</span></button></li>`)}
                     </ol>`
                   : html`<p className="empty">Nothing forgotten yet.</p>`}
               </section>
-            </div>`}
-        <aside className="stats-card" aria-label="The card chosen">
-          ${chosen
-            ? html`<${PreviewCard} card=${chosen.card} />
-              <div className="open"><${Button} title="Open in Cards"
-                onClick=${() => onOpenInCards(shown ? shown.id : chosen.card.deckId, chosen.card.id)} /></div>`
-            : html`<p className="none"><b>No card chosen</b>Click a card to see it whole here.</p>`}
-        </aside>
-      </div>
-    </${Window}>`;
+              ${cardSide}
+            </div>
+          </div>`}
+    </div>`;
   }
 
-  // Show All's list (#683): Back, ⌘[ too, and the pop-up above a table, a
-  // row a card, its front's small picture and its name, its deck in All
-  // decks, Seen, Forgot and Back. It opens by Forgot, in the order the
+  // Show All's list (#683): Back, ⌘[ too, above a table, a row a card, its
+  // front's small picture and its name, its deck in All Decks and in a
+  // folder, Seen, Forgot and Back. It opens by Forgot, in the order the
   // state gives; a click on a column's title sorts by it, and again the
   // other way, stably, so rows alike keep that order. A click on a row, or
-  // the up and down arrows while the table has the keyboard, choose it.
+  // the up and down arrows while the table has the keyboard, choose it; a
+  // double click on it, or Return, goes to the card in its deck (#688).
   const LIST_COLUMNS = [
     { key: 'name', title: 'Card' },
     { key: 'deck', title: 'Deck', decks: true },
@@ -1857,7 +2125,7 @@
     { key: 'forgot', title: 'Forgot', num: true },
     { key: 'back', title: 'Back' },
   ];
-  function StatisticsList({ lines, showsDecks, chosenId, choose, back, picker }) {
+  function StatisticsList({ lines, showsDecks, chosenId, choose, back, open }) {
     const [sort, setSort] = useState({ key: 'forgot', down: true, clicked: false });
     const columns = LIST_COLUMNS.filter((c) => showsDecks || !c.decks);
     const compare = (a, b) => {
@@ -1879,13 +2147,16 @@
       if (rows[to]) choose(rows[to].card.id);
     };
     return html`<div className="stats-list">
-      <div className="list-bar"><${Button} title="‹ Back" k="⌘[" onClick=${back} />${picker}</div>
+      <div className="list-bar"><${Button} title="‹ Back" k="⌘[" onClick=${back} /></div>
       <div className="table-wrap"><table tabIndex=${0} aria-label="Every card"
-        onKeyDown=${(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.preventDefault(), move(e.key === 'ArrowDown' ? 1 : -1))}>
+        onKeyDown=${(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp')
+          ? (e.preventDefault(), move(e.key === 'ArrowDown' ? 1 : -1))
+          : e.key === 'Enter' && at >= 0 && (e.preventDefault(), open(rows[at]))}>
         <colgroup>${columns.map((c) => html`<col key=${c.key} className=${`c-${c.key}`} />`)}</colgroup>
         <thead><tr>${columns.map((c) => html`<th key=${c.key} aria-sort=${sort.key === c.key ? (sort.down ? 'descending' : 'ascending') : 'none'}>
           <button type="button" onClick=${() => sortBy(c.key)}>${c.title}${sort.key === c.key ? (sort.down ? ' ▾' : ' ▴') : ''}</button></th>`)}</tr></thead>
-        <tbody>${rows.map((r) => html`<tr key=${r.card.id} aria-selected=${r.card.id === chosenId} onMouseDown=${() => choose(r.card.id)}>
+        <tbody>${rows.map((r) => html`<tr key=${r.card.id} aria-selected=${r.card.id === chosenId} onMouseDown=${() => choose(r.card.id)}
+          onDoubleClick=${() => open(r)}>
           ${columns.map((c) => c.key === 'name'
             ? html`<td key="name"><span className="pic">${r.card.picture ? html`<${CardPicture} card=${r.card} />` : null}</span>${r.name}</td>`
             : html`<td key=${c.key} className=${c.num ? 'num' : ''}>${r[c.key]}</td>`)}
@@ -1894,49 +2165,62 @@
     </div>`;
   }
 
-  // The Statistics window's calendar (#682): its last 12 weeks, a column a
-  // week from Sunday, a cell a Ficha's day, gray with no answer and green
-  // in three steps against the busiest day, as the toy's `reviewCalendar`
-  // works them out like FichaCore's. Pointing at a day says its date and
-  // answers, and so does VoiceOver; Tab gives it the keyboard, a click on a
-  // day too, and the arrow keys move a ring up and down a day and sideways
-  // a week, from today, with the day under it. No streak, goal or days in
-  // a row: an empty day is gray, and nothing more.
+  // Statistics' calendar (#682, #686): one calendar year, January to
+  // December, a column a week from the week that holds January 1 to the
+  // one that holds December 31, from Sunday, a day of another year not
+  // drawn, a cell a Ficha's day, squares sized to fill the width, gray with
+  // no answer and green in three steps against the year's busiest day, a
+  // day still to come empty and fainter, and a month's short name over the
+  // first column that starts in it, January over the first, as the toy's
+  // `reviewCalendar` works them out like FichaCore's. Above it, the year,
+  // with a button back, off at the year of the first review of what's
+  // picked, and one forward, off at this year, neither with no review.
+  // Pointing at a day says its date and answers, a day to come its date
+  // alone, and so does VoiceOver; Tab gives it the keyboard, a click on a
+  // day too, and the arrow keys move a ring up and down a day and
+  // sideways a week, from today, as `ReviewCalendar.day(_:from:)` moves
+  // it, with the day beside the year. No streak, goal or days in a row: an empty
+  // day is gray, and nothing more.
   const dayName = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const dayAnswers = (d) => `${dayName(d.day)} · ${d.reviews} ${d.reviews === 1 ? 'answer' : 'answers'}`;
-  function StatisticsCalendar({ calendar }) {
-    const { weeks, level } = calendar;
-    const days = weeks.flat();
+  const ARROWS = { ArrowUp: 'dayBefore', ArrowDown: 'dayAfter', ArrowLeft: 'weekBefore', ArrowRight: 'weekAfter' };
+  const chevronSide = (back) => html`<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d=${back ? 'M6.5 2 3.5 5 6.5 8' : 'M3.5 2 6.5 5 3.5 8'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>`;
+  function StatisticsCalendar({ calendar, firstYear, thisYear, setYear }) {
+    const { year, weeks, monthStarts, level, isToCome, days } = calendar;
     const [ringed, setRinged] = useState(null);
     const [focused, setFocused] = useState(false);
-    const today = days.length - 1;
-    const at = ringed == null ? -1 : days.findIndex((d) => d.day === ringed);
-    const lastWeek = days.length - weeks[weeks.length - 1].length;
-    // As ReviewCalendar.day(_:from:): a move past the ends stays, and a week
-    // after a weekday today's week hasn't reached goes to today.
+    const says = (d) => (isToCome(d) ? dayName(d.day) : `${dayName(d.day)} · ${d.reviews} ${d.reviews === 1 ? 'answer' : 'answers'}`);
     const move = (key) => {
-      if (at < 0) return setRinged(days[today].day);
-      const to = { ArrowUp: at - 1, ArrowDown: at + 1, ArrowLeft: at - 7,
-        ArrowRight: at < lastWeek ? Math.min(at + 7, today) : at + 7 }[key];
-      setRinged(days[to >= 0 && to <= today ? to : at].day);
+      const to = calendar.day(ARROWS[key], ringed);
+      if (to) setRinged(to.day);
     };
-    const month = (t) => new Date(t).getMonth();
-    const startsMonth = (w) => w > 0 && month(weeks[w][0].day) !== month(weeks[w - 1][0].day);
-    const named = (w) => startsMonth(w) || (w === 0 && !startsMonth(1));
-    const shownDay = focused && at >= 0 ? days[at] : null;
-    return html`<div className="stats-cal" tabIndex=${0} role="group" aria-label="Answers by day"
-        onFocus=${() => (setFocused(true), ringed == null && setRinged(days[today].day))} onBlur=${() => setFocused(false)}
-        onKeyDown=${(e) => e.key.startsWith('Arrow') && (e.preventDefault(), move(e.key))}>
-        <div className="col days" aria-hidden="true"><span className="lab"> </span>
-          ${weeks[0].map((d) => html`<span key=${d.day} className="lab">${new Date(d.day).toLocaleDateString('en-US', { weekday: 'narrow' })}</span>`)}
+    const shownDay = focused ? days.find((d) => d.day === ringed) : null;
+    // The weekdays' initials, from a week every day of which is drawn.
+    const fullWeek = weeks.find((w) => w.every(Boolean)) || [];
+    return html`<section className="stats-year" aria-label="Answers by day">
+      <header className="year-bar">
+        ${firstYear != null && html`<button type="button" className="btn year-step" aria-label="Previous Year" title="Previous Year"
+          disabled=${year <= firstYear} onClick=${() => setYear(year - 1)}>${chevronSide(true)}</button>`}
+        <h3>${year}</h3>
+        ${firstYear != null && html`<button type="button" className="btn year-step" aria-label="Next Year" title="Next Year"
+          disabled=${year >= thisYear} onClick=${() => setYear(year + 1)}>${chevronSide(false)}</button>`}
+        <p className="stats-day" aria-hidden="true">${shownDay ? says(shownDay) : ''}</p>
+      </header>
+      <div className="stats-cal" tabIndex=${0} role="group" aria-label=${`Answers by day in ${year}`} style=${{ '--weeks': weeks.length }}
+        onFocus=${() => (setFocused(true), (ringed == null || !days.some((d) => d.day === ringed)) && calendar.firstRinged && setRinged(calendar.firstRinged.day))}
+        onBlur=${() => setFocused(false)}
+        onKeyDown=${(e) => ARROWS[e.key] && (e.preventDefault(), move(e.key))}>
+        <div className="col days" aria-hidden="true"><span className="lab month"> </span>
+          ${fullWeek.map((d) => html`<span key=${d.day} className="lab">${new Date(d.day).toLocaleDateString('en-US', { weekday: 'narrow' })}</span>`)}
         </div>
         ${weeks.map((week, w) => html`<div key=${w} className="col">
-          <span className="lab" aria-hidden="true">${named(w) ? new Date(week[0].day).toLocaleDateString('en-US', { month: 'short' }) : ' '}</span>
-          ${week.map((d) => html`<span key=${d.day} className=${`cell l${level(d)}${focused && d.day === ringed ? ' ringed' : ''}`}
-            title=${dayAnswers(d)} aria-label=${dayAnswers(d)} role="img" onMouseDown=${() => setRinged(d.day)} />`)}
+          <span className="lab month" aria-hidden="true">${monthStarts[w] != null ? new Date(monthStarts[w]).toLocaleDateString('en-US', { month: 'short' }) : ' '}</span>
+          ${week.map((d, i) => (d
+            ? html`<span key=${d.day} className=${`cell ${isToCome(d) ? 'to-come' : `l${level(d)}`}${focused && d.day === ringed ? ' ringed' : ''}`}
+                title=${says(d)} aria-label=${says(d)} role="img" onMouseDown=${() => setRinged(d.day)} />`
+            : html`<span key=${`none-${i}`} className="cell none" aria-hidden="true" />`))}
         </div>`)}
       </div>
-      <p className="stats-day" aria-hidden="true">${shownDay ? dayAnswers(shownDay) : ''}</p>`;
+    </section>`;
   }
 
   // ---------------------------------------------------------------------
@@ -2231,14 +2515,13 @@
     call: { name: 'Call', menus: ['View', 'Window', 'Help'] },
     video: { name: 'Player', menus: ['File', 'View', 'Playback', 'Window', 'Help'] },
   };
-  const FICHA_WINDOWS = ['welcome', 'cards', 'settings', 'statistics'];
+  const FICHA_WINDOWS = ['welcome', 'cards', 'settings'];
 
   function Desktop({ app, state, face, prefs, setPrefs, scenario }) {
     const { w, h, menuBar, notch } = useScreen();
     const [order, setOrder] = useState(scenario === 'welcome' ? ['doc', 'welcome'] : ['doc']);
     const [menu, setMenu] = useState(false);
     const [cardsRequest, setCardsRequest] = useState(null);
-    const [statisticsRequest, setStatisticsRequest] = useState(null);
     const ficha = useRef(null);
     const full = state.suppression === 'fullScreen';
     const free = h - menuBar - DOCK;
@@ -2249,8 +2532,9 @@
     // Ficha's own windows leave a full-screen app, as opening them would.
     const openFicha = (id) => (full && app.setSuppression(null), focus(id));
     const openCards = (deckId, add) => (setCardsRequest({ deckId, add, n: Date.now() }), openFicha('cards'));
-    // The Statistics window on a deck, or on All decks for null (#675).
-    const openStatistics = (deckId) => (setStatisticsRequest({ deckId, n: Date.now() }), openFicha('statistics'));
+    // The menu's Statistics…: the Cards window, with its switch on
+    // Statistics and All Decks chosen (#689).
+    const openStatistics = () => (setCardsRequest({ view: 'statistics', n: Date.now() }), openFicha('cards'));
     // No appearance comes while the Welcome page is open, as in the app.
     useEffect(() => {
       app.state.welcomeOpen = order.includes('welcome');
@@ -2296,15 +2580,14 @@
     // CardSize.largestFitting does (ADR 0056): its steps don't scroll.
     let welcomeGrowth = state.size;
     while (welcomeGrowth > 80 && (732 * welcomeGrowth / 100 > w || 590 * welcomeGrowth / 100 > free)) welcomeGrowth -= 10;
-    const cardsSize = { width: Math.min(900, w - 60), height: Math.min(620, free - 30) };
+    // The Cards window, 1120 by 640 at 100%, as SizedWindow.cardsWindow,
+    // within the screen: Statistics takes 860 beside its sidebar (#689).
+    const cardsSize = { width: Math.min(1120, w - 60), height: Math.min(640, free - 30) };
     // Settings opens at most three quarters of the screen tall, and its tab
     // scrolls past that; its corner drags it taller or shorter alone (#603).
     // Its width grows with the app's size, and its height stays three
     // quarters at any size (ADR 0056).
     const settingsSize = { width: 560, height: Math.round(free * 0.75) };
-    // The Statistics window, 1120 by 600 at 100%, as SizedWindow.statistics,
-    // within the screen.
-    const statisticsSize = { width: Math.min(1120, w - 60), height: Math.min(600, free - 30) };
     return html`
       <${MenuBar} appName=${app0.name} menus=${app0.menus} now=${state.now} status=${status} autohide=${full} />
       ${full && notch && html`<div className="notch-band" style=${{ height: menuBar }} />`}
@@ -2328,24 +2611,19 @@
           if (done) openCards(done.deckId || (app.queueDecks()[0] || state.decks.find((d) => d.ficha) || state.decks[0]).id, false);
         }} />`}
       ${isOpen('cards') &&
-      html`<${CardsWindow} id="cards" app=${app} state=${state} request=${cardsRequest} onStatistics=${openStatistics} ...${centered(cardsSize.width, cardsSize.height)}
-        ...${cardsSize} minWidth=${620} minHeight=${420} size=${state.size} z=${z('cards')} active=${front === 'cards'} onFocus=${focus}
+      html`<${CardsWindow} id="cards" app=${app} state=${state} request=${cardsRequest} ...${centered(cardsSize.width, cardsSize.height)}
+        ...${cardsSize} minWidth=${880} minHeight=${440} size=${state.size} z=${z('cards')} active=${front === 'cards'} onFocus=${focus}
         onClose=${() => close('cards')} />`}
       ${isOpen('settings') &&
       html`<${SettingsWindow} id="settings" app=${app} state=${state} prefs=${prefs} setPrefs=${setPrefs}
         ...${centered(settingsSize.width, settingsSize.height)} ...${settingsSize} minHeight=${320} resizesWidth=${false}
         size=${state.size} growsHeight=${false} z=${z('settings')} active=${front === 'settings'} onFocus=${focus} onClose=${() => close('settings')} />`}
-      ${isOpen('statistics') &&
-      html`<${StatisticsWindow} id="statistics" app=${app} state=${state} request=${statisticsRequest}
-        onOpenInCards=${(deckId, cardId) => (setCardsRequest({ deckId, cardId, n: Date.now() }), openFicha('cards'))}
-        ...${centered(statisticsSize.width, statisticsSize.height)} ...${statisticsSize} size=${state.size}
-        z=${z('statistics')} active=${front === 'statistics'} onFocus=${focus} onClose=${() => close('statistics')} />`}
       ${!full && html`<${Dock} running=${running} />`}
       ${menu &&
       html`<${Menu} left=${Math.min(ficha.current ? ficha.current.offsetLeft - 6 : w, w - 296)} onDismiss=${() => setMenu(false)}>
         <${MenuContent} app=${app} dismiss=${() => setMenu(false)} onReviewNow=${() => app.reviewNow()}
           onCards=${() => openCards((app.currentDeck() || state.decks[0]).id, false)}
-          onStatistics=${() => openStatistics(null)} onSettings=${() => openFicha('settings')} />
+          onStatistics=${openStatistics} onSettings=${() => openFicha('settings')} />
       </${Menu}>`}
       <${ReviewPanelView} app=${app} state=${state} face=${face} dock=${!full}
         onOfferDeck=${(id) => (app.close(), openCards(id, true))} />
@@ -2382,18 +2660,24 @@
         and How fast? says "You already have all 30 cards", never "0 cards" (#641).</li>
       <li>Folders that hold decks, one level (ADR 0052): New Folder…, beside New Deck… at the sidebar's foot, asks for a
         folder's name and its first deck's; a folder sits in Your Decks where its first deck would be, and opens and
-        closes; Move to Folder, on a deck, puts it in a folder or in none. Each deck keeps its own place in the queue,
-        and nothing passes from a folder to its decks. The mock's folder shows no cards of its own when clicked; the
-        app's shows its decks' cards.</li>
+        closes; Move to Folder, in a deck's Actions, puts it in a folder or in none. Each deck keeps its own place in the queue,
+        and nothing passes from a folder to its decks. A folder clicked shows its decks' cards, each once, under its
+        bar.</li>
       <li>The Cards window, ADR 0041's: the decks and folders alone in the sidebar, each deck with its row, and the chosen deck's cards
         as a grid, each its front's picture or its text, a dot for met or due, fewer to a row as the app's size grows.
         Click one for its front and back, in the detail beside the grid,
-        with Set Aside, which takes it out of your reviews: it stays in its deck, dimmed, with Put Back.
+        with Edit, and Set Aside, which takes it out of your reviews: it stays in its deck, dimmed, with Put Back.
         New Card opens the card form: the deck, a front and a back, each with its picture and its sound, and Both
         ways, with no tags, no type and no source. A deck with no card offers it in the grid's place, under "Add its
         first card.", and Open Deck… is a row at the sidebar's foot, with ⌘O (#660). No Capture and no inbox: a card flagged in the panel leaves the
         reviews and waits in its deck, its flag in its dot's place and its note in the detail, until it's fixed; 25
         days in opens with one in Palabras lindas.</li>
+      <li>Statistics inside the Cards window (#689): the switch in its toolbar, Cards or Statistics, ⌘1 and ⌘2, shows
+        what the sidebar chose as numbers, with All Decks first and no Ficha's Decks; the menu's Statistics… opens it on
+        All Decks. A deck's bar has Statistics, green, Set Aside, red, and Actions (#690). The calendar shows a year,
+        January to December, with a button back and one forward (#686); a card chosen in Hardest cards or Show All's
+        list shows as the Cards view shows it, with Edit, and a double click or Return goes to it in its deck (#688).
+        Back after a break has last year's reviews to step back to.</li>
       <li>Settings in six tabs, as Lucas approved them, Panel among them (#663), with a line under each setting's
         name that says what it does. "Settings: Show where from" marks each row with the tab it was in before #492.</li>
       <li>One size for the whole app (ADR 0056, #661): ⌘+, ⌘− and ⌘0, from any of Ficha's windows, or Settings'

@@ -17,7 +17,7 @@ enum ColumnWidth {
     /// `sorts`, and each of `cells`, which draw at the app's size, `size`,
     /// in Body scaled, as a window's root sets it (`sizedAsTheApp(_:)`), while
     /// the header is AppKit's and keeps macOS's size (ADR 0056), unless its
-    /// table's `headerGrows` with the app's size, as the Statistics window's
+    /// table's `headerGrows` with the app's size, as Statistics'
     /// list's does, whose `make render` pictures at 200% show its headers
     /// drawn twice as large. Every column that sorts has that room from the
     /// start, since a table keeps a column's width when its order changes.

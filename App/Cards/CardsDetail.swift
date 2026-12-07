@@ -383,12 +383,12 @@ private struct CardWords: View {
 
 extension CardRow.Wording.Back {
     /// When a card is back, in words, as the Cards window's detail says
-    /// it, and the Statistics window's list under Back (#683).
+    /// it, and Statistics' list under Back (#683).
     var text: Text {
         Text(words)
     }
 
-    /// The same words, as `text` shows them, which the Statistics window's
+    /// The same words, as `text` shows them, which Statistics'
     /// list also measures its Back column by.
     var words: LocalizedStringResource {
         switch self {
@@ -396,14 +396,14 @@ extension CardRow.Wording.Back {
             LocalizedStringResource(
                 "Due now",
                 comment: """
-                    In the Cards window's detail, and in the Statistics window's list under Back: the card is due, \
+                    In the Cards window's detail, and in Statistics' list under Back: the card is due, \
                     front first or back first, as the orange dot on its tile in the Cards window says.
                     """)
         case .today(let time):
             LocalizedStringResource(
                 "Back today at \(time.formatted(date: .omitted, time: .shortened))",
                 comment: """
-                    In the Cards window's detail, and in the Statistics window's list under Back: the card is due \
+                    In the Cards window's detail, and in Statistics' list under Back: the card is due \
                     again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs \
                     until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is \
                     back today.
@@ -412,7 +412,7 @@ extension CardRow.Wording.Back {
             LocalizedStringResource(
                 "Back on \(day.formatted(Self.dayFormat(inThisYear: inThisYear)))",
                 comment: """
-                    In the Cards window's detail, and in the Statistics window's list under Back: the card is due \
+                    In the Cards window's detail, and in Statistics' list under Back: the card is due \
                     again on a later day, by its weekday, month and day, and its year when it isn't this year, like \
                     “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, \
                     or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday.

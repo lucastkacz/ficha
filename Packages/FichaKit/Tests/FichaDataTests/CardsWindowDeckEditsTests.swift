@@ -66,7 +66,7 @@ struct CardsWindowDeckEditsTests {
             ])
         #expect(onDefault.items == [.setAside, .color, .emoji, .description, .importCards, .shareDeck, .statistics])
         #expect(CardsWindowState.yourDecksTitleMenu == [.newDeck, .newFolder, .openDeck])
-        #expect(CardsWindowState.folderMenu == [.rename, .delete])
+        #expect(CardsWindowState.folderMenu == [.rename, .statistics, .delete])
     }
 
     // The sidebar chose Arte::Pintura.
@@ -342,7 +342,7 @@ struct CardsWindowDeckEditsTests {
     }
 
     @Test(
-        "while the sidebar chose a folder, the Actions menu above the grid offers its menu, Rename… and Delete Folder…, as its row does, and none while it chose a deck",
+        "while the sidebar chose a folder, the Actions menu above the grid offers its menu, Rename…, Statistics… and Delete Folder…, as its row does, and none while it chose a deck",
         .bug(id: 620))
     func aChosenFoldersMenuIsAboveTheGrid() throws {
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
@@ -354,7 +354,7 @@ struct CardsWindowDeckEditsTests {
 
         #expect(onTheFolder == window.menu(forFolder: "Arte"))
         #expect(onTheFolder?.folder == "Arte")
-        #expect(onTheFolder?.items == [.rename, .delete])
+        #expect(onTheFolder?.items == [.rename, .statistics, .delete])
         #expect(window.chosenFolderMenu == nil)
         #expect(window.menu(forFolder: "Música") == nil)
     }

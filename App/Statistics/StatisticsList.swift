@@ -2,27 +2,28 @@ import FichaCore
 import FichaData
 import SwiftUI
 
-/// Show All's list in the Statistics window (#683, ADR 0058), in the place
+/// Show All's list in Statistics (#683, ADR 0058, ADR 0060), in the place
 /// of its numbers, calendar and Hardest cards, with Back, which shows them
-/// again, ⌘[ too, and the window's pop-up, which filters it: a table, a row
-/// a card of what's picked, with the small picture of its front, when it has
-/// one, and its name, its deck, in All decks alone, how many times it was
-/// seen, both ways, how many of those it was forgotten, and when it's back,
-/// in the words a card's detail in the Cards window uses, or that it's new,
-/// flagged or set aside (`StatisticsState.CardLine.Back`), which sorts in
-/// the state's order (`StatisticsState.CardLine.BackOrder`). It opens
-/// sorted by Forgot, the most first, in the order the state gives
-/// (`StatisticsState.lines`); a click on a column's title sorts by it, and
-/// again the other way, an order the view keeps, as `CODING_STANDARDS.md`'s
-/// Layers has it, sorting stably, so rows alike keep the state's order. A
-/// click on a row, or the arrow keys, choose its card, which the window
-/// shows whole beside the list; a card already chosen as the list shows,
-/// as in Hardest cards, is scrolled into view, and again as the order
-/// changes, with `ScrollViewReader`, as the Cards window's grid reveals its
+/// again, ⌘[ too: a table, a row a card of what the sidebar picked, with the
+/// small picture of its front, when it has one, and its name, its deck, in
+/// All Decks and a folder, how many times it was seen, both ways, how many
+/// of those it was forgotten, and when it's back, in the words a card's
+/// detail in the Cards view uses, or that it's new, flagged or set aside
+/// (`StatisticsState.CardLine.Back`), which sorts in the state's order
+/// (`StatisticsState.CardLine.BackOrder`). It opens sorted by Forgot, the
+/// most first, in the order the state gives (`StatisticsState.lines`); a
+/// click on a column's title sorts by it, and again the other way, an order
+/// the view keeps, as `CODING_STANDARDS.md`'s Layers has it, sorting stably,
+/// so rows alike keep the state's order. A click on a row, or the arrow
+/// keys, choose its card, which Statistics shows beside the list, as the
+/// Cards view's detail does, and a double click on it, or Return, goes to it
+/// in the Cards view, in its deck (#688); a card already chosen as the list
+/// shows, as in Hardest cards, is scrolled into view, and again as the order
+/// changes, with `ScrollViewReader`, as the Cards view's grid reveals its
 /// card.
-struct StatisticsList<DeckPicker: View>: View {
+struct StatisticsList: View {
     let lines: [StatisticsState.CardLine]
-    /// Whether the list has a Deck column: in All decks.
+    /// Whether the list has a Deck column: in All Decks and a folder.
     let showsDecks: Bool
     /// What reads the small pictures of the cards' fronts.
     let images: CardsWindowState.TileImages
@@ -32,8 +33,8 @@ struct StatisticsList<DeckPicker: View>: View {
     let selection: Binding<Int64?>
     /// Shows the numbers, the calendar and Hardest cards again.
     let back: () -> Void
-    /// The window's pop-up, beside Back.
-    let picker: DeckPicker
+    /// Goes to a card, by its id, in the Cards view, in its deck.
+    let open: (Int64) -> Void
     /// The order the user sorted the list by: Forgot, the most first, as it
     /// opens.
     @State private var sortOrder = [KeyPathComparator(\StatisticsState.CardLine.forgot, order: .reverse)]
@@ -57,7 +58,7 @@ struct StatisticsList<DeckPicker: View>: View {
                         Text(
                             "Back",
                             comment: """
-                                A button of the Statistics window's list of every card, Show All's: back to the \
+                                A button of Statistics' list of every card, Show All's: back to the \
                                 numbers, the calendar and Hardest cards.
                                 """
                         )
@@ -68,7 +69,6 @@ struct StatisticsList<DeckPicker: View>: View {
                     }
                 }
                 .keyboardShortcut("[", modifiers: .command)
-                picker
             }
             let columns = StatisticsTableColumns(decks: lines.map { Deck.shownName($0.card.deck) }, at: appSize)
             ScrollViewReader { proxy in
@@ -101,6 +101,15 @@ struct StatisticsList<DeckPicker: View>: View {
                             .scaledFont(.body)
                     }
                     .width(fitting: columns.back)
+                }
+                // A double click on a row, or Return on it, goes to its card
+                // in the Cards view, as the system gives a table's rows.
+                .contextMenu(forSelectionType: Int64.self) { _ in
+                    EmptyView()
+                } primaryAction: { ids in
+                    if let id = ids.first {
+                        open(id)
+                    }
                 }
                 // The card chosen, which the list may hold far down, in
                 // view as the list shows and as its order changes, as the
@@ -147,7 +156,7 @@ struct StatisticsList<DeckPicker: View>: View {
     }
 }
 
-/// The columns of the Statistics window's list, each with its header and its
+/// The columns of Statistics' list, each with its header and its
 /// widths in the app's language, at the app's size. Seen, Forgot and Back
 /// are as wide as their header and their texts need, and no wider: Seen and
 /// Forgot as a count of four digits, and Back as its longest words, a day
@@ -171,10 +180,10 @@ struct StatisticsTableColumns {
         card = FittedColumn(
             String(
                 localized: "Card",
-                comment: "The Statistics window's list of every card: the column of each card's picture and name."),
+                comment: "Statistics' list of every card: the column of each card's picture and name."),
             headerGrows: true, at: size, min: CGFloat(size.scaled(120)))
         let deckHeader = String(
-            localized: "Deck", comment: "The Statistics window's list of every card: the column of its deck.")
+            localized: "Deck", comment: "Statistics' list of every card: the column of its deck.")
         let deckLeast = CGFloat(size.scaled(90))
         let deckFitted = ColumnWidth.fitting(
             header: deckHeader, cells: Array(Set(decks)), headerGrows: true, at: size)
@@ -190,7 +199,7 @@ struct StatisticsTableColumns {
             String(
                 localized: "Seen",
                 comment: """
-                    The Statistics window's list of every card: the column of how many times the user answered it, \
+                    Statistics' list of every card: the column of how many times the user answered it, \
                     both ways.
                     """),
             cells: counts, headerGrows: true, at: size, ideal: 0, max: 0)
@@ -198,14 +207,14 @@ struct StatisticsTableColumns {
             String(
                 localized: "Forgot",
                 comment: """
-                    The Statistics window's list of every card: the column of how many of its answers were Forgot, \
+                    Statistics' list of every card: the column of how many of its answers were Forgot, \
                     after the first.
                     """),
             cells: counts, headerGrows: true, at: size, ideal: 0, max: 0)
         back = FittedColumn(
             String(
                 localized: "Back",
-                comment: "The Statistics window's list of every card: the column of when each card is back."),
+                comment: "Statistics' list of every card: the column of when each card is back."),
             cells: Self.longestBacks, headerGrows: true, at: size, ideal: 0, max: 0)
     }
 
@@ -238,21 +247,21 @@ extension StatisticsState.CardLine.Back {
             LocalizedStringResource(
                 "New",
                 comment: """
-                    In the Statistics window's list, under Back: the card hasn't had its first review yet, and waits \
+                    In Statistics' list, under Back: the card hasn't had its first review yet, and waits \
                     its turn in the queue.
                     """)
         case .flagged:
             LocalizedStringResource(
                 "Flagged",
                 comment: """
-                    In the Statistics window's list, under Back: the card is flagged, out of the user's reviews until \
+                    In Statistics' list, under Back: the card is flagged, out of the user's reviews until \
                     they fix it.
                     """)
         case .setAside:
             LocalizedStringResource(
                 "Set aside",
                 comment: """
-                    In the Statistics window's list, under Back: the card is set aside, on its own or with its decks, \
+                    In Statistics' list, under Back: the card is set aside, on its own or with its decks, \
                     out of the user's reviews until it's put back.
                     """)
         }
