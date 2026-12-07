@@ -46,16 +46,30 @@ extension Statistics {
     public static func reviewCalendar(
         of log: [ReviewLogEntry], cards: Set<Int64>, year: Int, now: Date, calendar: Calendar, dayStartsAtHour: Int
     ) -> ReviewCalendar {
-        // Stub for the tests first (#686).
-        ReviewCalendar(year: year, weeks: [], today: now)
+        let today = calendar.calendarDay(ofFichasDayOf: now, startingAt: dayStartsAtHour)
+        guard let firstDay = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
+            let lastDay = calendar.date(from: DateComponents(year: year, month: 12, day: 31))
+        else {
+            // Foundation finds both days of any year in the Gregorian
+            // calendar, which the user's region always gives this one.
+            return ReviewCalendar(year: year, weeks: [], today: today)
+        }
+        let days = reviewsByDay(
+            of: log, cards: cards, from: firstDay, through: calendar.startOfDay(for: lastDay), calendar: calendar,
+            dayStartsAtHour: dayStartsAtHour)
+        let daysBefore = (calendar.component(.weekday, from: firstDay) - calendar.firstWeekday + 7) % 7
+        let slots: [ReviewsOnADay?] = Array(repeating: nil, count: daysBefore) + days.map(Optional.some)
+        let filled = slots + Array(repeating: nil, count: (7 - slots.count % 7) % 7)
+        let weeks = stride(from: 0, to: filled.count, by: 7).map { Array(filled[$0..<$0 + 7]) }
+        return ReviewCalendar(
+            year: year, weeks: weeks, monthStarts: monthStarts(of: weeks, calendar: calendar), today: today)
     }
 
     /// The calendar year of the Ficha's day `date` is in, by `calendar`, as
     /// its days start at the hour `dayStartsAtHour`: a review at 2:00 on
     /// January 1 is in the year before.
     public static func year(ofFichasDayOf date: Date, calendar: Calendar, dayStartsAtHour: Int) -> Int {
-        // Stub for the tests first (#686).
-        0
+        calendar.component(.year, from: calendar.calendarDay(ofFichasDayOf: date, startingAt: dayStartsAtHour))
     }
 
     /// The year of the first review of the cards whose ids are `cards` in
@@ -65,8 +79,9 @@ extension Statistics {
     public static func firstYear(
         of log: [ReviewLogEntry], cards: Set<Int64>, calendar: Calendar, dayStartsAtHour: Int
     ) -> Int? {
-        // Stub for the tests first (#686).
-        nil
+        log.filter { cards.contains($0.cardID) && !$0.isPlacement }
+            .map { year(ofFichasDayOf: $0.answeredAt, calendar: calendar, dayStartsAtHour: dayStartsAtHour) }
+            .min()
     }
 
     /// The columns of `weeks` the window writes a month's name over, by the
