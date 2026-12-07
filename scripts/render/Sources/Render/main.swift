@@ -39,13 +39,13 @@ enum Window: String, CaseIterable {
     /// a chart and in full.
     case cardsCardDetails = "cards-card-details"
     /// The Cards window on a sample card forgotten hundreds of times, its
-    /// log of 352 entries made by hand, as Lucas's simulated reviews forgot
+    /// log of 350 entries made by hand, as Lucas's simulated reviews forgot
     /// one 342 times, with Details open and its detail scrolled to its end:
     /// its chart and list of its latest 20 entries alone, and under them
-    /// "Latest 20 of 352" with Show More (#696).
+    /// "Latest 20 of 350" with Show More (#696).
     case cardsLongLog = "cards-long-log"
     /// The same once Show More was pressed, as the tool's clicks press no
-    /// button: its latest 40 entries, "Latest 40 of 352" and Show More.
+    /// button: its latest 40 entries, "Latest 40 of 350" and Show More.
     case cardsLongLogMore = "cards-long-log-more"
     /// The Cards window with no cards at all, as a new user's opens: it
     /// offers New Card and Open Deck… in plain sight, and its
@@ -462,7 +462,7 @@ enum Window: String, CaseIterable {
     /// Statistics on All Decks, as the menu's Statistics… opens it, on the
     /// cards `cards-long-log` draws, with that card chosen, first in Hardest
     /// cards, Details open and the detail scrolled to its end: its latest 20
-    /// entries, "Latest 20 of 352" and Show More (#696).
+    /// entries, "Latest 20 of 350" and Show More (#696).
     case statisticsLongLog = "statistics-long-log"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below
@@ -2087,8 +2087,12 @@ func isNearerLeadingSide(_ view: NSView, than other: NSView, in window: NSWindow
 /// `scrollSidebarToEnd(of:)`.
 func scrollDetailToEnd(of window: NSWindow) throws {
     // The sidebar and the grid scroll too: the detail is the one at the
-    // trailing side.
-    let detail = scrollViews(in: window.contentView).max { isNearerLeadingSide($0, than: $1, in: window) }
+    // trailing side. In Statistics the whole page scrolls, with the detail
+    // inside it, so only a scroll view whose document is taller than its
+    // clip counts.
+    let detail = scrollViews(in: window.contentView)
+        .filter { ($0.documentView?.bounds.height ?? 0) > $0.contentView.bounds.height }
+        .max { isNearerLeadingSide($0, than: $1, in: window) }
     guard let detail, let document = detail.documentView else {
         throw RenderError(description: "The Cards window shows no detail to scroll: fix scrollDetailToEnd(of:).")
     }
@@ -2101,11 +2105,13 @@ func scrollDetailToEnd(of window: NSWindow) throws {
     detail.reflectScrolledClipView(clip)
 }
 
-/// The scroll views in `view` and the views inside it.
+/// The scroll views in `view` and the views inside it, those inside
+/// another scroll view too.
 func scrollViews(in view: NSView?) -> [NSScrollView] {
     guard let view else { return [] }
-    if let scrollView = view as? NSScrollView { return [scrollView] }
-    return view.subviews.flatMap(scrollViews(in:))
+    let inside = view.subviews.flatMap(scrollViews(in:))
+    guard let scrollView = view as? NSScrollView else { return inside }
+    return [scrollView] + inside
 }
 
 /// The outline views in `view` and the views inside it.
@@ -2912,7 +2918,7 @@ func longestWaitingSampleCard(in engine: Engine) throws -> (row: CardRow, due: D
 }
 
 /// How many times `longLogEngine()` forgets its card, past the entries the
-/// sample's twelve days gave it, for a log of 352 entries.
+/// sample's twelve days gave it, for a log of 350 entries.
 let longLogForgets = 347
 
 /// The sample cards' engine, as `sampleEngine(at:)` leaves it, in memory,
