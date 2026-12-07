@@ -51,6 +51,21 @@ struct StringCatalogsTests {
             """)
     }
 
+    // A card's review log names the panel's three answers, and nothing on
+    // the Mac says Anki's four names for its ratings (ADR 0059).
+    @Test("the app's String Catalog holds none of Anki's four names for its ratings", .bug(id: 687))
+    func theCatalogHoldsNoneOfAnkisRatingNames() throws {
+        let catalog = try StringCatalog.read(at: "App/Localizable.xcstrings")
+        let ankis = ["Again", "Hard", "Good", "Easy"].filter { catalog.strings[$0] != nil }
+        #expect(
+            ankis.isEmpty,
+            """
+            App/Localizable.xcstrings still holds \(ankis.map { "“\($0)”" }.joined(separator: ", ")), Anki's names \
+            for its ratings, which the review log no longer shows (ADR 0059): name each review by the panel's \
+            answer, delete them, and run the test again.
+            """)
+    }
+
     // The texts the app writes a card's detail with from FichaData's
     // `CardRow.Wording`: "Back on" a later day, as the system's date format
     // writes the day; "Seen" a count of times, with plural variations, one
