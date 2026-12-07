@@ -4104,6 +4104,9 @@
     "When it shows up on its own. Opened with Review now, it takes the keyboard at once." : {
 
     },
+    "Width of the card chosen" : {
+      "comment" : "What VoiceOver calls the divider beside the card chosen in Statistics, which widens or narrows the card's place."
+    },
     "Wikimedia Commons" : {
       "comment" : "In Settings' Photo credits, the link to a photo's page on Wikimedia Commons, where it comes from."
     },

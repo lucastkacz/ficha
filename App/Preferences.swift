@@ -7,8 +7,9 @@ import os
 /// The settings' log, which says when a stored setting can't be read.
 private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "settings")
 
-/// Where the app keeps what Lucas changes in Settings, and the deck he last
-/// added a card to in the Cards window: its preferences, which are its own
+/// Where the app keeps what Lucas changes in Settings, the deck he last
+/// added a card to in the Cards window and the widths he dragged the card
+/// chosen in Statistics to: its preferences, which are its own
 /// for each app (`AppVariant`), so Ficha Dev's never touch the real Ficha's.
 /// Versions before #536 kept the Cards window's table's order and columns
 /// there too, and versions before #540 a shortcut of their own, which stay
@@ -213,6 +214,33 @@ enum Preferences {
         set { write(newValue, for: .lastDeckAddedTo, unless: Deck.defaultName) }
     }
 
+    /// The widths Lucas dragged the card chosen in Statistics to, beside
+    /// Hardest cards and beside Show All's list, in points (#700): this
+    /// Mac's own, never synced, and none until he drags. A width beside
+    /// something this build doesn't know is skipped, and goes at the next
+    /// drag; one that isn't a width, such as a negative one, the state
+    /// leaves out (`StatisticsCardPlace.init(given:)`), keeping the other.
+    /// What isn't a dictionary of numbers is only logged, as the deck he
+    /// last added a card to: the card's place takes its first share, and
+    /// the next drag replaces it.
+    static var statisticsCardWidths: [StatisticsCardPlace.Neighbor: Double] {
+        get {
+            read(.statisticsCardWidths, as: [String: Double].self) {
+                (stored: [String: Double]) -> [StatisticsCardPlace.Neighbor: Double]? in
+                var widths: [StatisticsCardPlace.Neighbor: Double] = [:]
+                for (name, width) in stored {
+                    guard let neighbor = StatisticsCardPlace.Neighbor(rawValue: name) else { continue }
+                    widths[neighbor] = width
+                }
+                return widths
+            } ?? [:]
+        }
+        set {
+            let stored = Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.rawValue, $0.value) })
+            write(stored, for: .statisticsCardWidths, unless: [:])
+        }
+    }
+
     /// Whether start at login is set up: the user answered the real Ficha's
     /// Welcome page, which asks whether it opens at login (`AppOpening`), as
     /// soon as they answered, also while Shall we begin? still followed,
@@ -268,6 +296,9 @@ enum Preferences {
         /// The whole name of the deck the last card was added to in the
         /// Cards window's card form.
         case lastDeckAddedTo = "LastDeckAddedTo"
+        /// The widths the card chosen in Statistics was dragged to, in
+        /// points, by the raw value of what it was beside.
+        case statisticsCardWidths = "StatisticsCardWidths"
     }
 
     /// The setting stored for `key`, as `make` makes it out of the stored
