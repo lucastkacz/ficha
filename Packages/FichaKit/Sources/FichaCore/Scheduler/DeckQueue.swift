@@ -92,6 +92,14 @@ extension ReviewSettings {
         return finishDate(after: through, in: cards, now: now, calendar: calendar)
     }
 
+    /// Whether today may still bring a new way at `now`, by `calendar`, out
+    /// of `cards`, as `newCardsLeftToday(in:now:calendar:)` counts them: the
+    /// bar above the first deck of the queue in the Cards window says its
+    /// next card comes today while it does (#691).
+    public func bringsNewCardsToday(in cards: CardsInReviews, now: Date, calendar: Calendar) -> Bool {
+        newCardsLeftToday(in: cards, now: now, calendar: calendar) > 0
+    }
+
     /// How many new ways today may still bring at `now`, by `calendar`, out
     /// of `cards`: none once the `activeHours` inside the Ficha's day `now`
     /// is in are over, so none outside them unless they start again before

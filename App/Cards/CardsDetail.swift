@@ -426,8 +426,9 @@ extension CardRow.Wording.Back {
     }
 
     /// How "Back on" writes a later day: by its weekday, month and day, and
-    /// its year too when it isn't this year's.
-    private static func dayFormat(inThisYear: Bool) -> Date.FormatStyle {
+    /// its year too when it isn't this year's, as a deck's bar writes its
+    /// next card's (`DeckBar`).
+    static func dayFormat(inThisYear: Bool) -> Date.FormatStyle {
         let format: Date.FormatStyle = .dateTime.weekday(.abbreviated).month(.abbreviated).day()
         return inThisYear ? format : format.year()
     }

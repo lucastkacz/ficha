@@ -2910,6 +2910,9 @@
     "New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck." : {
       "comment" : "Settings, under Up next, in the Pace tab: below the queue of decks."
     },
+    "New cards wait their turn" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's cards in the user's reviews are new, and new cards come from another deck first, one deck at a time."
+    },
     "New to me" : {
       "comment" : "The review panel's Forgot button on a new card's first turn, for a card the user hadn't met before: it records Anki's Again. Its key is 1."
     },
@@ -2927,6 +2930,18 @@
     },
     "Next card around %@." : {
       "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. Around, since a meeting or a full-screen app can hold it back."
+    },
+    "Next card due now" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: one of the deck's cards is due, as the orange dot on its tile says."
+    },
+    "Next card on %@" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's next card comes on a later day, by its weekday, month and day, and its year when it isn't this year, like “Next card on Thu, Dec 24” or “Next card on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set."
+    },
+    "Next card today" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: new cards come from this deck now, and today still brings one of them. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set."
+    },
+    "Next card today at %@" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the soonest of the deck's cards the user met is due later today, at this time, like “Next card today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set."
     },
     "Next day starts at" : {
       "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."

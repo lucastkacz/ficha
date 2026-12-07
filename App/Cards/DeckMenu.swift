@@ -415,7 +415,12 @@ extension CardsWindowState.DeckMenuItem {
 /// The bar above the grid while the sidebar chose a deck, Default too:
 /// the deck's whole name, after its emoji and its symbol in its color, and
 /// under it where the deck stands, as the state says it (`DeckMenu.standing`):
-/// "In your reviews", after a green dot, or "Set aside", in gray (#665).
+/// "In your reviews", after a green dot, or "Set aside", in gray (#665),
+/// and after it, small, while the deck is in the user's reviews, when its
+/// next card comes, as the state says it (`chosenDeckNextCard`): "Next card
+/// due now", "Next card today", "Next card today at 3:00 PM", "Next card on
+/// Thu, Dec 24", with the year when it isn't this one's, or "New cards wait
+/// their turn" (#691, ADR 0059).
 /// Beside them, the Set Aside button, which does what the deck's menu's Set
 /// Aside does, and, while the deck is set aside, is Put Back, prominent; and
 /// the Actions menu, which holds the deck's menu, as its row's context menu
@@ -445,7 +450,7 @@ struct DeckBar: View {
                     .truncationMode(.middle)
                     // Its whole name, which a narrow pane may cut short.
                     .help(Text(verbatim: menu.deck.title))
-                    standing
+                    standingAndNextCard
                         .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -501,6 +506,34 @@ struct DeckBar: View {
             Divider()
         }
         .background(.bar)
+    }
+
+    /// Where the deck stands, under its name, and after it, while the deck is
+    /// in the user's reviews and the state says when its next card comes, the
+    /// line that says it: on one line while both fit the bar's width, and
+    /// otherwise the line under where the deck stands, so neither is cut.
+    @ViewBuilder
+    private var standingAndNextCard: some View {
+        if let next = state.chosenDeckNextCard, menu.standing == .inReviews {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    standing
+                    // A dot between where the deck stands and its next card,
+                    // decoration, since VoiceOver reads them apart.
+                    Circle()
+                        .fill(.secondary)
+                        .scaledFrame(width: 3, height: 3)
+                        .accessibilityHidden(true)
+                    Text(next.words)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    standing
+                    Text(next.words)
+                }
+            }
+        } else {
+            standing
+        }
     }
 
     /// Where the deck stands, under its name: "In your reviews", after a
@@ -641,5 +674,55 @@ private struct DescriptionField: View {
     private func submit() {
         guard refusal == nil else { return }
         state.chooseDescription(text)
+    }
+}
+
+extension DeckNextCard {
+    /// When a deck's next card comes, in words, as the bar above its cards
+    /// says it, small, after where the deck stands (#691): each line one
+    /// string, with its time or day put in, a day as a card's detail writes
+    /// it, "Back on Thu, Dec 24" (`CardRow.Wording.Back.dayFormat`).
+    fileprivate var words: LocalizedStringResource {
+        switch self {
+        case .dueNow:
+            LocalizedStringResource(
+                "Next card due now",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: one of the deck's \
+                    cards is due, as the orange dot on its tile says.
+                    """)
+        case .newCardToday:
+            LocalizedStringResource(
+                "Next card today",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: new cards come from \
+                    this deck now, and today still brings one of them. Today is Ficha's day, which runs until 4:00 \
+                    the next morning, or the hour the user set.
+                    """)
+        case .today(let time):
+            LocalizedStringResource(
+                "Next card today at \(time.formatted(date: .omitted, time: .shortened))",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: the soonest of the \
+                    deck's cards the user met is due later today, at this time, like “Next card today at 3:00 PM”. \
+                    Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set.
+                    """)
+        case .on(let day, let inThisYear):
+            LocalizedStringResource(
+                "Next card on \(day.formatted(CardRow.Wording.Back.dayFormat(inThisYear: inThisYear)))",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's next card \
+                    comes on a later day, by its weekday, month and day, and its year when it isn't this year, like \
+                    “Next card on Thu, Dec 24” or “Next card on Fri, Jan 21, 2028”. The day is Ficha's, which starts \
+                    at 4:00, or the hour the user set.
+                    """)
+        case .newCardsWaitTheirTurn:
+            LocalizedStringResource(
+                "New cards wait their turn",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's cards in \
+                    the user's reviews are new, and new cards come from another deck first, one deck at a time.
+                    """)
+        }
     }
 }

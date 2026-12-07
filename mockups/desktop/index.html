@@ -293,6 +293,7 @@
   .cards .legend .aside-mark { display: inline-flex; margin-right: 4px; vertical-align: -3px; }
   .cards .standing { display: flex; gap: 5px; align-items: center; margin-top: 2px; font-size: var(--text-caption); color: var(--secondary-label); }
   .cards .standing i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .cards .standing b.dot { width: 3px; height: 3px; border-radius: 50%; background: var(--secondary-label); }
   .cards .deck-aside-note { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--secondary-label); font-size: var(--text-callout); }
   .cards .card-pane .aside-note { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--fill); color: var(--secondary-label); font-size: var(--text-callout); }
   .cards.with-detail { grid-template-columns: 230px 1fr 240px; }
@@ -1113,6 +1114,34 @@
     if (day === today) return `Back today at ${formatTime(c.due)}`;
     return `Back on ${formatDay(day, new Date(day).getFullYear() !== new Date(today).getFullYear())}`;
   }
+  /**
+   * When a deck's next card comes, as the bar above its cards says it,
+   * small, after where the deck stands (#691), as FichaData's `DeckNextCard`
+   * decides: due now while one of its met cards is; today while new cards
+   * come from it and today still brings one; else when the soonest of its
+   * met cards is back, or, sooner, Ficha's next day for the deck new cards
+   * come from; else that its new cards wait their turn; nothing for a deck
+   * set aside or with no cards. By the cards' own times, not the reviews a
+   * day or the active hours.
+   */
+  function nextCardWords(app, deck, cards, now) {
+    if (!deck.added || deck.setAside || !cards.length) return null;
+    const met = cards.filter((c) => c.state !== 'new' && !app.isSetAside(c.id) && !app.isFlagged(c.id));
+    if (met.some((c) => c.due <= now)) return 'Next card due now';
+    const current = app.currentDeck();
+    const first = Boolean(current) && current.id === deck.id;
+    if (first && app.newLeftToday(now) > 0) return 'Next card today';
+    const today = E.startOfDay(now);
+    const soonest = met.length ? Math.min(...met.map((c) => c.due)) : null;
+    if (soonest != null && E.startOfDay(soonest) === today) return `Next card today at ${formatTime(soonest)}`;
+    const days = [soonest != null ? E.startOfDay(soonest) : null, first ? today + E.DAY : null]
+      .filter((d) => d != null);
+    if (days.length) {
+      const day = Math.min(...days);
+      return `Next card on ${formatDay(day, new Date(day).getFullYear() !== new Date(today).getFullYear())}`;
+    }
+    return app.newLeft(deck.id) ? 'New cards wait their turn' : null;
+  }
   /** How many times the user has seen a card, as the detail says it. */
   const seenWords = (n) => (n === 0 ? 'Not seen in Ficha yet' : n === 1 ? 'Seen once' : `Seen ${n} times`);
   /**
@@ -1477,6 +1506,7 @@
     const chosenSetAsideAt = chosenCard ? state.cardsSetAside[chosenCard.id] : null;
     const chosenOutOfReviews = Boolean(chosenCard) && (deck.setAside || chosenSetAsideAt != null || Boolean(chosenFlag));
     const marks = cards.map((c) => markOf(app, c, deck, state.now));
+    const nextCard = nextCardWords(app, deck, cards, state.now);
     const sheetDeck = sheet && app.deck(sheet);
     // The New Deck sheet's Create makes the deck, with no card and no How
     // fast? (#662): last in the queue, or first with Put it first, offered
@@ -1571,7 +1601,7 @@
         ${shownFolder ? folderPage : html`<div className=${browsing ? 'detail browsing' : 'detail'}>
           <div className="deck-head"><span className="deck-emoji">${deck.emoji}</span>
             <div><h2>${deck.name}</h2>
-              ${deck.added && html`<p className="standing">${deck.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews`}</p>`}
+              ${deck.added && html`<p className="standing">${deck.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews${nextCard && html`<b className="dot" aria-hidden="true" />${nextCard}`}`}</p>`}
               <p className="sub">${deck.added ? status.line : `${cards.length} cards · ${deck.ficha ? "one of Ficha's decks" : `from ${deck.file}`}`}</p></div></div>
           ${describing === deck.id
             ? html`<div className="description-edit"><textarea rows="2" aria-label="Description" value=${descriptionText}
