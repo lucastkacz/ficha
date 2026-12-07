@@ -11,8 +11,8 @@ import Testing
 /// deck's bar and a folder's (#690); the four numbers (#675); the calendar's
 /// year and its ring (#682, #686); its hardest cards, its list of every
 /// card and the order its Back sorts in (#683); and the card chosen, shown
-/// as the Cards view shows its own, and a double click that goes to it
-/// there (#688).
+/// as the Cards view shows its own, a double click that goes to it there
+/// (#688), and its place, whose divider drags (#700).
 struct StatisticsTests {
     let calendar: Calendar
     let time: ManualTimeSource
@@ -894,6 +894,123 @@ struct StatisticsTests {
         #expect(window.view == .cards)
         #expect(window.sidebarItem == .fichaDeck(.pinturas))
         #expect(window.howFast?.subject == .fichaDeck(.pinturas))
+    }
+
+    @Test(
+        "before any drag, the chosen card's place takes half the width beside Hardest cards and a third beside the list",
+        .bug(id: 700))
+    func theCardsPlaceStartsAtAShare() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openStatistics()
+
+        let besideHardest = window.statisticsCardWidth(in: 900, at: .normal)
+        window.showAllInStatistics(true)
+        let besideTheList = window.statisticsCardWidth(in: 900, at: .normal)
+
+        #expect(besideHardest == 450)
+        #expect(besideTheList == 300)
+    }
+
+    @Test(
+        "a width dragged to is kept apart beside Hardest cards and beside the list, and a new window opened with the kept widths shows them",
+        .bug(id: 700))
+    func theCardsPlaceKeepsTheWidthsGiven() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openStatistics()
+
+        window.giveStatisticsCardWidth(500, in: 900, at: .normal)
+        window.showAllInStatistics(true)
+        let listBeforeItsOwn = window.statisticsCardWidth(in: 900, at: .normal)
+        window.giveStatisticsCardWidth(400, in: 900, at: .normal)
+        var next = engine.openCardsWindow(with: scheduler, statisticsCardWidths: window.statisticsCardPlace.given)
+        next.read(with: scheduler)
+        next.openFromMenu(.statistics)
+        let nextBesideHardest = next.statisticsCardWidth(in: 900, at: .normal)
+        next.showAllInStatistics(true)
+
+        #expect(listBeforeItsOwn == 300)
+        #expect(window.statisticsCardPlace.given == [.hardestCards: 500, .list: 400])
+        #expect(nextBesideHardest == 500)
+        #expect(next.statisticsCardWidth(in: 900, at: .normal) == 400)
+    }
+
+    @Test(
+        "a width past the limits is held to them, 260 points for the card and 320 beside it, and a kept width comes back when the room does",
+        .bug(id: 700))
+    func theCardsPlaceStaysWithinItsLimits() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openStatistics()
+
+        window.giveStatisticsCardWidth(800, in: 900, at: .normal)
+        let tooWide = window.statisticsCardWidth(in: 900, at: .normal)
+        window.giveStatisticsCardWidth(100, in: 900, at: .normal)
+        let tooNarrow = window.statisticsCardWidth(in: 900, at: .normal)
+        window.giveStatisticsCardWidth(500, in: 900, at: .normal)
+        let inLessRoom = window.statisticsCardWidth(in: 700, at: .normal)
+        let roomBack = window.statisticsCardWidth(in: 900, at: .normal)
+
+        #expect(tooWide == 580)
+        #expect(tooNarrow == 260)
+        #expect(inLessRoom == 380)
+        #expect(roomBack == 500)
+    }
+
+    @Test("the limits of the chosen card's place grow with the app's size", .bug(id: 700))
+    func theCardsPlaceLimitsGrowWithTheSize() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let large = try #require(CardSize(percent: 200))
+        var window = openStatistics()
+
+        window.giveStatisticsCardWidth(100, in: 1600, at: large)
+        let tooNarrow = window.statisticsCardWidth(in: 1600, at: large)
+        window.giveStatisticsCardWidth(1500, in: 1600, at: large)
+        let tooWide = window.statisticsCardWidth(in: 1600, at: large)
+
+        #expect(tooNarrow == 520)
+        #expect(tooWide == 960)
+    }
+
+    @Test(
+        "where the room holds neither limit whole, the chosen card's place gives way first, down to a third of the room",
+        .bug(id: 700))
+    func theCardsPlaceGivesWayFirst() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let large = try #require(CardSize(percent: 200))
+        let window = openStatistics()
+
+        #expect(window.statisticsCardWidth(in: 560, at: .normal) == 240)
+        #expect(window.statisticsCardWidth(in: 900, at: large) == 300)
+    }
+
+    @Test(
+        "over generated rooms, sizes and drags, the card's place keeps its limits while the room holds them, gives way first, and never leaves less than a third of the room",
+        .bug(id: 700))
+    func theCardsPlaceRuleHoldsOverGeneratedCases() throws {
+        var generator = SeededGenerator(seed: 700)
+        for _ in 0..<2000 {
+            let size = CardSize.steps[Int.random(in: 0..<CardSize.steps.count, using: &generator)]
+            let neighbor = StatisticsCardPlace.Neighbor.allCases.randomElement(using: &generator) ?? .list
+            let room = Double(Int.random(in: 300...3000, using: &generator))
+            var place = StatisticsCardPlace()
+            if Bool.random(using: &generator) {
+                let dragRoom = Double(Int.random(in: 300...3000, using: &generator))
+                let given = Double(Int.random(in: -200...3000, using: &generator))
+                place.give(given, beside: neighbor, in: dragRoom, at: size)
+            }
+            let width = place.width(beside: neighbor, in: room, at: size)
+            let leastCard = size.scaled(260)
+            let leastNeighbor = size.scaled(320)
+            let label = "room \(room) at \(size.percent)% beside \(neighbor), given \(place.given)"
+
+            if room >= leastCard + leastNeighbor {
+                #expect(width >= leastCard - 0.001, "\(label): \(width)")
+                #expect(room - width >= leastNeighbor - 0.001, "\(label): \(width)")
+            } else {
+                #expect(abs(width - max(room - leastNeighbor, min(leastCard, room / 3))) < 0.001, "\(label): \(width)")
+            }
+            #expect(width >= min(leastCard, room / 3) - 0.001, "\(label): \(width)")
+            #expect(width <= room, "\(label): \(width)")
+        }
     }
 }
 

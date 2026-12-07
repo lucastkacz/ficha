@@ -484,6 +484,11 @@ public struct CardsWindowState: Sendable {
     /// opened with it, from this device's preferences, which the app keeps
     /// it in whenever it changes, until they add one.
     public internal(set) var lastDeckAddedTo: String
+    /// The place of the card chosen in Statistics, with the widths the user
+    /// gave it beside Hardest cards and beside the list, as the window
+    /// opened with them, from this device's preferences, which the app keeps
+    /// them in whenever they change (`StatisticsCardPlace.swift`, #700).
+    public internal(set) var statisticsCardPlace: StatisticsCardPlace
     /// The form Show Card set aside, as it was, until it's opened the same
     /// way again, or closes for good: `CardForm.swift`.
     var setAsideCardForm: CardForm?
@@ -575,11 +580,15 @@ public struct CardsWindowState: Sendable {
     /// Internal, for the window's parts in files of their own.
     let engine: Engine
 
-    init(engine: Engine, scheduler: Scheduler, activeHours: ActiveHours, lastDeckAddedTo: String) {
+    init(
+        engine: Engine, scheduler: Scheduler, activeHours: ActiveHours, lastDeckAddedTo: String,
+        statisticsCardWidths: [StatisticsCardPlace.Neighbor: Double]
+    ) {
         self.engine = engine
         self.scheduler = scheduler
         self.activeHours = activeHours
         self.lastDeckAddedTo = lastDeckAddedTo
+        statisticsCardPlace = StatisticsCardPlace(given: statisticsCardWidths)
         now = engine.now
         statistics = StatisticsState(engine: engine)
     }
@@ -1138,12 +1147,17 @@ extension Engine {
     /// asks, with `activeHours`, Settings' too, or Ficha's own while it's
     /// given none, remembering
     /// `lastDeckAddedTo`, the deck he last added a card to, as this device's
-    /// preferences keep it: Default when they keep none.
+    /// preferences keep it: Default when they keep none, and
+    /// `statisticsCardWidths`, the widths he gave the card chosen in
+    /// Statistics, beside Hardest cards and beside the list, as they keep
+    /// them too: none when they keep none (#700).
     public func openCardsWindow(
         with scheduler: Scheduler, activeHours: ActiveHours = ReviewSettings.defaults.activeHours,
-        lastDeckAddedTo: String = Deck.defaultName
+        lastDeckAddedTo: String = Deck.defaultName,
+        statisticsCardWidths: [StatisticsCardPlace.Neighbor: Double] = [:]
     ) -> CardsWindowState {
         CardsWindowState(
-            engine: self, scheduler: scheduler, activeHours: activeHours, lastDeckAddedTo: lastDeckAddedTo)
+            engine: self, scheduler: scheduler, activeHours: activeHours, lastDeckAddedTo: lastDeckAddedTo,
+            statisticsCardWidths: statisticsCardWidths)
     }
 }
