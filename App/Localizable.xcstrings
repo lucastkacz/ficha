@@ -1213,7 +1213,7 @@
       "comment" : "A button of Statistics' list of every card, Show All's: back to the numbers, the calendar and Hardest cards.\nIn the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it.\nStatistics' list of every card: the column of when each card is back."
     },
     "Back first" : {
-      "comment" : "A badge on a card the review panel shows back first, its back on top and its front under it once flipped, and beside a review that went that way in the Cards window's review log.\nIn the key of the Cards window's review log chart: the line of a card that goes both ways, back first."
+      "comment" : "A badge on a card the review panel shows back first, its back on top and its front under it once flipped, and beside a review that went that way in the Cards window's review log.\nIn the Cards window's review log: in its chart's key, the line of a card that goes both ways, back first, and the segment of the control over the chart that shows that way's entries."
     },
     "Back on %@" : {
       "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
@@ -2298,7 +2298,7 @@
       "comment" : "In the Cards window's card form, the label of the card's front.\nIn the Cards window, the label of a card's front, while Lucas edits it."
     },
     "Front first" : {
-      "comment" : "In the key of the Cards window's review log chart: the line of the card's usual way, its front first."
+      "comment" : "In the Cards window's review log: in its chart's key, the line of the card's usual way, its front first, and the segment of the control over the chart that shows that way's entries."
     },
     "Full screen" : {
       "comment" : "A detector in Diagnostics: the app in front in full screen."
@@ -4050,7 +4050,7 @@
       "comment" : "What VoiceOver names the Cards window's switch, Cards or Statistics, in its toolbar."
     },
     "Way" : {
-      "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own."
+      "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own; and the control over the chart that shows one way's entries."
     },
     "Welcome to %@" : {
       "comment" : "The title of the Welcome page's first step, under its animation. The name is the app's."

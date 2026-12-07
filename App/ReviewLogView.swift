@@ -10,8 +10,11 @@ import SwiftUI
 /// entry's way, a line for each way, with a key, and under it the entries
 /// shown, the latest first, each back-first one marked, with the interval it
 /// set; once the log holds more than a part, its latest 20, then how many
-/// show of how many, and Show More, which adds the 20 before them (#696). A
-/// new card says it has no reviews yet instead.
+/// show of how many, and Show More, which adds the 20 before them (#696).
+/// While the log holds entries of both ways, a control over the chart,
+/// Front first or Back first, shows one way's entries at a time, with no
+/// dashed line and no badge (#697). A new card says it has no reviews yet
+/// instead.
 struct ReviewLogView: View {
     /// The entries of the card's review log that show, oldest first, each
     /// with the interval its way waited after it.
@@ -24,6 +27,8 @@ struct ReviewLogView: View {
     let part: ReviewLogPart?
     /// Shows the 20 entries before those shown, as Show More does.
     let showMore: () -> Void
+    /// Shows a way's entries, as the control over the chart does.
+    let showWay: (Way) -> Void
 
     var body: some View {
         if rows.isEmpty {
@@ -34,6 +39,9 @@ struct ReviewLogView: View {
             .foregroundStyle(.secondary)
         } else {
             VStack(alignment: .leading, spacing: 12) {
+                if let way = part?.way {
+                    wayControl(showing: way)
+                }
                 chart
                 entries
                 if let part, part.isInParts {
@@ -110,10 +118,29 @@ struct ReviewLogView: View {
         .scaledFrame(height: 170)
     }
 
-    /// Whether the card has an entry that went back first, so that the chart
-    /// draws each way's line apart and names them in its key.
+    /// The control over the chart while the log holds entries of both ways,
+    /// on `way`, the one shown: Front first and Back first, segments, which
+    /// Tab reaches while macOS's Keyboard navigation is on and the arrow keys
+    /// move between, and VoiceOver names with the control's name (#697).
+    private func wayControl(showing way: Way) -> some View {
+        Picker(selection: Binding(get: { way }, set: showWay)) {
+            ForEach([Way.frontFirst, .backFirst], id: \.self) { way in
+                Text(way.name).tag(way)
+            }
+        } label: {
+            wayLabel
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    /// Whether the chart draws each way's line apart and names them in its
+    /// key, and the list marks each back-first entry: while the entries
+    /// shown hold one that went back first, and no control shows one way at
+    /// a time, as for a log of back-first entries alone.
     private var hasBackFirstEntries: Bool {
-        rows.contains { $0.entry.way == .backFirst }
+        part?.way == nil && rows.contains { $0.entry.way == .backFirst }
     }
 
     /// The ways whose lines the chart's key names, in its order: both, once
@@ -175,13 +202,15 @@ struct ReviewLogView: View {
             "Answer", comment: "For VoiceOver, the Cards window's chart: what Lucas answered, which colors each point.")
     }
 
-    /// The name of what draws each of the chart's lines, for VoiceOver.
+    /// The name of what draws each of the chart's lines, and of the control
+    /// over it, for VoiceOver.
     private var wayLabel: Text {
         Text(
             "Way",
-            comment:
-                "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own."
-        )
+            comment: """
+                For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which \
+                has a line of its own; and the control over the chart that shows one way's entries.
+                """)
     }
 
     /// Each entry shown, the latest first: when Lucas answered, what he
@@ -252,7 +281,8 @@ struct ReviewLogView: View {
         if row.entry.isAhead {
             AheadBadge()
         }
-        if row.entry.way == .backFirst {
+        // The control over the chart says the way, while it shows (#697).
+        if row.entry.way == .backFirst, part?.way == nil {
             BackFirstBadge()
         }
     }
@@ -458,21 +488,24 @@ extension ReviewLogRow {
 }
 
 extension Way {
-    /// The way, as the key of the Cards window's chart names its line.
+    /// The way, as the key of the Cards window's chart names its line, and
+    /// the control over the chart its segment.
     fileprivate var name: String {
         switch self {
         case .frontFirst:
             String(
                 localized: "Front first",
-                comment:
-                    "In the key of the Cards window's review log chart: the line of the card's usual way, its front first."
-            )
+                comment: """
+                    In the Cards window's review log: in its chart's key, the line of the card's usual way, its front \
+                    first, and the segment of the control over the chart that shows that way's entries.
+                    """)
         case .backFirst:
             String(
                 localized: "Back first",
-                comment:
-                    "In the key of the Cards window's review log chart: the line of a card that goes both ways, back first."
-            )
+                comment: """
+                    In the Cards window's review log: in its chart's key, the line of a card that goes both ways, back \
+                    first, and the segment of the control over the chart that shows that way's entries.
+                    """)
         }
     }
 

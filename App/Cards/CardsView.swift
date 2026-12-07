@@ -1246,6 +1246,7 @@ struct CardsView: View {
                         row: row, wording: state.wording(of: row), images: state.images, now: state.now,
                         reviewLog: reviewLog, reviewLogKey: state.reviewLogKey, reviewLogPart: state.reviewLogPart,
                         showMoreOfReviewLog: { state.showMoreOfReviewLog() },
+                        showReviewLogOf: { state.showReviewLog(of: $0) },
                         isDetailsOpen: Binding(get: { state.isDetailsOpen }, set: { state.setDetailsOpen($0) })
                     ) { side in
                         SoundControls(

@@ -87,6 +87,8 @@ struct CardDetail: View {
     let reviewLogPart: ReviewLogPart?
     /// Shows the 20 entries before those the review log shows.
     let showMoreOfReviewLog: () -> Void
+    /// Shows a way's entries in the review log, as its control does.
+    let showReviewLogOf: (Way) -> Void
     /// Whether Details is open, as the window keeps it from card to card.
     @Binding var isDetailsOpen: Bool
     /// The ▶ and the length of a side's sound, which the window fills.
@@ -154,7 +156,9 @@ struct CardDetail: View {
             switch reviewLog {
             case .success(let rows):
                 Divider()
-                ReviewLogView(rows: rows, key: reviewLogKey, part: reviewLogPart, showMore: showMoreOfReviewLog)
+                ReviewLogView(
+                    rows: rows, key: reviewLogKey, part: reviewLogPart, showMore: showMoreOfReviewLog,
+                    showWay: showReviewLogOf)
             case .failure(let error):
                 Divider()
                 Label(error.localizedDescription, systemImage: "exclamationmark.triangle")

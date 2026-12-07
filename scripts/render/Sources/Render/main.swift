@@ -526,9 +526,14 @@ enum Window: String, CaseIterable {
     /// The Cards window with a sample card that goes both ways selected, its
     /// back-first way answered Forgot and then Got it, its Details open and its
     /// detail scrolled to its end, below both ways' interval, due time,
-    /// stability, difficulty and retrievability: its chart, with a line for
-    /// each way, and its key, in the panel's answers (#687).
+    /// stability, difficulty and retrievability: the control over its chart
+    /// on Front first, and the chart and list of that way's entries alone,
+    /// with no dashed line and no badge, above the key, in the panel's
+    /// answers (#687, #697).
     case cardsBothWays = "cards-both-ways"
+    /// The same once the control shows Back first, as the tool's clicks
+    /// press no button: the back-first way's two entries alone (#697).
+    case cardsBothWaysBackFirst = "cards-both-ways-back-first"
     /// The review panel on a new card in Arabic, which the tool adds to the
     /// sample, as `panel-card` draws it: its text reads, and is aligned, right
     /// to left, in a window that reads left to right. `--key space` flips it.
@@ -2227,7 +2232,7 @@ func model(for name: Window) throws -> AppModel {
         }
         try engine.addFichaDeck(pinturas)
         return try AppModel(engine: engine)
-    case .cardsBothWays: return try bothWaysModel()
+    case .cardsBothWays, .cardsBothWaysBackFirst: return try bothWaysModel()
     case .cardsEmptyDeck:
         let engine = try sampleEngine(at: .inMemory).engine
         try engine.makeDeck(named: emptyDeckName)
@@ -2645,6 +2650,15 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
         return try cardsWindow(
             of: model, selectingFirst: { $0.backFirst != nil }, openingDetails: true,
             orElse: "No sample card goes both ways: fix bothWaysModel().")
+    case .cardsBothWaysBackFirst:
+        var state = try cardsState(
+            of: model, selectingFirst: { $0.backFirst != nil },
+            orElse: "No sample card goes both ways: fix bothWaysModel().")
+        state.setDetailsOpen(true)
+        state.showReviewLog(of: .backFirst)
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
     case .panelArabic: return try panelWindow(model: model, on: sampleArabicFront)
     case .cardsArabic:
         return try cardsWindow(
@@ -3905,7 +3919,11 @@ do {
     // The card's review log, which Details puts below its numbers, past
     // what the window shows at its first size once the card has a few
     // reviews.
-    if [.cardsCardDetails, .cardsBothWays, .cardsLongLog, .cardsLongLogMore, .statisticsLongLog].contains(name) {
+    let showsReviewLog: [Window] = [
+        .cardsCardDetails, .cardsBothWays, .cardsBothWaysBackFirst, .cardsLongLog, .cardsLongLogMore,
+        .statisticsLongLog,
+    ]
+    if showsReviewLog.contains(name) {
         try scrollDetailToEnd(of: window)
         try wait(0.5)
     }

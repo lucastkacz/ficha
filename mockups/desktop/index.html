@@ -309,6 +309,8 @@
   .cards .review-log { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: var(--text-callout); }
   .cards .review-log li { display: grid; grid-template-columns: 1fr max-content max-content; gap: 8px; }
   .cards .review-log i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+  .cards .log-ways { margin-top: 10px; }
+  .cards .log-parts { margin: 8px 0 0; display: flex; gap: 10px; align-items: center; font-size: var(--text-callout); }
   .cards .review-log .ivl { color: var(--secondary-label); font-variant-numeric: tabular-nums; text-align: right; }
   .cards .card-pane .disclosure-content > .sub { margin-top: 8px; font-size: var(--text-callout); }
   .cards .sides { display: flex; flex-direction: column; gap: 8px; }
@@ -1199,11 +1201,19 @@
    * and how many times, when it came in, and when its front or back last
    * changed, once it did, and its review log, the latest first: its latest
    * 20 entries, and once it holds more, "Latest 20 of 348" with Show More,
-   * which adds the 20 before them; another card starts at 20 (#696).
+   * which adds the 20 before them; another card starts at 20 (#696). A log
+   * with entries of both ways, an entry's `way` 'back' for back first, shows
+   * one way at a time, Front first as it opens, which a control over it
+   * picks, each way in parts (#697). The toy engine's reviews all go front
+   * first, so its logs never show the control.
    */
   function CardNumbers({ card: c, outOfReviews, now }) {
     const [shown, setShown] = useState(20);
-    useEffect(() => setShown(20), [c.id]);
+    const [way, setWay] = useState('front');
+    useEffect(() => {
+      setShown(20);
+      setWay('front');
+    }, [c.id]);
     const interval = c.state === 'new' ? 'New' : c.state === 'learning' ? 'Learning' : E.formatInterval(c.due - c.last);
     const rows = [['Interval', interval]];
     if (c.state !== 'new' && !outOfReviews) {
@@ -1218,9 +1228,18 @@
     rows.push(['Reviews', String(c.reps || 0)]);
     if (c.createdAt != null) rows.push(['Created', `${formatDay(c.createdAt)}, ${formatTime(c.createdAt)}`]);
     if (c.editedAt != null) rows.push(['Edited', `${formatDay(c.editedAt)}, ${formatTime(c.editedAt)}`]);
-    const log = c.reviewLog || [];
+    const whole = c.reviewLog || [];
+    const wayOf = (r) => r.way || 'front';
+    const offersWays = new Set(whole.map(wayOf)).size > 1;
+    const log = offersWays ? whole.filter((r) => wayOf(r) === way) : whole;
     const latest = log.slice(-shown);
+    const pickWay = (w) => {
+      setWay(w);
+      setShown(20);
+    };
     return html`<dl className="numbers">${rows.flatMap(([k, v]) => [html`<dt key=${`${k}-t`}>${k}</dt>`, html`<dd key=${`${k}-d`}>${v}</dd>`])}</dl>
+      ${offersWays && html`<div className="log-ways"><${Segmented} label="Way" value=${way} onChange=${pickWay}
+        options=${[{ value: 'front', label: 'Front first' }, { value: 'back', label: 'Back first' }]} /></div>`}
       ${log.length
         ? html`<ol className="review-log">${[...latest].reverse().map((r, i) => html`<li key=${i}>
             <span className="sub">${formatDay(r.t)}, ${formatTime(r.t)}</span>

@@ -317,7 +317,8 @@ struct CardsWindowStateTests {
     }
 
     @Test(
-        "the detail shows a card's front-first and back-first ways, and its review log says which way each entry went")
+        "the detail shows a card's front-first and back-first ways, and its review log says which way each entry went, showing the front-first way's as it opens",
+        .bug(id: 697))
     func theDetailShowsEachWayAndItsReviewLogsWays() throws {
         let serendipia = try newCard("serendipia", in: engine)
         let ubuntu = try newCard("ubuntu", in: engine)
@@ -337,7 +338,11 @@ struct CardsWindowStateTests {
         #expect(shownBothWays.row.frontFirst.standing.stageAndDue == learning(step: 1, due: time.now + hours(4)))
         #expect(shownBothWays.row.backFirst?.dueWording == .due(time.now + minutes(10)))
         #expect(shownBothWays.row.backFirst?.interval == .seconds(hours(1)))
-        #expect(try shownBothWays.reviewLog?.get().map(\.entry.way) == [.frontFirst, .backFirst, .frontFirst])
+        #expect(
+            try engine.reviewLogRows(of: serendipia.id, with: scheduler).map(\.entry.way) == [
+                .frontFirst, .backFirst, .frontFirst,
+            ])
+        #expect(try shownBothWays.reviewLog?.get().map(\.entry.way) == [.frontFirst, .frontFirst])
         #expect(shownOneWay.row.backFirst == nil)
         #expect(try shownOneWay.reviewLog?.get().map(\.entry.way) == [.frontFirst])
     }
