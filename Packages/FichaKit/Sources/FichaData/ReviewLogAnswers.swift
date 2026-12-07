@@ -57,4 +57,23 @@ extension ReviewLogEntry.Kind {
         case .placement: nil
         }
     }
+
+    /// The entry's item in the key under the chart, whose name VoiceOver
+    /// gives its point and whose color it takes: its answer, or Imported for
+    /// a placement.
+    public var keyItem: ReviewLogKeyItem {
+        answer.map(ReviewLogKeyItem.answer) ?? .imported
+    }
+}
+
+extension CardsWindowState {
+    /// The key under the review log's chart of the card the detail shows, as
+    /// `ReviewLogKeyItem.items(of:)` lists it, once its review log is read:
+    /// the three answers alone until then, or when it couldn't be read.
+    public var reviewLogKey: [ReviewLogKeyItem] {
+        guard case .card(_, let reviewLog?) = detail, case .success(let rows) = reviewLog else {
+            return ReviewLogKeyItem.items(of: [])
+        }
+        return ReviewLogKeyItem.items(of: rows)
+    }
 }

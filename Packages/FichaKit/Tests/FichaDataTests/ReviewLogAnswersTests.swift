@@ -1,5 +1,6 @@
 import FichaCore
 import Foundation
+import GRDB
 import Testing
 
 @testable import FichaData
@@ -47,25 +48,32 @@ struct ReviewLogAnswersTests {
     }
 
     // A placement an import gave a card holds no answer: the key names it
-    // Imported, first, and only for a card that has one.
+    // Imported, first, and only for a card that has one. ojalá came in with
+    // the progress an import from Anki placed it with, the day before;
+    // serendipia is only met.
     @Test(
-        "the review log's key lists the three answers for any card, even those it hasn't had, and Imported first only for a card with a placement",
+        "the review log's key in the Cards window lists the three answers for any card, even those it hasn't had, and Imported first only for a card with a placement",
         .bug(id: 687))
     func theKeyListsTheThreeAnswers() throws {
-        let met = ReviewLogRow(
-            entry: ReviewLogEntry(
-                cardID: 1, kind: .review(.good), answeredAt: time.now, responseTime: .seconds(3),
-                trigger: .reviewNow),
-            interval: .seconds(hours(1)))
-        let placed = ReviewLogRow(
-            entry: ReviewLogEntry(
-                placing: 1, on: Placement(interval: .seconds(days(3)), due: time.now + days(3)),
-                at: time.now - days(1)),
-            interval: .seconds(days(3)))
+        let ojala = try newCard("ojalá", in: engine)
+        let serendipia = try newCard("serendipia", in: engine)
+        let placement = ReviewLogEntry(
+            placing: ojala.id, on: Placement(interval: .seconds(days(3)), due: time.now + days(2)),
+            at: time.now - days(1))
+        try engine.write { db in try insert(placement, ids: CountingIDSource(), in: db) }
+        try engine.meet(serendipia)
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
         let three: [ReviewLogKeyItem] = [.answer(.forgot), .answer(.kindOf), .answer(.gotIt)]
 
-        #expect(ReviewLogKeyItem.items(of: [met]) == three)
-        #expect(ReviewLogKeyItem.items(of: [placed, met]) == [.imported] + three)
-        #expect(placed.entry.kind.answer == nil)
+        window.select([serendipia.id])
+
+        #expect(window.reviewLogKey == three)
+
+        window.select([ojala.id])
+
+        #expect(window.reviewLogKey == [.imported] + three)
+        #expect(placement.kind.answer == nil)
+        #expect(placement.kind.keyItem == .imported)
     }
 }

@@ -14,6 +14,9 @@ struct ReviewLogView: View {
     /// The card's review log, oldest first, each entry with the interval its
     /// way waited after it.
     let rows: [ReviewLogRow]
+    /// The key under the chart, in its order, as the Cards window's state
+    /// says it (`CardsWindowState.reviewLogKey`).
+    let key: [ReviewLogKeyItem]
 
     var body: some View {
         if rows.isEmpty {
@@ -36,8 +39,7 @@ struct ReviewLogView: View {
     /// shortest interval to the one over the longest, in the color of what
     /// Lucas answered, as the review panel's three answers are colored, or
     /// gray for a placement an import gave, which the key under the chart
-    /// names (ADR 0059). A
-    /// line for each way holds its interval until its next entry: solid
+    /// names (ADR 0059). A line for each way holds its interval until its next entry: solid
     /// front first and dashed back first, which the key names too once the
     /// card has a back-first entry. The first and last entries' dates go
     /// under it.
@@ -111,11 +113,11 @@ struct ReviewLogView: View {
     }
 
     /// What the chart's key names, with each one's color, in its order, as
-    /// the state says it (`ReviewLogKeyItem.items(of:)`): the import that
-    /// brought the card in with its progress, when one did, and then the
-    /// panel's three answers, also those the card hasn't had yet.
+    /// the state says it: the import that brought the card in with its
+    /// progress, when one did, and then the panel's three answers, also
+    /// those the card hasn't had yet.
     private var keyItems: [(name: String, color: Color)] {
-        ReviewLogKeyItem.items(of: rows).map { (name: $0.name, color: $0.color) }
+        key.map { (name: $0.name, color: $0.color) }
     }
 
     /// The entries the chart spans, by their place in the review log: one
@@ -469,12 +471,6 @@ extension ReviewLogKeyItem {
 }
 
 extension ReviewLogEntry.Kind {
-    /// The entry's item in the chart's key, whose name VoiceOver gives its
-    /// point and whose color it takes.
-    fileprivate var keyItem: ReviewLogKeyItem {
-        answer.map(ReviewLogKeyItem.answer) ?? .imported
-    }
-
     /// What the user answered, as the chart's key names it, and VoiceOver
     /// each of the chart's points (`ReviewLogKeyItem.name`).
     fileprivate var name: String {
