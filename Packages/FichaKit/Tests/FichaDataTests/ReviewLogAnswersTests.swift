@@ -49,7 +49,7 @@ struct ReviewLogAnswersTests {
 
     // A placement an import gave a card holds no answer: the key names it
     // Imported, first, and only for a card that has one. ojalá came in with
-    // the progress an import from Anki placed it with, the day before;
+    // the progress an import from Anki placed it with, now;
     // serendipia is only met.
     @Test(
         "the review log's key in the Cards window lists the three answers for any card, even those it hasn't had, and Imported first only for a card with a placement",
@@ -58,9 +58,9 @@ struct ReviewLogAnswersTests {
         let ojala = try newCard("ojalá", in: engine)
         let serendipia = try newCard("serendipia", in: engine)
         let placement = ReviewLogEntry(
-            placing: ojala.id, on: Placement(interval: .seconds(days(3)), due: time.now + days(2)),
-            at: time.now - days(1))
-        try engine.write { db in try insert(placement, ids: CountingIDSource(device: 1), in: db) }
+            placing: ojala.id, on: Placement(interval: .seconds(days(3)), due: time.now + days(2), ease: 2.5),
+            at: time.now)
+        try engine.write { db in try insert(placement, ids: engine.ids, in: db) }
         try engine.meet(serendipia)
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
@@ -71,7 +71,12 @@ struct ReviewLogAnswersTests {
         #expect(window.reviewLogKey == three)
 
         window.select([ojala.id])
+        guard case .card(_, let reviewLog?) = window.detail, case .success(let rows) = reviewLog else {
+            Issue.record("The detail shows no review log of ojalá: \(window.detail)")
+            return
+        }
 
+        #expect(rows.count == 1)
         #expect(window.reviewLogKey == [.imported] + three)
         #expect(placement.kind.answer == nil)
         #expect(placement.kind.keyItem == .imported)
