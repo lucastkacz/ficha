@@ -124,7 +124,7 @@ struct ReviewLogView: View {
     /// Tab reaches while macOS's Keyboard navigation is on and the arrow keys
     /// move between, and VoiceOver names with the control's name (#697).
     private func wayControl(showing way: Way) -> some View {
-        Picker(selection: Binding(get: { way }, set: showWay)) {
+        Picker(selection: Binding(get: { way }, set: { showWay($0) })) {
             ForEach([Way.frontFirst, .backFirst], id: \.self) { way in
                 Text(way.name).tag(way)
             }
