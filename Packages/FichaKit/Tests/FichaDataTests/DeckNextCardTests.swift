@@ -113,9 +113,9 @@ struct DeckNextCardTests {
         #expect(window.chosenDeckNextCard == .dueNow)
     }
 
-    // At a new card a day, petricor is today's: it graduates at 2 in the
-    // afternoon, due a day or more later, and serendipia's turn comes on
-    // Ficha's next day, the 15th, as early as petricor's at the earliest.
+    // At a new card a day, petricor is today's: met Easy at 9, it's due days
+    // later, and serendipia's turn comes sooner, on Ficha's next day, the
+    // 15th.
     @Test(
         "the deck new cards come from, once today brings no more of them, says its next card comes on Ficha's next day, unless a met card of its comes sooner",
         .bug(id: 691))
@@ -126,7 +126,7 @@ struct DeckNextCardTests {
         try engine.saveProgressSettings(oneADay, changedFrom: old)
         let petricor = try newCardInDeck("petricor", in: engine)
         try newCardInDeck("serendipia", in: engine)
-        try engine.climb(petricor, goods: 2, movingForward: time)
+        try engine.review(petricor, .easy)
         let due = try #require(try engine.standing(of: petricor.id, with: scheduler).due)
 
         let window = window(on: Deck.defaultName)
