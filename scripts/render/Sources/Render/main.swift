@@ -438,8 +438,8 @@ enum Window: String, CaseIterable {
     /// divider between them (#700).
     case statisticsCard = "statistics-card"
     /// The same in a window `widerBy` wider than the Cards window's first
-    /// width, since the tool sets no window's width and can't drag: the
-    /// card's place still half of it (#700).
+    /// width, within its screen, since the tool sets no window's width and
+    /// can't drag: the card's place still half of it (#700).
     case statisticsCardWide = "statistics-card-wide"
     /// Statistics on All Decks once Show All showed the list of every card
     /// in its place, with Back above it: a row a card, its front's small
@@ -2007,24 +2007,22 @@ func cardsWindow(on group: CardGroup, of model: AppModel) -> CardsWindowState {
 }
 
 /// How much wider than its first width the tool draws the Cards window in
-/// `statistics-card-wide` and `statistics-list-card-wide`, at every size.
+/// `statistics-card-wide` and `statistics-list-card-wide`, at every size,
+/// within its screen's visible width.
 let widerBy = 480.0
-
-/// `window`, its content `widerBy` wider than it opens, as a user who
-/// widened the window would see it (#700).
-func widened(_ window: NSWindow) -> NSWindow {
-    let content = window.contentRect(forFrameRect: window.frame).size
-    window.setContentSize(NSSize(width: content.width + widerBy, height: content.height))
-    return window
-}
 
 /// The Cards window of `model` on Statistics, as the menu's Statistics…
 /// opens it, on All Decks, or on the deck or the folder `group`, as its
 /// bar's Statistics turns the switch, then changed by `change`, as a click
 /// on a card or Show All would, since the tool's clicks press no button
-/// (ADR 0060).
+/// (ADR 0060). A `widened` one opens `widerBy` wider, as a user who widened
+/// it would see it, as far as its screen lets it (#700): it's widened before
+/// it gets its content, since resizing a window whose table shows stops the
+/// tool with an exception about an observer, as `scrollSidebarToEnd(of:)`
+/// says of a click.
 func statisticsWindow(
-    of model: AppModel, on group: CardGroup? = nil, _ change: (inout CardsWindowState) -> Void = { _ in }
+    of model: AppModel, on group: CardGroup? = nil, widened: Bool = false,
+    _ change: (inout CardsWindowState) -> Void = { _ in }
 ) -> NSWindow {
     var state = model.openCardsWindow()
     state.openFromMenu(.statistics)
@@ -2033,6 +2031,12 @@ func statisticsWindow(
     }
     change(&state)
     let window = CardsWindow(model: model)
+    if widened {
+        let content = window.contentRect(forFrameRect: window.frame).size
+        let visible = (window.screen ?? NSScreen.main).map { window.contentRect(forFrameRect: $0.visibleFrame).width }
+        let width = min(content.width + widerBy, visible ?? content.width + widerBy)
+        window.setContentSize(NSSize(width: width, height: content.height))
+    }
     window.makeContent(opening: state)
     return window
 }
@@ -2593,10 +2597,9 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
             state.chooseInStatistics(state.statistics.hardest.first?.id)
         }
     case .statisticsCardWide:
-        return widened(
-            statisticsWindow(of: model) { state in
-                state.chooseInStatistics(state.statistics.hardest.first?.id)
-            })
+        return statisticsWindow(of: model, widened: true) { state in
+            state.chooseInStatistics(state.statistics.hardest.first?.id)
+        }
     case .statisticsList:
         return statisticsWindow(of: model) { state in
             state.showAllInStatistics(true)
@@ -2612,12 +2615,11 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
                 state.statistics.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
         }
     case .statisticsListCardWide:
-        return widened(
-            statisticsWindow(of: model) { state in
-                state.showAllInStatistics(true)
-                state.chooseInStatistics(
-                    state.statistics.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
-            })
+        return statisticsWindow(of: model, widened: true) { state in
+            state.showAllInStatistics(true)
+            state.chooseInStatistics(
+                state.statistics.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
+        }
     case .panelCard: return try panelWindow(model: model, on: "El sesgo de supervivencia")
     case .panelReview:
         return try panelWindow(model: model, on: try longestWaitingSampleCard(in: model.engine).row.card.front) {

@@ -62,7 +62,7 @@ struct StatisticsView<Bar: View, Detail: View>: View {
             bar
                 .waiting(while: isEditing)
             if statistics.showsAll {
-                BesideTheCard(state: $state) {
+                BesideTheCard(state: $state, neighborAtLeast: listLeastWidth) {
                     list
                         .waiting(while: isEditing)
                 } card: {
@@ -161,6 +161,14 @@ struct StatisticsView<Bar: View, Detail: View>: View {
         .padding(scaled(Self.margin))
     }
 
+    /// The least Show All's list takes beside the card, its columns whole
+    /// at their least, with its margins.
+    private var listLeastWidth: CGFloat {
+        let columns = StatisticsTableColumns(
+            decks: statistics.lines.map { Deck.shownName($0.card.deck) }, at: appSize)
+        return columns.leastWidth(showsDecks: statistics.showsDecks) + 2 * scaled(Self.margin)
+    }
+
     /// `points`, a length at 100%, at the app's size.
     private func scaled(_ points: CGFloat) -> CGFloat {
         CGFloat(appSize.scaled(points))
@@ -177,6 +185,8 @@ struct StatisticsView<Bar: View, Detail: View>: View {
 /// split view's.
 private struct BesideTheCard<Beside: View, Card: View>: View {
     @Binding var state: CardsWindowState
+    /// The least what's beside the card needs, beyond the state's own.
+    let neighborAtLeast: CGFloat
     let beside: Beside
     let card: Card
     @Environment(\.appSize) private var appSize
@@ -189,8 +199,12 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
     /// How much VoiceOver's adjustment widens or narrows the card, at 100%.
     private static var adjustment: Double { 20 }
 
-    init(state: Binding<CardsWindowState>, @ViewBuilder beside: () -> Beside, @ViewBuilder card: () -> Card) {
+    init(
+        state: Binding<CardsWindowState>, neighborAtLeast: CGFloat = 0, @ViewBuilder beside: () -> Beside,
+        @ViewBuilder card: () -> Card
+    ) {
         _state = state
+        self.neighborAtLeast = neighborAtLeast
         self.beside = beside()
         self.card = card()
     }
@@ -198,7 +212,7 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let room = Double(max(proxy.size.width - Self.dividerWidth, 0))
-            let width = state.statisticsCardWidth(in: room, at: appSize)
+            let width = state.statisticsCardWidth(in: room, at: appSize, neighborAtLeast: Double(neighborAtLeast))
             let frame = proxy.frame(in: .global)
             HStack(alignment: .top, spacing: 0) {
                 beside
@@ -237,11 +251,16 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
             .accessibilityAdjustableAction { direction in
                 let step = appSize.scaled(Self.adjustment)
                 switch direction {
-                case .increment: state.giveStatisticsCardWidth(width + step, in: room, at: appSize)
-                case .decrement: state.giveStatisticsCardWidth(width - step, in: room, at: appSize)
+                case .increment: give(width + step, in: room)
+                case .decrement: give(width - step, in: room)
                 @unknown default: break
                 }
             }
+    }
+
+    /// Gives the card `width` in a room `room` wide, through the state.
+    private func give(_ width: Double, in room: Double) {
+        state.giveStatisticsCardWidth(width, in: room, at: appSize, neighborAtLeast: Double(neighborAtLeast))
     }
 
     /// The divider's drag, which gives the card the width from the pointer
@@ -256,7 +275,7 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
             .onChanged { drag in
                 let x = drag.location.x
                 let width = layoutDirection == .leftToRight ? frame.maxX - x : x - frame.minX
-                state.giveStatisticsCardWidth(Double(width), in: room, at: appSize)
+                give(Double(width), in: room)
             }
     }
 }

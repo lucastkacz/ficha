@@ -7,8 +7,9 @@ import FichaCore
 /// limits. Before any drag it takes half the room beside Hardest cards,
 /// whose rows are a name and a count, and a third beside the list, which
 /// keeps its columns. The card's place is never narrower than 260 points at
-/// 100%, nor Hardest cards than 320, nor the list than 480, so that its five
-/// columns' headers stay whole, all at the app's size, so a width
+/// 100%, nor Hardest cards than 320, nor the list than 480, all at the app's
+/// size, nor what's beside it than the least the view measures it needs,
+/// such as the list's columns at their least, so a width
 /// given past them is held to them, and a width kept for more room than
 /// there is gives way to them, and comes back when the room does. Where the
 /// room holds neither limit whole, the card's place gives way first, down to
@@ -55,28 +56,36 @@ public struct StatisticsCardPlace: Sendable, Equatable {
     }
 
     /// The card's place's width beside `neighbor` in a room `room` wide, at
-    /// the app's size `size`: the width the user gave it there, or its first
+    /// the app's size `size`, where `neighbor` needs at least
+    /// `neighborAtLeast`: the width the user gave it there, or its first
     /// share of the room, within the limits.
-    public func width(beside neighbor: Neighbor, in room: Double, at size: CardSize) -> Double {
-        Self.held(given[neighbor] ?? room * neighbor.firstShare, beside: neighbor, in: room, at: size)
+    public func width(
+        beside neighbor: Neighbor, in room: Double, at size: CardSize, neighborAtLeast: Double = 0
+    ) -> Double {
+        Self.held(
+            given[neighbor] ?? room * neighbor.firstShare, beside: neighbor, in: room, at: size,
+            neighborAtLeast: neighborAtLeast)
     }
 
     /// Gives the card's place `width` beside `neighbor`, as a drag of its
-    /// divider does, in a room `room` wide, at the app's size `size`: held to
-    /// the limits there, and kept apart from the width beside the other.
-    public mutating func give(_ width: Double, beside neighbor: Neighbor, in room: Double, at size: CardSize) {
-        given[neighbor] = Self.held(width, beside: neighbor, in: room, at: size)
+    /// divider does, in a room `room` wide, at the app's size `size`, where
+    /// `neighbor` needs at least `neighborAtLeast`: held to the limits
+    /// there, and kept apart from the width beside the other.
+    public mutating func give(
+        _ width: Double, beside neighbor: Neighbor, in room: Double, at size: CardSize, neighborAtLeast: Double = 0
+    ) {
+        given[neighbor] = Self.held(width, beside: neighbor, in: room, at: size, neighborAtLeast: neighborAtLeast)
     }
 
     /// `width` within the limits in a room `room` wide at `size`: no
-    /// narrower than the card's least, and leaving `neighbor` its least,
-    /// the card giving way first, but never under a third of the room, nor
-    /// its own least.
+    /// narrower than the card's least, and leaving `neighbor` its least, or
+    /// `neighborAtLeast` when that's more, the card giving way first, but
+    /// never under a third of the room, nor its own least.
     private static func held(
-        _ width: Double, beside neighbor: Neighbor, in room: Double, at size: CardSize
+        _ width: Double, beside neighbor: Neighbor, in room: Double, at size: CardSize, neighborAtLeast: Double
     ) -> Double {
         let leastCard = size.scaled(leastWidth)
-        let most = room - size.scaled(neighbor.leastWidth)
+        let most = room - max(size.scaled(neighbor.leastWidth), neighborAtLeast)
         let held = min(max(width, leastCard), most)
         return max(held, min(leastCard, room / 3))
     }
@@ -90,14 +99,20 @@ extension CardsWindowState {
     }
 
     /// The width of the place of the card chosen in Statistics, beside what
-    /// it's beside now, in a room `room` wide, at the app's size `size`.
-    public func statisticsCardWidth(in room: Double, at size: CardSize) -> Double {
-        statisticsCardPlace.width(beside: statisticsCardNeighbor, in: room, at: size)
+    /// it's beside now, in a room `room` wide, at the app's size `size`,
+    /// where what's beside it needs at least `neighborAtLeast`.
+    public func statisticsCardWidth(in room: Double, at size: CardSize, neighborAtLeast: Double = 0) -> Double {
+        statisticsCardPlace.width(
+            beside: statisticsCardNeighbor, in: room, at: size, neighborAtLeast: neighborAtLeast)
     }
 
     /// Gives the place of the card chosen in Statistics `width`, beside
-    /// what it's beside now, as a drag of its divider does.
-    public mutating func giveStatisticsCardWidth(_ width: Double, in room: Double, at size: CardSize) {
-        statisticsCardPlace.give(width, beside: statisticsCardNeighbor, in: room, at: size)
+    /// what it's beside now, as a drag of its divider does, where what's
+    /// beside it needs at least `neighborAtLeast`.
+    public mutating func giveStatisticsCardWidth(
+        _ width: Double, in room: Double, at size: CardSize, neighborAtLeast: Double = 0
+    ) {
+        statisticsCardPlace.give(
+            width, beside: statisticsCardNeighbor, in: room, at: size, neighborAtLeast: neighborAtLeast)
     }
 }

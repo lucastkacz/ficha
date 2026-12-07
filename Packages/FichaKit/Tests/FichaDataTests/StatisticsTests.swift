@@ -969,6 +969,24 @@ struct StatisticsTests {
     }
 
     @Test(
+        "where what's beside the card needs more than its least, as the list's columns at the app's size, the card leaves it that",
+        .bug(id: 700))
+    func theCardsPlaceLeavesWhatTheNeighborNeeds() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openStatistics()
+        window.showAllInStatistics(true)
+
+        let first = window.statisticsCardWidth(in: 1200, at: .normal, neighborAtLeast: 900)
+        window.giveStatisticsCardWidth(800, in: 1200, at: .normal, neighborAtLeast: 700)
+        let given = window.statisticsCardWidth(in: 1200, at: .normal)
+        let besideLessThanItsLeast = window.statisticsCardWidth(in: 1200, at: .normal, neighborAtLeast: 100)
+
+        #expect(first == 300)
+        #expect(given == 500)
+        #expect(besideLessThanItsLeast == 500)
+    }
+
+    @Test(
         "a kept width that isn't one, not a number, negative or zero, is left out, and the others stay",
         .bug(id: 700))
     func theCardsPlaceLeavesOutWidthsThatArent() {
