@@ -136,10 +136,45 @@ struct ReviewLogPartsTests {
         var window = openWindow()
 
         window.select([ojala.id])
+        let placementsShown = try #require(try window.shownReviewLogRows()).filter(\.entry.isPlacement)
 
-        #expect(try window.shownReviewLogRows()?.contains { $0.entry.isPlacement } == false)
+        #expect(placementsShown.isEmpty)
         #expect(window.reviewLogPart?.total == 25)
         #expect(window.reviewLogKey == [.imported, .answer(.forgot), .answer(.kindOf), .answer(.gotIt)])
+    }
+
+    // petricor's log holds an import's placement it can't follow, with an
+    // interval below none.
+    @Test(
+        "the review log shows no part while two cards are selected, nor for a log that can't be read, and Show More then does nothing",
+        .bug(id: 696))
+    func noPartForSeveralCardsOrALogThatCantBeRead() throws {
+        let serendipia = try newCard("serendipia", in: engine)
+        let petricor = try newCard("petricor", in: engine)
+        try engine.logForgotten(serendipia, entries: 30, movingForward: time)
+        let unfollowable = ReviewLogEntry(
+            placing: petricor.id, on: Placement(interval: .seconds(-1), due: time.now, ease: 2.5), at: time.now)
+        try engine.write { db in try insert(unfollowable, ids: engine.ids, in: db) }
+        var window = openWindow()
+
+        window.select([serendipia.id, petricor.id])
+        let several = window.reviewLogPart
+        window.showMoreOfReviewLog()
+        window.select([serendipia.id])
+        let afterShowMoreOnSeveral = window.reviewLogPart?.shown
+        window.select([petricor.id])
+        let unreadable = (part: window.reviewLogPart, detail: window.detail)
+        window.showMoreOfReviewLog()
+
+        #expect(several == nil)
+        #expect(afterShowMoreOnSeveral == 20)
+        #expect(unreadable.part == nil)
+        guard case .card(_, .some(.failure)) = unreadable.detail else {
+            Issue.record("The detail doesn't say petricor's log couldn't be read: \(unreadable.detail)")
+            return
+        }
+        #expect(window.reviewLogPart == nil)
+        #expect(window.reviewLogKey == [.answer(.forgot), .answer(.kindOf), .answer(.gotIt)])
     }
 
     // Lucas's simulated reviews forgot a card 342 times; this one is

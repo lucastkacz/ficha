@@ -78,8 +78,8 @@ struct CardDetail: View {
     let images: ShownImages
     /// The engine's time, which the due time counts from.
     let now: Date
-    /// The card's review log, oldest first, or why it couldn't be read, or
-    /// nil until it's read.
+    /// The entries of the card's review log that show, oldest first, or why
+    /// it couldn't be read, or nil until it's read.
     let reviewLog: Result<[ReviewLogRow], EngineError>?
     /// The key under the review log's chart, as the window's state says it.
     let reviewLogKey: [ReviewLogKeyItem]

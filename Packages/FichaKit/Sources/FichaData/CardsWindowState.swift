@@ -110,8 +110,8 @@ public struct CardsWindowState: Sendable {
     /// What the detail shows.
     public enum Detail: Sendable, Equatable {
         /// The selected card, whole, while it's the only one selected, with
-        /// its review log, oldest first, or why it couldn't be read: nil only
-        /// until it's read.
+        /// the entries of its review log that show (`reviewLogPart`), oldest
+        /// first, or why it couldn't be read: nil only until it's read.
         case card(CardRow, reviewLog: Result<[ReviewLogRow], EngineError>?)
         /// The cards Lucas selected, when they're several, which the detail
         /// counts.

@@ -2917,16 +2917,19 @@ let longLogForgets = 347
 
 /// The sample cards' engine, as `sampleEngine(at:)` leaves it, in memory,
 /// once the sample's first card was forgotten `longLogForgets` times more,
-/// a minute apart, reviewed ahead where it isn't due, as Lucas's simulated
-/// reviews forgot one 342 times (#696).
+/// each time it was due, an hour apart once it lapsed, moving the time
+/// forward to each, as Lucas's simulated reviews forgot one 342 times
+/// (#696).
 func longLogEngine() throws -> Engine {
     let (engine, time) = try sampleEngine(at: .inMemory)
     let card = try longLogCard(in: engine)
+    let settings = ReviewSettings.defaults
     for _ in 0..<longLogForgets {
+        if let due = try engine.standing(of: card.id, with: settings.scheduler).due, due > time.now {
+            time.advance(by: due.timeIntervalSince(time.now))
+        }
         try engine.record(
-            .review(.again), of: card.id, responseTime: .seconds(3), trigger: .reviewNow,
-            settings: ReviewSettings.defaults, reviewingAhead: true)
-        time.advance(by: 60)
+            .review(.again), of: card.id, responseTime: .seconds(3), trigger: .reviewNow, settings: settings)
     }
     return engine
 }
