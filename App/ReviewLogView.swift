@@ -5,18 +5,25 @@ import SwiftUI
 
 /// A card's review log in the Cards window's detail, under Details, below
 /// where the card stands: a chart of the interval it waited after each
-/// review, and after each placement an import gave it (ADR 0013), where
-/// Anki's reviews of it start, or after them, each the interval of the
-/// entry's way, a line for each way, with a key, and every entry under it,
-/// the latest first, each back-first one marked, with the interval it set. A
+/// review shown, and after each placement an import gave it (ADR 0013),
+/// where Anki's reviews of it start, or after them, each the interval of the
+/// entry's way, a line for each way, with a key, and under it the entries
+/// shown, the latest first, each back-first one marked, with the interval it
+/// set; once the log holds more than a part, its latest 20, then how many
+/// show of how many, and Show More, which adds the 20 before them (#696). A
 /// new card says it has no reviews yet instead.
 struct ReviewLogView: View {
-    /// The card's review log, oldest first, each entry with the interval its
-    /// way waited after it.
+    /// The entries of the card's review log that show, oldest first, each
+    /// with the interval its way waited after it.
     let rows: [ReviewLogRow]
     /// The key under the chart, in its order, as the Cards window's state
     /// says it (`CardsWindowState.reviewLogKey`).
     let key: [ReviewLogKeyItem]
+    /// How the log shows, as the state says it
+    /// (`CardsWindowState.reviewLogPart`).
+    let part: ReviewLogPart?
+    /// Shows the 20 entries before those shown, as Show More does.
+    let showMore: () -> Void
 
     var body: some View {
         if rows.isEmpty {
@@ -29,6 +36,9 @@ struct ReviewLogView: View {
             VStack(alignment: .leading, spacing: 12) {
                 chart
                 entries
+                if let part, part.isInParts {
+                    PartsLine(part: part, showMore: showMore)
+                }
             }
         }
     }
@@ -174,9 +184,9 @@ struct ReviewLogView: View {
         )
     }
 
-    /// Every entry, the latest first: when Lucas answered, what he answered,
-    /// marked when it was a review ahead and when it went back first, the
-    /// interval it set and how long he took; or when the import brought the
+    /// Each entry shown, the latest first: when Lucas answered, what he
+    /// answered, marked when it was a review ahead and when it went back
+    /// first, the interval it set and how long he took; or when the import brought the
     /// card in, and when it said the card was due. Each on one line while
     /// every entry fits the detail's width that way, as in English, and
     /// otherwise each date above what Lucas answered: in German, the badge
@@ -245,6 +255,40 @@ struct ReviewLogView: View {
         if row.entry.way == .backFirst {
             BackFirstBadge()
         }
+    }
+}
+
+/// Under the review log's entries, once it holds more than a part: how many
+/// show of how many, like "Latest 20 of 348", and Show More, which adds the 20
+/// before them, or what's left, while some don't show (#696), a button whose
+/// keyboard path is Tab, which Space presses.
+private struct PartsLine: View {
+    let part: ReviewLogPart
+    let showMore: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(
+                "Latest \(part.shown) of \(part.total)",
+                comment: """
+                    Under the review log in the Cards window's detail, once it holds more than 20 entries: how many \
+                    of its latest entries show, of how many it holds, like “Latest 20 of 348”.
+                    """
+            )
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            if part.offersMore {
+                Button(action: showMore) {
+                    Text(
+                        "Show More",
+                        comment: """
+                            Under the review log in the Cards window's detail: a button that shows the 20 entries \
+                            before those shown, or what's left.
+                            """)
+                }
+            }
+        }
+        .scaledFont(.callout)
     }
 }
 

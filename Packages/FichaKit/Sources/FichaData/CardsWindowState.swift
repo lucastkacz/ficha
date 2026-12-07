@@ -408,8 +408,9 @@ public struct CardsWindowState: Sendable {
     /// selected, or an arrow key moved to, which may be far down the grid.
     public internal(set) var cardToReveal: CardRow.ID?
     /// The review log of the card the detail shows, while it shows one: read
-    /// with the cards, and again when Lucas selects another card.
-    private var reviewLog: CardReviewLog?
+    /// with the cards, and again when Lucas selects another card, with how
+    /// it shows (`CardsWindowReviewLog.swift`).
+    var reviewLog: CardReviewLog?
     /// Whether the detail of a card opens Details, with FSRS's numbers and
     /// the review log, under the card in words: closed as the window opens,
     /// and kept from card to card while it's open (`CardWording.swift`).
@@ -643,8 +644,9 @@ public struct CardsWindowState: Sendable {
         if rows.count > 1 {
             return .cards(rows)
         } else if let row = shownCard {
-            // Never another card's review log.
-            return .card(row, reviewLog: reviewLog?.cardID == row.id ? reviewLog?.rows : nil)
+            // Never another card's review log, and of its own, the entries
+            // shown alone (#696, #697).
+            return .card(row, reviewLog: reviewLog?.cardID == row.id ? reviewLog?.shownRows : nil)
         }
         return .noCardSelected
     }
@@ -1110,24 +1112,22 @@ public struct CardsWindowState: Sendable {
     }
 
     /// Reads the review log of the card the detail shows, while it shows one,
-    /// and the images and sounds the window shows.
+    /// and the images and sounds the window shows: its latest entries, front
+    /// first, for a card the detail didn't show, and as many, of the same
+    /// way, for the one it did (#696, #697).
     mutating func readReviewLog() {
         showFiles()
         guard let row = shownCard else {
             reviewLog = nil
             return
         }
-        reviewLog = CardReviewLog(
-            cardID: row.id,
-            rows: Result { () throws(EngineError) in try engine.reviewLogRows(of: row.id, with: scheduler) })
+        let rows = Result { () throws(EngineError) in try engine.reviewLogRows(of: row.id, with: scheduler) }
+        if reviewLog?.cardID == row.id {
+            reviewLog?.take(rows)
+        } else {
+            reviewLog = CardReviewLog(cardID: row.id, rows: rows)
+        }
     }
-}
-
-/// A card's review log, as the Cards window's detail shows it under the
-/// card's Details, or why it couldn't be read.
-private struct CardReviewLog: Sendable {
-    let cardID: Int64
-    let rows: Result<[ReviewLogRow], EngineError>
 }
 
 extension Engine {

@@ -206,7 +206,8 @@ extension Engine {
     /// Details, oldest first, also when it joins two devices' entries, which
     /// come in any order: each review and placement, either way, in the
     /// order the scheduler replays them, with the interval `scheduler` gives
-    /// the entry's way after it. Empty while the card is new.
+    /// the entry's way after it. Empty while the card is new. One replay of
+    /// each way, which `work`, when given, counts (#696).
     public func reviewLogRows(of cardID: Int64, with scheduler: Scheduler, countingWork work: ReplayWork? = nil)
         throws(EngineError) -> [ReviewLogRow]
     {
@@ -215,16 +216,15 @@ extension Engine {
             // Each interval is the one the scheduler gives the entry's way
             // after that way's entries up to this one, as it works out the
             // way's standing from its whole log, so the way's last one is the
-            // detail's Interval row's. That goes over the log again for each
-            // entry, but a card has few.
-            return try entries.indices.map { end in
-                let wayUpToEntry = entries[...end].filter { $0.way == entries[end].way }
-                guard let interval = try scheduler.standing(after: Array(wayUpToEntry)).interval else {
+            // detail's Interval row's: one replay of each way, entry by entry.
+            let intervals = try scheduler.intervals(afterEachOf: entries, countingWork: work)
+            return try zip(entries, intervals).map { entry, interval in
+                guard let interval else {
                     // The scheduler starts a way with an entry, or throws.
                     logger.error("Card \(cardID)'s review log left it new after an entry")
                     throw EngineError.unreadableReviewLog(cardID)
                 }
-                return ReviewLogRow(entry: entries[end], interval: interval)
+                return ReviewLogRow(entry: entry, interval: interval)
             }
         }
     }

@@ -1,5 +1,6 @@
 import FichaCore
 import Foundation
+import GRDB
 import Testing
 
 @testable import FichaData
@@ -115,6 +116,30 @@ struct ReviewLogPartsTests {
         #expect(back == 20)
         #expect(moreInStatistics == 30)
         #expect(otherInStatistics == 20)
+    }
+
+    // ojalá came in with the progress an import from Anki placed it with,
+    // and was then forgotten 24 times, so its placement is past its latest
+    // 20 entries.
+    @Test(
+        "the key under the review log's chart names Imported for a card with a placement, also while the entries shown hold none",
+        .bug(id: 696))
+    func theKeyKeepsImportedPastTheEntriesShown() throws {
+        let ojala = try newCard("ojalá", in: engine)
+        let placement = ReviewLogEntry(
+            placing: ojala.id, on: Placement(interval: .seconds(days(3)), due: time.now + days(2), ease: 2.5),
+            at: time.now)
+        try engine.write { db in try insert(placement, ids: engine.ids, in: db) }
+        for _ in 0..<24 {
+            try engine.reviewWhenDue(ojala, .again, movingForward: time)
+        }
+        var window = openWindow()
+
+        window.select([ojala.id])
+
+        #expect(try window.shownReviewLogRows()?.contains { $0.entry.isPlacement } == false)
+        #expect(window.reviewLogPart?.total == 25)
+        #expect(window.reviewLogKey == [.imported, .answer(.forgot), .answer(.kindOf), .answer(.gotIt)])
     }
 
     // Lucas's simulated reviews forgot a card 342 times; this one is

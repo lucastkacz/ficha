@@ -1197,9 +1197,13 @@
    * disclosure (#537): its interval, when it's due, FSRS's stability,
    * difficulty, as Anki shows it, and retrievability, when it was last seen
    * and how many times, when it came in, and when its front or back last
-   * changed, once it did, and its review log, the latest first.
+   * changed, once it did, and its review log, the latest first: its latest
+   * 20 entries, and once it holds more, "Latest 20 of 348" with Show More,
+   * which adds the 20 before them; another card starts at 20 (#696).
    */
   function CardNumbers({ card: c, outOfReviews, now }) {
+    const [shown, setShown] = useState(20);
+    useEffect(() => setShown(20), [c.id]);
     const interval = c.state === 'new' ? 'New' : c.state === 'learning' ? 'Learning' : E.formatInterval(c.due - c.last);
     const rows = [['Interval', interval]];
     if (c.state !== 'new' && !outOfReviews) {
@@ -1215,12 +1219,15 @@
     if (c.createdAt != null) rows.push(['Created', `${formatDay(c.createdAt)}, ${formatTime(c.createdAt)}`]);
     if (c.editedAt != null) rows.push(['Edited', `${formatDay(c.editedAt)}, ${formatTime(c.editedAt)}`]);
     const log = c.reviewLog || [];
+    const latest = log.slice(-shown);
     return html`<dl className="numbers">${rows.flatMap(([k, v]) => [html`<dt key=${`${k}-t`}>${k}</dt>`, html`<dd key=${`${k}-d`}>${v}</dd>`])}</dl>
       ${log.length
-        ? html`<ol className="review-log">${[...log].reverse().map((r, i) => html`<li key=${i}>
+        ? html`<ol className="review-log">${[...latest].reverse().map((r, i) => html`<li key=${i}>
             <span className="sub">${formatDay(r.t)}, ${formatTime(r.t)}</span>
             <span><i style=${{ background: RATINGS[r.g][1] }} />${RATINGS[r.g][0]}</span>
-            <span className="ivl">${E.formatInterval(r.wait)}</span></li>`)}</ol>`
+            <span className="ivl">${E.formatInterval(r.wait)}</span></li>`)}</ol>
+          ${log.length > 20 && html`<p className="sub log-parts">Latest ${latest.length} of ${log.length}
+            ${latest.length < log.length && html` <button type="button" onClick=${() => setShown(shown + 20)}>Show More</button>`}</p>`}`
         : html`<p className="sub">No reviews yet</p>`}`;
   }
 

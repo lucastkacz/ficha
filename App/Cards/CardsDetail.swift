@@ -65,7 +65,8 @@ private struct SetAsideIcon: View {
 /// when it's back and how many times he saw it (`CardWords`), and the decks
 /// it's in, its home first, when it's in more than one (#622); and under
 /// Details, closed until he opens it, where it stands as Anki's Card Info
-/// says it, and its review log, in a chart and in full (#537). Details is a
+/// says it, and its review log, in a chart and a list of its latest entries,
+/// in parts (#537, #696). Details is a
 /// disclosure triangle, which Tab reaches while macOS's Keyboard navigation
 /// is on and Space opens, and VoiceOver reads and opens as one. It shows at
 /// the app's size, its front, back and images too (ADR 0056).
@@ -82,6 +83,10 @@ struct CardDetail: View {
     let reviewLog: Result<[ReviewLogRow], EngineError>?
     /// The key under the review log's chart, as the window's state says it.
     let reviewLogKey: [ReviewLogKeyItem]
+    /// How the review log shows, in parts, as the window's state says it.
+    let reviewLogPart: ReviewLogPart?
+    /// Shows the 20 entries before those the review log shows.
+    let showMoreOfReviewLog: () -> Void
     /// Whether Details is open, as the window keeps it from card to card.
     @Binding var isDetailsOpen: Bool
     /// The ▶ and the length of a side's sound, which the window fills.
@@ -149,7 +154,7 @@ struct CardDetail: View {
             switch reviewLog {
             case .success(let rows):
                 Divider()
-                ReviewLogView(rows: rows, key: reviewLogKey)
+                ReviewLogView(rows: rows, key: reviewLogKey, part: reviewLogPart, showMore: showMoreOfReviewLog)
             case .failure(let error):
                 Divider()
                 Label(error.localizedDescription, systemImage: "exclamationmark.triangle")

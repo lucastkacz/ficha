@@ -2816,6 +2816,17 @@
     "Later" : {
       "comment" : "A button of the Welcome page's last step, Shall we begin?: closes the page, and the deck's first card comes on its own."
     },
+    "Latest %lld of %lld" : {
+      "comment" : "Under the review log in the Cards window's detail, once it holds more than 20 entries: how many of its latest entries show, of how many it holds, like “Latest 20 of 348”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Latest %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "Latest appearances" : {
 
     },
@@ -3718,6 +3729,9 @@
     },
     "Show Me a Card" : {
       "comment" : "The default button of the Welcome page's last step, Shall we begin?: closes the page and opens the review panel on the first card of the deck the page added."
+    },
+    "Show More" : {
+      "comment" : "Under the review log in the Cards window's detail: a button that shows the 20 entries before those shown, or what's left."
     },
     "Size" : {
       "comment" : "A row of Settings, in General, that picks the app's one size, from 80% to 200%: its text, rows and cards in every window.\nSettings, under Backups: the column of what each copy weighs."

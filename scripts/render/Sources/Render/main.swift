@@ -38,6 +38,15 @@ enum Window: String, CaseIterable {
     /// it was last seen, its reviews and when it was made: its review log, in
     /// a chart and in full.
     case cardsCardDetails = "cards-card-details"
+    /// The Cards window on a sample card forgotten hundreds of times, its
+    /// log of 352 entries made by hand, as Lucas's simulated reviews forgot
+    /// one 342 times, with Details open and its detail scrolled to its end:
+    /// its chart and list of its latest 20 entries alone, and under them
+    /// "Latest 20 of 352" with Show More (#696).
+    case cardsLongLog = "cards-long-log"
+    /// The same once Show More was pressed, as the tool's clicks press no
+    /// button: its latest 40 entries, "Latest 40 of 352" and Show More.
+    case cardsLongLogMore = "cards-long-log-more"
     /// The Cards window with no cards at all, as a new user's opens: it
     /// offers New Card and Open Deck… in plain sight, and its
     /// sidebar's Ficha's Decks section lists the eight by folder, read from
@@ -450,6 +459,11 @@ enum Window: String, CaseIterable {
     /// side chosen, shown beside the list as the Cards view's detail shows
     /// it, both its pictures with it.
     case statisticsListCard = "statistics-list-card"
+    /// Statistics on All Decks, as the menu's Statistics… opens it, on the
+    /// cards `cards-long-log` draws, with that card chosen, first in Hardest
+    /// cards, Details open and the detail scrolled to its end: its latest 20
+    /// entries, "Latest 20 of 352" and Show More (#696).
+    case statisticsLongLog = "statistics-long-log"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below
     /// the desktop picture. `--key space` flips it, showing its three buttons
@@ -2319,6 +2333,7 @@ func model(for name: Window) throws -> AppModel {
     case .statistics, .statisticsDeck, .statisticsFolder, .statisticsCard, .statisticsList, .statisticsListDeck,
         .statisticsListCard:
         return try AppModel(engine: try statisticsEngine())
+    case .cardsLongLog, .cardsLongLogMore, .statisticsLongLog: return try AppModel(engine: try longLogEngine())
     case .statisticsEmpty:
         let engine = try newUsersEngine()
         try SampleCards.load(into: engine)
@@ -2586,6 +2601,24 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
             state.chooseInStatistics(
                 state.statistics.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
         }
+    case .statisticsLongLog:
+        let card = try longLogCard(in: model.engine)
+        return statisticsWindow(of: model) { state in
+            state.chooseInStatistics(card.id)
+            state.setDetailsOpen(true)
+        }
+    case .cardsLongLog, .cardsLongLogMore:
+        let card = try longLogCard(in: model.engine)
+        var state = try cardsState(
+            of: model, selectingFirst: { $0.id == card.id },
+            orElse: "The Cards window doesn't list the card with a long log: fix longLogEngine().")
+        state.setDetailsOpen(true)
+        if name == .cardsLongLogMore {
+            state.showMoreOfReviewLog()
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
     case .panelCard: return try panelWindow(model: model, on: "El sesgo de supervivencia")
     case .panelReview:
         return try panelWindow(model: model, on: try longestWaitingSampleCard(in: model.engine).row.card.front) {
@@ -2862,6 +2895,34 @@ func longestWaitingSampleCard(in engine: Engine) throws -> (row: CardRow, due: D
         throw RenderError(description: "No sample card graduated: fix sampleEngine(at:).")
     }
     return longest
+}
+
+/// How many times `longLogEngine()` forgets its card, past the entries the
+/// sample's twelve days gave it, for a log of 352 entries.
+let longLogForgets = 347
+
+/// The sample cards' engine, as `sampleEngine(at:)` leaves it, in memory,
+/// once the sample's first card was forgotten `longLogForgets` times more,
+/// a minute apart, reviewed ahead where it isn't due, as Lucas's simulated
+/// reviews forgot one 342 times (#696).
+func longLogEngine() throws -> Engine {
+    let (engine, time) = try sampleEngine(at: .inMemory)
+    let card = try longLogCard(in: engine)
+    for _ in 0..<longLogForgets {
+        try engine.record(
+            .review(.again), of: card.id, responseTime: .seconds(3), trigger: .reviewNow,
+            settings: ReviewSettings.defaults, reviewingAhead: true)
+        time.advance(by: 60)
+    }
+    return engine
+}
+
+/// The card `longLogEngine()` forgets: the sample's first.
+func longLogCard(in engine: Engine) throws -> Card {
+    guard let card = try engine.cards().first else {
+        throw RenderError(description: "The sample has no cards: fix SampleCards.swift.")
+    }
+    return card
 }
 
 /// The app's model on the sample cards, once the card of serendipia, which
@@ -3844,7 +3905,7 @@ do {
     // The card's review log, which Details puts below its numbers, past
     // what the window shows at its first size once the card has a few
     // reviews.
-    if [.cardsCardDetails, .cardsBothWays].contains(name) {
+    if [.cardsCardDetails, .cardsBothWays, .cardsLongLog, .cardsLongLogMore, .statisticsLongLog].contains(name) {
         try scrollDetailToEnd(of: window)
         try wait(0.5)
     }
