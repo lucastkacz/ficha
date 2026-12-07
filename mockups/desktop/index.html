@@ -1245,7 +1245,9 @@
     const [added, setAdded] = useState(null);
     const first = useRef(null);
     const second = useRef(null);
-    useEffect(() => first.current && first.current.focus(), [added]);
+    useEffect(() => {
+      if (first.current) first.current.focus();
+    }, [added]);
     const canAdd = front.trim() !== '' && back.trim() !== '';
     const add = () => {
       if (!canAdd) return;
@@ -1409,7 +1411,10 @@
     // The card the Statistics window's Open in Cards asked for, which the
     // deck it chooses selects, rather than none (#683).
     const cardAskedFor = useRef(null);
-    useEffect(() => (setCardId(cardAskedFor.current), (cardAskedFor.current = null)), [selected]);
+    useEffect(() => {
+      setCardId(cardAskedFor.current);
+      cardAskedFor.current = null;
+    }, [selected]);
     // One of Ficha's folders chosen in the sidebar, by name, which the
     // detail shows in place of a deck (#645); its folders closed there, apart
     // from Your Decks' closed folders; and How fast? for a folder's Add All….
