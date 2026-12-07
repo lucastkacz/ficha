@@ -217,9 +217,12 @@ enum Preferences {
     /// The widths Lucas dragged the card chosen in Statistics to, beside
     /// Hardest cards and beside Show All's list, in points (#700): this
     /// Mac's own, never synced, and none until he drags. A width beside
-    /// something this build doesn't know is left as it is; what can't be
-    /// read is only logged, as the deck he last added a card to: the card's
-    /// place takes its first share, and the next drag replaces it.
+    /// something this build doesn't know is skipped, and goes at the next
+    /// drag; one that isn't a width, such as a negative one, the state
+    /// leaves out (`StatisticsCardPlace.init(given:)`), keeping the other.
+    /// What isn't a dictionary of numbers is only logged, as the deck he
+    /// last added a card to: the card's place takes its first share, and
+    /// the next drag replaces it.
     static var statisticsCardWidths: [StatisticsCardPlace.Neighbor: Double] {
         get {
             read(.statisticsCardWidths, as: [String: Double].self) {
@@ -227,7 +230,6 @@ enum Preferences {
                 var widths: [StatisticsCardPlace.Neighbor: Double] = [:]
                 for (name, width) in stored {
                     guard let neighbor = StatisticsCardPlace.Neighbor(rawValue: name) else { continue }
-                    guard width.isFinite, width > 0 else { return nil }
                     widths[neighbor] = width
                 }
                 return widths

@@ -935,7 +935,7 @@ struct StatisticsTests {
     }
 
     @Test(
-        "a width past the limits is held to them, 260 points for the card and 320 beside it, and a kept width comes back when the room does",
+        "a width past the limits is held to them, 260 points for the card and 320 beside Hardest cards, and a kept width comes back when the room does",
         .bug(id: 700))
     func theCardsPlaceStaysWithinItsLimits() throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)

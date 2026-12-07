@@ -197,7 +197,7 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let room = Double(proxy.size.width - Self.dividerWidth)
+            let room = Double(max(proxy.size.width - Self.dividerWidth, 0))
             let width = state.statisticsCardWidth(in: room, at: appSize)
             let frame = proxy.frame(in: .global)
             HStack(alignment: .top, spacing: 0) {
