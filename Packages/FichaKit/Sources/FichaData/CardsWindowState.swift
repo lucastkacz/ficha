@@ -461,6 +461,12 @@ public struct CardsWindowState: Sendable {
     /// for when a card is back count days by: Ficha's own until the window
     /// first reads them (`readDeckLines()`).
     var dayStartsAtHour = ReviewSettings.defaults.dayStartsAtHour
+    /// When the next card of the deck the sidebar chose comes, as the bar
+    /// above its cards says it, small, after where the deck stands (#691):
+    /// nil while the sidebar chose no deck, and for a deck set aside or with
+    /// no cards. It's read with the cards, and again as time passes, as a
+    /// tile's due dot is (`DeckNextCard.swift`).
+    public internal(set) var chosenDeckNextCard: DeckNextCard?
     /// The scheduling settings in Settings, which the cards stand by, and
     /// which give the intervals of a card's review log.
     public private(set) var scheduler: Scheduler
@@ -1046,6 +1052,7 @@ public struct CardsWindowState: Sendable {
     mutating func readAgain() {
         now = engine.now
         offersFirstCards = false
+        chosenDeckNextCard = nil
         do throws(EngineError) {
             let deckChanges = try engine.deckChanges(after: lastDeckChangeFollowed)
             decks = Self.listed(try engine.countedDecks(with: scheduler), madeInWindow: decksMadeInWindow)
@@ -1073,6 +1080,7 @@ public struct CardsWindowState: Sendable {
             }
             if case .cards(let group) = sidebarItem {
                 listing = .success(.cards(try engine.cardRows(in: group, matching: search, with: scheduler)))
+                try readChosenDeckNextCard()
             } else {
                 // One of Ficha's decks or folders shows in the grid's place
                 // (`shownFichaDeck`, `shownFichaFolder`), and while the sidebar chose nothing,

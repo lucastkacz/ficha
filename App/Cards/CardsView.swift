@@ -1244,7 +1244,7 @@ struct CardsView: View {
                 case .card(let row, let reviewLog):
                     CardDetail(
                         row: row, wording: state.wording(of: row), images: state.images, now: state.now,
-                        reviewLog: reviewLog,
+                        reviewLog: reviewLog, reviewLogKey: state.reviewLogKey,
                         isDetailsOpen: Binding(get: { state.isDetailsOpen }, set: { state.setDetailsOpen($0) })
                     ) { side in
                         SoundControls(
@@ -1628,7 +1628,9 @@ private struct FolderBar: View {
                         comment: """
                             A menu button of the Cards window, above the grid while the sidebar chose a deck or a \
                             folder: its menu, as on its row in the sidebar.
-                            """)
+                            """
+                    )
+                    .scaledFont(.body)
                 }
                 .fixedSize()
             }

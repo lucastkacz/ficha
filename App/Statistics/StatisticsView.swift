@@ -35,12 +35,15 @@ struct StatisticsView<Bar: View, Detail: View>: View {
     /// Hardest cards and the card chosen take what's left of.
     @State private var topHeight: CGFloat = 0
 
-    /// The width of the chosen card's place, at the trailing side, at 100%.
+    /// The width of the chosen card's place beside Hardest cards, at 100%.
     private static var cardWidth: CGFloat { 340 }
+    /// Its width beside Show All's list, at 100%, narrower, so the list's
+    /// five columns fit beside it in Statistics' 860 points.
+    private static var cardWidthBesideTheList: CGFloat { 260 }
     /// The most the chosen card's place grows, as a share of its width at
-    /// 100%, while Show All's list shows, so the list keeps the room its
-    /// five columns need at a large size.
-    private static var cardGrowthBesideTheList: CGFloat { 1.25 }
+    /// 100%, so Hardest cards and the list keep their room at a large size,
+    /// where Statistics is no wider than its screen lets it be.
+    private static var cardGrowth: CGFloat { 1.25 }
     /// The least height of Hardest cards and the card chosen, at 100%, under
     /// which the whole view scrolls.
     private static var leastLowerHeight: CGFloat { 300 }
@@ -62,12 +65,11 @@ struct StatisticsView<Bar: View, Detail: View>: View {
         state.editing != nil
     }
 
-    /// The chosen card's width: grown with the app's size, but while the
-    /// list shows, at most `cardGrowthBesideTheList` of its width at 100%.
+    /// The chosen card's width, beside Hardest cards or beside the list:
+    /// grown with the app's size, up to `cardGrowth` of its width at 100%.
     private var cardPlaceWidth: CGFloat {
-        let grown = CGFloat(appSize.scaled(Self.cardWidth))
-        guard statistics.showsAll else { return grown }
-        return min(grown, Self.cardWidth * Self.cardGrowthBesideTheList)
+        let width = statistics.showsAll ? Self.cardWidthBesideTheList : Self.cardWidth
+        return min(CGFloat(appSize.scaled(width)), width * Self.cardGrowth)
     }
 
     var body: some View {

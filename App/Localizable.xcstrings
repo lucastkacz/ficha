@@ -263,7 +263,7 @@
       }
     },
     "%@, back first" : {
-      "comment" : "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Good, back first”."
+      "comment" : "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Got it, back first”."
     },
     "%@…" : {
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
@@ -1036,9 +1036,6 @@
     },
     "After the Mac wakes, wait" : {
       "comment" : "Settings, under Interruptions: how long an appearance waits once the Mac wakes."
-    },
-    "Again" : {
-      "comment" : "A rating, Anki's first button, as the Cards window's review log shows it: Lucas didn't know the card. Anki's own name for it, “Otra vez” in Spanish."
     },
     "Ahead" : {
       "comment" : "A badge on a card the review panel brings before it's due, in a review ahead, and beside such a review in the Cards window's review log."
@@ -1933,9 +1930,6 @@
     "early %@" : {
       "comment" : "A finish date in the first ten days of a month."
     },
-    "Easy" : {
-      "comment" : "A rating, Anki's fourth button, as the Cards window's review log shows it: Lucas knew the card at once. Anki's own name for it, “Fácil” in Spanish."
-    },
     "Edit" : {
       "comment" : "A button of the Cards window that turns the card's detail into fields to edit it."
     },
@@ -2103,7 +2097,7 @@
       "comment" : "The card form's and the editor's menu of the text's font, for VoiceOver."
     },
     "Forgot" : {
-      "comment" : "Statistics' list of every card: the column of how many of its answers were Forgot, after the first.\nThe review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
+      "comment" : "In the Cards window's review log, its chart's key and, for VoiceOver, its points: a review the user answered Forgot, as the review panel's button names it, rated again.\nStatistics' list of every card: the column of how many of its answers were Forgot, after the first.\nThe review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
     },
     "forgot %lld×" : {
       "comment" : "In Statistics, beside a card's name under Hardest cards: how many times the user forgot it, like “forgot 6×”.",
@@ -2381,11 +2375,8 @@
         }
       }
     },
-    "Good" : {
-      "comment" : "A rating, Anki's third button, as the Cards window's review log shows it: Lucas knew the card. Anki's own name for it, “Bien” in Spanish."
-    },
     "Got it" : {
-      "comment" : "The review panel's button, once a card is turned over, for a card the user remembered: it records Anki's Good. Its keys are Space and 3."
+      "comment" : "In the Cards window's review log, its chart's key and, for VoiceOver, its points: a review the user answered Got it, as the review panel's button names it, rated good, or easy, which only older reviews and the iPhone's card notifications hold.\nThe review panel's button, once a card is turned over, for a card the user remembered: it records Anki's Good. Its keys are Space and 3."
     },
     "Got it → back in %lld days" : {
       "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in days.",
@@ -2638,9 +2629,6 @@
         }
       }
     },
-    "Hard" : {
-      "comment" : "A rating, Anki's second button, as the Cards window's review log shows it: Lucas knew the card with effort. Anki's own name for it, “Difícil” in Spanish."
-    },
     "Hardest cards" : {
       "comment" : "The title of Statistics' five cards forgotten most."
     },
@@ -2802,7 +2790,7 @@
       "comment" : "Settings, under Backups: the column of each copy's kind."
     },
     "Kind of" : {
-      "comment" : "The review panel's yellow button in the middle, once a card is turned over, a new card's first turn included, for a card the user remembered with effort: it records Anki's Hard. Its key is 2."
+      "comment" : "In the Cards window's review log, its chart's key and, for VoiceOver, its points: a review the user answered Kind of, as the review panel's button names it, rated hard.\nThe review panel's yellow button in the middle, once a card is turned over, a new card's first turn included, for a card the user remembered with effort: it records Anki's Hard. Its key is 2."
     },
     "Knew it" : {
       "comment" : "The review panel's Got it button on a new card's first turn, for a card the user already knew: it records Anki's Good. Its keys are Space and 3."
@@ -3089,6 +3077,9 @@
     "New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck." : {
       "comment" : "Settings, under Up next, in the Pace tab: below the queue of decks."
     },
+    "New cards wait their turn" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's cards in the user's reviews are new, and new cards come from another deck first, one deck at a time."
+    },
     "New Deck" : {
       "comment" : "The title of the Cards window's sheet that names a new deck, after New Deck…, or of the Change Deck sheet while it names one."
     },
@@ -3180,6 +3171,18 @@
     },
     "Next card around %@." : {
       "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. Around, since a meeting or a full-screen app can hold it back."
+    },
+    "Next card due now" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: one of the deck's cards is due, as the orange dot on its tile says."
+    },
+    "Next card on %@" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's next card comes on a later day, by its weekday, month and day, and its year when it isn't this year, like “Next card on Thu, Dec 24” or “Next card on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set."
+    },
+    "Next card today" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: new cards come from this deck now, and today still brings one of them. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set."
+    },
+    "Next card today at %@" : {
+      "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the soonest of the deck's cards the user met is due later today, at this time, like “Next card today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set."
     },
     "Next day starts at" : {
       "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."

@@ -55,14 +55,15 @@ struct StatisticsCalendarView: View {
 
     /// The space between cells at 100%.
     private static let gap: CGFloat = 3
-    /// The least side of a cell at 100%, which pointing at it still takes.
+    /// The least side of a cell, at any size, which pointing at it still
+    /// takes.
     private static let leastSide: CGFloat = 8
     /// The width of the weekdays' initials, beside the rows, at 100%.
     private static let weekdaysWidth: CGFloat = 14
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if offersYearSteps, let year {
+            if let year {
                 yearSteps(year)
             }
             HStack(alignment: .top, spacing: spacing) {
@@ -126,33 +127,38 @@ struct StatisticsCalendarView: View {
     }
 
     /// A cell's side: what fills the width with the year's weeks beside the
-    /// weekdays, and never less than `leastSide` at the app's size.
+    /// weekdays, and never less than `leastSide`, whatever the app's size, so
+    /// that at 200% the year still fits the width Statistics has within its
+    /// screen.
     private var side: CGFloat {
         let columns = CGFloat(max(calendar.weeks.count, 1))
         let room = width - CGFloat(appSize.scaled(Self.weekdaysWidth)) - spacing * columns
-        return max(room / columns, CGFloat(appSize.scaled(Self.leastSide)))
+        return max(room / columns, Self.leastSide)
     }
 
-    /// The year shown, between its two buttons: back a year, off at the year
-    /// of the first review, and forward a year, off at this year.
+    /// The year shown, between its two buttons, while there's a year to step
+    /// to: back a year, off at the year of the first review, and forward a
+    /// year, off at this year; the year alone while there's no review.
     private func yearSteps(_ year: Int) -> some View {
         HStack(spacing: CGFloat(appSize.scaled(8))) {
-            Button {
-                stepYear(false)
-            } label: {
-                Label {
-                    Text(
-                        "Previous Year",
-                        comment: "What VoiceOver names the button before the year over Statistics' calendar.")
-                } icon: {
-                    Image(systemName: "chevron.backward")
-                }
-                .labelStyle(.iconOnly)
+            if offersYearSteps {
+                stepButton(forward: false)
             }
-            .disabled(!stepsBack)
             Text(verbatim: String(year))
                 .scaledFont(.headline)
                 .monospacedDigit()
+            if offersYearSteps {
+                stepButton(forward: true)
+            }
+        }
+        .scaledFont(.body)
+    }
+
+    /// The button that steps the year forward, or back when `forward` is
+    /// false, off while that step isn't offered.
+    @ViewBuilder
+    private func stepButton(forward: Bool) -> some View {
+        if forward {
             Button {
                 stepYear(true)
             } label: {
@@ -166,8 +172,21 @@ struct StatisticsCalendarView: View {
                 .labelStyle(.iconOnly)
             }
             .disabled(!stepsForward)
+        } else {
+            Button {
+                stepYear(false)
+            } label: {
+                Label {
+                    Text(
+                        "Previous Year",
+                        comment: "What VoiceOver names the button before the year over Statistics' calendar.")
+                } icon: {
+                    Image(systemName: "chevron.backward")
+                }
+                .labelStyle(.iconOnly)
+            }
+            .disabled(!stepsBack)
         }
-        .scaledFont(.body)
     }
 
     /// The column of the weekdays' initials, beside the rows, as the system

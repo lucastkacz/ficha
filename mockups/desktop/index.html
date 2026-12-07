@@ -293,6 +293,7 @@
   .cards .legend .aside-mark { display: inline-flex; margin-right: 4px; vertical-align: -3px; }
   .cards .standing { display: flex; gap: 5px; align-items: center; margin-top: 2px; font-size: var(--text-caption); color: var(--secondary-label); }
   .cards .standing i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .cards .standing b.dot { width: 3px; height: 3px; border-radius: 50%; background: var(--secondary-label); }
   .cards .deck-aside-note { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--secondary-label); font-size: var(--text-callout); }
   .cards .card-pane .aside-note { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--fill); color: var(--secondary-label); font-size: var(--text-callout); }
   .cards.with-detail { grid-template-columns: 260px 1fr 360px; }
@@ -1153,10 +1154,44 @@
     if (day === today) return `Back today at ${formatTime(c.due)}`;
     return `Back on ${formatDay(day, new Date(day).getFullYear() !== new Date(today).getFullYear())}`;
   }
+  /**
+   * When a deck's next card comes, as the bar above its cards says it,
+   * small, after where the deck stands (#691), as FichaData's `DeckNextCard`
+   * decides: due now while one of its met cards is; today while new cards
+   * come from it and today still brings one; else when the soonest of its
+   * met cards is back, or, sooner, Ficha's next day for the deck new cards
+   * come from; else that its new cards wait their turn; nothing for a deck
+   * set aside or with no cards. By the cards' own times, not the reviews a
+   * day, and with the active hours only in whether today still brings a new
+   * card.
+   */
+  function nextCardWords(app, deck, cards, now) {
+    if (!deck.added || deck.setAside || !cards.length) return null;
+    const met = cards.filter((c) => c.state !== 'new' && !app.isSetAside(c.id) && !app.isFlagged(c.id));
+    if (met.some((c) => c.due <= now)) return 'Next card due now';
+    const current = app.currentDeck();
+    const first = Boolean(current) && current.id === deck.id;
+    if (first && app.newLeftToday(now) > 0) return 'Next card today';
+    const today = E.startOfDay(now);
+    const soonest = met.length ? Math.min(...met.map((c) => c.due)) : null;
+    if (soonest != null && E.startOfDay(soonest) === today) return `Next card today at ${formatTime(soonest)}`;
+    const days = [soonest != null ? E.startOfDay(soonest) : null, first ? today + E.DAY : null]
+      .filter((d) => d != null);
+    if (days.length) {
+      const day = Math.min(...days);
+      return `Next card on ${formatDay(day, new Date(day).getFullYear() !== new Date(today).getFullYear())}`;
+    }
+    return app.newLeft(deck.id) ? 'New cards wait their turn' : null;
+  }
   /** How many times the user has seen a card, as the detail says it. */
   const seenWords = (n) => (n === 0 ? 'Not seen in Ficha yet' : n === 1 ? 'Seen once' : `Seen ${n} times`);
-  /** Anki's four ratings, as the review log names and colors them. */
-  const RATINGS = { 1: ['Again', 'var(--red)'], 2: ['Hard', 'var(--orange)'], 3: ['Good', 'var(--green)'], 4: ['Easy', 'var(--accent)'] };
+  /**
+   * The review panel's three answers, as the review log names and colors a
+   * review by its stored rating (ADR 0059): Forgot for again, Kind of for
+   * hard, in its button's yellow, and Got it for good, and for an easy, which
+   * only older reviews hold.
+   */
+  const RATINGS = { 1: ['Forgot', 'var(--red)'], 2: ['Kind of', 'var(--yellow)'], 3: ['Got it', 'var(--green)'], 4: ['Got it', 'var(--green)'] };
   /**
    * What a card's Details hold, as the app's detail has them under its
    * disclosure (#537): its interval, when it's due, FSRS's stability,
@@ -1254,7 +1289,9 @@
     const [added, setAdded] = useState(null);
     const first = useRef(null);
     const second = useRef(null);
-    useEffect(() => first.current && first.current.focus(), [added]);
+    useEffect(() => {
+      if (first.current) first.current.focus();
+    }, [added]);
     useEffect(() => {
       if (!card) return;
       first.current.innerText = card.front;
@@ -1782,15 +1819,17 @@
       </div>`}</span>`;
     // A deck's bar (#665, #690): its emoji, its name, cut when the bar is
     // narrow, with its whole name in its tooltip, whether it's in the
-    // user's reviews or set aside and its line under it; at its trailing
+    // user's reviews or set aside, and after it, small, when its next card
+    // comes (#691), and its line under it; at its trailing
     // side Statistics, green, drawn on while Statistics shows, Set Aside,
     // red, or Put Back, prominent and blue, while it's set aside, and the
     // Actions menu, gray.
     const deckBar = (d) => {
       const st = deckStatus(app, state, d);
+      const next = nextCardWords(app, d, app.deckCards(d.id), state.now);
       return html`<div className="deck-head deck-bar"><span className="deck-emoji">${d.emoji}</span>
         <div className="deck-words"><h2 title=${d.name}>${d.name}</h2>
-          <p className="standing">${d.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews`}</p>
+          <p className="standing">${d.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews${next && html`<b className="dot" aria-hidden="true" />${next}`}`}</p>
           <p className="sub">${st.line}</p></div>
         <div className="bar-buttons">
           <${TintButton} title="Statistics" tint="green" on=${statistics} onClick=${() => barStatistics(null, d.id)} />

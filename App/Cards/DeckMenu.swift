@@ -411,63 +411,50 @@ extension CardsWindowState.DeckMenuItem {
     }
 }
 
-/// The bar above the grid while the sidebar chose a deck, Default too:
-/// the deck's whole name, after its emoji and its symbol in its color, and
-/// under it where the deck stands, as the state says it (`DeckMenu.standing`):
-/// "In your reviews", after a green dot, or "Set aside", in gray (#665).
-/// Beside them, three buttons (#690, ADR 0060): Statistics, tinted green,
-/// which turns the window's switch to Statistics on the deck, drawn on while
-/// it's there, and back to Cards then (`StatisticsBarButton`); Set Aside,
-/// tinted red, which does what the deck's menu's Set Aside does, and, while
-/// the deck is set aside, is Put Back, prominent and blue; and the Actions
-/// menu, gray, which holds the deck's menu, as its row's context menu in the
-/// sidebar does. The bar stays above the deck's Statistics, as above its
-/// cards. Under them, the deck's description, as the state
-/// says it, or the field Description… opens in its place (ADR 0044), and,
-/// while the deck is set aside, a line that says Ficha doesn't show its
-/// cards and keeps their progress, with cards or none. Share Deck…'s Share
-/// menu opens from the Actions menu. It's the keyboard's way to that menu
-/// and to the buttons: the arrow keys choose the deck in the sidebar, Tab
-/// goes on to Statistics, to Set Aside, or Put Back, and to the Actions menu
-/// while Keyboard navigation is on in System Settings, and Space presses a
-/// button or opens the menu.
+/// The bar above the grid while the sidebar chose a deck, Default too: the
+/// deck's whole name, after its emoji and its symbol in its color, and under it
+/// where the deck stands, as the state says it (`DeckMenu.standing`): "In your
+/// reviews", after a green dot, or "Set aside", in gray (#665), and after it,
+/// small, when its next card comes, as the state says it
+/// (`chosenDeckNextCard`): "Next card due now", "Next card today", "Next card
+/// today at 3:00 PM", "Next card on Thu, Dec 24", with the year when it isn't
+/// this one's, or "New cards wait their turn" (#691, ADR 0059). Beside them,
+/// three buttons (#690, ADR 0060): Statistics, green, which turns the window's
+/// switch to Statistics on the deck, drawn on while it's there, and back to
+/// Cards then (`StatisticsBarButton`); Set Aside, red, which does what the
+/// deck's menu's Set Aside does, and, while the deck is set aside, is Put Back,
+/// prominent and blue; and the Actions menu, gray, which holds the deck's menu,
+/// as its row's context menu in the sidebar does. The bar stays above the
+/// deck's Statistics, as above its cards, and where its name and the buttons
+/// don't fit side by side, as at a large size, the buttons go under the name.
+/// Under them, the deck's description, as the state says it, or the field
+/// Description… opens in its place (ADR 0044), and, while the deck is set
+/// aside, a line that says Ficha doesn't show its cards and keeps their
+/// progress, with cards or none. Share Deck…'s Share menu opens from the
+/// Actions menu. It's the keyboard's way to that menu and to the buttons: the
+/// arrow keys choose the deck in the sidebar, Tab goes on to Statistics, to Set
+/// Aside, or Put Back, and to the Actions menu while Keyboard navigation is on
+/// in System Settings, and Space presses a button or opens the menu.
 struct DeckBar: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Label {
-                        Text(verbatim: menu.deck.title)
-                    } icon: {
-                        menu.deck.symbol
+            // Side by side while the name and its lines fit whole beside the
+            // buttons, and the buttons under them otherwise.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    title
+                    Spacer()
+                    buttons
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                    HStack(spacing: 8) {
+                        buttons
                     }
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    // Its whole name, which a narrow pane may cut short.
-                    .help(Text(verbatim: menu.deck.title))
-                    standing
-                        .scaledFont(.caption)
-                        .foregroundStyle(.secondary)
                 }
-                Spacer()
-                StatisticsBarButton(group: .deck(menu.deck.name), state: $state)
-                setAsideButton
-                Menu {
-                    DeckMenuItems(menu: menu, state: $state)
-                } label: {
-                    Text(
-                        "Actions",
-                        comment: """
-                            A menu button of the Cards window, above the grid while the sidebar chose a deck or a \
-                            folder: its menu, as on its row in the sidebar.
-                            """)
-                }
-                .fixedSize()
-                // Share Deck…'s Share menu opens from the Actions menu.
-                .sharingDecks($state)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -505,6 +492,76 @@ struct DeckBar: View {
             Divider()
         }
         .background(.bar)
+    }
+
+    /// The deck's name, after its emoji and its symbol, and under it where
+    /// it stands and when its next card comes.
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label {
+                Text(verbatim: menu.deck.title)
+            } icon: {
+                menu.deck.symbol
+            }
+            .lineLimit(1)
+            .truncationMode(.middle)
+            // Its whole name, which a narrow pane may cut short.
+            .help(Text(verbatim: menu.deck.title))
+            standingAndNextCard
+                .scaledFont(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Statistics, Set Aside or Put Back, and the Actions menu, at the app's
+    /// size.
+    @ViewBuilder
+    private var buttons: some View {
+        StatisticsBarButton(group: .deck(menu.deck.name), state: $state)
+        setAsideButton
+        Menu {
+            DeckMenuItems(menu: menu, state: $state)
+        } label: {
+            Text(
+                "Actions",
+                comment: """
+                    A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: \
+                    its menu, as on its row in the sidebar.
+                    """
+            )
+            .scaledFont(.body)
+        }
+        .fixedSize()
+        // Share Deck…'s Share menu opens from the Actions menu.
+        .sharingDecks($state)
+    }
+
+    /// Where the deck stands, under its name, and after it, while the state
+    /// says when its next card comes, the line that says it: on one line
+    /// while both fit the bar's width, and otherwise the line under where the
+    /// deck stands, so neither is cut.
+    @ViewBuilder
+    private var standingAndNextCard: some View {
+        if let next = state.chosenDeckNextCard {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    standing
+                    // A dot between where the deck stands and its next card,
+                    // decoration, since VoiceOver reads them apart.
+                    Circle()
+                        .fill(.secondary)
+                        .scaledFrame(width: 3, height: 3)
+                        .accessibilityHidden(true)
+                    Text(next.words)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    standing
+                    Text(next.words)
+                }
+            }
+        } else {
+            standing
+        }
     }
 
     /// Where the deck stands, under its name: "In your reviews", after a
@@ -555,8 +612,7 @@ struct DeckBar: View {
                         menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.
                         """)
             }
-            .buttonStyle(.bordered)
-            .tint(.red)
+            .buttonStyle(TintedBarButtonStyle(color: .red, isOn: false))
             .fixedSize()
         case .setAside:
             Button {
@@ -567,7 +623,9 @@ struct DeckBar: View {
                     comment: """
                         A button beside the Actions menu above a deck's cards in the Cards window, while the deck is \
                         set aside: it puts the deck's cards back in the user's reviews.
-                        """)
+                        """
+                )
+                .scaledFont(.body)
             }
             .buttonStyle(.borderedProminent)
             .fixedSize()
@@ -576,9 +634,9 @@ struct DeckBar: View {
 }
 
 /// Statistics, in the bar above a deck's or a folder's cards, before its
-/// other buttons (#690, ADR 0060): tinted green, it turns the window's switch
-/// to Statistics on the deck or the folder, and, drawn on, filled green,
-/// while the switch is there, it turns it back to Cards
+/// other buttons (#690, ADR 0060): green (`TintedBarButtonStyle`), it turns
+/// the window's switch to Statistics on the deck or the folder, and, drawn
+/// on, filled green, while the switch is there, it turns it back to Cards
 /// (`CardsWindowState.chooseStatistics(of:)`). VoiceOver says it's selected
 /// while it's on.
 struct StatisticsBarButton: View {
@@ -587,7 +645,7 @@ struct StatisticsBarButton: View {
 
     var body: some View {
         let isOn = state.isStatisticsButtonOn
-        let button = Button {
+        Button {
             state.chooseStatistics(of: group)
         } label: {
             Text(
@@ -597,14 +655,38 @@ struct StatisticsBarButton: View {
                     window's switch to Statistics on that deck or folder, and back to Cards while it's there.
                     """)
         }
-        .tint(.green)
+        .buttonStyle(TintedBarButtonStyle(color: .green, isOn: isOn))
         .fixedSize()
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        if isOn {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered)
-        }
+    }
+}
+
+/// A button of the bar above a deck's or a folder's cards in its color
+/// (ADR 0060), Lucas's own: its words in the color on a faint wash of it, or,
+/// while it's on, white on the color filled, at the app's size, in light and
+/// dark alike and whether the window is in front or not, which the system's
+/// tinted bordered buttons don't keep on macOS. Pressed, it darkens.
+struct TintedBarButtonStyle: ButtonStyle {
+    let color: Color
+    let isOn: Bool
+    @Environment(\.appSize) private var appSize
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let corner = CGFloat(appSize.scaled(6))
+        configuration.label
+            .scaledFont(.body)
+            .foregroundStyle(isOn ? AnyShapeStyle(Color.white) : AnyShapeStyle(color))
+            .padding(.horizontal, CGFloat(appSize.scaled(8)))
+            .padding(.vertical, CGFloat(appSize.scaled(3)))
+            .background(color.opacity(isOn ? 1 : 0.15), in: .rect(cornerRadius: corner))
+            .overlay {
+                if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: corner).fill(.black.opacity(0.15))
+                }
+            }
+            .opacity(isEnabled ? 1 : 0.5)
+            .contentShape(.rect(cornerRadius: corner))
     }
 }
 
@@ -682,5 +764,55 @@ private struct DescriptionField: View {
     private func submit() {
         guard refusal == nil else { return }
         state.chooseDescription(text)
+    }
+}
+
+extension DeckNextCard {
+    /// When a deck's next card comes, in words, as the bar above its cards
+    /// says it, small, after where the deck stands (#691): each line one
+    /// string, with its time or day put in, a day as a card's detail writes
+    /// it, "Back on Thu, Dec 24" (`CardRow.Wording.Back.dayFormat`).
+    fileprivate var words: LocalizedStringResource {
+        switch self {
+        case .dueNow:
+            LocalizedStringResource(
+                "Next card due now",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: one of the deck's \
+                    cards is due, as the orange dot on its tile says.
+                    """)
+        case .newCardToday:
+            LocalizedStringResource(
+                "Next card today",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: new cards come from \
+                    this deck now, and today still brings one of them. Today is Ficha's day, which runs until 4:00 \
+                    the next morning, or the hour the user set.
+                    """)
+        case .today(let time):
+            LocalizedStringResource(
+                "Next card today at \(time.formatted(date: .omitted, time: .shortened))",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: the soonest of the \
+                    deck's cards the user met is due later today, at this time, like “Next card today at 3:00 PM”. \
+                    Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set.
+                    """)
+        case .on(let day, let inThisYear):
+            LocalizedStringResource(
+                "Next card on \(day.formatted(CardRow.Wording.Back.dayFormat(inThisYear: inThisYear)))",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's next card \
+                    comes on a later day, by its weekday, month and day, and its year when it isn't this year, like \
+                    “Next card on Thu, Dec 24” or “Next card on Fri, Jan 21, 2028”. The day is Ficha's, which starts \
+                    at 4:00, or the hour the user set.
+                    """)
+        case .newCardsWaitTheirTurn:
+            LocalizedStringResource(
+                "New cards wait their turn",
+                comment: """
+                    Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's cards in \
+                    the user's reviews are new, and new cards come from another deck first, one deck at a time.
+                    """)
+        }
     }
 }
