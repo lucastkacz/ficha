@@ -34,8 +34,9 @@ struct ReviewLogView: View {
     /// logarithmic scale of time from minutes to years, so an hour and a year
     /// both fit, marked at round spans of time from the one under the
     /// shortest interval to the one over the longest, in the color of what
-    /// Lucas answered, Anki's colors for its four ratings, or gray for a
-    /// placement an import gave, which the key under the chart names. A
+    /// Lucas answered, as the review panel's three answers are colored, or
+    /// gray for a placement an import gave, which the key under the chart
+    /// names (ADR 0059). A
     /// line for each way holds its interval until its next entry: solid
     /// front first and dashed back first, which the key names too once the
     /// card has a back-first entry. The first and last entries' dates go
@@ -109,15 +110,12 @@ struct ReviewLogView: View {
         hasBackFirstEntries ? [.frontFirst, .backFirst] : []
     }
 
-    /// What the chart's key names, with each one's color, in its order: the
-    /// import that brought the card in with its progress, when one did, and
-    /// then Anki's four ratings, also those the card hasn't had yet.
+    /// What the chart's key names, with each one's color, in its order, as
+    /// the state says it (`ReviewLogKeyItem.items(of:)`): the import that
+    /// brought the card in with its progress, when one did, and then the
+    /// panel's three answers, also those the card hasn't had yet.
     private var keyItems: [(name: String, color: Color)] {
-        let ratings = Rating.allCases.map { (name: $0.name, color: $0.color) }
-        guard let placement = rows.first(where: \.entry.isPlacement)?.entry.kind else {
-            return ratings
-        }
-        return [(placement.name, placement.color)] + ratings
+        ReviewLogKeyItem.items(of: rows).map { (name: $0.name, color: $0.color) }
     }
 
     /// The entries the chart spans, by their place in the review log: one
@@ -407,7 +405,7 @@ extension ReviewLogRow {
             String(
                 localized: "\(entry.kind.name), back first",
                 comment:
-                    "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Good, back first”."
+                    "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Got it, back first”."
             )
         }
     }
@@ -442,28 +440,50 @@ extension Way {
     }
 }
 
-extension ReviewLogEntry.Kind {
-    /// What the user answered, as the chart's key names it, and VoiceOver
-    /// each of the chart's points: the rating by Anki's name for it
-    /// (`Rating.name`), or "Imported", for a placement an import gave the
-    /// card.
+extension ReviewLogKeyItem {
+    /// The item, as the chart's key names it, and VoiceOver each of the
+    /// chart's points: "Imported", for a placement an import gave the card,
+    /// or the panel's answer.
     fileprivate var name: String {
         switch self {
-        case .placement:
+        case .imported:
             String(
                 localized: "Imported",
                 comment: """
                     In the key of the Cards window's review log chart, and for VoiceOver, the name of the chart's \
                     point: an import from Anki brought the card in with its progress.
                     """)
-        case .review(let rating):
-            rating.name
+        case .answer(let answer):
+            answer.name
         }
     }
 
-    /// What the user answered, as the review log's list names it: the rating
-    /// by Anki's name for it (`Rating.name`), or, for a placement an import
-    /// gave the card, when the import said it was due.
+    /// The item's color, as the chart's points take it: gray for a
+    /// placement, which isn't an answer, or the answer's.
+    fileprivate var color: Color {
+        switch self {
+        case .imported: .gray
+        case .answer(let answer): answer.color
+        }
+    }
+}
+
+extension ReviewLogEntry.Kind {
+    /// The entry's item in the chart's key, whose name VoiceOver gives its
+    /// point and whose color it takes.
+    fileprivate var keyItem: ReviewLogKeyItem {
+        answer.map(ReviewLogKeyItem.answer) ?? .imported
+    }
+
+    /// What the user answered, as the chart's key names it, and VoiceOver
+    /// each of the chart's points (`ReviewLogKeyItem.name`).
+    fileprivate var name: String {
+        keyItem.name
+    }
+
+    /// What the user answered, as the review log's list names it: the
+    /// panel's answer, or, for a placement an import gave the card, when the
+    /// import said it was due.
     fileprivate var entryName: String {
         switch self {
         case .placement(let placement):
@@ -474,29 +494,54 @@ extension ReviewLogEntry.Kind {
                     on this day, as Anki had it, like “Imported, due on Oct 20, 2026”.
                     """)
         case .review(let rating):
-            rating.name
+            ReviewLogAnswer(rating).name
         }
     }
 
-    /// The color of what Lucas answered, as Anki colors its ratings, or gray
-    /// for a placement, which isn't an answer.
+    /// The color of what Lucas answered, or gray for a placement, which
+    /// isn't an answer.
     fileprivate var color: Color {
-        switch self {
-        case .placement: .gray
-        case .review(let rating): rating.color
-        }
+        keyItem.color
     }
 }
 
-extension Rating {
-    /// The rating's color, as Anki colors its ratings: red for again, orange
-    /// for hard, green for good and blue for easy.
+extension ReviewLogAnswer {
+    /// The answer, as the review panel's button names it, and the review log
+    /// a review (ADR 0059).
+    fileprivate var name: String {
+        switch self {
+        case .forgot:
+            String(
+                localized: "Forgot",
+                comment: """
+                    In the Cards window's review log, its chart's key and, for VoiceOver, its points: a review the \
+                    user answered Forgot, as the review panel's button names it, rated again.
+                    """)
+        case .kindOf:
+            String(
+                localized: "Kind of",
+                comment: """
+                    In the Cards window's review log, its chart's key and, for VoiceOver, its points: a review the \
+                    user answered Kind of, as the review panel's button names it, rated hard.
+                    """)
+        case .gotIt:
+            String(
+                localized: "Got it",
+                comment: """
+                    In the Cards window's review log, its chart's key and, for VoiceOver, its points: a review the \
+                    user answered Got it, as the review panel's button names it, rated good, or easy, which only \
+                    older reviews and the iPhone's card notifications hold.
+                    """)
+        }
+    }
+
+    /// The answer's color, as the review panel colors its buttons: red for
+    /// Forgot, the yellow of Kind of's button, and green for Got it.
     fileprivate var color: Color {
         switch self {
-        case .again: .red
-        case .hard: .orange
-        case .good: .green
-        case .easy: .blue
+        case .forgot: .red
+        case .kindOf: .yellow
+        case .gotIt: .green
         }
     }
 }

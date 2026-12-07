@@ -1115,8 +1115,13 @@
   }
   /** How many times the user has seen a card, as the detail says it. */
   const seenWords = (n) => (n === 0 ? 'Not seen in Ficha yet' : n === 1 ? 'Seen once' : `Seen ${n} times`);
-  /** Anki's four ratings, as the review log names and colors them. */
-  const RATINGS = { 1: ['Again', 'var(--red)'], 2: ['Hard', 'var(--orange)'], 3: ['Good', 'var(--green)'], 4: ['Easy', 'var(--accent)'] };
+  /**
+   * The review panel's three answers, as the review log names and colors a
+   * review by its stored rating (ADR 0059): Forgot for again, Kind of for
+   * hard, in its button's yellow, and Got it for good, and for an easy, which
+   * only older reviews hold.
+   */
+  const RATINGS = { 1: ['Forgot', 'var(--red)'], 2: ['Kind of', 'var(--yellow)'], 3: ['Got it', 'var(--green)'], 4: ['Got it', 'var(--green)'] };
   /**
    * What a card's Details hold, as the app's detail has them under its
    * disclosure (#537): its interval, when it's due, FSRS's stability,
