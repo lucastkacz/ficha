@@ -1,62 +1,57 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ can't open your cards" : {
-
+    "—" : {
+      "comment" : "In the Cards window's review log, in place of the seconds Lucas took, when nothing measured them.",
+      "shouldTranslate" : false
     },
-    "%@ can't open your cards. Open it to see why." : {
-      "comment" : "An error from the app's Review Now action, when the app couldn't open its cards at launch. Opening the app again shows an alert that says why."
+    "“%@”" : {
+      "comment" : "A name in a message of an error of Ficha's engine, EngineError, which the app and the widget show, in the quotes the language's messages put around one name, like “Historia”: each name of a list of decks or files a message gives, like “Historia” and “Roma”, shows so. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks it's here.",
+      "extractionState" : "manual"
     },
-    "%@ couldn't read these settings, as when they're edited by hand: %@. They're at their defaults until you set them again in Settings." : {
-      "comment" : "An alert at launch. The names are the settings' names in the app's preferences.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ couldn't read these settings, as when they're edited by hand: %2$@. They're at their defaults until you set them again in Settings."
-          }
-        }
-      }
+    "“%@” can't go inside itself, or inside a tag inside it, so nothing changed. Pick a tag outside it." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ helps you learn anything, a little at a time. Every so often, a small card drops from the menu bar. You answer in seconds and get back to work." : {
-      "comment" : "On the Welcome page's first step, under Welcome to the app: what the app is and what it does. The name is the app's."
+    "“%@” can't name a folder, since a folder holds decks and no other folder, so nothing changed. Write a name without “::”." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ never does, so it doesn't get in the real Ficha's way." : {
-
+    "“%@” has more than one level past its folder, so nothing changed. Rename it first, then take it out of the folder." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ next day" : {
-      "comment" : "Settings, under Interruptions: an hour active hours may end at, the next day, since it comes before the hour they start at, as in “3:00 next day”."
+    "“%@” holds no sound Ficha can read. Give a sound or a video with sound as a side's sound instead, such as an MP3, an M4A or a MOV, and a picture as its image." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ opens on its own when you turn on the Mac" : {
-      "comment" : "Settings, in General, with the app's name: under Start at login, what it does."
+    "“%@” holds no text. Choose a file with a card on each line, its front and its back separated by a tab, a comma or a semicolon." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ or %@" : {
-      "comment" : "A finish date of two days in a row, in the Cards window and Settings' Pace tab: “today or tomorrow”.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ or %2$@"
-          }
-        }
-      }
+    "“%@” is Default's name, and Default holds the cards no other deck does, so nothing changed. To move cards there, pick Default; to make a deck, write another name." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ remembered" : {
-      "comment" : "What VoiceOver says of Statistics' third number: the share of answers to cards already met that weren't Forgot, like “83% remembered”."
+    "“%@” is one of the types Ficha comes with, so nothing changed. Pick that type, or write another name." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ shows you cards only while it's open. You can change this later in Settings." : {
-      "comment" : "On the Welcome page, under whether the app opens at login. The name is the app's."
+    "“%@” isn't an image Ficha can read. Give a picture as a side's image instead, such as a JPEG or a PNG, and a sound as its sound." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
-    "%@ to %@" : {
-      "comment" : "A finish date from one day or third of a month to another, in the Cards window and Settings' Pace tab.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ to %2$@"
-          }
-        }
-      }
+    "“%@” isn't an image or a sound Ficha can read. Give a picture instead, such as a JPEG or a PNG, or a sound or a video with sound, such as an MP3, an M4A or a MOV." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” isn't pinned, maybe since another of your devices unpinned it, so nothing moved. Pin it first." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
+    "“%@” isn't saved as UTF-8 text, which Ficha reads. In Excel, save it as CSV UTF-8 (Comma delimited); in Numbers or another app, export it as CSV in Unicode (UTF-8). Then import that file." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
     "%@ · %@" : {
       "comment" : "An appearance log entry in Diagnostics: when it showed, or was held back, and what opened the review panel.",
@@ -199,6 +194,80 @@
         }
       }
     },
+    "%@ can't open your cards" : {
+
+    },
+    "%@ can't open your cards. Open it to see why." : {
+      "comment" : "An error from the app's Review Now action, when the app couldn't open its cards at launch. Opening the app again shows an alert that says why."
+    },
+    "%@ couldn't read these settings, as when they're edited by hand: %@. They're at their defaults until you set them again in Settings." : {
+      "comment" : "An alert at launch. The names are the settings' names in the app's preferences.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ couldn't read these settings, as when they're edited by hand: %2$@. They're at their defaults until you set them again in Settings."
+          }
+        }
+      }
+    },
+    "%@ helps you learn anything, a little at a time. Every so often, a small card drops from the menu bar. You answer in seconds and get back to work." : {
+      "comment" : "On the Welcome page's first step, under Welcome to the app: what the app is and what it does. The name is the app's."
+    },
+    "%@ never does, so it doesn't get in the real Ficha's way." : {
+
+    },
+    "%@ next day" : {
+      "comment" : "Settings, under Interruptions: an hour active hours may end at, the next day, since it comes before the hour they start at, as in “3:00 next day”."
+    },
+    "%@ opens on its own when you turn on the Mac" : {
+      "comment" : "Settings, in General, with the app's name: under Start at login, what it does."
+    },
+    "%@ or %@" : {
+      "comment" : "A finish date of two days in a row, in the Cards window and Settings' Pace tab: “today or tomorrow”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ or %2$@"
+          }
+        }
+      }
+    },
+    "%@ remembered" : {
+      "comment" : "What VoiceOver says of Statistics' third number: the share of answers to cards already met that weren't Forgot, like “83% remembered”."
+    },
+    "%@ shows you cards only while it's open. You can change this later in Settings." : {
+      "comment" : "On the Welcome page, under whether the app opens at login. The name is the app's."
+    },
+    "%@ to %@" : {
+      "comment" : "A finish date from one day or third of a month to another, in the Cards window and Settings' Pace tab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld due" : {
+      "comment" : "The menu-bar icon, with the due count.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld due"
+          }
+        }
+      }
+    },
+    "%@, back first" : {
+      "comment" : "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Good, back first”."
+    },
+    "%@…" : {
+      "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
+    },
     "%@'s data was deleted from iCloud. Turning sync on sends all your cards again." : {
       "comment" : "Settings, under Sync, after the user deleted the app's data in iCloud's settings, which turned sync off. The name is the app's."
     },
@@ -225,31 +294,14 @@
         }
       }
     },
-    "%@, %lld due" : {
-      "comment" : "The menu-bar icon, with the due count.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$lld due"
-          }
-        }
-      }
-    },
-    "%@, back first" : {
-      "comment" : "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Good, back first”."
-    },
     "%@mo" : {
       "comment" : "An interval of this many months, a month counted as a twelfth of a year of 365 days, about 30.4 days, with a decimal, like “1.5mo”: short, as Anki's buttons show it, in the Cards window. Anki's own short unit in each language."
     },
     "%@y" : {
       "comment" : "An interval of this many years, a year counted as 365 days, with a decimal, like “2.1y”: short, as Anki's buttons show it, in the Cards window. Anki's own short unit in each language."
     },
-    "%@…" : {
-      "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
-    },
     "%lld answers" : {
-      "comment" : "What VoiceOver says of Statistics' second number: the times the user answered a card, in all decks or the deck picked.",
+      "comment" : "What VoiceOver says of Statistics' second number: the times the user answered a card, in all decks, a folder or the deck picked.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -287,137 +339,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld cards"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards go too, with their review logs, here and on your other devices." : {
-      "comment" : "In the Cards window's question before it deletes a deck: the cards in it and in no other deck, counted on this Mac, and never those of another deck in its folder.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "1 card goes too, with its review log, here and on your other devices."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards go too, with their review logs, here and on your other devices."
-                }
-              },
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No card here goes with it."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards in %@" : {
-      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many cards the text holds, and the file's name.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@cards@ in %2$@"
-          },
-          "substitutions" : {
-            "cards" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg card"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cards"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards seen" : {
-      "comment" : "What VoiceOver says of Statistics' first number: the cards answered at least once, in all decks or the deck picked.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card seen"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards seen"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards selected" : {
-      "comment" : "In the Cards window's detail, when Lucas selected several cards in the grid.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card selected"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards selected"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards stay, each in another of its decks." : {
-      "comment" : "In the Cards window's question before it deletes a deck: the cards in it that are in another deck too, counted on this Mac, which stay there.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "1 card stays, in another of its decks."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards stay, each in another of its decks."
                 }
               }
             }
@@ -504,6 +425,137 @@
         }
       }
     },
+    "%lld cards go too, with their review logs, here and on your other devices." : {
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it and in no other deck, counted on this Mac, and never those of another deck in its folder.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 card goes too, with its review log, here and on your other devices."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards go too, with their review logs, here and on your other devices."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No card here goes with it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards in %@" : {
+      "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many cards the text holds, and the file's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@cards@ in %2$@"
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards seen" : {
+      "comment" : "What VoiceOver says of Statistics' first number: the cards answered at least once, in all decks, a folder or the deck picked.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card seen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards seen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards selected" : {
+      "comment" : "In the Cards window's detail, when Lucas selected several cards in the grid.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards stay, each in another of its decks." : {
+      "comment" : "In the Cards window's question before it deletes a deck: the cards in it that are in another deck too, counted on this Mac, which stay there.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 card stays, in another of its decks."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards stay, each in another of its decks."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld copies, %@ in all" : {
       "comment" : "Settings, under Backups: how many copies there are, and what they weigh in all.",
       "localizations" : {
@@ -561,7 +613,7 @@
       }
     },
     "%lld days with an answer" : {
-      "comment" : "What VoiceOver says of Statistics' fourth number: the days the user answered a card, by Ficha's day, in all decks or the deck picked.",
+      "comment" : "What VoiceOver says of Statistics' fourth number: the days the user answered a card, by Ficha's day, in all decks, a folder or the deck picked.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -762,9 +814,6 @@
         }
       }
     },
-    "%lld new a day" : {
-      "comment" : "In How fast?, beside a pace's name, and in Settings' Pace tab, below it: how many new cards a day it brings."
-    },
     "%lld new · %lld you already have" : {
       "comment" : "In the Cards window's Import Cards… sheet, under its cards: how many come in, and how many repeat cards the user already has, which stay as they are.",
       "localizations" : {
@@ -775,6 +824,9 @@
           }
         }
       }
+    },
+    "%lld new a day" : {
+      "comment" : "In How fast?, beside a pace's name, and in Settings' Pace tab, below it: how many new cards a day it brings."
     },
     "%lld of %lld" : {
       "comment" : "Under a deck's name in the Cards window's sidebar: how many of its cards are met.",
@@ -843,6 +895,9 @@
           }
         }
       }
+    },
+    "⌘O" : {
+      "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
     },
     "A camera" : {
       "comment" : "A camera whose name the OS doesn't give, in Diagnostics."
@@ -935,11 +990,11 @@
     "Add Deck… (↩)" : {
       "comment" : "The tooltip of the Cards window's button that adds one of Ficha's decks."
     },
-    "Add Step" : {
-      "comment" : "Settings, under Advanced: adds a learning or relearning step at the end."
-    },
     "Add its first card." : {
       "comment" : "In the Cards window, under the words that say a deck or a folder has no cards, above its New Card button."
+    },
+    "Add Step" : {
+      "comment" : "Settings, under Advanced: adds a learning or relearning step at the end."
     },
     "Add to Deck" : {
       "comment" : "The title of the Cards window's sheet that puts cards in another deck too."
@@ -988,8 +1043,14 @@
     "Ahead" : {
       "comment" : "A badge on a card the review panel brings before it's due, in a review ahead, and beside such a review in the Cards window's review log."
     },
-    "All decks" : {
-      "comment" : "The first item of Statistics' pop-up, above the user's decks: the numbers of every card, each once."
+    "All Decks" : {
+      "comment" : "The first row of the Cards window's sidebar while its switch is on Statistics: the numbers of every card, each once."
+    },
+    "all met %@" : {
+      "comment" : "In How fast?, beside a pace: when the deck's new cards are all met, starting with today."
+    },
+    "all met by %@" : {
+      "comment" : "In How fast?, beside a pace: when the deck's new cards are all met, as a day or a month."
     },
     "Allow it in System Settings, in Login Items." : {
 
@@ -1128,10 +1189,10 @@
       "comment" : "For VoiceOver, the Cards window's chart: what Lucas answered, which colors each point."
     },
     "Answers" : {
-      "comment" : "In Statistics, under the number of times the user answered a card, in all decks or the deck picked."
+      "comment" : "In Statistics, under the number of times the user answered a card, in all decks, a folder or the deck picked."
     },
     "Answers by day" : {
-      "comment" : "What VoiceOver names Statistics' calendar, a cell for each day of its last weeks, greener the more answers the day had."
+      "comment" : "What VoiceOver names Statistics' calendar, a cell for each day of the year shown, greener the more answers the day had."
     },
     "Apps using the microphone" : {
       "comment" : "In Diagnostics: which apps use a microphone."
@@ -1154,9 +1215,6 @@
     "Back" : {
       "comment" : "A button of Statistics' list of every card, Show All's: back to the numbers, the calendar and Hardest cards.\nIn the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it.\nStatistics' list of every card: the column of when each card is back."
     },
-    "Back Up Now" : {
-      "comment" : "Settings, under Backups: saves a backup now."
-    },
     "Back first" : {
       "comment" : "A badge on a card the review panel shows back first, its back on top and its front under it once flipped, and beside a review that went that way in the Cards window's review log.\nIn the key of the Cards window's review log chart: the line of a card that goes both ways, back first."
     },
@@ -1168,6 +1226,9 @@
     },
     "Back up" : {
       "comment" : "Settings, under Backups: how often Ficha backs up on its own."
+    },
+    "Back Up Now" : {
+      "comment" : "Settings, under Backups: saves a backup now."
     },
     "Back-first difficulty" : {
       "comment" : "In the Cards window's detail, for a card that goes both ways: FSRS's difficulty back first, as Anki's Card Info says it, how hard the card is to remember back first, as a percentage."
@@ -1223,6 +1284,18 @@
     "Both ways" : {
       "comment" : "In the Cards window's detail, above a card's front: it's also reviewed back first, its back, then its front.\nIn the Cards window, the checkbox of a card that is also reviewed back first: its back, then its front."
     },
+    "both-ways.label" : {
+      "comment" : "In the Cards window's card form and card editor, the label of the Both ways checkbox's row.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Review"
+          }
+        }
+      }
+    },
     "Bring along cards due within" : {
       "comment" : "Settings, under Interruptions: the look-ahead, how soon a card due later may come along."
     },
@@ -1240,6 +1313,10 @@
     },
     "Card" : {
       "comment" : "Statistics' list of every card: the column of each card's picture and name."
+    },
+    "Card [%lld] has a blank front or back: give each side text, an image or a sound." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
     },
     "Card %lld can't be placed as an answer: only an import places a card. Nothing was recorded. Report it." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
@@ -1301,12 +1378,11 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "Card [%lld] has a blank front or back: give each side text, an image or a sound." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
     "Cards" : {
-      "comment" : "The Cards window's title."
+      "comment" : "A hidden button of the Cards window: ⌘1, which turns its switch to Cards.\nThe Cards window's title.\nThe first segment of the Cards window's switch, in its toolbar: the cards."
+    },
+    "Cards (⌘1) or Statistics (⌘2)" : {
+      "comment" : "The tooltip of the Cards window's switch, in its toolbar, with its keys."
     },
     "Cards in %@" : {
       "comment" : "What VoiceOver names the Cards window's grid while it lists a deck's cards, with the deck's whole name, like “Idiomas › Inglés”."
@@ -1324,7 +1400,7 @@
       "comment" : "Settings, under Interruptions: how many cards the review panel brings each time."
     },
     "Cards seen" : {
-      "comment" : "In Statistics, under the number of cards answered at least once, in all decks or the deck picked."
+      "comment" : "In Statistics, under the number of cards answered at least once, in all decks, a folder or the deck picked."
     },
     "Cards to import" : {
       "comment" : "What VoiceOver names the grid of cards in the Cards window's Import Cards… sheet."
@@ -1356,9 +1432,6 @@
     "Choose File…" : {
       "comment" : "A button of the Cards window's Import Cards… sheet: it opens an open panel for a CSV, TSV or text file of cards."
     },
-    "Click a card to see it whole here." : {
-      "comment" : "Statistics, under “No card chosen”: a click on a card under Hardest cards, or in Show All's list, shows it whole there."
-    },
     "Close" : {
       "comment" : "The button that closes the Cards window's card form."
     },
@@ -1374,11 +1447,26 @@
     "Color" : {
       "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's own color, which no other deck shows."
     },
+    "color.none" : {
+      "comment" : "The first item of the Color submenu of a deck's menu: no color.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "Continue" : {
       "comment" : "The Welcome page's button that gets the deck ready when the app already opens at login: on How fast?, for a deck of the user's own, which ends the page, or after How fast?, to try again once getting the deck ready failed."
     },
     "Converting the sound…" : {
       "comment" : "In the place for the sound on a side of a card."
+    },
+    "Couldn't add “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Add Deck… or How fast?'s Start on one of Ficha's decks, with its name."
     },
     "Couldn't add %lld cards to another deck" : {
       "comment" : "An alert's title in the Cards window, after Add in the Add to Deck sheet, or dragging cards onto a deck with Option held.",
@@ -1415,9 +1503,6 @@
     "Couldn't add the sound" : {
       "comment" : "An alert's title in the Cards window, after dragging or pasting a file onto a side's sound."
     },
-    "Couldn't add “%@”" : {
-      "comment" : "An alert's title in the Cards window, after Add Deck… or How fast?'s Start on one of Ficha's decks, with its name."
-    },
     "Couldn't change the color of “%@”" : {
       "comment" : "An alert's title in the Cards window, after a color in a deck's menu, with the deck."
     },
@@ -1435,6 +1520,9 @@
     },
     "Couldn't check whether another card has this front. %@" : {
       "comment" : "In the Cards window's card form, under the front, with why it couldn't be checked."
+    },
+    "Couldn't delete “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Delete… in a deck's menu or its question, with the deck's whole name."
     },
     "Couldn't delete %lld cards" : {
       "comment" : "An alert's title in the Cards window.",
@@ -1462,9 +1550,6 @@
     "Couldn't delete the folder “%@”" : {
       "comment" : "An alert's title in the Cards window, after Delete Folder… in a folder's menu and its question, with the folder's name."
     },
-    "Couldn't delete “%@”" : {
-      "comment" : "An alert's title in the Cards window, after Delete… in a deck's menu or its question, with the deck's whole name."
-    },
     "Couldn't flag the card" : {
 
     },
@@ -1488,6 +1573,9 @@
     },
     "Couldn't make the folder" : {
       "comment" : "An alert's title in the Cards window's New Folder sheet, after New Folder… in the sidebar and OK."
+    },
+    "Couldn't move “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Move to Folder in a deck's menu, or dragging a deck in the sidebar onto a folder, a deck in one or the Your Decks section's title, with the deck's whole name."
     },
     "Couldn't move %lld cards to another deck" : {
       "comment" : "An alert's title in the Cards window's Change Deck sheet, after Move.",
@@ -1534,9 +1622,6 @@
           }
         }
       }
-    },
-    "Couldn't move “%@”" : {
-      "comment" : "An alert's title in the Cards window, after Move to Folder in a deck's menu, or dragging a deck in the sidebar onto a folder, a deck in one or the Your Decks section's title, with the deck's whole name."
     },
     "Couldn't open “%@”" : {
       "comment" : "An alert's title in the Cards window, after Open Deck… or a file opened from Finder, or How fast?'s Start on the deck of a deck's .ficha file, with the file's name."
@@ -1593,14 +1678,17 @@
         }
       }
     },
-    "Couldn't rename the folder “%@”" : {
-      "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the folder's name."
-    },
     "Couldn't rename “%@”" : {
       "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the deck's whole name."
     },
+    "Couldn't rename the folder “%@”" : {
+      "comment" : "An alert's title in the Cards window's rename sheet, after OK, with the folder's name."
+    },
     "Couldn't restore the copy" : {
       "comment" : "An alert's title in Settings, under Backups."
+    },
+    "Couldn't save “%@”" : {
+      "comment" : "An alert's title in the Cards window, after Save to File… in the Share menu of Share Deck… and Save in its save panel, with the file's name."
     },
     "Couldn't save the card" : {
       "comment" : "An alert's title in the Cards window."
@@ -1614,8 +1702,8 @@
     "Couldn't save your answer" : {
 
     },
-    "Couldn't save “%@”" : {
-      "comment" : "An alert's title in the Cards window, after Save to File… in the Share menu of Share Deck… and Save in its save panel, with the file's name."
+    "Couldn't set “%@” aside" : {
+      "comment" : "An alert's title in the Cards window, after Set Aside in a deck's menu, with the deck."
     },
     "Couldn't set %lld cards aside" : {
       "comment" : "An alert's title in the Cards window, after Set Aside.",
@@ -1642,9 +1730,6 @@
     },
     "Couldn't set the card aside" : {
 
-    },
-    "Couldn't set “%@” aside" : {
-      "comment" : "An alert's title in the Cards window, after Set Aside in a deck's menu, with the deck."
     },
     "Couldn't share “%@”" : {
       "comment" : "An alert's title in the Cards window, after Share Deck… in a deck's menu, with the deck."
@@ -1717,7 +1802,7 @@
       "comment" : "In the Cards window's detail: when the card was made."
     },
     "Days" : {
-      "comment" : "In Statistics, under the number of days the user answered a card, by Ficha's day, in all decks or the deck picked."
+      "comment" : "In Statistics, under the number of days the user answered a card, by Ficha's day, in all decks, a folder or the deck picked."
     },
     "Deck" : {
       "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it.\nStatistics' list of every card: the column of its deck."
@@ -1737,6 +1822,9 @@
     },
     "Delete" : {
       "comment" : "The button that deletes the cards the Cards window asks about.\nThe button that deletes the deck the Cards window asks about."
+    },
+    "Delete “%@”?" : {
+      "comment" : "The title of the Cards window's question before it deletes a card, with its front."
     },
     "Delete %lld cards?" : {
       "comment" : "The title of the Cards window's question before it deletes several cards, with how many.",
@@ -1773,14 +1861,23 @@
     "Delete the folder “%@”?" : {
       "comment" : "The title of the Cards window's question before it deletes a folder, with its name."
     },
-    "Delete “%@”?" : {
-      "comment" : "The title of the Cards window's question before it deletes a card, with its front."
-    },
     "Delete…" : {
       "comment" : "A button of the Cards window that deletes the selected cards for good, asking first.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks whether to delete the deck, with its cards in no other deck.\nSettings, under Backups: moves the selected copies to the Trash, asking first."
     },
     "Delete… (⌘⌫)" : {
       "comment" : "The tooltip of Settings' Backups button that deletes copies.\nThe tooltip of the Cards window's button that deletes the cards."
+    },
+    "deletion.next-sentence" : {
+      "comment" : "A sentence of the Cards window's question before it deletes a deck, after the one before it: with what the language writes between two sentences, a space in English.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : " %@"
+          }
+        }
+      }
     },
     "Description" : {
       "comment" : "The field Description… opens above a deck's cards in the Cards window: its label, and what it shows while it's empty."
@@ -1824,11 +1921,17 @@
     "Due now" : {
       "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due, front first or back first, as the orange dot on its tile in the Cards window says."
     },
+    "Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more." : {
+      "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often, which counts Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key 1."
+    },
     "Each line is a card: its front, then its back, separated by a tab, a comma or a semicolon." : {
       "comment" : "In the box of the Cards window's Import Cards… sheet, under what it takes."
     },
-    "Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more." : {
-      "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often, which counts Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key 1."
+    "early" : {
+      "comment" : "A finish date's start, as in “early to mid-December”."
+    },
+    "early %@" : {
+      "comment" : "A finish date in the first ten days of a month."
     },
     "Easy" : {
       "comment" : "A rating, Anki's fourth button, as the Cards window's review log shows it: Lucas knew the card at once. Anki's own name for it, “Fácil” in Spanish."
@@ -1863,6 +1966,9 @@
     "Entry" : {
       "comment" : "For VoiceOver, the Cards window's chart: an entry of the review log, by its place in it."
     },
+    "esc" : {
+      "comment" : "The Esc key's name, next to the button it presses."
+    },
     "Every card" : {
       "comment" : "Settings, under Sync: the choice that syncs every card."
     },
@@ -1892,6 +1998,10 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "Ficha couldn't read “%@”. Check that the file is still there and that you can open it, and try again." : {
+      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
+      "extractionState" : "manual"
+    },
     "Ficha couldn't read or change its Backups folder. Check that the disk has room and try again, and if it keeps happening, report it." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
@@ -1912,15 +2022,11 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "Ficha couldn't read the lines at the top of the pasted text that start with #. Fix them or take them out, and paste again." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
     "Ficha couldn't read the lines at the top of “%@” that start with #. Fix them or take them out, and try again." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "Ficha couldn't read “%@”. Check that the file is still there and that you can open it, and try again." : {
+    "Ficha couldn't read the lines at the top of the pasted text that start with #. Fix them or take them out, and paste again." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
@@ -1951,11 +2057,11 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "Ficha's Decks" : {
-      "comment" : "A section of the Cards window's sidebar, after Your Decks: the decks that come with Ficha, which the user hasn't added."
-    },
     "Ficha's decks" : {
       "comment" : "The name of the Welcome page's group of the folders of Ficha's decks, or of one folder's decks, which VoiceOver reads."
+    },
+    "Ficha's Decks" : {
+      "comment" : "A section of the Cards window's sidebar, after Your Decks: the decks that come with Ficha, which the user hasn't added."
     },
     "Find" : {
       "comment" : "A hidden button of the Cards window: ⌘F, which goes to the search field."
@@ -1975,14 +2081,14 @@
     "Flag “%@”" : {
       "comment" : "The title of the Cards window's sheet that flags a card, with the card's front."
     },
-    "Flagged" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nIn Statistics' list, under Back: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
-    },
     "Flag…" : {
       "comment" : "A button of the Cards window that flags the card, asking for a note on what to fix.\nAn item of the review panel's ⋯ menu, whose key is M: it flags the card the panel shows, asking for a note on what to fix."
     },
     "Flag… (⇧⌘L)" : {
       "comment" : "The tooltip of the Cards window's button that flags the card."
+    },
+    "Flagged" : {
+      "comment" : "In Statistics' list, under Back: the card is flagged, out of the user's reviews until they fix it.\nIn the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
     },
     "Flip" : {
 
@@ -1998,6 +2104,29 @@
     },
     "Forgot" : {
       "comment" : "Statistics' list of every card: the column of how many of its answers were Forgot, after the first.\nThe review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
+    },
+    "forgot %lld×" : {
+      "comment" : "In Statistics, beside a card's name under Hardest cards: how many times the user forgot it, like “forgot 6×”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "forgot once"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "forgot %lld×"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Forgot → back in %lld days" : {
       "comment" : "The Welcome page's step on the answers: Forgot brings the card back in days.",
@@ -2258,6 +2387,121 @@
     "Got it" : {
       "comment" : "The review panel's button, once a card is turned over, for a card the user remembered: it records Anki's Good. Its keys are Space and 3."
     },
+    "Got it → back in %lld days" : {
+      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in days.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in a day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Got it → back in %lld hours" : {
+      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in hours.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in an hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in %lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Got it → back in %lld minutes" : {
+      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in minutes.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in a minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in %lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Got it → back in %lld months" : {
+      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in months.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in a month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in %lld months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Got it → back in %lld years" : {
+      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in years.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in a year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Got it → back in %lld years"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Got it again → in %lld days" : {
       "comment" : "The Welcome page's step on the answers: a second Got it brings the card back in days.",
       "localizations" : {
@@ -2376,126 +2620,23 @@
     "Got it sends a card further each time. Forgot brings it back soon. Kind of, a bit sooner than Got it." : {
       "comment" : "On the Welcome page's step on what each answer does, under its drawing: what the review panel's three buttons do."
     },
-    "Got it → back in %lld days" : {
-      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in days.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in a day"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in %lld days"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Got it → back in %lld hours" : {
-      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in hours.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in an hour"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in %lld hours"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Got it → back in %lld minutes" : {
-      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in minutes.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in a minute"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in %lld minutes"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Got it → back in %lld months" : {
-      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in months.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in a month"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in %lld months"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Got it → back in %lld years" : {
-      "comment" : "The Welcome page's step on the answers: Got it on a new card brings it back in years.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in a year"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Got it → back in %lld years"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Gray" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
     "Green" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
+    },
+    "grid.due" : {
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is due.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Due"
+          }
+        }
+      }
     },
     "Hard" : {
       "comment" : "A rating, Anki's second button, as the Cards window's review log shows it: Lucas knew the card with effort. Anki's own name for it, “Difícil” in Spanish."
@@ -2515,14 +2656,14 @@
     "Held back by a video" : {
       "comment" : "In Diagnostics: an app kept the display awake."
     },
-    "Hold Back Appearances" : {
-      "comment" : "The name of the app's filter in a Focus, in System Settings."
-    },
     "Hold appearances back during" : {
 
     },
     "Hold back appearances" : {
       "comment" : "The switch in the app's filter in a Focus, in System Settings."
+    },
+    "Hold Back Appearances" : {
+      "comment" : "The name of the app's filter in a Focus, in System Settings."
     },
     "Holding appearances back" : {
       "comment" : "In Diagnostics: what Ficha's Focus filter says."
@@ -2541,6 +2682,12 @@
     },
     "How sure you want to be of a card when it comes back. Higher means more reviews" : {
       "comment" : "Settings, in Advanced: under Desired retention, above its range, what it does, as Anki's manual says it."
+    },
+    "iCloud is full" : {
+      "comment" : "A menu item while iCloud is full, which opens Settings' Sync tab, where it says changes wait until there's room."
+    },
+    "iCloud is full: your changes wait until you free up space" : {
+      "comment" : "Settings, under Sync: iCloud refused what this Mac sent, for lack of room."
     },
     "Idle for" : {
       "comment" : "Settings, in the Panel tab: how long Lucas must be idle before the review panel takes the keyboard, in the \"Once you're idle\" focus mode."
@@ -2672,6 +2819,12 @@
     "Last synced %@" : {
       "comment" : "Settings, under Sync: when this Mac last synced, with the date and time."
     },
+    "late" : {
+      "comment" : "A finish date's start, a month's last third, before “to”."
+    },
+    "late %@" : {
+      "comment" : "A finish date from the day 21 of a month on."
+    },
     "Later" : {
       "comment" : "A button of the Welcome page's last step, Shall we begin?: closes the page, and the deck's first card comes on its own."
     },
@@ -2757,6 +2910,29 @@
         }
       }
     },
+    "macOS didn't let %@ start at login (%@). Try again, or add it in System Settings > General > Login Items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS didn't let %1$@ start at login (%2$@). Try again, or add it in System Settings > General > Login Items."
+          }
+        }
+      }
+    },
+    "macOS didn't stop %@ from starting at login (%@). Try again, or remove it in System Settings > General > Login Items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS didn't stop %1$@ from starting at login (%2$@). Try again, or remove it in System Settings > General > Login Items."
+          }
+        }
+      }
+    },
+    "macOS gave no folder for the App Group %@, which holds your cards. Quit the app and open it again, and if it keeps happening, report it." : {
+      "comment" : "An alert at launch, and in the widget, under that it can't read the cards. The value is the App Group's identifier, such as ABCDE12345.com.lucastkacz.ficha, which stays as it is."
+    },
     "Make my own deck" : {
       "comment" : "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
     },
@@ -2824,6 +3000,12 @@
     },
     "Microphone" : {
       "comment" : "A detector in Diagnostics: the microphones in use."
+    },
+    "mid" : {
+      "comment" : "A finish date's start, as in “mid to late December”."
+    },
+    "mid-%@" : {
+      "comment" : "A finish date in the days 11 to 20 of a month."
     },
     "Mono" : {
       "comment" : "In the card form's and the editor's font menu: the system's monospaced font."
@@ -2896,13 +3078,16 @@
       "comment" : "Settings: the review panel never takes the keyboard on its own."
     },
     "New" : {
-      "comment" : "In the Cards window: a card that hasn't had its first review yet, or its back-first way, when it goes both ways.\nIn Statistics' list, under Back: the card hasn't had its first review yet, and waits its turn in the queue."
+      "comment" : "In Statistics' list, under Back: the card hasn't had its first review yet, and waits its turn in the queue.\nIn the Cards window: a card that hasn't had its first review yet, or its back-first way, when it goes both ways."
     },
     "New Card" : {
       "comment" : "A button in the Cards window while the user has no cards.\nA button where the Cards window lists a deck's or a folder's cards, while it has none: it opens the card form on that deck, or on the folder's first.\nA hidden button of the Cards window: ⌘N, which opens the card form.\nThe Cards window's toolbar button that opens the card form.\nThe title of the Cards window's card form."
     },
     "New Card (⌘N)" : {
       "comment" : "The tooltip of the Cards window's toolbar button that opens the card form."
+    },
+    "New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck." : {
+      "comment" : "Settings, under Up next, in the Pace tab: below the queue of decks."
     },
     "New Deck" : {
       "comment" : "The title of the Cards window's sheet that names a new deck, after New Deck…, or of the Change Deck sheet while it names one."
@@ -2919,9 +3104,6 @@
     "New Folder…" : {
       "comment" : "A button at the foot of the Cards window's sidebar, beside New Deck…, a folder with a plus: it asks for a new folder's name and its first deck's, and OK makes the deck in the folder.\nAn item of the menu of the Your Decks title in the Cards window's sidebar: it asks for a new folder's name and its first deck's, and OK makes the deck in the folder."
     },
-    "New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck." : {
-      "comment" : "Settings, under Up next, in the Pace tab: below the queue of decks."
-    },
     "New to me" : {
       "comment" : "The review panel's Forgot button on a new card's first turn, for a card the user hadn't met before: it records Anki's Again. Its key is 1."
     },
@@ -2933,18 +3115,6 @@
     },
     "Next" : {
       "comment" : "A button of the Welcome page: on to its next step."
-    },
-    "Next card around %@" : {
-      "comment" : "The menu's line at its top while no card waits: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM”."
-    },
-    "Next card around %@." : {
-      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. Around, since a meeting or a full-screen app can hold it back."
-    },
-    "Next day starts at" : {
-      "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
-    },
-    "Next in the queue: %@. Its first card comes with the next new one." : {
-      "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."
     },
     "Next · %lld cards to meet" : {
       "comment" : "Settings, under Up next, in the Pace tab: below the name of a deck that waits its turn, how many of its new cards are still to meet.",
@@ -3005,14 +3175,23 @@
     "Next · on track for %@" : {
       "comment" : "Under the name of a deck that waits its turn in the queue of new cards, in the Cards window's sidebar: when its cards will all be met."
     },
-    "No Color" : {
-      "comment" : "The card form's and the editor's button that takes the text's color off."
+    "Next card around %@" : {
+      "comment" : "The menu's line at its top while no card waits: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM”."
+    },
+    "Next card around %@." : {
+      "comment" : "At the review panel's end, once it went through its cards, as its title or under See more?: about when the next card comes, before Ficha's day ends, like “Next card around 4:40 PM.”. Around, since a meeting or a full-screen app can hold it back."
+    },
+    "Next day starts at" : {
+      "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
+    },
+    "Next in the queue: %@. Its first card comes with the next new one." : {
+      "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."
+    },
+    "Next Year" : {
+      "comment" : "What VoiceOver names the button after the year over Statistics' calendar."
     },
     "No appearance yet." : {
 
-    },
-    "No card chosen" : {
-      "comment" : "Statistics, beside Hardest cards or Show All's list, in place of a card shown whole, while the user hasn't chosen one."
     },
     "No card selected" : {
 
@@ -3038,6 +3217,9 @@
     "No cards yet" : {
       "comment" : "Under a deck's name in the Cards window's sidebar, or in How fast?: the deck has no card."
     },
+    "No Color" : {
+      "comment" : "The card form's and the editor's button that takes the text's color off."
+    },
     "No deck waits for new cards." : {
       "comment" : "Settings, under How fast?, in the Pace tab: no deck in the queue has new cards."
     },
@@ -3053,11 +3235,11 @@
     "No limit" : {
       "comment" : "Settings: a setting at its most, with no limit: the reviews a day, under Interruptions, so every due card comes the day it's due; or the longest interval, under Advanced, so a card may wait as long as it takes."
     },
-    "No line of the pasted text has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and paste again." : {
+    "No line of “%@” has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and try again." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
-    "No line of “%@” has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and try again." : {
+    "No line of the pasted text has a front and a back. Put a card on each line, its front and its back separated by a tab, a comma or a semicolon, and paste again." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
@@ -3070,9 +3252,6 @@
     "None yet" : {
       "comment" : "Settings, under Backups: no backup was saved yet."
     },
-    "Not Now" : {
-      "comment" : "A button of the Welcome page: the app doesn't open at login."
-    },
     "Not holding appearances back" : {
       "comment" : "In Diagnostics: what Ficha's Focus filter says."
     },
@@ -3084,6 +3263,9 @@
     },
     "Not measured: you answered from a card notification." : {
       "comment" : "The tooltip of the dash in place of the seconds in the Cards window's review log."
+    },
+    "Not Now" : {
+      "comment" : "A button of the Welcome page: the app doesn't open at login."
     },
     "Not synced yet" : {
       "comment" : "Settings, under Sync: sync is on, and this Mac hasn't synced yet, or not since the app's data was deleted from iCloud."
@@ -3099,6 +3281,9 @@
     },
     "Nothing waits in the queue. Another of Ficha's decks?" : {
       "comment" : "In the review panel, under the decks it met in full: no deck has new cards, and a button beside it, or under it, adds one of the decks that come with Ficha."
+    },
+    "now" : {
+      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card is due, front first or back first."
     },
     "Now · %lld cards to meet" : {
       "comment" : "Settings, under Up next, in the Pace tab: below the name of the deck new cards come from now, how many of its new cards are still to meet.",
@@ -3159,11 +3344,11 @@
     "Numbered List" : {
       "comment" : "The card form's and the editor's button that makes lines a numbered list, or text again."
     },
-    "OK" : {
-
-    },
     "Offer to flag a card you forget often" : {
       "comment" : "Settings, under Advanced: whether the review panel offers to flag a card the user keeps answering “Forgot”, Anki's Again, to while it's out of its learning and relearning steps, so it gets fixed."
+    },
+    "OK" : {
+
     },
     "On its own" : {
       "comment" : "In Diagnostics: the review panel showed up on its own."
@@ -3209,6 +3394,9 @@
     "Open %@ when you log in?" : {
       "comment" : "The question on the Welcome page. The name is the app's."
     },
+    "Open at Login" : {
+      "comment" : "A button of the Welcome page: the app opens at login."
+    },
     "Open Deck…" : {
       "comment" : "An item of the menu of the Your Decks title in the Cards window's sidebar, on ⌘O, a row at the sidebar's foot, and a button of the window while the user has no cards: it opens an open panel for a deck's .ficha file, and asks how fast new cards come before the deck comes in."
     },
@@ -3217,12 +3405,6 @@
     },
     "Open Login Items" : {
 
-    },
-    "Open at Login" : {
-      "comment" : "A button of the Welcome page: the app opens at login."
-    },
-    "Open in Cards" : {
-      "comment" : "A button under the card Statistics shows whole: it opens the Cards window on the card's deck, with the card selected, to fix it there."
     },
     "Opens the review panel with the cards that are due, as the menu's Review now does." : {
       "comment" : "What the app's Review Now action does, in the Shortcuts app."
@@ -3255,14 +3437,17 @@
     "Photo credits…" : {
       "comment" : "Settings, under General's About: the button that lists the photos of Ficha's decks, each with its author, its license and links to its page and its license."
     },
-    "Pick This Deck" : {
-      "comment" : "The default button of the Welcome page's preview of one of Ficha's decks: picks the deck it shows, back to the decks to pick from."
-    },
     "Pick a category, or make your own deck." : {
       "comment" : "On the Welcome page, under What do you want to remember?, when it offers none of the decks that come with the app: over the tile that makes the user's own deck."
     },
+    "Pick This Deck" : {
+      "comment" : "The default button of the Welcome page's preview of one of Ficha's decks: picks the deck it shows, back to the decks to pick from."
+    },
     "Pick your first deck. The others wait in the Cards window, for whenever you want them." : {
       "comment" : "On the Welcome page, under the name of a folder of the decks that come with the app, over its decks, to pick one from."
+    },
+    "Play or Stop Sound" : {
+      "comment" : "A hidden button of the review panel: R, which plays the sound of the side that shows, or stops the one that plays."
     },
     "Play Sound" : {
       "comment" : "The button that plays the sound on a side of a card.\nThe tooltip of the button that plays the sound on a card's side."
@@ -3270,14 +3455,26 @@
     "Play Sound (r)" : {
       "comment" : "The tooltip of the review panel's button that plays the sound on a card's side, with its key."
     },
-    "Play or Stop Sound" : {
-      "comment" : "A hidden button of the review panel: R, which plays the sound of the side that shows, or stops the one that plays."
-    },
     "Preview %@" : {
       "comment" : "What VoiceOver reads for the Preview… button on a tile of one of Ficha's decks on the Welcome page, with the deck's name."
     },
     "Preview…" : {
       "comment" : "A button on a tile of one of Ficha's decks on the Welcome page: shows all the deck's cards in the page, without picking or adding it."
+    },
+    "preview.done" : {
+      "comment" : "A button of the Welcome page's preview of one of Ficha's decks, on Esc: back to the decks to pick from, with the pick as it was.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Previous Year" : {
+      "comment" : "What VoiceOver names the button before the year over Statistics' calendar."
     },
     "Privacy Policy" : {
 
@@ -3338,6 +3535,9 @@
     "Remembered: no answer to count yet" : {
       "comment" : "What VoiceOver says of Statistics' third number, a dash, while no answer to a card already met counts for the share remembered."
     },
+    "Remove from This Deck" : {
+      "comment" : "A button of the Cards window that takes the selected cards out of the deck the sidebar shows, each staying in its other decks."
+    },
     "Remove Image" : {
       "comment" : "The button that removes the image on a side of a card."
     },
@@ -3353,14 +3553,11 @@
     "Remove Step %lld" : {
       "comment" : "Settings, under Advanced: removes a learning or relearning step."
     },
-    "Remove from This Deck" : {
-      "comment" : "A button of the Cards window that takes the selected cards out of the deck the sidebar shows, each staying in its other decks."
+    "Rename “%@”" : {
+      "comment" : "The title of the Cards window's sheet that renames a deck, with the deck's whole name."
     },
     "Rename the folder “%@”" : {
       "comment" : "The title of the Cards window's sheet that renames a folder, with the folder's name."
-    },
-    "Rename “%@”" : {
-      "comment" : "The title of the Cards window's sheet that renames a deck, with the deck's whole name."
     },
     "Rename…" : {
       "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the deck's whole name, which can put it in a folder too.\nAn item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it asks for the folder's new name, which its decks move to."
@@ -3383,14 +3580,14 @@
     "Review" : {
       "comment" : "The review panel's window title, which doesn't show: the panel has no title bar."
     },
-    "Review Now" : {
-      "comment" : "The name of the app's action in the Shortcuts app and Spotlight."
-    },
     "Review ahead" : {
       "comment" : "A button that brings the cards closest to being due, to review them now."
     },
     "Review now" : {
 
+    },
+    "Review Now" : {
+      "comment" : "The name of the app's action in the Shortcuts app and Spotlight."
     },
     "Review now (%lld due)" : {
 
@@ -3460,20 +3657,14 @@
     "Serif" : {
       "comment" : "In the card form's and the editor's font menu: the system's serif font."
     },
-    "Set Aside" : {
-      "comment" : "A button beside the Actions menu above a deck's cards in the Cards window, as the deck's menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.\nA button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
-    },
-    "Set Aside (⌘E)" : {
-      "comment" : "The tooltip of the Cards window's button that sets the cards aside."
+    "set aside" : {
+      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its decks. Lowercase, like “now”."
     },
     "Set aside" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nIn Statistics' list, under Back: the card is set aside, on its own or with its decks, out of the user's reviews until it's put back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
+      "comment" : "In Statistics' list, under Back: the card is set aside, on its own or with its decks, out of the user's reviews until it's put back.\nIn the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
     },
-    "Set aside on %@" : {
-      "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
-    },
-    "Set aside with %@" : {
-      "comment" : "In the Cards window's detail: the card is out of Lucas's reviews for now, since its decks, every one it's in, are set aside, by their whole names, like “Set aside with Historia › Roma”."
+    "Set Aside" : {
+      "comment" : "A button beside the Actions menu above a deck's cards in the Cards window, as the deck's menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.\nA button of the Cards window that sets the selected cards aside, until Lucas puts them back.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid, ticked while the deck is set aside: its cards are out of Lucas's reviews for now.\nAn item of the review panel's ⋯ menu, whose key is E: it sets aside the card the panel shows, which shows up no more until the user puts it back in the Cards window."
     },
     "Set aside · %lld of %lld met" : {
       "comment" : "Under a set-aside deck's name in the Cards window's sidebar: how many of its cards are met.",
@@ -3485,6 +3676,15 @@
           }
         }
       }
+    },
+    "Set Aside (⌘E)" : {
+      "comment" : "The tooltip of the Cards window's button that sets the cards aside."
+    },
+    "Set aside on %@" : {
+      "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
+    },
+    "Set aside with %@" : {
+      "comment" : "In the Cards window's detail: the card is out of Lucas's reviews for now, since its decks, every one it's in, are set aside, by their whole names, like “Set aside with Historia › Roma”."
     },
     "Set aside. Ficha doesn't show these cards. Their progress is kept." : {
       "comment" : "A line above a deck's cards in the Cards window, while the deck is set aside: its cards are out of the user's reviews, and keep their progress until the user puts the deck back."
@@ -3499,7 +3699,7 @@
       "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens macOS's Share menu with the deck's .ficha file, which ends in Save to File…."
     },
     "Show All" : {
-      "comment" : "A button of Statistics, beside Hardest cards: it shows the list of every card of what's picked, with their numbers, in the window's place."
+      "comment" : "A button of Statistics, beside Hardest cards: it shows the list of every card of what's picked, with their numbers, in place of the calendar and Hardest cards."
     },
     "Show Card" : {
       "comment" : "In the Cards window's card form: closes it and selects the card the front repeats."
@@ -3507,14 +3707,14 @@
     "Show Card (⌘R)" : {
       "comment" : "The tooltip of the card form's button that shows the card the front repeats."
     },
-    "Show Me a Card" : {
-      "comment" : "The default button of the Welcome page's last step, Shall we begin?: closes the page and opens the review panel on the first card of the deck the page added."
-    },
     "Show how many cards are due in the menu bar" : {
       "comment" : "Settings, in General: whether the menu bar shows how many cards are due beside the icon."
     },
     "Show in Finder" : {
       "comment" : "Settings, under Backups: shows the Backups folder in Finder."
+    },
+    "Show Me a Card" : {
+      "comment" : "The default button of the Welcome page's last step, Shall we begin?: closes the page and opens the review panel on the first card of the deck the page added."
     },
     "Size" : {
       "comment" : "A row of Settings, in General, that picks the app's one size, from 80% to 200%: its text, rows and cards in every window.\nSettings, under Backups: the column of what each copy weighs."
@@ -3543,6 +3743,9 @@
     "Sounds they share: %@" : {
       "comment" : "Settings, under Backups, below how many copies there are: what the sounds on their cards weigh, each kept once for all the copies."
     },
+    "space" : {
+      "comment" : "The Space key's name, next to the button it presses."
+    },
     "Stability" : {
       "comment" : "In the Cards window's detail, as Anki's Card Info says it: FSRS's stability, how many days it takes the chance of remembering the card to fall to 90%."
     },
@@ -3559,13 +3762,10 @@
       "comment" : "Settings, under Interruptions: the button under the bar of the app's day that starts the day at the hour the active hours end at, as Advanced's Next day starts at does."
     },
     "Statistics" : {
-      "comment" : "Statistics' title."
-    },
-    "Statistics of" : {
-      "comment" : "The label of Statistics' pop-up, which VoiceOver says: whose numbers the window shows, all decks or one."
+      "comment" : "A button above a deck's or a folder's cards in the Cards window, tinted green: it turns the window's switch to Statistics on that deck or folder, and back to Cards while it's there.\nA hidden button of the Cards window: ⌘2, which turns its switch to Statistics.\nThe second segment of the Cards window's switch, in its toolbar: Statistics of what the sidebar chose."
     },
     "Statistics…" : {
-      "comment" : "A menu item that opens Statistics, with the numbers of the user's answers, in all decks or one.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens Statistics on the deck, with the numbers of its cards' answers."
+      "comment" : "A menu item that opens the Cards window on Statistics, the numbers of the user's answers, in all decks.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it turns the window's switch to Statistics on the deck, with the numbers of its cards' answers, or back to Cards while it's there.\nAn item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it turns the window's switch to Statistics on the folder, with the numbers of its decks' cards, or back to Cards while it's there."
     },
     "Steady" : {
       "comment" : "A pace in How fast? and in Settings' Pace tab, the one Ficha starts at: 2 new cards a day."
@@ -3738,13 +3938,7 @@
       "comment" : "On the Welcome page, under What do you want to remember? and over the folders of the decks that come with the app, which it calls categories, while it offers one of those decks. The name is the app's."
     },
     "These fill in as you answer cards." : {
-      "comment" : "A line under Statistics' four numbers while what its pop-up picked, all decks or one, has no answer yet, so each number is zero."
-    },
-    "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends all your cards to your iCloud." : {
-      "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends every card."
-    },
-    "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends the cards in the decks you choose to your iCloud." : {
-      "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends the cards in ticked decks."
+      "comment" : "A line under Statistics' four numbers while what the sidebar picked, all decks, a folder or a deck, has no answer yet, so each number is zero."
     },
     "This build isn't signed with its App Group, whose folder holds its cards. Install Ficha from TestFlight, or build Ficha Dev with make run, with your team's ID in iPhone/Local.xcconfig, as docs/development.md says." : {
       "comment" : "An alert at launch, which only a build made by hand without the developer's team shows. TestFlight is Apple's app, make run a command, iPhone/Local.xcconfig a file and docs/development.md a document, whose names stay as they are."
@@ -3756,8 +3950,17 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends all your cards to your iCloud." : {
+      "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends every card."
+    },
+    "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends the cards in the decks you choose to your iCloud." : {
+      "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends the cards in ticked decks."
+    },
     "Title" : {
       "comment" : "In the card form's and the editor's size menu: the largest text."
+    },
+    "today" : {
+      "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “on track for today”."
     },
     "Today's %lld are done." : {
       "comment" : "The review panel's title when review now brings no card, since the user had all of today's reviews a day, with how many those are.",
@@ -3781,6 +3984,9 @@
           }
         }
       }
+    },
+    "tomorrow" : {
+      "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “all met by tomorrow”."
     },
     "Turn Off Both Ways" : {
       "comment" : "A button of the Cards window that has the selected cards reviewed front first only, no longer back first too."
@@ -3823,11 +4029,62 @@
     "Videos" : {
 
     },
+    "View" : {
+      "comment" : "What VoiceOver names the Cards window's switch, Cards or Statistics, in its toolbar."
+    },
     "Way" : {
       "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own."
     },
     "Welcome to %@" : {
       "comment" : "The title of the Welcome page's first step, under its animation. The name is the app's."
+    },
+    "welcome.answers.back" : {
+      "comment" : "A button of the Welcome page's step on what each answer does: to the first step.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "welcome.answers.now" : {
+      "comment" : "On the Welcome page's step on what each answer does: the line of time's first stop.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "now"
+          }
+        }
+      }
+    },
+    "welcome.back" : {
+      "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "welcome.folder.back" : {
+      "comment" : "A button of the Welcome page's decks of one folder of Ficha's decks: back to the folders, with nothing picked.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        }
+      }
     },
     "What do you want to remember?" : {
       "comment" : "On the Welcome page, over the folders of Ficha's decks to pick from, and Make my own deck."
@@ -3918,277 +4175,20 @@
     "You've met them all: %@" : {
       "comment" : "In the review panel, once it went through its cards, for each deck whose last new card an answer in it met, with the deck's emoji and name."
     },
-    "Your Decks" : {
-      "comment" : "A section of the Cards window's sidebar: the user's decks, in folders or in none."
-    },
     "Your answer sets when a card comes back" : {
       "comment" : "The title of the Welcome page's step on what each of the review panel's answers does."
     },
     "Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups." : {
       "comment" : "Settings, under Sync, below the switch: what sync does."
     },
+    "Your Decks" : {
+      "comment" : "A section of the Cards window's sidebar: the user's decks, in folders or in none."
+    },
     "Your first card from %@ is ready." : {
       "comment" : "On the Welcome page's last step, under Shall we begin?. The name is the deck's, one of Ficha's decks, which the page just added."
     },
     "Your hours pass the start of %@'s day." : {
       "comment" : "Settings, under Interruptions, with the app's name: under the bar of the app's day, when the active hours hold the hour it starts at, so the bar shows them split at its ends."
-    },
-    "all met %@" : {
-      "comment" : "In How fast?, beside a pace: when the deck's new cards are all met, starting with today."
-    },
-    "all met by %@" : {
-      "comment" : "In How fast?, beside a pace: when the deck's new cards are all met, as a day or a month."
-    },
-    "both-ways.label" : {
-      "comment" : "In the Cards window's card form and card editor, the label of the Both ways checkbox's row.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Review"
-          }
-        }
-      }
-    },
-    "color.none" : {
-      "comment" : "The first item of the Color submenu of a deck's menu: no color.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "None"
-          }
-        }
-      }
-    },
-    "deletion.next-sentence" : {
-      "comment" : "A sentence of the Cards window's question before it deletes a deck, after the one before it: with what the language writes between two sentences, a space in English.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : " %@"
-          }
-        }
-      }
-    },
-    "early" : {
-      "comment" : "A finish date's start, as in “early to mid-December”."
-    },
-    "early %@" : {
-      "comment" : "A finish date in the first ten days of a month."
-    },
-    "esc" : {
-      "comment" : "The Esc key's name, next to the button it presses."
-    },
-    "forgot %lld×" : {
-      "comment" : "In Statistics, beside a card's name under Hardest cards: how many times the user forgot it, like “forgot 6×”.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "forgot once"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "forgot %lld×"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "grid.due" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is due.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Due"
-          }
-        }
-      }
-    },
-    "iCloud is full" : {
-      "comment" : "A menu item while iCloud is full, which opens Settings' Sync tab, where it says changes wait until there's room."
-    },
-    "iCloud is full: your changes wait until you free up space" : {
-      "comment" : "Settings, under Sync: iCloud refused what this Mac sent, for lack of room."
-    },
-    "late" : {
-      "comment" : "A finish date's start, a month's last third, before “to”."
-    },
-    "late %@" : {
-      "comment" : "A finish date from the day 21 of a month on."
-    },
-    "macOS didn't let %@ start at login (%@). Try again, or add it in System Settings > General > Login Items." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "macOS didn't let %1$@ start at login (%2$@). Try again, or add it in System Settings > General > Login Items."
-          }
-        }
-      }
-    },
-    "macOS didn't stop %@ from starting at login (%@). Try again, or remove it in System Settings > General > Login Items." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "macOS didn't stop %1$@ from starting at login (%2$@). Try again, or remove it in System Settings > General > Login Items."
-          }
-        }
-      }
-    },
-    "macOS gave no folder for the App Group %@, which holds your cards. Quit the app and open it again, and if it keeps happening, report it." : {
-      "comment" : "An alert at launch, and in the widget, under that it can't read the cards. The value is the App Group's identifier, such as ABCDE12345.com.lucastkacz.ficha, which stays as it is."
-    },
-    "mid" : {
-      "comment" : "A finish date's start, as in “mid to late December”."
-    },
-    "mid-%@" : {
-      "comment" : "A finish date in the days 11 to 20 of a month."
-    },
-    "now" : {
-      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card is due, front first or back first."
-    },
-    "preview.done" : {
-      "comment" : "A button of the Welcome page's preview of one of Ficha's decks, on Esc: back to the decks to pick from, with the pick as it was.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Done"
-          }
-        }
-      }
-    },
-    "set aside" : {
-      "comment" : "In the Cards window's detail's Due and Back-first due rows: the card won't show up, since it's set aside, on its own or with its decks. Lowercase, like “now”."
-    },
-    "space" : {
-      "comment" : "The Space key's name, next to the button it presses."
-    },
-    "today" : {
-      "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “on track for today”."
-    },
-    "tomorrow" : {
-      "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “all met by tomorrow”."
-    },
-    "welcome.answers.back" : {
-      "comment" : "A button of the Welcome page's step on what each answer does: to the first step.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Back"
-          }
-        }
-      }
-    },
-    "welcome.answers.now" : {
-      "comment" : "On the Welcome page's step on what each answer does: the line of time's first stop.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "now"
-          }
-        }
-      }
-    },
-    "welcome.back" : {
-      "comment" : "A button of the Welcome page's How fast?: back to the decks to pick from.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Back"
-          }
-        }
-      }
-    },
-    "welcome.folder.back" : {
-      "comment" : "A button of the Welcome page's decks of one folder of Ficha's decks: back to the folders, with nothing picked.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Back"
-          }
-        }
-      }
-    },
-    "—" : {
-      "comment" : "In the Cards window's review log, in place of the seconds Lucas took, when nothing measured them.",
-      "shouldTranslate" : false
-    },
-    "“%@”" : {
-      "comment" : "A name in a message of an error of Ficha's engine, EngineError, which the app and the widget show, in the quotes the language's messages put around one name, like “Historia”: each name of a list of decks or files a message gives, like “Historia” and “Roma”, shows so. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks it's here.",
-      "extractionState" : "manual"
-    },
-    "“%@” can't go inside itself, or inside a tag inside it, so nothing changed. Pick a tag outside it." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” can't name a folder, since a folder holds decks and no other folder, so nothing changed. Write a name without “::”." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” has more than one level past its folder, so nothing changed. Rename it first, then take it out of the folder." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” holds no sound Ficha can read. Give a sound or a video with sound as a side's sound instead, such as an MP3, an M4A or a MOV, and a picture as its image." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” holds no text. Choose a file with a card on each line, its front and its back separated by a tab, a comma or a semicolon." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” is Default's name, and Default holds the cards no other deck does, so nothing changed. To move cards there, pick Default; to make a deck, write another name." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” is one of the types Ficha comes with, so nothing changed. Pick that type, or write another name." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” isn't an image Ficha can read. Give a picture as a side's image instead, such as a JPEG or a PNG, and a sound as its sound." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” isn't an image or a sound Ficha can read. Give a picture instead, such as a JPEG or a PNG, or a sound or a video with sound, such as an MP3, an M4A or a MOV." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” isn't pinned, maybe since another of your devices unpinned it, so nothing moved. Pin it first." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "“%@” isn't saved as UTF-8 text, which Ficha reads. In Excel, save it as CSV UTF-8 (Comma delimited); in Numbers or another app, export it as CSV in Unicode (UTF-8). Then import that file." : {
-      "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
-      "extractionState" : "manual"
-    },
-    "⌘O" : {
-      "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
     }
   },
   "version" : "1.0"
