@@ -181,11 +181,11 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
     let card: Card
     @Environment(\.appSize) private var appSize
     @Environment(\.layoutDirection) private var layoutDirection
-    /// The card's width as a drag of the divider started, until it ends.
-    @State private var widthAtDragStart: Double?
 
     /// How wide the divider takes the pointer, at every size.
     private static var dividerHitWidth: CGFloat { 9 }
+    /// How wide the divider's line is, which the two don't share.
+    private static var dividerWidth: CGFloat { 1 }
     /// How much VoiceOver's adjustment widens or narrows the card, at 100%.
     private static var adjustment: Double { 20 }
 
@@ -197,14 +197,15 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let room = Double(proxy.size.width)
+            let room = Double(proxy.size.width - Self.dividerWidth)
             let width = state.statisticsCardWidth(in: room, at: appSize)
+            let frame = proxy.frame(in: .global)
             HStack(alignment: .top, spacing: 0) {
                 beside
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 Divider()
                     .overlay {
-                        handle(width: width, room: room)
+                        handle(width: width, room: room, frame: frame)
                     }
                     .zIndex(1)
                 card
@@ -215,13 +216,14 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
     }
 
     /// Where the divider takes the pointer: wider than its line, for a drag,
-    /// with the pointer a split view's divider shows.
-    private func handle(width: Double, room: Double) -> some View {
+    /// with the pointer a split view's divider shows, in a view whose frame
+    /// in the window is `frame`.
+    private func handle(width: Double, room: Double, frame: CGRect) -> some View {
         Color.clear
             .frame(width: Self.dividerHitWidth)
             .contentShape(Rectangle())
             .pointerStyle(.columnResize)
-            .gesture(drag(from: width, in: room))
+            .gesture(drag(in: room, frame: frame))
             .accessibilityElement()
             .accessibilityLabel(
                 Text(
@@ -231,6 +233,7 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
                         narrows the card's place.
                         """)
             )
+            .accessibilityValue(Text(room > 0 ? width / room : 0, format: .percent.precision(.fractionLength(0))))
             .accessibilityAdjustableAction { direction in
                 let step = appSize.scaled(Self.adjustment)
                 switch direction {
@@ -241,23 +244,19 @@ private struct BesideTheCard<Beside: View, Card: View>: View {
             }
     }
 
-    /// The divider's drag, which gives the card the width it had as the drag
-    /// started, widened by how far the drag went toward the leading side.
-    /// The drag is read in the window's space, which stays still as the
-    /// divider moves; that space keeps the screen's sides, so a drag to the
-    /// left widens the card at the right, and the other way round in a
+    /// The divider's drag, which gives the card the width from the pointer
+    /// to the trailing edge of the view, whose frame in the window is
+    /// `frame`, so the divider follows the pointer, with nothing to keep
+    /// between a drag's moves. The drag is read in the window's space, which
+    /// stays still as the divider moves; that space keeps the screen's
+    /// sides, so the trailing edge is its right one, and its left one in a
     /// right-to-left layout.
-    private func drag(from width: Double, in room: Double) -> some Gesture {
+    private func drag(in room: Double, frame: CGRect) -> some Gesture {
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { drag in
-                let start = widthAtDragStart ?? width
-                widthAtDragStart = start
-                let distance = Double(drag.translation.width)
-                let towardLeading = layoutDirection == .leftToRight ? -distance : distance
-                state.giveStatisticsCardWidth(start + towardLeading, in: room, at: appSize)
-            }
-            .onEnded { _ in
-                widthAtDragStart = nil
+                let x = drag.location.x
+                let width = layoutDirection == .leftToRight ? frame.maxX - x : x - frame.minX
+                state.giveStatisticsCardWidth(Double(width), in: room, at: appSize)
             }
     }
 }

@@ -955,6 +955,32 @@ struct StatisticsTests {
         #expect(roomBack == 500)
     }
 
+    @Test(
+        "beside the list, the card's place leaves it 480 points, so its five columns' headers stay whole",
+        .bug(id: 700))
+    func theListKeepsItsColumns() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openStatistics()
+        window.showAllInStatistics(true)
+
+        window.giveStatisticsCardWidth(800, in: 900, at: .normal)
+
+        #expect(window.statisticsCardWidth(in: 900, at: .normal) == 420)
+    }
+
+    @Test(
+        "a kept width that isn't one, not a number, negative or zero, is left out, and the others stay",
+        .bug(id: 700))
+    func theCardsPlaceLeavesOutWidthsThatArent() {
+        let nan = StatisticsCardPlace(given: [.hardestCards: .nan, .list: 400])
+        let negative = StatisticsCardPlace(given: [.hardestCards: -10, .list: 400])
+        let zero = StatisticsCardPlace(given: [.hardestCards: 0, .list: 400])
+
+        #expect(nan.given == [.list: 400])
+        #expect(negative.given == [.list: 400])
+        #expect(zero.given == [.list: 400])
+    }
+
     @Test("the limits of the chosen card's place grow with the app's size", .bug(id: 700))
     func theCardsPlaceLimitsGrowWithTheSize() throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
@@ -999,7 +1025,7 @@ struct StatisticsTests {
             }
             let width = place.width(beside: neighbor, in: room, at: size)
             let leastCard = size.scaled(260)
-            let leastNeighbor = size.scaled(320)
+            let leastNeighbor = size.scaled(neighbor.leastWidth)
             let label = "room \(room) at \(size.percent)% beside \(neighbor), given \(place.given)"
 
             if room >= leastCard + leastNeighbor {

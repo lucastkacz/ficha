@@ -360,9 +360,10 @@
   .stats-year .stats-day { margin: 0 0 0 auto; font-size: var(--text-callout); color: var(--secondary-label); }
   /* Hardest cards, or Show All's list, beside the card chosen, shown as the Cards view shows one (#683, #688), with the
      divider between them, which drags (#700): the card takes half the width beside Hardest cards and a third beside
-     the list until a drag gives it a width, never under 260 points, nor what's beside it under 320. */
-  .stats-split { --card-w: 50%; display: grid; grid-template-columns: minmax(0, 1fr) 19px clamp(260px, var(--card-w), calc(100% - 339px)); align-items: stretch; }
-  .stats-split.list { --card-w: 33.333%; flex: 1; min-height: 260px; align-items: stretch; }
+     the list until a drag gives it a width, never under 260 points, nor Hardest cards under 320 or the list under 480;
+     where the room holds neither, the card gives way first, down to a third of it. */
+  .stats-split { --card-w: 50%; --least-beside: 339px; display: grid; grid-template-columns: minmax(0, 1fr) 19px max(min(max(260px, var(--card-w)), calc(100% - var(--least-beside))), min(260px, 33.333%)); align-items: stretch; }
+  .stats-split.list { --card-w: 33.333%; --least-beside: 499px; flex: 1; min-height: 260px; align-items: stretch; }
   .stats-split > .divider { align-self: stretch; cursor: col-resize; touch-action: none; background: linear-gradient(var(--separator), var(--separator)) center / 1px 100% no-repeat; }
   .stats .stats-hard { display: flex; flex-direction: column; gap: 8px; }
   .stats .stats-hard header { display: flex; align-items: baseline; justify-content: space-between; }
@@ -2095,7 +2096,8 @@
       const move = (m) => {
         const box = split.getBoundingClientRect();
         const room = box.width - 19;
-        const width = Math.max(Math.min(Math.max(box.right - m.clientX, 260), room - 320), Math.min(260, room / 3));
+        const least = neighbor === 'list' ? 480 : 320;
+        const width = Math.max(Math.min(Math.max(box.right - m.clientX, 260), room - least), Math.min(260, room / 3));
         setCardWidths((widths) => ({ ...widths, [neighbor]: width }));
       };
       const up = () => {
