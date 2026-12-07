@@ -91,13 +91,13 @@ extension CardsWindowState {
     }
 
     /// Opens the window on `view`, as the menu bar's Cards… and Statistics…
-    /// ask, the window opening or already open: Statistics on All Decks, and
-    /// the cards as the switch turns back to them.
+    /// ask, the window opening or already open: Statistics on All Decks and
+    /// this year, and the cards as the switch turns back to them.
     public mutating func openFromMenu(_ view: WindowView) {
         show(view)
-        if view == .statistics {
-            choose(.allDecks)
-        }
+        guard view == .statistics, self.view == .statistics else { return }
+        choose(.allDecks)
+        statistics.showThisYear()
     }
 
     /// Chooses Statistics in the bar above the cards of `group`, a deck or a

@@ -24,7 +24,8 @@ struct StatisticsHardestCards: View {
     /// Moves the choice to the next card, or to the one before when it's
     /// false.
     let moveChoice: (Bool) -> Void
-    /// Shows the list of every card in the window's place.
+    /// Shows the list of every card in place of the numbers, the calendar
+    /// and Hardest cards.
     let showAll: () -> Void
     /// Goes to a card, by its id, in the Cards view, in its deck.
     let open: (Int64) -> Void
@@ -42,7 +43,7 @@ struct StatisticsHardestCards: View {
                         "Show All",
                         comment: """
                             A button of Statistics, beside Hardest cards: it shows the list of every card \
-                            of what's picked, with their numbers, in the window's place.
+                            of what's picked, with their numbers, in place of the calendar and Hardest cards.
                             """
                     )
                     .scaledFont(.body)

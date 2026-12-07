@@ -262,7 +262,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let openWelcomeWindow {
             openWelcomeWindow.bringForwardWithTheApp()
         } else {
-            openCards()
+            // As it was: Cards, or Statistics, whichever its switch shows.
+            cardsWindowMadeIfNeeded()?.open()
         }
         return false
     }

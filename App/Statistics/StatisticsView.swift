@@ -196,15 +196,15 @@ private struct StatisticsNumbersRow: View {
                 Text(
                     "Cards seen",
                     comment: """
-                        In Statistics, under the number of cards answered at least once, in all decks or \
-                        the deck picked.
+                        In Statistics, under the number of cards answered at least once, in all decks, a \
+                        folder or the deck picked.
                         """)
             } spoken: {
                 Text(
                     "\(numbers.cardsSeen) cards seen",
                     comment: """
                         What VoiceOver says of Statistics' first number: the cards answered at least \
-                        once, in all decks or the deck picked.
+                        once, in all decks, a folder or the deck picked.
                         """)
             }
             StatisticsNumberTile {
@@ -213,15 +213,15 @@ private struct StatisticsNumbersRow: View {
                 Text(
                     "Answers",
                     comment: """
-                        In Statistics, under the number of times the user answered a card, in all decks \
-                        or the deck picked.
+                        In Statistics, under the number of times the user answered a card, in all decks, \
+                        a folder or the deck picked.
                         """)
             } spoken: {
                 Text(
                     "\(numbers.reviews) answers",
                     comment: """
                         What VoiceOver says of Statistics' second number: the times the user answered \
-                        a card, in all decks or the deck picked.
+                        a card, in all decks, a folder or the deck picked.
                         """)
             }
             StatisticsNumberTile {
@@ -250,14 +250,14 @@ private struct StatisticsNumbersRow: View {
                     "Days",
                     comment: """
                         In Statistics, under the number of days the user answered a card, by Ficha's \
-                        day, in all decks or the deck picked.
+                        day, in all decks, a folder or the deck picked.
                         """)
             } spoken: {
                 Text(
                     "\(numbers.days) days with an answer",
                     comment: """
                         What VoiceOver says of Statistics' fourth number: the days the user answered a \
-                        card, by Ficha's day, in all decks or the deck picked.
+                        card, by Ficha's day, in all decks, a folder or the deck picked.
                         """)
             }
         }

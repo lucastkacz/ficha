@@ -220,6 +220,30 @@ struct StatisticsTests {
         #expect(consecutive)
     }
 
+    // A region may give a Hebrew, Islamic, Japanese or Buddhist calendar,
+    // whose years and months aren't January to December: the calendar still
+    // shows the Gregorian year, numbered as it is, from the region's first
+    // weekday.
+    @Test(
+        "the calendar's year is the Gregorian one, January to December, whatever calendar the region gives",
+        .bug(id: 686), arguments: [Calendar.Identifier.hebrew, .islamicUmmAlQura, .japanese, .buddhist])
+    func theYearIsGregorianInAnyRegion(identifier: Calendar.Identifier) throws {
+        var regions = Calendar(identifier: identifier)
+        regions.timeZone = calendar.timeZone
+        regions.firstWeekday = 2
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10)))
+
+        let grid = Statistics.reviewCalendar(
+            of: [], cards: [], year: 2026, now: now, calendar: regions, dayStartsAtHour: 4)
+
+        #expect(Statistics.year(ofFichasDayOf: now, calendar: regions, dayStartsAtHour: 4) == 2026)
+        #expect(grid.weeks.count == 53)
+        #expect(grid.weeks.flatMap { $0 }.prefix(3).allSatisfy { $0 == nil })
+        #expect(grid.days.first?.day == (try midnight(of: 1, month: 1, year: 2026)))
+        #expect(grid.days.last?.day == (try midnight(of: 31, month: 12, year: 2026)))
+        #expect(grid.days.count == 365)
+    }
+
     // 2026 from Monday: February 1 is a Sunday, so February's column is the
     // next, which starts on Monday the 2nd; March 1 too, Monday the 2nd.
     @Test(

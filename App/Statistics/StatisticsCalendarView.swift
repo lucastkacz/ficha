@@ -136,7 +136,7 @@ struct StatisticsCalendarView: View {
     /// The year shown, between its two buttons: back a year, off at the year
     /// of the first review, and forward a year, off at this year.
     private func yearSteps(_ year: Int) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: CGFloat(appSize.scaled(8))) {
             Button {
                 stepYear(false)
             } label: {

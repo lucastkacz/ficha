@@ -42,17 +42,21 @@ extension Statistics {
     /// `calendar.firstWeekday`, as the Mac's region settings give it, from
     /// the week that holds January 1 to the one that holds December 31, 53
     /// columns or 54, with no day of another year in them, and a day still
-    /// to come after today's Ficha's day, at `now`, with no review.
+    /// to come after today's Ficha's day, at `now`, with no review. The year
+    /// is the Gregorian calendar's, January to December, whatever calendar
+    /// the Mac's region gives `calendar`, whose time zone and first weekday
+    /// it keeps (`Calendar.gregorianTwin`).
     public static func reviewCalendar(
         of log: [ReviewLogEntry], cards: Set<Int64>, year: Int, now: Date, calendar: Calendar, dayStartsAtHour: Int
     ) -> ReviewCalendar {
+        let calendar = calendar.gregorianTwin
         let today = calendar.calendarDay(ofFichasDayOf: now, startingAt: dayStartsAtHour)
         guard let firstDay = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
             let lastDay = calendar.date(from: DateComponents(year: year, month: 12, day: 31))
         else {
             // Foundation finds both days of any year in the Gregorian
-            // calendar, which the user's region always gives this one.
-            return ReviewCalendar(year: year, weeks: [], today: today)
+            // calendar: were there none, the calendar would be wrong.
+            preconditionFailure("The Gregorian calendar has no January 1 or December 31 in \(year).")
         }
         let days = reviewsByDay(
             of: log, cards: cards, from: firstDay, through: calendar.startOfDay(for: lastDay), calendar: calendar,
@@ -65,11 +69,13 @@ extension Statistics {
             year: year, weeks: weeks, monthStarts: monthStarts(of: weeks, calendar: calendar), today: today)
     }
 
-    /// The calendar year of the Ficha's day `date` is in, by `calendar`, as
-    /// its days start at the hour `dayStartsAtHour`: a review at 2:00 on
-    /// January 1 is in the year before.
+    /// The calendar year of the Ficha's day `date` is in, the Gregorian
+    /// calendar's, in `calendar`'s time zone, as its days start at the hour
+    /// `dayStartsAtHour`: a review at 2:00 on January 1 is in the year
+    /// before.
     public static func year(ofFichasDayOf date: Date, calendar: Calendar, dayStartsAtHour: Int) -> Int {
-        calendar.component(.year, from: calendar.calendarDay(ofFichasDayOf: date, startingAt: dayStartsAtHour))
+        let calendar = calendar.gregorianTwin
+        return calendar.component(.year, from: calendar.calendarDay(ofFichasDayOf: date, startingAt: dayStartsAtHour))
     }
 
     /// The year of the first review of the cards whose ids are `cards` in
@@ -105,6 +111,20 @@ extension Statistics {
 }
 
 extension Calendar {
+    /// The Gregorian calendar with this one's time zone, locale, first
+    /// weekday and least days in a first week, so a region that gives a
+    /// Hebrew, Islamic, Japanese or Buddhist calendar still sees a year from
+    /// January to December, numbered as the Gregorian calendar numbers it.
+    var gregorianTwin: Calendar {
+        guard identifier != .gregorian else { return self }
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = timeZone
+        gregorian.locale = locale
+        gregorian.firstWeekday = firstWeekday
+        gregorian.minimumDaysInFirstWeek = minimumDaysInFirstWeek
+        return gregorian
+    }
+
     /// The start of the calendar day `count` days from the one that starts
     /// at `day`, back when `count` is negative.
     fileprivate func day(_ count: Int, daysFrom day: Date) -> Date {

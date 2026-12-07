@@ -101,7 +101,8 @@ public struct StatisticsState: Sendable {
     /// review log, as last read: the card the user chose shows from them as
     /// the Cards view shows its own, with its actions (#688).
     private(set) var rows: [CardRow] = []
-    /// Whether Show All shows the list of every card in the window's place,
+    /// Whether Show All shows the list of every card in place of the
+    /// numbers, the calendar and Hardest cards,
     /// until its Back goes back to the numbers, the calendar and Hardest
     /// cards.
     public private(set) var showsAll = false
@@ -205,6 +206,12 @@ public struct StatisticsState: Sendable {
     mutating func stepYear(forward: Bool) {
         guard let year, forward ? stepsForward : stepsBack else { return }
         self.year = year + (forward ? 1 : -1)
+        read()
+    }
+
+    /// Shows this year again, as Statistics opens on it, and reads it.
+    mutating func showThisYear() {
+        year = nil
         read()
     }
 
