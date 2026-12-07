@@ -225,37 +225,6 @@ struct ReviewLogPartsTests {
         #expect(work.waysReplayed == 2)
         #expect(work.entriesReplayed == 9)
     }
-
-    // Not a check: the measure #696 asks for before the read changes, the
-    // time a read of a card with 350 entries takes, and a read of the window
-    // that shows it, which a round's log on GitHub's Macs keeps. Tests never
-    // hold a read to a time.
-    @Test(
-        "measure: how long a card's review log of 350 entries takes to read, alone and with the window", .bug(id: 696))
-    func measureTheReadOfA350EntryLog() throws {
-        let serendipia = try newCard("serendipia", in: engine)
-        try engine.logForgotten(serendipia, entries: 350, movingForward: time)
-        var window = openWindow()
-        window.select([serendipia.id])
-        let clock = ContinuousClock()
-
-        let alone = try clock.measure {
-            _ = try engine.reviewLogRows(of: serendipia.id, with: scheduler)
-        }
-        let withTheWindow = clock.measure {
-            window.read(with: scheduler)
-        }
-
-        let inMilliseconds = Duration.UnitsFormatStyle(allowedUnits: [.milliseconds], width: .narrow)
-        FileHandle.standardError.write(
-            Data(
-                """
-                Measure (#696): a review log of 350 entries read in \(alone.formatted(inMilliseconds)); the Cards \
-                window's read showing it in \(withTheWindow.formatted(inMilliseconds)).
-
-                """.utf8))
-        #expect(window.reviewLogPart?.total == 350)
-    }
 }
 
 extension Engine {
