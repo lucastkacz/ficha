@@ -647,10 +647,9 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   check('with no tallest, a picture is what the size asks', pictureHeight(200, Infinity, 900, 1) === 560, pictureHeight(200, Infinity, 900, 1));
 }
 
-// StatisticsTests (FichaCoreTests), #682: each Ficha's day's answers, and
-// the calendar's 12 weeks and green steps.
+// StatisticsTests (FichaCoreTests), #682: each Ficha's day's answers.
 {
-  const { reviewsByDay, reviewCalendar } = E;
+  const { reviewsByDay } = E;
   const card = (log) => ({ reviewLog: log.map(([g, t]) => ({ t, g })) });
   const midnight = (day, month = 9) => new Date(2026, month, day).getTime();
   // eachDayHasItsReviews: 3:00 on the 7th counts for the 6th; card 3 is in
@@ -661,30 +660,101 @@ const noSteps = { ...SCHEDULER, learningSteps: [] };
   check("each Ficha's day has its reviews, a review at 3:00 counting for the day before, and a day with none is there with zero",
     byDay.map((d) => d.reviews).join() === '0,2,0,1,0' && byDay[0].day === midnight(5) && byDay[4].day === midnight(9),
     byDay);
-  // theCalendarHoldsTwelveWeeks: at 2:00 on Thursday the 29th, today is
-  // Wednesday the 28th.
-  const late = [card([[3, at(28, 10)], [3, at(29, 1)]])];
-  const mondays = reviewCalendar(late, at(29, 2), { ...E.SETTINGS, dayStartsAtHour: 4 }, 2);
-  const sundays = reviewCalendar(late, at(29, 2), { ...E.SETTINGS, dayStartsAtHour: 4 }, 1);
-  const lastOf = (c) => c.weeks[c.weeks.length - 1].slice(-1)[0];
-  check("the calendar holds 12 weeks, each from the calendar's first weekday, the last ending on today's Ficha's day",
-    mondays.weeks.length === 12 && mondays.weeks.map((w) => w.length).join() === '7,7,7,7,7,7,7,7,7,7,7,3'
-      && sundays.weeks.map((w) => w.length).join() === '7,7,7,7,7,7,7,7,7,7,7,4'
-      && mondays.weeks[0][0].day === midnight(10, 7) && sundays.weeks[0][0].day === midnight(9, 7)
-      && lastOf(mondays).day === midnight(28) && lastOf(mondays).reviews === 2,
-    { mondays: mondays.weeks.map((w) => w.length), first: new Date(mondays.weeks[0][0].day) });
-  // theGreenStepsUp: 1, 2, 3 and 6 answers on the 20th to the 23rd.
-  const counts = { 20: 1, 21: 2, 22: 3, 23: 6 };
-  const busy = Object.entries(counts).flatMap(([day, n]) =>
-    Array.from({ length: n }, (_, i) => card([[3, at(Number(day), 10 + i)]])));
-  const grid = reviewCalendar(busy, at(28, 10));
-  const levels = [20, 21, 22, 23, 24].map((day) => grid.level(grid.weeks.flat().find((d) => d.day === midnight(day))));
-  check("a day's green steps up to 3 with its reviews against the busiest day shown, and a day with none is gray",
+}
+
+// StatisticsTests (FichaCoreTests), #686: a calendar year, January to
+// December, a column a week, its months' columns, a review before 4:00 on
+// January 1 in the year before, the greens against the year's busiest day,
+// the days to come and the arrow keys' moves.
+{
+  const { reviewCalendar, firstYear, yearOfFichasDay } = E;
+  const card = (log) => ({ reviewLog: log.map(([g, t]) => ({ t, g })) });
+  const fours = { ...E.SETTINGS, dayStartsAtHour: 4 };
+  const midnight = (day, month, year = 2026) => new Date(year, month - 1, day).getTime();
+  // theCalendarHoldsAYear: 2026 starts on a Thursday and ends on a
+  // Thursday: 4 days of 2025 before it from Sunday, 3 from Monday. 2028, a
+  // leap year, starts on a Saturday and ends on a Sunday: from Sunday, 6
+  // days of 2027 before it and 6 of 2029 after it, 54 columns.
+  for (const [year, firstWeekday, columns, before, after] of [[2026, 1, 53, 4, 2], [2026, 2, 53, 3, 3], [2028, 1, 54, 6, 6], [2028, 2, 53, 5, 0]]) {
+    const grid = reviewCalendar([], year, new Date(2026, 11, 7, 10).getTime(), fours, firstWeekday);
+    const slots = grid.weeks.flat();
+    const days = grid.days.map((d) => d.day);
+    const consecutive = days.slice(1).every((t, i) => { const d = new Date(days[i]); d.setDate(d.getDate() + 1); return d.getTime() === t; });
+    check(`the calendar of ${year} from ${firstWeekday === 1 ? 'Sunday' : 'Monday'} holds ${columns} columns, a week each from January 1's to December 31's, with no day of another year`,
+      grid.year === year && grid.weeks.length === columns && grid.weeks.every((w) => w.length === 7)
+        && slots.slice(0, before).every((d) => d === null) && slots.slice(slots.length - after).every((d) => d === null)
+        && slots.length === before + days.length + after && days[0] === midnight(1, 1, year) && days[days.length - 1] === midnight(31, 12, year)
+        && days.length === (year === 2028 ? 366 : 365) && consecutive,
+      { columns: grid.weeks.length, days: days.length, first: slots.findIndex(Boolean) });
+  }
+  // theMonthsNameTheirColumns: 2026 from Monday: February 1 is a Sunday, so
+  // February's column is the next, which starts on Monday the 2nd.
+  const months = reviewCalendar([], 2026, at(28, 10), fours, 2);
+  const named = Object.entries(months.monthStarts).map(([c, d]) => [Number(c), d]).sort((x, y) => x[0] - y[0]);
+  check('the calendar names January over its first column, and each other month over the first column that starts in it',
+    named.length === 12 && named[0][0] === 0 && named[0][1] === midnight(1, 1)
+      && named.map(([, d]) => new Date(d).getMonth() + 1).join() === '1,2,3,4,5,6,7,8,9,10,11,12'
+      && months.monthStarts[5] === midnight(2, 2),
+    named.map(([c, d]) => [c, new Date(d).toDateString()]));
+  // aReviewBeforeFourOnNewYearsDayIsTheYearBefore: at 2:00 on January 1,
+  // 2027, the Ficha's day is still December 31, 2026's.
+  const newYear = new Date(2027, 0, 1, 2).getTime();
+  const later = new Date(2027, 0, 3, 10).getTime();
+  const one = card([[3, newYear]]);
+  const two = card([[3, later]]);
+  const in2026 = reviewCalendar([one, two], 2026, later, fours);
+  const in2027 = reviewCalendar([one, two], 2027, later, fours);
+  const lastOf2026 = in2026.days[in2026.days.length - 1];
+  check("a review at 2:00 on January 1 counts on December 31 of the year before, which is its first review's year",
+    lastOf2026.day === midnight(31, 12) && lastOf2026.reviews === 1
+      && in2027.days[0].day === midnight(1, 1, 2027) && in2027.days[0].reviews === 0
+      && firstYear([one, two], fours) === 2026 && firstYear([two], fours) === 2027 && firstYear([card([])], fours) === null
+      && yearOfFichasDay(newYear, fours) === 2026,
+    { lastOf2026, firstOf2027: in2027.days[0], first: firstYear([one, two], fours) });
+  // theGreenStepsUpAgainstTheYearsBusiest: December 2025's busiest day, of
+  // 12, isn't in 2026's calendar.
+  const busy = [...Array.from({ length: 12 }, (_, i) => card([[3, new Date(2025, 11, 20, 10, i).getTime()]])),
+    ...Object.entries({ 20: 1, 21: 2, 22: 3, 23: 6 }).flatMap(([day, n]) =>
+      Array.from({ length: n }, (_, i) => card([[3, at(Number(day), 10, i)]])))];
+  const grid = reviewCalendar(busy, 2026, at(28, 10), fours);
+  const levels = [20, 21, 22, 23, 24].map((day) => grid.level(grid.days.find((d) => d.day === midnight(day, 10))));
+  check("a day's green steps up to 3 with its reviews against the busiest day of the year shown, and a day with none is gray",
     levels.join() === '1,1,2,3,0', levels);
   // withNoReviewEveryDayIsGray.
-  const none = reviewCalendar([], at(28, 10));
-  check("with no review, the calendar's 12 weeks are there, every day gray",
-    none.weeks.length === 12 && none.weeks.flat().every((d) => d.reviews === 0 && none.level(d) === 0), none.weeks.length);
+  const none = reviewCalendar([], 2026, at(28, 10), fours);
+  check("with no review, the year's days are there, every day gray",
+    none.days.length === 365 && none.days.every((d) => d.reviews === 0 && none.level(d) === 0), none.days.length);
+  // theDaysAfterTodayAreToCome: at 2:00 on Thursday, October 29, today's
+  // Ficha's day is still Wednesday the 28th's.
+  const coming = reviewCalendar([], 2026, at(29, 2), fours);
+  const toCome = coming.days.filter((d) => coming.isToCome(d)).map((d) => d.day);
+  check("the days after today's Ficha's day are still to come, today and the days before it aren't",
+    coming.today === midnight(28, 10) && toCome[0] === midnight(29, 10) && toCome[toCome.length - 1] === midnight(31, 12) && toCome.length === 64,
+    { today: new Date(coming.today).toDateString(), count: toCome.length });
+  // theArrowKeysMoveThroughTheYear: 2026 from Sunday: its first week holds
+  // Thursday, January 1, to Saturday the 3rd; its last, Sunday, December
+  // 27, to Thursday the 31st. The toy has no `ReviewCalendar.none`, so the
+  // test's last line, no day with no calendar, isn't copied.
+  const year = reviewCalendar([], 2026, at(28, 10), fours, 1);
+  const past = reviewCalendar([], 2025, at(28, 10), fours, 1);
+  const move = (step, from) => { const d = year.day(step, from); return d && d.day; };
+  const moves = [
+    [move('dayBefore', null), midnight(28, 10)],
+    [move('dayBefore', midnight(28, 10)), midnight(27, 10)],
+    [move('dayAfter', midnight(28, 10)), midnight(29, 10)],
+    [move('weekBefore', midnight(28, 10)), midnight(21, 10)],
+    [move('weekAfter', midnight(28, 10)), midnight(4, 11)],
+    [move('weekBefore', midnight(4, 1)), midnight(1, 1)],
+    [move('weekBefore', midnight(2, 1)), midnight(2, 1)],
+    [move('dayBefore', midnight(1, 1)), midnight(1, 1)],
+    [move('weekAfter', midnight(26, 12)), midnight(31, 12)],
+    [move('weekAfter', midnight(30, 12)), midnight(30, 12)],
+    [move('dayAfter', midnight(31, 12)), midnight(31, 12)],
+    [past.day('dayBefore', null).day, midnight(31, 12, 2025)],
+  ];
+  check("the arrow keys go a day up and down and a week sideways, to the year's first or last day from a weekday the first or last week doesn't hold, and stay at the ends",
+    moves.every(([got, want]) => got === want),
+    moves.map(([got, want], i) => (got === want ? i : [i, got && new Date(got).toDateString(), want && new Date(want).toDateString()])));
 }
 
 // StatisticsTests (FichaCoreTests), #683: how many times each card was

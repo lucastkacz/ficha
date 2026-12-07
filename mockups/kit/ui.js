@@ -335,7 +335,9 @@
    * corner, and the green button takes it to full screen when `onZoom` is
    * given. The front one is active. A `toolbar` sits in the title bar, at
    * its trailing end, as SwiftUI's `.toolbar` and a `.searchable` field
-   * placed in it do in a window with a unified toolbar. With `fitsContent`,
+   * placed in it do in a window with a unified toolbar, and a `principal`
+   * in its center, as a `ToolbarItem(placement: .principal)` does, such as
+   * the Cards window's switch (#689). With `fitsContent`,
    * it takes its content's height, as a SwiftUI window whose view has
    * `.fixedSize()` does, up to the screen's foot, where its content scrolls;
    * `height` then only places it.
@@ -356,7 +358,7 @@
   function Window({
     id, title, x, y, width, height, minWidth = 320, minHeight = 200, resizable = true, resizesWidth = true, full = false,
     active = true, fitsContent = false, size = 100, growsHeight = true,
-    centeredTitle, toolbar, onClose, onZoom, onFocus, z = 10, children,
+    centeredTitle, toolbar, principal, onClose, onZoom, onFocus, z = 10, children,
   }) {
     const { scale, w: sw, h: sh, menuBar, notch } = useScreen();
     const zoom = size / 100;
@@ -364,7 +366,7 @@
     const drag = useRef(null);
     const begin = (mode) => (e) => {
       onFocus && onFocus(id);
-      if (mode === 'move' && e.target.closest('.traffic, .toolbar-items')) return;
+      if (mode === 'move' && e.target.closest('.traffic, .toolbar-items, .toolbar-principal')) return;
       e.stopPropagation();
       drag.current = { mode, sx: e.clientX, sy: e.clientY, f: frame };
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -404,6 +406,7 @@
             onClick=${onZoom} />
         </div>
         <span className="title">${title}</span>
+        ${principal && html`<div className="toolbar-principal">${principal}</div>`}
         ${toolbar && html`<div className="toolbar-items">${toolbar}</div>`}
       </div>
       <div className="body" style=${zoom === 1 ? undefined : { zoom }}>${children}</div>
@@ -472,8 +475,9 @@
   // now", as NextCard.menuLine says; Review now, the deck in progress, the
   // queue's first deck with new cards left, with how many of its cards are
   // met, as its row in the Cards window counts them, none while no deck has
-  // new cards left; then Cards…, Statistics…, which opens the Statistics
-  // window on All decks (#675), Settings… and Quit.
+  // new cards left; then Cards…, Statistics…, which opens the Cards
+  // window on Statistics, with All Decks chosen (#675, #689), Settings… and
+  // Quit.
   // ---------------------------------------------------------------------
   function MenuContent({ app, onReviewNow, onCards, onStatistics, onSettings, dismiss }) {
     const due = app.dueCount();
