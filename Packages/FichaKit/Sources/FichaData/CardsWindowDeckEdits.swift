@@ -106,7 +106,7 @@ extension CardsWindowState {
     }
 
     /// The items of a folder's menu, in its order.
-    public static let folderMenu: [FolderMenuItem] = [.rename, .delete]
+    public static let folderMenu: [FolderMenuItem] = [.rename, .statistics, .delete]
 
     /// What a folder's menu offers (ADR 0052): in the sidebar, as its row's
     /// context menu, and above the grid while the sidebar chose it, as the

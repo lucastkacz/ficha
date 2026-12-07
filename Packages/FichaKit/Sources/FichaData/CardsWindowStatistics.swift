@@ -52,13 +52,16 @@ extension CardsWindowState {
     /// What the toolbar holds in the view the switch shows: the switch, and,
     /// with the cards alone, New Card and the search field.
     public var toolbarItems: [ToolbarItem] {
-        []
+        switch view {
+        case .cards: [.viewSwitch, .newCard, .search]
+        case .statistics: [.viewSwitch]
+        }
     }
 
     /// Whether the Statistics button in the bar above a deck's or a folder's
     /// cards shows on: while the switch is on Statistics.
     public var isStatisticsButtonOn: Bool {
-        false
+        view == .statistics
     }
 
     /// Turns the switch to `view`, as a click on it, ⌘1 or ⌘2 do, while
@@ -66,14 +69,35 @@ extension CardsWindowState {
     /// chooses All Decks otherwise; Cards, from All Decks, chooses again
     /// what was chosen before it. The window reads again.
     public mutating func show(_ view: WindowView) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        guard view != self.view, editing == nil else { return }
+        self.view = view
+        switch view {
+        case .statistics:
+            switch sidebarItem {
+            case .cards(.deck)?, .cards(.folder)?:
+                break
+            default:
+                chosenBeforeAllDecks = sidebarItem
+                sidebarItem = .allDecks
+            }
+        case .cards:
+            if sidebarItem == .allDecks {
+                sidebarItem = chosenBeforeAllDecks
+            }
+        }
+        // Description…'s field shows above the cards alone.
+        describedDeckName = nil
+        readAgain()
     }
 
     /// Opens the window on `view`, as the menu bar's Cards… and Statistics…
     /// ask, the window opening or already open: Statistics on All Decks, and
     /// the cards as the switch turns back to them.
     public mutating func openFromMenu(_ view: WindowView) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        show(view)
+        if view == .statistics {
+            choose(.allDecks)
+        }
     }
 
     /// Chooses Statistics in the bar above the cards of `group`, a deck or a
@@ -81,7 +105,12 @@ extension CardsWindowState {
     /// switch turns to Statistics, or back to Cards while it's on Statistics
     /// of that deck or folder already.
     public mutating func chooseStatistics(of group: CardGroup) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        if view == .statistics, sidebarItem == .cards(group) {
+            show(.cards)
+            return
+        }
+        choose(.cards(group))
+        show(.statistics)
     }
 
     /// Chooses the card with the id `cardID` in Statistics, or none when
@@ -89,14 +118,22 @@ extension CardsWindowState {
     /// of Hardest cards or Show All's list does: the detail shows it as the
     /// Cards view shows its own, with its actions (#688).
     public mutating func chooseInStatistics(_ cardID: CardRow.ID?) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        chosenInStatistics = cardID.flatMap { statistics.line(of: $0)?.id }
+        readReviewLog()
     }
 
     /// Moves the choice in Hardest cards to the next card, `forward`, or the
     /// one before, as the arrow keys do there: to the first while none of
     /// them is chosen, and staying at either end.
     public mutating func moveChoiceInHardest(forward: Bool) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        let hardest = statistics.hardest
+        guard !hardest.isEmpty else { return }
+        guard let chosen = chosenInStatistics, let place = hardest.firstIndex(where: { $0.id == chosen }) else {
+            chooseInStatistics(hardest[0].id)
+            return
+        }
+        let next = min(max(place + (forward ? 1 : -1), 0), hardest.count - 1)
+        chooseInStatistics(hardest[next].id)
     }
 
     /// The card a double click on the row of the card with the id `cardID`
@@ -104,7 +141,11 @@ extension CardsWindowState {
     /// card is in it, and in its home deck in All Decks or a folder; nil
     /// while what's picked doesn't hold it.
     public func cardToOpen(_ cardID: CardRow.ID) -> CardToOpen? {
-        nil
+        guard let line = statistics.line(of: cardID) else { return nil }
+        if case .deck(let deck) = statistics.picked, line.card.decks.contains(deck) {
+            return CardToOpen(deck: deck, cardID: cardID)
+        }
+        return CardToOpen(deck: line.card.deck, cardID: cardID)
     }
 
     /// Goes to the card with the id `cardID` in the Cards view, as a double
@@ -112,7 +153,9 @@ extension CardsWindowState {
     /// turns to Cards, the sidebar chooses the deck `cardToOpen(_:)` says,
     /// and the grid selects the card and scrolls to it.
     public mutating func openInCards(_ cardID: CardRow.ID) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        guard let card = cardToOpen(cardID), editing == nil else { return }
+        show(.cards)
+        showCard(card.cardID, inDeck: card.deck)
     }
 
     /// Puts Statistics' calendar's ring on the day that starts at `day`, as
@@ -141,13 +184,24 @@ extension CardsWindowState {
     /// Steps Statistics' calendar a year forward, or back when `forward` is
     /// false, as its buttons do, while that one is on.
     public mutating func stepStatisticsYear(forward: Bool) {
-        // Stub for the tests first (#689, #690, #686, #688).
+        statistics.stepYear(forward: forward)
     }
 
     /// Reads Statistics of what the sidebar chose, while the switch is on
     /// it, with the window's own read, and lets go of the card chosen there
     /// once what's picked no longer holds it.
     mutating func readStatistics() {
-        // Stub for the tests first (#689, #690, #686, #688).
+        guard view == .statistics else {
+            chosenInStatistics = nil
+            return
+        }
+        switch sidebarItem {
+        case .cards(.deck(let deck))?: statistics.pick(.deck(deck))
+        case .cards(.folder(let folder))?: statistics.pick(.folder(folder))
+        default: statistics.pick(.allDecks)
+        }
+        if let chosen = chosenInStatistics, statistics.line(of: chosen) == nil {
+            chosenInStatistics = nil
+        }
     }
 }
