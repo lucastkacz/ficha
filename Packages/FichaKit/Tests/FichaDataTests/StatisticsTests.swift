@@ -186,7 +186,9 @@ struct StatisticsTests {
         #expect(window.sidebarItem == .fichaDeck(fichaDeck))
     }
 
-    @Test("a deck Statistics picked that's gone, renamed or deleted, leaves it on All Decks at the next read", .bug(id: 689))
+    @Test(
+        "a deck Statistics picked that's gone, renamed or deleted, leaves it on All Decks at the next read",
+        .bug(id: 689))
     func aDeckGoneFallsBackToAllDecks() throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         try newCardInDeck("petricor", in: engine)

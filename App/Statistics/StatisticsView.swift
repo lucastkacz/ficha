@@ -110,7 +110,8 @@ struct StatisticsView<Bar: View, Detail: View>: View {
                                 choose: { state.chooseInStatistics($0) },
                                 moveChoice: { state.moveChoiceInHardest(forward: $0) },
                                 showAll: { state.showAllInStatistics(true) },
-                                open: { state.openInCards($0) })
+                                open: { state.openInCards($0) }
+                            )
                             .padding(.trailing, scaled(16))
                         }
                         .waiting(while: isEditing)
