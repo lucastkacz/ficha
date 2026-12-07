@@ -68,10 +68,11 @@ extension ReviewLogEntry.Kind {
 
 extension CardsWindowState {
     /// The key under the review log's chart of the card the detail shows, as
-    /// `ReviewLogKeyItem.items(of:)` lists it, once its review log is read:
-    /// the three answers alone until then, or when it couldn't be read.
+    /// `ReviewLogKeyItem.items(of:)` lists it from its whole log, once it's
+    /// read, also while the entries shown hold no placement (#696): the
+    /// three answers alone until then, or when it couldn't be read.
     public var reviewLogKey: [ReviewLogKeyItem] {
-        guard case .card(_, let reviewLog?) = detail, case .success(let rows) = reviewLog else {
+        guard case .success(let rows)? = wholeReviewLog else {
             return ReviewLogKeyItem.items(of: [])
         }
         return ReviewLogKeyItem.items(of: rows)

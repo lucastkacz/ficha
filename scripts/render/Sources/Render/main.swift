@@ -38,6 +38,15 @@ enum Window: String, CaseIterable {
     /// it was last seen, its reviews and when it was made: its review log, in
     /// a chart and in full.
     case cardsCardDetails = "cards-card-details"
+    /// The Cards window on a sample card forgotten hundreds of times, its
+    /// log of 350 entries made by hand, as Lucas's simulated reviews forgot
+    /// one 342 times, with Details open and its detail scrolled to its end:
+    /// its chart and list of its latest 20 entries alone, and under them
+    /// "Latest 20 of 350" with Show More (#696).
+    case cardsLongLog = "cards-long-log"
+    /// The same once Show More was pressed, as the tool's clicks press no
+    /// button: its latest 40 entries, "Latest 40 of 350" and Show More.
+    case cardsLongLogMore = "cards-long-log-more"
     /// The Cards window with no cards at all, as a new user's opens: it
     /// offers New Card and Open Deck… in plain sight, and its
     /// sidebar's Ficha's Decks section lists the eight by folder, read from
@@ -458,6 +467,11 @@ enum Window: String, CaseIterable {
     case statisticsListCard = "statistics-list-card"
     /// The same in a window `widerBy` wider, as `statistics-card-wide`.
     case statisticsListCardWide = "statistics-list-card-wide"
+    /// Statistics on All Decks, as the menu's Statistics… opens it, on the
+    /// cards `cards-long-log` draws, with that card chosen, first in Hardest
+    /// cards, Details open and the detail scrolled to its end: its latest 20
+    /// entries, "Latest 20 of 350" and Show More (#696).
+    case statisticsLongLog = "statistics-long-log"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below
     /// the desktop picture. `--key space` flips it, showing its three buttons
@@ -520,9 +534,14 @@ enum Window: String, CaseIterable {
     /// The Cards window with a sample card that goes both ways selected, its
     /// back-first way answered Forgot and then Got it, its Details open and its
     /// detail scrolled to its end, below both ways' interval, due time,
-    /// stability, difficulty and retrievability: its chart, with a line for
-    /// each way, and its key, in the panel's answers (#687).
+    /// stability, difficulty and retrievability: the control over its chart
+    /// on Front first, and the chart and list of that way's entries alone,
+    /// with no dashed line and no badge, above the key, in the panel's
+    /// answers (#687, #697).
     case cardsBothWays = "cards-both-ways"
+    /// The same once the control shows Back first, as the tool's clicks
+    /// press no button: the back-first way's two entries alone (#697).
+    case cardsBothWaysBackFirst = "cards-both-ways-back-first"
     /// The review panel on a new card in Arabic, which the tool adds to the
     /// sample, as `panel-card` draws it: its text reads, and is aligned, right
     /// to left, in a window that reads left to right. `--key space` flips it.
@@ -2092,7 +2111,8 @@ func isNearerLeadingSide(_ view: NSView, than other: NSView, in window: NSWindow
 /// `scrollSidebarToEnd(of:)`.
 func scrollDetailToEnd(of window: NSWindow) throws {
     // The sidebar and the grid scroll too: the detail is the one at the
-    // trailing side.
+    // trailing side. In Statistics it sits inside the page's own scroll
+    // view, which starts further to the leading side.
     let detail = scrollViews(in: window.contentView).max { isNearerLeadingSide($0, than: $1, in: window) }
     guard let detail, let document = detail.documentView else {
         throw RenderError(description: "The Cards window shows no detail to scroll: fix scrollDetailToEnd(of:).")
@@ -2106,11 +2126,13 @@ func scrollDetailToEnd(of window: NSWindow) throws {
     detail.reflectScrolledClipView(clip)
 }
 
-/// The scroll views in `view` and the views inside it.
+/// The scroll views in `view` and the views inside it, those inside
+/// another scroll view too.
 func scrollViews(in view: NSView?) -> [NSScrollView] {
     guard let view else { return [] }
-    if let scrollView = view as? NSScrollView { return [scrollView] }
-    return view.subviews.flatMap(scrollViews(in:))
+    let inside = view.subviews.flatMap(scrollViews(in:))
+    guard let scrollView = view as? NSScrollView else { return inside }
+    return [scrollView] + inside
 }
 
 /// The outline views in `view` and the views inside it.
@@ -2237,7 +2259,7 @@ func model(for name: Window) throws -> AppModel {
         }
         try engine.addFichaDeck(pinturas)
         return try AppModel(engine: engine)
-    case .cardsBothWays: return try bothWaysModel()
+    case .cardsBothWays, .cardsBothWaysBackFirst: return try bothWaysModel()
     case .cardsEmptyDeck:
         let engine = try sampleEngine(at: .inMemory).engine
         try engine.makeDeck(named: emptyDeckName)
@@ -2343,6 +2365,7 @@ func model(for name: Window) throws -> AppModel {
     case .statistics, .statisticsDeck, .statisticsFolder, .statisticsCard, .statisticsCardWide, .statisticsList,
         .statisticsListDeck, .statisticsListCard, .statisticsListCardWide:
         return try AppModel(engine: try statisticsEngine())
+    case .cardsLongLog, .cardsLongLogMore, .statisticsLongLog: return try AppModel(engine: try longLogEngine())
     case .statisticsEmpty:
         let engine = try newUsersEngine()
         try SampleCards.load(into: engine)
@@ -2620,6 +2643,24 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
             state.chooseInStatistics(
                 state.statistics.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
         }
+    case .statisticsLongLog:
+        let card = try longLogCard(in: model.engine)
+        return statisticsWindow(of: model) { state in
+            state.chooseInStatistics(card.id)
+            state.setDetailsOpen(true)
+        }
+    case .cardsLongLog, .cardsLongLogMore:
+        let card = try longLogCard(in: model.engine)
+        var state = try cardsState(
+            of: model, selectingFirst: { $0.id == card.id },
+            orElse: "The Cards window doesn't list the card with a long log: fix longLogEngine().")
+        state.setDetailsOpen(true)
+        if name == .cardsLongLogMore {
+            state.showMoreOfReviewLog()
+        }
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
     case .panelCard: return try panelWindow(model: model, on: "El sesgo de supervivencia")
     case .panelReview:
         return try panelWindow(model: model, on: try longestWaitingSampleCard(in: model.engine).row.card.front) {
@@ -2646,6 +2687,15 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
         return try cardsWindow(
             of: model, selectingFirst: { $0.backFirst != nil }, openingDetails: true,
             orElse: "No sample card goes both ways: fix bothWaysModel().")
+    case .cardsBothWaysBackFirst:
+        var state = try cardsState(
+            of: model, selectingFirst: { $0.backFirst != nil },
+            orElse: "No sample card goes both ways: fix bothWaysModel().")
+        state.setDetailsOpen(true)
+        state.showReviewLog(of: .backFirst)
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: state)
+        return window
     case .panelArabic: return try panelWindow(model: model, on: sampleArabicFront)
     case .cardsArabic:
         return try cardsWindow(
@@ -2896,6 +2946,37 @@ func longestWaitingSampleCard(in engine: Engine) throws -> (row: CardRow, due: D
         throw RenderError(description: "No sample card graduated: fix sampleEngine(at:).")
     }
     return longest
+}
+
+/// How many times `longLogEngine()` forgets its card, past the entries the
+/// sample's twelve days gave it, for a log of 350 entries.
+let longLogForgets = 347
+
+/// The sample cards' engine, as `sampleEngine(at:)` leaves it, in memory,
+/// once the sample's first card was forgotten `longLogForgets` times more,
+/// each time it was due, an hour apart once it lapsed, moving the time
+/// forward to each, as Lucas's simulated reviews forgot one 342 times
+/// (#696).
+func longLogEngine() throws -> Engine {
+    let (engine, time) = try sampleEngine(at: .inMemory)
+    let card = try longLogCard(in: engine)
+    let settings = ReviewSettings.defaults
+    for _ in 0..<longLogForgets {
+        if let due = try engine.standing(of: card.id, with: settings.scheduler).due, due > time.now {
+            time.advance(by: due.timeIntervalSince(time.now))
+        }
+        try engine.record(
+            .review(.again), of: card.id, responseTime: .seconds(3), trigger: .reviewNow, settings: settings)
+    }
+    return engine
+}
+
+/// The card `longLogEngine()` forgets: the sample's first.
+func longLogCard(in engine: Engine) throws -> Card {
+    guard let card = try engine.cards().first else {
+        throw RenderError(description: "The sample has no cards: fix SampleCards.swift.")
+    }
+    return card
 }
 
 /// The app's model on the sample cards, once the card of serendipia, which
@@ -3878,7 +3959,11 @@ do {
     // The card's review log, which Details puts below its numbers, past
     // what the window shows at its first size once the card has a few
     // reviews.
-    if [.cardsCardDetails, .cardsBothWays].contains(name) {
+    let showsReviewLog: [Window] = [
+        .cardsCardDetails, .cardsBothWays, .cardsBothWaysBackFirst, .cardsLongLog, .cardsLongLogMore,
+        .statisticsLongLog,
+    ]
+    if showsReviewLog.contains(name) {
         try scrollDetailToEnd(of: window)
         try wait(0.5)
     }
