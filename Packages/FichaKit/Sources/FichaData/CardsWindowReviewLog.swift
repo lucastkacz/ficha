@@ -31,8 +31,8 @@ public struct ReviewLogPart: Sendable, Equatable {
         shown < total
     }
 
-    /// Whether the log shows in parts, with its count, like "20 of 348": when
-    /// the way shown holds more entries than a part.
+    /// Whether the log shows in parts, with its count, like "Latest 20 of
+    /// 348": when the way shown holds more entries than a part.
     public var isInParts: Bool {
         total > Self.size
     }
@@ -83,7 +83,7 @@ struct CardReviewLog: Sendable {
     /// Shows `way`'s latest entries, a part, while the log holds entries of
     /// both ways.
     mutating func show(_ way: Way) {
-        guard part?.way != nil else { return }
+        guard part?.way != nil, way != self.way else { return }
         self.way = way
         shownCount = ReviewLogPart.size
         showParts()

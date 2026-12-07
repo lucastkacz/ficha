@@ -57,10 +57,11 @@ struct ReviewLogView: View {
     /// shortest interval to the one over the longest, in the color of what
     /// Lucas answered, as the review panel's three answers are colored, or
     /// gray for a placement an import gave, which the key under the chart
-    /// names (ADR 0059). A line for each way holds its interval until its next entry: solid
-    /// front first and dashed back first, which the key names too once the
-    /// card has a back-first entry. The first and last entries' dates go
-    /// under it.
+    /// names (ADR 0059). A line holds each interval until the next entry of
+    /// its way; while the entries shown hold one that went back first and no
+    /// control shows one way at a time (`hasBackFirstEntries`), a line for
+    /// each way, solid front first and dashed back first, which the key names
+    /// too. The first and last entries' dates go under it.
     private var chart: some View {
         let scale = IntervalScale(plotting: rows.map(\.days))
         return Chart(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -143,8 +144,9 @@ struct ReviewLogView: View {
         part?.way == nil && rows.contains { $0.entry.way == .backFirst }
     }
 
-    /// The ways whose lines the chart's key names, in its order: both, once
-    /// the card has an entry that went back first, and none before.
+    /// The ways whose lines the chart's key names, in its order: both while
+    /// the chart draws each way's line apart (`hasBackFirstEntries`), and
+    /// none otherwise.
     private var keyWays: [Way] {
         hasBackFirstEntries ? [.frontFirst, .backFirst] : []
     }
@@ -214,9 +216,10 @@ struct ReviewLogView: View {
     }
 
     /// Each entry shown, the latest first: when Lucas answered, what he
-    /// answered, marked when it was a review ahead and when it went back
-    /// first, the interval it set and how long he took; or when the import brought the
-    /// card in, and when it said the card was due. Each on one line while
+    /// answered, marked when it was a review ahead, and when it went back
+    /// first while no control shows one way at a time, the interval it set
+    /// and how long he took; or when the import brought the card in, and
+    /// when it said the card was due. Each on one line while
     /// every entry fits the detail's width that way, as in English, and
     /// otherwise each date above what Lucas answered: in German, the badge
     /// "Rückseite zuerst", which can't wrap, leaves the date no room beside
@@ -323,9 +326,9 @@ private struct PartsLine: View {
 }
 
 /// The key under the review log's chart: a dot in each color the points
-/// take, with what it means, then, once the card went back first, each
-/// way's line, gray as the chart draws it, with its name, side by side, in
-/// lines that wrap when they don't fit the chart's width.
+/// take, with what it means, then, while the chart draws each way's line
+/// apart, each way's line, gray as the chart draws it, with its name, side
+/// by side, in lines that wrap when they don't fit the chart's width.
 private struct ChartKey: View {
     /// What each color means, in the key's order.
     let items: [(name: String, color: Color)]

@@ -68,7 +68,9 @@ struct ReviewLogWaysTests {
         #expect(returned?.way == .frontFirst)
     }
 
-    @Test("a way chosen shows in parts: its latest 20, counted against its own entries", .bug(id: 697))
+    @Test(
+        "a way chosen shows in parts: its latest 20, counted against its own entries, and choosing another way starts it at 20, while choosing the same keeps it",
+        .bug(id: 697))
     func aWayChosenShowsInParts() throws {
         let serendipia = try newCard("serendipia", in: engine)
         _ = try engine.setBothWays(true, of: [serendipia.id])
@@ -82,21 +84,28 @@ struct ReviewLogWaysTests {
         let backFirst = (rows: try window.shownReviewLogRows(), part: window.reviewLogPart)
         window.showMoreOfReviewLog()
         let more = window.reviewLogPart
+        window.showReviewLog(of: .backFirst)
+        let sameWayAgain = window.reviewLogPart?.shown
+        window.showReviewLog(of: .frontFirst)
+        window.showReviewLog(of: .backFirst)
+        let anotherWayAndBack = window.reviewLogPart?.shown
 
         #expect(frontFirst?.total == 3)
         #expect(frontFirst?.isInParts == false)
         #expect(backFirst.rows?.count == 20)
-        #expect(backFirst.rows?.allSatisfy { $0.entry.way == .backFirst } == true)
+        #expect(backFirst.rows?.map(\.entry.way) == Array(repeating: .backFirst, count: 20))
         #expect(backFirst.part?.total == 25)
         #expect(backFirst.part?.offersMore == true)
         #expect(more?.shown == 25)
+        #expect(sameWayAgain == 25)
+        #expect(anotherWayAndBack == 20)
     }
 
     // The condition is the log's, not the card's setting (ADR 0061): ubuntu
     // goes both ways but its back-first way is new, petricor goes one way,
     // and serendipia had both ways switched off once it was met back first.
     @Test(
-        "a review log with one way's entries offers no choice, also a card set to both ways whose back-first way is new; a card switched back to one way keeps its back-first entries' choice",
+        "a review log with one way's entries offers no choice, and choosing a way changes nothing, also for a card set to both ways whose back-first way is new; a card switched back to one way keeps its back-first entries' choice",
         .bug(id: 697))
     func aLogOfOneWayOffersNoChoice() throws {
         let ubuntu = try newCard("ubuntu", in: engine)
@@ -113,14 +122,16 @@ struct ReviewLogWaysTests {
         window.select([ubuntu.id])
         let bothWaysNew = (rows: try window.shownReviewLogRows(), part: window.reviewLogPart)
         window.select([petricor.id])
-        let oneWay = window.reviewLogPart
+        window.showReviewLog(of: .backFirst)
+        let oneWay = (part: window.reviewLogPart, rows: try window.shownReviewLogRows())
         window.select([serendipia.id])
         let switchedOff = window.reviewLogPart
 
         #expect(bothWaysNew.part?.way == nil)
         #expect(bothWaysNew.rows?.count == 2)
-        #expect(oneWay?.way == nil)
-        #expect(oneWay?.total == 2)
+        #expect(oneWay.part?.way == nil)
+        #expect(oneWay.part?.total == 2)
+        #expect(oneWay.rows?.map(\.entry.way) == [.frontFirst, .frontFirst])
         #expect(switchedOff?.way == .frontFirst)
     }
 }
