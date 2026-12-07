@@ -207,7 +207,9 @@ extension Engine {
     /// come in any order: each review and placement, either way, in the
     /// order the scheduler replays them, with the interval `scheduler` gives
     /// the entry's way after it. Empty while the card is new.
-    public func reviewLogRows(of cardID: Int64, with scheduler: Scheduler) throws(EngineError) -> [ReviewLogRow] {
+    public func reviewLogRows(of cardID: Int64, with scheduler: Scheduler, countingWork work: ReplayWork? = nil)
+        throws(EngineError) -> [ReviewLogRow]
+    {
         try read { db in
             let entries = try logEntries(ofExisting: cardID, in: db).sorted { $0.precedes($1) }
             // Each interval is the one the scheduler gives the entry's way
