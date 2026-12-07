@@ -77,7 +77,7 @@ extension Engine {
     {
         let now = time.now
         return try read { db in
-            let rows = try cardRows(in: .deck(deck), matching: "", with: scheduler, at: now, in: db)
+            let rows = try FichaData.cardRows(in: .deck(deck), matching: "", with: scheduler, at: now, in: db)
             guard !rows.isEmpty, try !setAsideDecks(in: db).contains(deck) else {
                 return nil
             }
