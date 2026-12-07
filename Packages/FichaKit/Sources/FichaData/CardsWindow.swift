@@ -277,8 +277,8 @@ extension Card {
 extension CardGroup {
     /// Whether the group holds the card in `row`: a deck, a card whose home
     /// or one of whose other decks it is, and a folder, a card in any of its
-    /// decks, once (#622).
-    fileprivate func holds(_ row: CardRow) -> Bool {
+    /// decks, once (#622), as Statistics picks them too (ADR 0060).
+    func holds(_ row: CardRow) -> Bool {
         switch self {
         case .all: row.cardStanding.isInAllCards
         case .deck(let deck): row.card.decks.contains(deck)

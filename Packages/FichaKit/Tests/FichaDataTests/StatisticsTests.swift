@@ -3,16 +3,21 @@ import FichaData
 import Foundation
 import Testing
 
-/// Tests on the Statistics window's state (ADR 0058), against an engine in
-/// memory whose cards are reviewed from 9 in the morning of Wednesday,
-/// October 28, 2026, in Buenos Aires, whose weeks start on Monday: its
-/// pop-up and its four numbers (#675), its calendar and its ring (#682), and
-/// its hardest cards, its list of every card, the order its Back sorts in,
-/// and the card chosen (#683).
+/// Tests on Statistics, the Cards window's view behind the switch in its
+/// toolbar (ADR 0058, ADR 0060), against an engine in memory whose cards are
+/// reviewed from 9 in the morning of Wednesday, October 28, 2026, in Buenos
+/// Aires, whose weeks start on Monday: the switch, what the sidebar lists
+/// and picks with it, and the toolbar (#689); the Statistics button in a
+/// deck's bar and a folder's (#690); the four numbers (#675); the calendar's
+/// year and its ring (#682, #686); its hardest cards, its list of every
+/// card and the order its Back sorts in (#683); and the card chosen, shown
+/// as the Cards view shows its own, and a double click that goes to it
+/// there (#688).
 struct StatisticsTests {
     let calendar: Calendar
     let time: ManualTimeSource
     let engine: Engine
+    let scheduler = ReviewSettings.defaults.scheduler
 
     init() throws {
         var calendar = try buenosAiresCalendar()
@@ -22,105 +27,240 @@ struct StatisticsTests {
         engine = try Engine(location: .inMemory, time: time, calendar: calendar)
     }
 
-    /// Opens the Statistics window on `deck`, or All decks, and reads it, as
-    /// the window does once it listens for the engine's changes.
-    private func openStatistics(on deck: String? = nil) -> StatisticsState {
-        var statistics = engine.openStatistics(on: deck)
-        statistics.read()
-        return statistics
+    /// The Cards window as it opens, with the cards read.
+    private func openWindow() -> CardsWindowState {
+        var window = engine.openCardsWindow(with: scheduler)
+        window.read(with: scheduler)
+        return window
+    }
+
+    /// The Cards window as the menu's Statistics… opens it, on All Decks,
+    /// then on `group`, a deck or a folder, as its bar's Statistics button
+    /// picks it, when it's given.
+    private func openStatistics(on group: CardGroup? = nil) -> CardsWindowState {
+        var window = openWindow()
+        window.openFromMenu(.statistics)
+        if let group {
+            window.choose(.cards(group))
+        }
+        return window
     }
 
     @Test(
-        "the pop-up offers All decks and then the user's decks by their whole names, as Your Decks lists them, and the window opens on the deck it's asked for, or All decks",
-        .bug(id: 675))
-    func thePopUpOffersAllDecksAndTheUsersDecks() throws {
-        try newCardInDeck("petricor", in: engine)
-        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        "the window opens on the Cards view, the menu's Statistics… turns it to Statistics on All Decks, and Cards… back to the cards",
+        .bug(id: 689))
+    func theMenuOpensEitherView() throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openWindow()
+        let opened = (window.view, window.sidebarItem)
 
-        let onAllDecks = openStatistics()
-        let onPintura = openStatistics(on: "Arte::Pintura")
+        window.openFromMenu(.statistics)
+        let onStatistics = (window.view, window.sidebarItem)
+        window.openFromMenu(.cards)
 
-        // Arte is a folder, and no deck.
-        #expect(onAllDecks.decks == [Deck.defaultName, "Arte::Pintura", "Historia"])
-        #expect(
-            onAllDecks.pickable == [.allDecks, .deck(Deck.defaultName), .deck("Arte::Pintura"), .deck("Historia")])
-        #expect(onAllDecks.picked == .allDecks)
-        #expect(onPintura.picked == .deck("Arte::Pintura"))
+        #expect(opened.0 == .cards)
+        #expect(opened.1 == .cards(.deck("Historia")))
+        #expect(onStatistics.0 == .statistics)
+        #expect(onStatistics.1 == .allDecks)
+        #expect(window.view == .cards)
+        #expect(window.sidebarItem == .cards(.deck("Historia")))
     }
 
     @Test(
-        "a deck picked that's gone, renamed or deleted, leaves the pop-up on All decks at the next read", .bug(id: 675))
-    func aDeckGoneFallsBackToAllDecks() throws {
+        "with Statistics on, the sidebar lists All Decks first and no Ficha's Decks section, and with the cards no All Decks, which can't be chosen then",
+        .bug(id: 689))
+    func theSidebarFollowsTheSwitch() async throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
-        try newCardInDeck("petricor", in: engine)
-        var statistics = openStatistics(on: "Historia")
-        let before = statistics.picked
+        let fichaDeck = try #require(FichaDeck.allCases.first)
+        let file = try await engine.readFichaDeck(fichaDeck, at: try fichaDeckFileInTheRepo(of: fichaDeck))
+        var window = openWindow()
+        window.offerFichaDecks([fichaDeck: .success(file)])
+        let withCards = window.sidebarSections.map(\.id)
+        window.choose(.allDecks)
+        let choseAllDecksWithCards = window.sidebarItem
 
-        try engine.renameDeck("Historia", to: "Historia antigua")
-        statistics.read()
+        window.show(.statistics)
 
-        #expect(before == .deck("Historia"))
-        #expect(statistics.picked == .allDecks)
-        #expect(statistics.decks == [Deck.defaultName, "Historia antigua"])
+        #expect(withCards == [.decks, .fichaDecks])
+        #expect(choseAllDecksWithCards == .cards(.deck("Historia")))
+        #expect(window.sidebarSections.map(\.id) == [.allDecks, .decks])
+        #expect(window.sidebarSections.first?.items == [.allDecks])
     }
 
-    // La Gioconda lives in Arte and is also in Historia (#622): met, then
-    // remembered on its first learning step. Coliseo, in Historia, is met.
-    // Petricor, in Default, is new.
     @Test(
-        "the four numbers count a card in two decks in each, and once in All decks, and a deck alone counts its own",
-        .bug(id: 675))
-    func theFourNumbersFollowThePopUp() throws {
-        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        "the toolbar holds the switch, New Card and the search field with the cards, and the switch alone with Statistics",
+        .bug(id: 689))
+    func theToolbarFollowsTheSwitch() throws {
+        var window = openWindow()
+        let withCards = window.toolbarItems
+
+        window.show(.statistics)
+
+        #expect(withCards == [.viewSwitch, .newCard, .search])
+        #expect(window.toolbarItems == [.viewSwitch])
+    }
+
+    // La Gioconda lives in Arte::Pintura and is also in Historia (#622),
+    // met, then remembered on its first learning step. Coliseo, in
+    // Historia, is met. Mate, in Arte::Escultura, is met. Petricor, in
+    // Default, is new.
+    @Test(
+        "All Decks counts each card once, a folder each card of its decks once, and a deck its own, a card in two decks counting in each",
+        .bug(id: 689))
+    func theNumbersFollowWhatTheSidebarPicked() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Arte::Escultura")
         try engine.addToDeck([gioconda.id], deck: "Historia")
         let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let mate = try newCardInDeck("Mate", deck: "Arte::Escultura", in: engine)
         try newCardInDeck("petricor", in: engine)
         try engine.meet(gioconda)
         try engine.reviewWhenDue(gioconda, .good, movingForward: time)
         try engine.meet(coliseo)
+        try engine.meet(mate)
 
-        var statistics = openStatistics()
-        let inAllDecks = statistics.numbers
-        statistics.pick(.deck("Arte"))
-        let inArte = statistics.numbers
-        statistics.pick(.deck("Historia"))
-        let inHistoria = statistics.numbers
-        statistics.pick(.deck(Deck.defaultName))
-        let inDefault = statistics.numbers
+        var window = openStatistics()
+        let inAllDecks = window.statistics.numbers
+        window.choose(.cards(.folder("Arte")))
+        let inArte = (window.statistics.picked, window.statistics.numbers)
+        window.choose(.cards(.deck("Historia")))
+        let inHistoria = (window.statistics.picked, window.statistics.numbers)
+        window.choose(.cards(.deck("Arte::Pintura")))
+        let inPintura = window.statistics.numbers
+        window.choose(.cards(.deck(Deck.defaultName)))
 
-        #expect(inAllDecks == StatisticsNumbers(cardsSeen: 2, reviews: 3, remembered: 1, rememberedOf: 1, days: 1))
-        #expect(inArte == StatisticsNumbers(cardsSeen: 1, reviews: 2, remembered: 1, rememberedOf: 1, days: 1))
-        #expect(inHistoria == StatisticsNumbers(cardsSeen: 2, reviews: 3, remembered: 1, rememberedOf: 1, days: 1))
-        #expect(inDefault == .zero)
-        #expect(statistics.picked == .deck(Deck.defaultName))
+        #expect(inAllDecks == StatisticsNumbers(cardsSeen: 3, reviews: 4, remembered: 1, rememberedOf: 1, days: 1))
+        #expect(inArte.0 == .folder("Arte"))
+        #expect(inArte.1 == StatisticsNumbers(cardsSeen: 2, reviews: 3, remembered: 1, rememberedOf: 1, days: 1))
+        #expect(inHistoria.0 == .deck("Historia"))
+        #expect(inHistoria.1 == StatisticsNumbers(cardsSeen: 2, reviews: 3, remembered: 1, rememberedOf: 1, days: 1))
+        #expect(inPintura == StatisticsNumbers(cardsSeen: 1, reviews: 2, remembered: 1, rememberedOf: 1, days: 1))
+        #expect(window.statistics.numbers == .zero)
+        #expect(window.statistics.hasNoReview)
     }
 
-    @Test("the window reads its numbers again once a review is logged", .bug(id: 675))
+    @Test(
+        "turning Statistics on keeps a deck or a folder chosen, and turning back to the cards from All Decks chooses what was chosen before it",
+        .bug(id: 689))
+    func turningTheSwitchKeepsOrReturnsTheChoice() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openWindow()
+        window.choose(.cards(.folder("Arte")))
+
+        window.show(.statistics)
+        let onTheFolder = (window.sidebarItem, window.statistics.picked)
+        window.show(.cards)
+        window.choose(.cards(.deck("Historia")))
+        window.show(.statistics)
+        let onTheDeck = (window.sidebarItem, window.statistics.picked)
+        window.choose(.allDecks)
+        let onAllDecks = window.statistics.picked
+        window.show(.cards)
+
+        #expect(onTheFolder.0 == .cards(.folder("Arte")))
+        #expect(onTheFolder.1 == .folder("Arte"))
+        #expect(onTheDeck.0 == .cards(.deck("Historia")))
+        #expect(onTheDeck.1 == .deck("Historia"))
+        #expect(onAllDecks == .allDecks)
+        #expect(window.sidebarItem == .cards(.deck("Historia")))
+    }
+
+    @Test(
+        "turning Statistics on from one of Ficha's decks chooses All Decks, and turning back chooses that deck again",
+        .bug(id: 689))
+    func turningStatisticsOnFromFichasDecksChoosesAllDecks() async throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let fichaDeck = try #require(FichaDeck.allCases.first)
+        let file = try await engine.readFichaDeck(fichaDeck, at: try fichaDeckFileInTheRepo(of: fichaDeck))
+        var window = openWindow()
+        window.offerFichaDecks([fichaDeck: .success(file)])
+        window.choose(.fichaDeck(fichaDeck))
+
+        window.show(.statistics)
+        let onStatistics = (window.sidebarItem, window.statistics.picked)
+        window.show(.cards)
+
+        #expect(onStatistics.0 == .allDecks)
+        #expect(onStatistics.1 == .allDecks)
+        #expect(window.sidebarItem == .fichaDeck(fichaDeck))
+    }
+
+    @Test("a deck Statistics picked that's gone, renamed or deleted, leaves it on All Decks at the next read", .bug(id: 689))
+    func aDeckGoneFallsBackToAllDecks() throws {
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try newCardInDeck("petricor", in: engine)
+        var window = openStatistics(on: .deck("Historia"))
+        let before = window.statistics.picked
+
+        _ = try engine.deleteDeck("Historia")
+        window.read(with: scheduler)
+
+        #expect(before == .deck("Historia"))
+        #expect(window.sidebarItem == .allDecks)
+        #expect(window.statistics.picked == .allDecks)
+        #expect(window.view == .statistics)
+    }
+
+    @Test(
+        "Statistics in a deck's bar or its menu turns Statistics on for the deck, with the button on, and the same call turns it off; a folder's too",
+        .bug(id: 690))
+    func theBarsStatisticsButtonTurnsTheSwitch() throws {
+        try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        var window = openWindow()
+        let offAtFirst = window.isStatisticsButtonOn
+
+        window.chooseStatistics(of: .deck("Historia"))
+        let onTheDeck = (window.view, window.sidebarItem, window.statistics.picked, window.isStatisticsButtonOn)
+        window.chooseStatistics(of: .deck("Historia"))
+        let offAgain = (window.view, window.sidebarItem, window.isStatisticsButtonOn)
+        window.chooseStatistics(of: .folder("Arte"))
+        let onTheFolder = (window.view, window.statistics.picked, window.chosenFolderMenu?.folder)
+        window.chooseStatistics(of: .deck("Historia"))
+        let onAnotherDeck = (window.view, window.statistics.picked)
+        window.chooseStatistics(of: .deck("Historia"))
+
+        #expect(!offAtFirst)
+        #expect(onTheDeck.0 == .statistics)
+        #expect(onTheDeck.1 == .cards(.deck("Historia")))
+        #expect(onTheDeck.2 == .deck("Historia"))
+        #expect(onTheDeck.3)
+        #expect(offAgain.0 == .cards)
+        #expect(offAgain.1 == .cards(.deck("Historia")))
+        #expect(!offAgain.2)
+        #expect(onTheFolder.0 == .statistics)
+        #expect(onTheFolder.1 == .folder("Arte"))
+        #expect(onTheFolder.2 == "Arte")
+        #expect(onAnotherDeck.0 == .statistics)
+        #expect(onAnotherDeck.1 == .deck("Historia"))
+        #expect(window.view == .cards)
+        #expect(window.chosenDeckMenu?.deck.name == "Historia")
+    }
+
+    @Test("the window reads Statistics again once a review is logged", .bug(id: 675))
     func theNumbersFollowAReview() throws {
         let petricor = try newCardInDeck("petricor", in: engine)
-        var statistics = openStatistics()
-        let before = statistics.numbers
-
-        let hadNoReview = statistics.hasNoReview
+        var window = openStatistics()
+        let before = window.statistics.numbers
+        let hadNoReview = window.statistics.hasNoReview
 
         try engine.meet(petricor)
-        statistics.read()
+        window.read(with: scheduler)
 
         #expect(before == .zero)
         #expect(hadNoReview)
         #expect(
-            statistics.numbers == StatisticsNumbers(cardsSeen: 1, reviews: 1, remembered: 0, rememberedOf: 0, days: 1))
-        #expect(!statistics.hasNoReview)
-        #expect(statistics.failure == nil)
+            window.statistics.numbers
+                == StatisticsNumbers(cardsSeen: 1, reviews: 1, remembered: 0, rememberedOf: 0, days: 1))
+        #expect(!window.statistics.hasNoReview)
+        #expect(window.statistics.failure == nil)
     }
 
     // Coliseo, in Historia, is met on Wednesday the 28th; petricor, in
     // Default, and La Gioconda, in Arte, on Thursday the 29th, today.
-    @Test(
-        "the window's calendar shows the days of what's picked, its 12 weeks from the calendar's first weekday to today",
-        .bug(id: 682))
-    func theCalendarFollowsThePopUp() throws {
+    @Test("the calendar shows this year's days of what's picked, January to December", .bug(id: 686))
+    func theCalendarFollowsWhatsPicked() throws {
         let petricor = try newCardInDeck("petricor", in: engine)
         let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
         let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
@@ -130,25 +270,93 @@ struct StatisticsTests {
         try engine.meet(gioconda)
         let today = calendar.startOfDay(for: time.now)
         let yesterday = calendar.startOfDay(for: try morning(of: 28, in: calendar))
-        // Twelve weeks back from Monday the 26th.
-        let firstMonday = try #require(calendar.date(from: DateComponents(year: 2026, month: 8, day: 10)))
+        let newYear = try #require(calendar.date(from: DateComponents(year: 2026, month: 1, day: 1)))
 
-        var statistics = openStatistics()
-        let inAllDecks = statistics.reviewCalendar
-        statistics.pick(.deck("Arte"))
-        let inArte = statistics.reviewCalendar
+        var window = openStatistics()
+        let inAllDecks = window.statistics.reviewCalendar
+        window.choose(.cards(.deck("Arte")))
+        let inArte = window.statistics.reviewCalendar
 
-        let lastDaysInAllDecks = inAllDecks.weeks.last.map { Array($0.suffix(2)) }
-        let lastDaysInArte = inArte.weeks.last.map { Array($0.suffix(2)) }
-        #expect(inAllDecks.weeks.count == ReviewCalendar.weekCount)
-        #expect(inAllDecks.weeks.first?.first?.day == firstMonday)
-        #expect(
-            lastDaysInAllDecks == [ReviewsOnADay(day: yesterday, reviews: 1), ReviewsOnADay(day: today, reviews: 2)])
-        #expect(lastDaysInArte == [ReviewsOnADay(day: yesterday, reviews: 0), ReviewsOnADay(day: today, reviews: 1)])
+        let daysInAllDecks = inAllDecks.days.filter { $0.day == yesterday || $0.day == today }
+        let daysInArte = inArte.days.filter { $0.day == yesterday || $0.day == today }
+        #expect(inAllDecks.year == 2026)
+        #expect(inAllDecks.days.first?.day == newYear)
+        #expect(inAllDecks.days.count == 365)
+        #expect(daysInAllDecks == [ReviewsOnADay(day: yesterday, reviews: 1), ReviewsOnADay(day: today, reviews: 2)])
+        #expect(daysInArte == [ReviewsOnADay(day: yesterday, reviews: 0), ReviewsOnADay(day: today, reviews: 1)])
+    }
+
+    // Petricor is met in December 2024, and Coliseo, in Historia, today,
+    // October 28, 2026.
+    @Test(
+        "Statistics opens on this year, steps back as far as the first review's year and forward as far as this one, saying which step is off, and offers neither with no review",
+        .bug(id: 686))
+    func theYearStepsBetweenTheFirstReviewAndThisYear() throws {
+        let petricor = try newCardInDeck("petricor", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try newCardInDeck("abeja", deck: "Nuevas", in: engine)
+        let now = time.now
+        time.move(to: try #require(calendar.date(from: DateComponents(year: 2024, month: 12, day: 10, hour: 9))))
+        try engine.meet(petricor)
+        time.move(to: now)
+        try engine.meet(coliseo)
+
+        var window = openStatistics()
+        let opened = (window.statistics.year, window.statistics.stepsBack, window.statistics.stepsForward)
+        window.stepStatisticsYear(forward: false)
+        let aYearBack = (window.statistics.reviewCalendar.year, window.statistics.stepsBack)
+        window.stepStatisticsYear(forward: false)
+        let atTheFirst = (window.statistics.year, window.statistics.stepsBack, window.statistics.stepsForward)
+        window.stepStatisticsYear(forward: false)
+        let stayed = window.statistics.year
+        window.stepStatisticsYear(forward: true)
+        window.stepStatisticsYear(forward: true)
+        let backToThisYear = (window.statistics.year, window.statistics.stepsForward)
+        window.choose(.cards(.deck("Nuevas")))
+
+        #expect(opened.0 == 2026)
+        #expect(opened.1)
+        #expect(!opened.2)
+        #expect(aYearBack.0 == 2025)
+        #expect(aYearBack.1)
+        #expect(atTheFirst.0 == 2024)
+        #expect(!atTheFirst.1)
+        #expect(atTheFirst.2)
+        #expect(stayed == 2024)
+        #expect(backToThisYear.0 == 2026)
+        #expect(!backToThisYear.1)
+        #expect(!window.statistics.offersYearSteps)
+        #expect(!window.statistics.stepsBack)
+        #expect(!window.statistics.stepsForward)
+        #expect(window.statistics.year == 2026)
+    }
+
+    // Petricor, in Default, is met in 2024; Coliseo, in Historia, today.
+    @Test(
+        "another pick keeps the year shown while its reviews reach it, and goes back to this year otherwise",
+        .bug(id: 686))
+    func anotherPickKeepsTheYearWhileItsReviewsReachIt() throws {
+        let petricor = try newCardInDeck("petricor", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        let now = time.now
+        time.move(to: try #require(calendar.date(from: DateComponents(year: 2024, month: 12, day: 10, hour: 9))))
+        try engine.meet(petricor)
+        time.move(to: now)
+        try engine.meet(coliseo)
+
+        var window = openStatistics()
+        window.stepStatisticsYear(forward: false)
+        window.choose(.cards(.deck(Deck.defaultName)))
+        let inDefault = window.statistics.year
+        window.choose(.cards(.deck("Historia")))
+
+        #expect(inDefault == 2025)
+        #expect(window.statistics.year == 2026)
+        #expect(window.statistics.reviewCalendar.year == 2026)
     }
 
     // Petricor is met today, Wednesday the 28th; the calendar's weeks start
-    // on Monday, so its last week holds the 26th to the 28th.
+    // on Monday.
     @Test(
         "the calendar's ring starts on today as the calendar takes the keyboard, a click puts it on a day, the arrow keys move it, and a day outside the calendar holds none",
         .bug(id: 682))
@@ -158,23 +366,23 @@ struct StatisticsTests {
         let today = calendar.startOfDay(for: time.now)
         let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: today))
         let aWeekAgo = try #require(calendar.date(byAdding: .day, value: -7, to: today))
-        let nextWeek = try #require(calendar.date(byAdding: .day, value: 7, to: today))
-        var statistics = openStatistics()
-        let beforeTheKeyboard = statistics.ringedDay
+        let nextYear = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 5)))
+        var window = openStatistics()
+        let beforeTheKeyboard = window.statistics.ringedDay
 
-        statistics.startRing()
-        let started = statistics.ringed
-        statistics.moveRing(.dayBefore)
-        let movedBack = statistics.ringedDay
-        statistics.startRing()
-        let startedAgain = statistics.ringedDay
-        statistics.ring(aWeekAgo)
-        let clicked = statistics.ringedDay
-        statistics.moveRing(.weekAfter)
-        let movedAWeek = statistics.ringedDay
-        statistics.read()
-        let afterARead = statistics.ringedDay
-        statistics.ring(nextWeek)
+        window.startStatisticsRing()
+        let started = window.statistics.ringed
+        window.moveStatisticsRing(.dayBefore)
+        let movedBack = window.statistics.ringedDay
+        window.startStatisticsRing()
+        let startedAgain = window.statistics.ringedDay
+        window.ringInStatistics(aWeekAgo)
+        let clicked = window.statistics.ringedDay
+        window.moveStatisticsRing(.weekAfter)
+        let movedAWeek = window.statistics.ringedDay
+        window.read(with: scheduler)
+        let afterARead = window.statistics.ringedDay
+        window.ringInStatistics(nextYear)
 
         #expect(beforeTheKeyboard == nil)
         #expect(started == ReviewsOnADay(day: today, reviews: 1))
@@ -183,17 +391,8 @@ struct StatisticsTests {
         #expect(clicked == aWeekAgo)
         #expect(movedAWeek == today)
         #expect(afterARead == today)
-        #expect(statistics.ringedDay == nil)
-        #expect(statistics.ringed == nil)
-
-        let firstDay = try #require(statistics.reviewCalendar.weeks.first?.first?.day)
-        statistics.ring(firstDay)
-        let onTheFirstDay = statistics.ringedDay
-        time.move(to: time.now + TimeInterval(7 * 24 * 60 * 60))
-        statistics.read()
-
-        #expect(onTheFirstDay == firstDay)
-        #expect(statistics.ringedDay == nil)
+        #expect(window.statistics.ringedDay == nil)
+        #expect(window.statistics.ringed == nil)
     }
 
     // No Swift test runs a SwiftUI menu, so this reads the menu's source, as
@@ -236,16 +435,16 @@ struct StatisticsTests {
         try engine.meet(zorro)
         try engine.reviewWhenDue(zorro, .good, movingForward: time)
 
-        let statistics = openStatistics()
+        let window = openStatistics()
 
-        #expect(statistics.hardest.map(\.name) == ["siete", "seis", "cinco", "cuatro", "tres"])
-        #expect(statistics.hardest.map(\.forgot) == [6, 5, 4, 3, 3])
+        #expect(window.statistics.hardest.map(\.name) == ["siete", "seis", "cinco", "cuatro", "tres"])
+        #expect(window.statistics.hardest.map(\.forgot) == [6, 5, 4, 3, 3])
         #expect(
-            statistics.lines.map(\.name) == [
+            window.statistics.lines.map(\.name) == [
                 "siete", "seis", "cinco", "cuatro", "tres", "dos", "uno", "abeja", "zorro",
             ])
-        #expect(statistics.lines.map(\.forgot) == [6, 5, 4, 3, 3, 2, 1, 0, 0])
-        #expect(statistics.lines.map(\.seen) == [7, 6, 5, 4, 4, 3, 2, 0, 2])
+        #expect(window.statistics.lines.map(\.forgot) == [6, 5, 4, 3, 3, 2, 1, 0, 0])
+        #expect(window.statistics.lines.map(\.seen) == [7, 6, 5, 4, 4, 3, 2, 0, 2])
     }
 
     @Test("Hardest cards lists fewer than five when fewer were forgotten, and none when none was", .bug(id: 683))
@@ -254,23 +453,23 @@ struct StatisticsTests {
         let ataraxia = try newCardInDeck("ataraxia", in: engine)
         try engine.meet(petricor)
         try engine.meet(ataraxia)
-        var statistics = openStatistics()
-        let beforeForgetting = statistics.hardest
-        let listed = statistics.lines.map(\.name)
+        var window = openStatistics()
+        let beforeForgetting = window.statistics.hardest
+        let listed = window.statistics.lines.map(\.name)
 
         try engine.reviewWhenDue(petricor, .again, movingForward: time)
-        statistics.read()
+        window.read(with: scheduler)
 
         // Each first review, an again, met its card.
         #expect(beforeForgetting.isEmpty)
         #expect(listed == ["ataraxia", "petricor"])
-        #expect(statistics.hardest.map(\.name) == ["petricor"])
-        #expect(statistics.hardest.map(\.forgot) == [1])
+        #expect(window.statistics.hardest.map(\.name) == ["petricor"])
+        #expect(window.statistics.hardest.map(\.forgot) == [1])
     }
 
     // Petricor, in Default, and Coliseo, in Historia, are each met and
     // forgotten once.
-    @Test("Hardest cards and the list hold only the cards of the deck picked", .bug(id: 683))
+    @Test("Hardest cards and the list hold only the cards of the deck the sidebar picked", .bug(id: 683))
     func hardestCardsAndTheListFollowThePopUp() throws {
         let petricor = try newCardInDeck("petricor", in: engine)
         let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
@@ -279,16 +478,16 @@ struct StatisticsTests {
             try engine.reviewWhenDue(card, .again, movingForward: time)
         }
 
-        var statistics = openStatistics()
-        let inAllDecks = statistics.hardest.map(\.name)
-        let showedDecks = statistics.showsDecks
-        statistics.pick(.deck("Historia"))
+        var window = openStatistics()
+        let inAllDecks = window.statistics.hardest.map(\.name)
+        let showedDecks = window.statistics.showsDecks
+        window.choose(.cards(.deck("Historia")))
 
         #expect(inAllDecks == ["Coliseo", "petricor"])
         #expect(showedDecks)
-        #expect(statistics.hardest.map(\.name) == ["Coliseo"])
-        #expect(statistics.lines.map(\.name) == ["Coliseo"])
-        #expect(!statistics.showsDecks)
+        #expect(window.statistics.hardest.map(\.name) == ["Coliseo"])
+        #expect(window.statistics.lines.map(\.name) == ["Coliseo"])
+        #expect(!window.statistics.showsDecks)
     }
 
     // Tres climbed out of its learning steps, back on a later day. Dos was
@@ -318,13 +517,13 @@ struct StatisticsTests {
         let tresDue = try #require(try engine.standing(of: tres.id, with: scheduler).due)
         let tresDay = calendar.calendarDay(ofFichasDayOf: tresDue, startingAt: 4)
 
-        let statistics = openStatistics()
-        let byBack = statistics.lines.sorted { $0.backOrder < $1.backOrder }.map(\.name)
+        let window = openStatistics()
+        let byBack = window.statistics.lines.sorted { $0.backOrder < $1.backOrder }.map(\.name)
         let byBackButSeis = byBack.filter { $0 != "seis" }
 
-        #expect(statistics.lines.map(\.name) == ["abeja", "cinco", "cuatro", "dos", "seis", "tres", "uno"])
+        #expect(window.statistics.lines.map(\.name) == ["abeja", "cinco", "cuatro", "dos", "seis", "tres", "uno"])
         #expect(
-            statistics.lines.map(\.back) == [
+            window.statistics.lines.map(\.back) == [
                 .new, .setAside, .flagged, .inReviews(.now), .setAside, .inReviews(.on(tresDay, inThisYear: true)),
                 .inReviews(.today(at: unoDue)),
             ])
@@ -379,92 +578,130 @@ struct StatisticsTests {
         try engine.create(try card(nil, front: "", back: "Lluvia\nEl ruido de la lluvia.", frontSound: sound))
         try newCardInDeck("petricor", in: engine)
 
-        let statistics = openStatistics()
+        let window = openStatistics()
 
         // The portrait's back has no text, so its front names it.
-        #expect(statistics.lines.map(\.name) == ["La Gioconda", "Lluvia", "petricor", "Retrato"])
+        #expect(window.statistics.lines.map(\.name) == ["La Gioconda", "Lluvia", "petricor", "Retrato"])
     }
 
-    // La Gioconda lives in Arte and is also in Historia (#622).
+    // La Gioconda lives in Arte and is also in Historia (#622), met once.
     @Test(
-        "choosing a card shows it whole, and Open in Cards opens it in the deck picked, or in its home deck in All decks",
-        .bug(id: 683))
-    func choosingACardShowsItAndOpensItInCards() throws {
+        "the card chosen in Statistics shows as the Cards view's detail takes it, with its actions, Edit first among them",
+        .bug(id: 688))
+    func theCardChosenShowsAsTheCardsViewShowsIt() throws {
         let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
         try engine.addToDeck([gioconda.id], deck: "Historia")
+        try engine.meet(gioconda)
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         let inBoth = try #require(try engine.cards().first { $0.id == gioconda.id })
 
-        var inHistoria = openStatistics(on: "Historia")
-        let beforeChoosing = inHistoria.openInCards
-        inHistoria.choose(gioconda.id)
-        var inAllDecks = openStatistics()
-        inAllDecks.choose(gioconda.id)
-        let chosenInAllDecks = inAllDecks.chosenCard
-        inAllDecks.choose(nil)
+        var window = openStatistics(on: .deck("Historia"))
+        let beforeChoosing = window.detail
+        window.chooseInStatistics(gioconda.id)
 
-        #expect(beforeChoosing == nil)
-        #expect(inHistoria.chosenCard?.card == inBoth)
-        #expect(inHistoria.chosenCard?.name == "La Gioconda")
-        #expect(inHistoria.openInCards == StatisticsState.CardToOpen(deck: "Historia", cardID: gioconda.id))
-        #expect(chosenInAllDecks?.card == inBoth)
-        #expect(inAllDecks.chosenCard == nil)
-        inAllDecks.choose(gioconda.id)
-        #expect(inAllDecks.openInCards == StatisticsState.CardToOpen(deck: "Arte", cardID: gioconda.id))
+        guard case .card(let row, let reviewLog) = window.detail else {
+            Issue.record("The detail shows no card once La Gioconda is chosen: \(window.detail)")
+            return
+        }
+        let reviewsLogged = try reviewLog?.get().count
+        #expect(beforeChoosing == .noCardSelected)
+        #expect(window.chosenInStatistics == gioconda.id)
+        #expect(row.card == inBoth)
+        #expect(reviewsLogged == 1)
+        #expect(
+            window.actions == [.edit, .flag, .setAside, .changeDeck, .addToDeck, .removeFromThisDeck, .delete])
     }
 
-    // La Gioconda lives in Arte; petricor in Default; Coliseo in Historia.
+    // Petricor, in Default, is met and forgotten once; abeja, in Default
+    // too, is new; Coliseo, in Historia, is met.
     @Test(
-        "a card chosen goes, with Open in Cards, once what's picked no longer holds it, and a card outside what's picked can't be chosen",
-        .bug(id: 683))
-    func aCardOutsideWhatsPickedIsntChosen() throws {
-        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
+        "an edit or a delete of the card chosen in Statistics shows in its lists and numbers, and a card outside what's picked can't be chosen",
+        .bug(id: 688))
+    func anEditOrADeleteFollowsInStatistics() throws {
         let petricor = try newCardInDeck("petricor", in: engine)
-        try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try newCardInDeck("abeja", in: engine)
+        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
+        try engine.meet(petricor)
+        try engine.reviewWhenDue(petricor, .again, movingForward: time)
+        try engine.meet(coliseo)
+        var window = openStatistics(on: .deck(Deck.defaultName))
+        window.chooseInStatistics(coliseo.id)
+        let outside = window.chosenInStatistics
+        window.chooseInStatistics(petricor.id)
 
-        var statistics = openStatistics()
-        statistics.choose(gioconda.id)
-        let chosenInAllDecks = statistics.chosenCard?.name
-        statistics.pick(.deck(Deck.defaultName))
-        let chosenInDefault = statistics.chosenCard
-        let openedInDefault = statistics.openInCards
-        var inHistoria = openStatistics(on: "Historia")
-        inHistoria.choose(petricor.id)
-        var inDefault = openStatistics(on: Deck.defaultName)
-        inDefault.choose(petricor.id)
-        let chosenBeforeDeleting = inDefault.chosenCard?.name
-        try engine.delete([petricor.id])
-        inDefault.read()
+        window.startEditing()
+        window.saveCard(try card(nil, front: "petricor, el olor", back: "El olor de la lluvia"))
+        let afterTheEdit = (window.statistics.hardest.map(\.name), window.statistics.lines.map(\.name))
+        let chosenAfterTheEdit = window.chosenInStatistics
+        window.askToDelete()
+        window.delete(window.selectedRows)
+        // The app reads again as the engine says the cards changed.
+        window.read(with: scheduler)
 
-        #expect(chosenInAllDecks == "La Gioconda")
-        #expect(chosenInDefault == nil)
-        #expect(openedInDefault == nil)
-        #expect(inHistoria.chosenCard == nil)
-        #expect(inHistoria.openInCards == nil)
-        #expect(chosenBeforeDeleting == "petricor")
-        #expect(inDefault.chosenCard == nil)
-        #expect(inDefault.openInCards == nil)
+        #expect(outside == nil)
+        #expect(afterTheEdit.0 == ["petricor, el olor"])
+        #expect(afterTheEdit.1 == ["petricor, el olor", "abeja"])
+        #expect(chosenAfterTheEdit == petricor.id)
+        #expect(window.statistics.lines.map(\.name) == ["abeja"])
+        #expect(window.statistics.numbers == .zero)
+        #expect(window.chosenInStatistics == nil)
+        #expect(window.detail == .noCardSelected)
+    }
+
+    // La Gioconda lives in Arte::Pintura and is also in Historia (#622).
+    @Test(
+        "a double click on a row goes to its card in the Cards view, chosen or not, in the deck picked or else its home deck",
+        .bug(id: 688))
+    func aDoubleClickGoesToTheCardInItsDeck() throws {
+        let gioconda = try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
+        try engine.addToDeck([gioconda.id], deck: "Historia")
+        let petricor = try newCardInDeck("petricor", in: engine)
+
+        var inHistoria = openStatistics(on: .deck("Historia"))
+        let fromHistoria = inHistoria.cardToOpen(gioconda.id)
+        let notInHistoria = inHistoria.cardToOpen(petricor.id)
+        inHistoria.openInCards(gioconda.id)
+        var inArte = openStatistics(on: .folder("Arte"))
+        let fromArte = inArte.cardToOpen(gioconda.id)
+        var inAllDecks = openStatistics()
+        inAllDecks.chooseInStatistics(petricor.id)
+        let fromAllDecks = inAllDecks.cardToOpen(gioconda.id)
+        inAllDecks.openInCards(gioconda.id)
+        inArte.openInCards(petricor.id)
+
+        #expect(fromHistoria == CardsWindowState.CardToOpen(deck: "Historia", cardID: gioconda.id))
+        #expect(notInHistoria == nil)
+        #expect(inHistoria.view == .cards)
+        #expect(inHistoria.sidebarItem == .cards(.deck("Historia")))
+        #expect(inHistoria.selectedRows.map(\.id) == [gioconda.id])
+        #expect(inHistoria.cardToReveal == gioconda.id)
+        #expect(fromArte == CardsWindowState.CardToOpen(deck: "Arte::Pintura", cardID: gioconda.id))
+        #expect(fromAllDecks == CardsWindowState.CardToOpen(deck: "Arte::Pintura", cardID: gioconda.id))
+        #expect(inAllDecks.view == .cards)
+        #expect(inAllDecks.sidebarItem == .cards(.deck("Arte::Pintura")))
+        #expect(inAllDecks.selectedRows.map(\.id) == [gioconda.id])
+        #expect(inArte.view == .statistics)
     }
 
     @Test(
-        "Show All shows the list in the window's place, and its Back the numbers again, the card chosen staying chosen",
+        "Show All shows the list in place of the numbers, and its Back the numbers again, the card chosen staying chosen",
         .bug(id: 683))
     func showAllAndBackKeepTheCardChosen() throws {
         let petricor = try newCardInDeck("petricor", in: engine)
-        var statistics = openStatistics()
-        let showedAllAtFirst = statistics.showsAll
-        statistics.choose(petricor.id)
+        var window = openStatistics()
+        let showedAllAtFirst = window.statistics.showsAll
+        window.chooseInStatistics(petricor.id)
 
-        statistics.showAll(true)
-        let showedAll = statistics.showsAll
-        let chosenInTheList = statistics.chosenCard?.name
-        statistics.showAll(false)
+        window.showAllInStatistics(true)
+        let showedAll = window.statistics.showsAll
+        let chosenInTheList = window.chosenInStatistics
+        window.showAllInStatistics(false)
 
         #expect(!showedAllAtFirst)
         #expect(showedAll)
-        #expect(chosenInTheList == "petricor")
-        #expect(!statistics.showsAll)
-        #expect(statistics.chosenCard?.name == "petricor")
+        #expect(chosenInTheList == petricor.id)
+        #expect(!window.statistics.showsAll)
+        #expect(window.chosenInStatistics == petricor.id)
     }
 
     // Two cards say eco, one in Default and one in Historia.
@@ -474,20 +711,19 @@ struct StatisticsTests {
         let second = try newCardInDeck("eco", in: engine)
         let abeja = try newCardInDeck("abeja", in: engine)
 
-        let statistics = openStatistics()
+        let window = openStatistics()
 
-        #expect(statistics.lines.map(\.name) == ["abeja", "eco", "eco"])
-        #expect(statistics.lines.map(\.id) == [abeja.id, first.id, second.id])
+        #expect(window.statistics.lines.map(\.name) == ["abeja", "eco", "eco"])
+        #expect(window.statistics.lines.map(\.id) == [abeja.id, first.id, second.id])
     }
 
     @Test(
-        "Open in Cards chooses the card's deck in the Cards window, with no search, selects the card and scrolls to it",
+        "showing a card in its deck chooses the deck in the Cards view, with no search, selects the card and scrolls to it",
         .bug(id: 683))
     func openInCardsShowsTheCardInItsDeck() throws {
         let gioconda = try newCardInDeck("La Gioconda", deck: "Arte", in: engine)
         try engine.addToDeck([gioconda.id], deck: "Historia")
         try newCardInDeck("petricor", in: engine)
-        let scheduler = ReviewSettings.defaults.scheduler
         var window = engine.openCardsWindow(with: scheduler)
         window.read(with: scheduler)
         window.choose(.cards(.deck(Deck.defaultName)))
@@ -513,20 +749,23 @@ struct StatisticsTests {
             try engine.reviewWhenDue(card, .again, movingForward: time)
         }
         let tres = try newCardInDeck("tres", in: engine)
-        var statistics = openStatistics()
+        var window = openStatistics()
+        func chosen() -> String? {
+            window.chosenInStatistics.flatMap { window.statistics.line(of: $0)?.name }
+        }
 
-        statistics.moveChoiceInHardest(forward: true)
-        let first = statistics.chosenCard?.name
-        statistics.moveChoiceInHardest(forward: true)
-        statistics.moveChoiceInHardest(forward: true)
-        let atTheEnd = statistics.chosenCard?.name
-        statistics.moveChoiceInHardest(forward: false)
-        statistics.moveChoiceInHardest(forward: false)
-        let backAtTheStart = statistics.chosenCard?.name
+        window.moveChoiceInHardest(forward: true)
+        let first = chosen()
+        window.moveChoiceInHardest(forward: true)
+        window.moveChoiceInHardest(forward: true)
+        let atTheEnd = chosen()
+        window.moveChoiceInHardest(forward: false)
+        window.moveChoiceInHardest(forward: false)
+        let backAtTheStart = chosen()
         // Tres, never forgotten, chosen in the list, isn't among the five.
-        statistics.choose(tres.id)
-        statistics.moveChoiceInHardest(forward: false)
-        let fromOutside = statistics.chosenCard?.name
+        window.chooseInStatistics(tres.id)
+        window.moveChoiceInHardest(forward: false)
+        let fromOutside = chosen()
 
         #expect(first == "dos")
         #expect(atTheEnd == "uno")

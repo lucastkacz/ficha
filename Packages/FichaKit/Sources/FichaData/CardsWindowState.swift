@@ -37,12 +37,19 @@ import Foundation
 /// all of (`CardsWindowFichaDecks.swift`). A deck's
 /// description shows above its cards, and Description… edits it in place
 /// (`CardsWindowDeckDescription.swift`); Share Deck… writes its `.ficha` for
-/// macOS's Share menu (`CardsWindowShareDeck.swift`).
+/// macOS's Share menu (`CardsWindowShareDeck.swift`). A switch in its
+/// toolbar shows the cards, or Statistics of what the sidebar chose, which
+/// lists All Decks first then, a folder's sum or a deck's
+/// (`CardsWindowStatistics.swift`, ADR 0060).
 public struct CardsWindowState: Sendable {
     /// What the sidebar offers, one at a time: a deck's cards, or one of
-    /// Ficha's decks or folders.
+    /// Ficha's decks or folders, or, with the switch on Statistics, All
+    /// Decks.
     public enum SidebarItem: Sendable, Hashable {
         case cards(CardGroup)
+        /// Every card, each once, which only Statistics lists, first, and
+        /// shows the numbers of (ADR 0060): `CardsWindowStatistics.swift`.
+        case allDecks
         /// One of Ficha's decks the user hasn't added, which the window shows
         /// in the grid's and the detail's place, with Add Deck…:
         /// `CardsWindowFichaDecks.swift`.
@@ -56,6 +63,9 @@ public struct CardsWindowState: Sendable {
     /// A section of the sidebar, as `sidebarSections` lists them, with what
     /// it offers.
     public enum SidebarSection: Sendable, Equatable, Identifiable {
+        /// All Decks, alone, first, while the switch is on Statistics (ADR
+        /// 0060).
+        case allDecks
         /// The Your Decks section: the folders and the decks in none, as
         /// `sidebarRows` lists them (`CardsWindowDecks.swift`).
         case decks([SidebarRow])
@@ -66,12 +76,14 @@ public struct CardsWindowState: Sendable {
 
         /// Which section it is, whatever it lists.
         public enum ID: Sendable, Hashable {
+            case allDecks
             case decks
             case fichaDecks
         }
 
         public var id: ID {
             switch self {
+            case .allDecks: .allDecks
             case .decks: .decks
             case .fichaDecks: .fichaDecks
             }
@@ -80,6 +92,7 @@ public struct CardsWindowState: Sendable {
         /// What it offers, in its order: each folder before its decks.
         public var items: [SidebarItem] {
             switch self {
+            case .allDecks: [.allDecks]
             case .decks(let rows): rows.flatMap(\.items)
             case .fichaDecks(let folders):
                 folders.flatMap { folder in [folder.item] + folder.decks.map { SidebarItem.fichaDeck($0.deck) } }
@@ -363,6 +376,20 @@ public struct CardsWindowState: Sendable {
     /// lists no deck and Lucas picked nothing else, as before the window
     /// first reads the cards, and when a new user opens it.
     public internal(set) var sidebarItem: SidebarItem?
+    /// Which of its two views the window shows, as the switch in its toolbar
+    /// says: the Cards view as it opens (ADR 0060,
+    /// `CardsWindowStatistics.swift`).
+    public internal(set) var view = WindowView.cards
+    /// Statistics of what the sidebar chose, while the switch is on it, as
+    /// last read: `CardsWindowStatistics.swift`.
+    public internal(set) var statistics: StatisticsState
+    /// What the sidebar chose before All Decks, which the Cards view goes
+    /// back to, or nothing while it chose nothing.
+    var chosenBeforeAllDecks: SidebarItem?
+    /// The card the user chose in Statistics, in Hardest cards or Show All's
+    /// list, which the detail shows as the Cards view shows its own, while
+    /// what's picked holds it (#688).
+    public internal(set) var chosenInStatistics: CardRow.ID?
     /// What Lucas looks for in what the sidebar chose, from the search field.
     public internal(set) var search = ""
     /// The cards Lucas selected, which can include cards the grid no longer
@@ -548,6 +575,7 @@ public struct CardsWindowState: Sendable {
         self.activeHours = activeHours
         self.lastDeckAddedTo = lastDeckAddedTo
         now = engine.now
+        statistics = StatisticsState(engine: engine)
     }
 
     /// The sidebar's sections, in its order: the folders and decks, and Ficha's
@@ -557,6 +585,10 @@ public struct CardsWindowState: Sendable {
     /// labels them: the cards' tags and types stay in the database, which the
     /// sidebar no longer lists (#538).
     public var sidebarSections: [SidebarSection] {
+        guard view == .cards else {
+            // Ficha's decks not added have no review to count (ADR 0060).
+            return [.allDecks, .decks(sidebarRows)]
+        }
         var sections: [SidebarSection] = [.decks(sidebarRows)]
         let folders = fichaFolders
         if !folders.isEmpty {
@@ -580,8 +612,12 @@ public struct CardsWindowState: Sendable {
     }
 
     /// The selected cards the grid lists, which the detail shows and the
-    /// actions act on.
+    /// actions act on; with the switch on Statistics, the card chosen there,
+    /// while what's picked holds it (#688).
     public var selectedRows: [CardRow] {
+        guard view == .cards else {
+            return statistics.rows.filter { $0.id == chosenInStatistics }
+        }
         guard case .success(.cards(let rows))? = listing else {
             return []
         }
@@ -670,7 +706,10 @@ public struct CardsWindowState: Sendable {
     /// Lists what Lucas chose in the sidebar, ending Description…'s edit
     /// without saving it.
     public mutating func choose(_ item: SidebarItem) {
-        guard item != sidebarItem else { return }
+        guard item != sidebarItem, item != .allDecks || view == .statistics else { return }
+        if item == .allDecks {
+            chosenBeforeAllDecks = sidebarItem
+        }
         sidebarItem = item
         // Description…'s field shows above the chosen deck's cards alone.
         describedDeckName = nil
@@ -1023,6 +1062,10 @@ public struct CardsWindowState: Sendable {
             if case .fichaFolder(let folder) = sidebarItem, !fichaFolders.contains(where: { $0.name == folder }) {
                 sidebarItem = offers(.folder(folder)) ? .cards(.folder(folder)) : nil
             }
+            if sidebarItem == nil, view == .statistics {
+                // Once what Statistics picked is gone (ADR 0060).
+                sidebarItem = .allDecks
+            }
             if sidebarItem == nil {
                 // As the window opens, and once what it chose is gone, as
                 // soon as Your Decks lists a deck.
@@ -1042,6 +1085,7 @@ public struct CardsWindowState: Sendable {
         } catch {
             listing = .failure(error)
         }
+        readStatistics()
         readFrontsInUse()
         readReviewLog()
     }
@@ -1059,7 +1103,7 @@ public struct CardsWindowState: Sendable {
 
     /// Reads the review log of the card the detail shows, while it shows one,
     /// and the images and sounds the window shows.
-    private mutating func readReviewLog() {
+    mutating func readReviewLog() {
         showFiles()
         guard let row = shownCard else {
             reviewLog = nil
