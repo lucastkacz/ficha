@@ -979,11 +979,12 @@ struct StatisticsTests {
         let first = window.statisticsCardWidth(in: 1200, at: .normal, neighborAtLeast: 900)
         window.giveStatisticsCardWidth(800, in: 1200, at: .normal, neighborAtLeast: 700)
         let given = window.statisticsCardWidth(in: 1200, at: .normal)
+        window.giveStatisticsCardWidth(1000, in: 1200, at: .normal, neighborAtLeast: 100)
         let besideLessThanItsLeast = window.statisticsCardWidth(in: 1200, at: .normal, neighborAtLeast: 100)
 
         #expect(first == 300)
         #expect(given == 500)
-        #expect(besideLessThanItsLeast == 500)
+        #expect(besideLessThanItsLeast == 720)
     }
 
     @Test(

@@ -164,8 +164,8 @@ struct StatisticsView<Bar: View, Detail: View>: View {
     /// The least Show All's list takes beside the card, its columns whole
     /// at their least, with its margins.
     private var listLeastWidth: CGFloat {
-        let columns = StatisticsTableColumns(
-            decks: statistics.lines.map { Deck.shownName($0.card.deck) }, at: appSize)
+        // Deck's least is its header's, so its names need no measuring.
+        let columns = StatisticsTableColumns(decks: [], at: appSize)
         return columns.leastWidth(showsDecks: statistics.showsDecks) + 2 * scaled(Self.margin)
     }
 

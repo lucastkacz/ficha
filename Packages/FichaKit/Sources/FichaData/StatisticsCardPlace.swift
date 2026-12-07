@@ -31,8 +31,9 @@ public struct StatisticsCardPlace: Sendable, Equatable {
             }
         }
 
-        /// Its least width, at 100%: Hardest cards' names and counts, or
-        /// the list's five columns, each as narrow as its header lets it.
+        /// Its least width, at 100%, whatever the view measures it needs:
+        /// room for Hardest cards' names and counts, or for the list's
+        /// columns, whose measure can ask more.
         public var leastWidth: Double {
             switch self {
             case .hardestCards: 320
