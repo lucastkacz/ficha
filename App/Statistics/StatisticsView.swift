@@ -2,212 +2,186 @@ import FichaCore
 import FichaData
 import SwiftUI
 
-/// The Statistics window's content (ADR 0058): at its top a pop-up that
-/// picks All decks or one of the user's decks, by its whole name, and under
-/// it four numbers of what's picked, since the first review in the log: the
-/// cards seen, the answers, the share remembered, or a dash while there's
-/// none, and the days with an answer, by Ficha's day. With no review yet, a
-/// line under them says they fill in as the user answers cards. Under them,
-/// the calendar of the days the user answered, its last 12 weeks
-/// (`StatisticsCalendarView`, #682), and then Hardest cards, the five
-/// forgotten most, with Show All, which shows the list of every card in
-/// their place (`StatisticsHardestCards`, `StatisticsList`, #683). Beside
-/// them, at the trailing side, the card the user chose in either, whole,
-/// with Open in Cards (`StatisticsChosenCard`), which sets the card the
-/// Cards window shows (`AppModel.cardToShowInCards`) and calls `openCards`.
-/// `StatisticsState` decides what the window offers and shows, and the view
-/// draws it. It reads again whenever the engine says the cards or
-/// their review log changed, as when a review is logged, from the app or the
-/// `ficha` CLI, and every minute, as the Cards window does, so Ficha's day
-/// turning over shows; and it picks the deck a deck's Statistics… asks for
-/// while it's open (`AppModel.deckToOpenStatisticsOn`). It draws at the
-/// app's size (ADR 0056), within its screen, where what doesn't fit scrolls.
-/// The pop-up takes the keyboard as any pop-up does: Tab, while macOS's
-/// Keyboard navigation setting is on, and Space opens it; the calendar and
-/// Hardest cards take it on Tab, and on a click, as their docs say: the
-/// calendar's arrow keys move through its days, and Hardest cards' up and
-/// down arrows move the choice; Show All's table's arrow keys move its
-/// selection.
-struct StatisticsView: View {
-    let model: AppModel
-    /// Opens the Cards window, or brings it forward, as Open in Cards does.
-    let openCards: @MainActor () -> Void
-    /// What the pop-up picked, the decks it offers, the numbers, the
-    /// calendar, Hardest cards, the list and the card chosen.
-    @State private var state: StatisticsState
+/// The Cards window's Statistics view (ADR 0058, ADR 0060), across the
+/// grid's and the detail's place beside the sidebar, which picks All Decks,
+/// a folder or a deck: under the bar of the deck or the folder chosen, with
+/// its Statistics button on (`bar`), four numbers of what's picked, since
+/// the first review in the log: the cards seen, the answers, the share
+/// remembered, or a dash while there's none, and the days with an answer, by
+/// Ficha's day. With no review yet, a line under them says they fill in as
+/// the user answers cards. Under them, the calendar of a year, January to
+/// December, with buttons that step it (`StatisticsCalendarView`, #686), and
+/// under it, side by side, Hardest cards, the five forgotten most, with Show
+/// All, which shows the list of every card in their place, and the calendar's
+/// (`StatisticsHardestCards`, `StatisticsList`, #683), and the card the user
+/// chose in either, as the Cards view's detail shows its own, with its
+/// actions (`detail`, #688). A double click on a card's row, or Return on it,
+/// goes to it in the Cards view, in its deck. `CardsWindowState` decides what
+/// Statistics shows (`CardsWindowState.statistics`) and reads it with the
+/// window, and the view draws it, at the app's size (ADR 0056), where what
+/// doesn't fit scrolls. While a card is edited, all but its place waits.
+/// The calendar and Hardest cards take the keyboard on Tab, and on a click,
+/// as their docs say: the calendar's arrow keys move through its days, and
+/// Hardest cards' up and down arrows move the choice; Show All's table's
+/// arrow keys move its selection.
+struct StatisticsView<Bar: View, Detail: View>: View {
+    @Binding var state: CardsWindowState
+    /// The bar of the deck or the folder chosen, or nothing in All Decks.
+    let bar: Bar
+    /// The card chosen, as the Cards view's detail shows it.
+    let detail: Detail
     @Environment(\.appSize) private var appSize
+    /// The height of the numbers and the calendar, as they're laid out, which
+    /// Hardest cards and the card chosen take what's left of.
+    @State private var topHeight: CGFloat = 0
 
     /// The width of the chosen card's place, at the trailing side, at 100%.
-    private static let cardWidth: CGFloat = 340
+    private static var cardWidth: CGFloat { 340 }
     /// The most the chosen card's place grows, as a share of its width at
     /// 100%, while Show All's list shows, so the list keeps the room its
     /// five columns need at a large size.
-    private static let cardGrowthBesideTheList: CGFloat = 1.25
+    private static var cardGrowthBesideTheList: CGFloat { 1.25 }
+    /// The least height of Hardest cards and the card chosen, at 100%, under
+    /// which the whole view scrolls.
+    private static var leastLowerHeight: CGFloat { 300 }
+    /// The margin around Statistics, at 100%.
+    private static var margin: CGFloat { 20 }
 
-    /// The content for the user's cards in `model`, opening with `state`, as
-    /// `AppModel.openStatistics(on:)` read it, whose Open in Cards calls
-    /// `openCards`.
-    init(model: AppModel, state: StatisticsState, openCards: @escaping @MainActor () -> Void) {
-        self.model = model
-        self.openCards = openCards
-        _state = State(initialValue: state)
+    init(state: Binding<CardsWindowState>, @ViewBuilder bar: () -> Bar, @ViewBuilder detail: () -> Detail) {
+        _state = state
+        self.bar = bar()
+        self.detail = detail()
     }
 
-    /// The title of the window it's in, which the app and `make render` give
-    /// it.
-    static var windowTitle: String {
-        String(localized: "Statistics", comment: "The Statistics window's title.")
+    private var statistics: StatisticsState {
+        state.statistics
+    }
+
+    /// Whether a card is edited, in the card's place, while all else waits.
+    private var isEditing: Bool {
+        state.editing != nil
     }
 
     /// The chosen card's width: grown with the app's size, but while the
     /// list shows, at most `cardGrowthBesideTheList` of its width at 100%.
     private var cardPlaceWidth: CGFloat {
         let grown = CGFloat(appSize.scaled(Self.cardWidth))
-        guard state.showsAll else { return grown }
+        guard statistics.showsAll else { return grown }
         return min(grown, Self.cardWidth * Self.cardGrowthBesideTheList)
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            Group {
-                if state.showsAll {
+        VStack(spacing: 0) {
+            bar
+                .waiting(while: isEditing)
+            if statistics.showsAll {
+                HStack(spacing: 0) {
                     list
-                } else {
-                    overview
+                        .waiting(while: isEditing)
+                    Divider()
+                    detail
+                        .frame(width: cardPlaceWidth)
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Divider()
-            StatisticsChosenCard(chosen: state.chosenCard, images: state.chosenCardImages) {
-                model.cardToShowInCards = state.openInCards
-                openCards()
-            }
-            .frame(width: cardPlaceWidth)
-        }
-        // Grown with the app's size, within its screen, where it scrolls.
-        .frame(of: .statistics)
-        .task {
-            // Listening before reading, so no change falls in between.
-            let changes = model.changes()
-            state.read()
-            for await _ in changes {
-                state.read()
+            } else {
+                overview
             }
         }
-        // Every minute too, so a window left open as Ficha's day turns
-        // over moves its calendar to the new day, and its Back words with it.
-        .task {
-            while !Task.isCancelled {
-                do {
-                    try await Task.sleep(for: .seconds(60))
-                } catch {
-                    return
-                }
-                state.read()
-            }
-        }
-        // A deck's Statistics… in the Cards window, while the window is
-        // open.
-        .onChange(of: model.deckToOpenStatisticsOn) {
-            if let deck = model.deckToOpenStatisticsOn {
-                model.deckToOpenStatisticsOn = nil
-                state.pick(.deck(deck))
-            }
-        }
-        .sizedAsTheApp(model.size)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// The numbers, the calendar and Hardest cards, under the pop-up,
-    /// scrolling where they don't fit.
+    /// The numbers and the calendar, and under them Hardest cards beside the
+    /// card chosen, which take the height left, and no less than
+    /// `leastLowerHeight`, past which the whole scrolls.
     private var overview: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                deckPicker
-                StatisticsNumbersRow(numbers: state.numbers)
-                if state.hasNoReview {
-                    Text(
-                        "These fill in as you answer cards.",
-                        comment: """
-                            A line under the Statistics window's four numbers while what its pop-up picked, all decks \
-                            or one, has no answer yet, so each number is zero.
-                            """
-                    )
-                    .scaledFont(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    top
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { height in
+                            topHeight = height
+                        }
+                        .waiting(while: isEditing)
+                    HStack(alignment: .top, spacing: 0) {
+                        ScrollView {
+                            StatisticsHardestCards(
+                                hardest: statistics.hardest, chosenID: state.chosenInStatistics,
+                                choose: { state.chooseInStatistics($0) },
+                                moveChoice: { state.moveChoiceInHardest(forward: $0) },
+                                showAll: { state.showAllInStatistics(true) },
+                                open: { state.openInCards($0) })
+                            .padding(.trailing, scaled(16))
+                        }
+                        .waiting(while: isEditing)
+                        Divider()
+                        detail
+                            .frame(width: cardPlaceWidth)
+                    }
+                    .frame(height: lowerHeight(in: proxy.size.height))
                 }
-                if let failure = state.failure {
-                    Text(failure.localizedDescription)
-                        .scaledFont(.callout)
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                StatisticsCalendarView(
-                    calendar: state.reviewCalendar, ringed: state.ringed, ring: { state.ring($0) },
-                    startRing: { state.startRing() }, moveRing: { state.moveRing($0) })
-                StatisticsHardestCards(
-                    hardest: state.hardest, chosenID: state.chosenCard?.id, choose: { state.choose($0) },
-                    moveChoice: { state.moveChoiceInHardest(forward: $0) }, showAll: { state.showAll(true) })
+                .padding([.horizontal, .top], scaled(Self.margin))
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// Show All's list of every card of what's picked, with Back and the
-    /// pop-up above it.
+    /// The height Hardest cards and the card chosen take in a view `height`
+    /// tall: what the numbers and the calendar leave, at least
+    /// `leastLowerHeight` at the app's size.
+    private func lowerHeight(in height: CGFloat) -> CGFloat {
+        max(height - topHeight - 16 - scaled(Self.margin), scaled(Self.leastLowerHeight))
+    }
+
+    /// The four numbers, the line while there's no review, what failed, and
+    /// the calendar.
+    private var top: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            StatisticsNumbersRow(numbers: statistics.numbers)
+            if statistics.hasNoReview {
+                Text(
+                    "These fill in as you answer cards.",
+                    comment: """
+                        A line under Statistics' four numbers while what the sidebar picked, all decks, a folder or a \
+                        deck, has no answer yet, so each number is zero.
+                        """
+                )
+                .scaledFont(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if let failure = statistics.failure {
+                Text(failure.localizedDescription)
+                    .scaledFont(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            StatisticsCalendarView(
+                calendar: statistics.reviewCalendar, year: statistics.year,
+                offersYearSteps: statistics.offersYearSteps, stepsBack: statistics.stepsBack,
+                stepsForward: statistics.stepsForward, stepYear: { state.stepStatisticsYear(forward: $0) },
+                ringed: statistics.ringed, ring: { state.ringInStatistics($0) },
+                startRing: { state.startStatisticsRing() }, moveRing: { state.moveStatisticsRing($0) })
+        }
+    }
+
+    /// Show All's list of every card of what's picked, with Back above it.
     private var list: some View {
         StatisticsList(
-            lines: state.lines, showsDecks: state.showsDecks, images: state.tileImages,
-            readAt: state.readAt,
-            selection: Binding(get: { state.chosenCard?.id }, set: { state.choose($0) }),
-            back: { state.showAll(false) }, picker: deckPicker
+            lines: statistics.lines, showsDecks: statistics.showsDecks, images: statistics.tileImages,
+            readAt: statistics.readAt,
+            selection: Binding(get: { state.chosenInStatistics }, set: { state.chooseInStatistics($0) }),
+            back: { state.showAllInStatistics(false) }, open: { state.openInCards($0) }
         )
-        .padding(20)
+        .padding(scaled(Self.margin))
     }
 
-    /// The pop-up: All decks, then the user's decks by their whole names, as
-    /// the state offers them, its label said by VoiceOver alone.
-    private var deckPicker: some View {
-        Picker(selection: Binding(get: { state.picked }, set: { state.pick($0) })) {
-            ForEach(state.pickable, id: \.self) { pick in
-                title(of: pick)
-                    .tag(pick)
-            }
-        } label: {
-            Text(
-                "Statistics of",
-                comment: """
-                    The label of the Statistics window's pop-up, which VoiceOver says: whose numbers the window \
-                    shows, all decks or one.
-                    """)
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        // Its title at the app's size, as a control takes no font from the
-        // window's root.
-        .scaledFont(.body)
-        .fixedSize()
-    }
-
-    /// What the pop-up says for `pick`: All decks, or a deck's whole name,
-    /// Default's from the String Catalog.
-    private func title(of pick: StatisticsState.Pick) -> Text {
-        switch pick {
-        case .allDecks:
-            Text(
-                "All decks",
-                comment: """
-                    The first item of the Statistics window's pop-up, above the user's decks: the numbers of every \
-                    card, each once.
-                    """)
-        case .deck(let name):
-            Text(verbatim: Deck.shownName(name))
-        }
+    /// `points`, a length at 100%, at the app's size.
+    private func scaled(_ points: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(points))
     }
 }
 
-/// The Statistics window's four numbers side by side, each big over its
+/// Statistics' four numbers side by side, each big over its
 /// name, and each read by VoiceOver as one sentence, its words agreeing with
 /// its count: the cards seen, the answers, the share remembered, or a dash
 /// while no answer counts for it, and the days with an answer.
@@ -222,14 +196,14 @@ private struct StatisticsNumbersRow: View {
                 Text(
                     "Cards seen",
                     comment: """
-                        In the Statistics window, under the number of cards answered at least once, in all decks or \
+                        In Statistics, under the number of cards answered at least once, in all decks or \
                         the deck picked.
                         """)
             } spoken: {
                 Text(
                     "\(numbers.cardsSeen) cards seen",
                     comment: """
-                        What VoiceOver says of the Statistics window's first number: the cards answered at least \
+                        What VoiceOver says of Statistics' first number: the cards answered at least \
                         once, in all decks or the deck picked.
                         """)
             }
@@ -239,14 +213,14 @@ private struct StatisticsNumbersRow: View {
                 Text(
                     "Answers",
                     comment: """
-                        In the Statistics window, under the number of times the user answered a card, in all decks \
+                        In Statistics, under the number of times the user answered a card, in all decks \
                         or the deck picked.
                         """)
             } spoken: {
                 Text(
                     "\(numbers.reviews) answers",
                     comment: """
-                        What VoiceOver says of the Statistics window's second number: the times the user answered \
+                        What VoiceOver says of Statistics' second number: the times the user answered \
                         a card, in all decks or the deck picked.
                         """)
             }
@@ -263,7 +237,7 @@ private struct StatisticsNumbersRow: View {
                 Text(
                     "Remembered",
                     comment: """
-                        In the Statistics window, under the share of answers to cards already met that weren't \
+                        In Statistics, under the share of answers to cards already met that weren't \
                         Forgot, or under a dash while there's none.
                         """)
             } spoken: {
@@ -275,14 +249,14 @@ private struct StatisticsNumbersRow: View {
                 Text(
                     "Days",
                     comment: """
-                        In the Statistics window, under the number of days the user answered a card, by Ficha's \
+                        In Statistics, under the number of days the user answered a card, by Ficha's \
                         day, in all decks or the deck picked.
                         """)
             } spoken: {
                 Text(
                     "\(numbers.days) days with an answer",
                     comment: """
-                        What VoiceOver says of the Statistics window's fourth number: the days the user answered a \
+                        What VoiceOver says of Statistics' fourth number: the days the user answered a \
                         card, by Ficha's day, in all decks or the deck picked.
                         """)
             }
@@ -296,20 +270,20 @@ private struct StatisticsNumbersRow: View {
             return Text(
                 "Remembered: no answer to count yet",
                 comment: """
-                    What VoiceOver says of the Statistics window's third number, a dash, while no answer to a card \
+                    What VoiceOver says of Statistics' third number, a dash, while no answer to a card \
                     already met counts for the share remembered.
                     """)
         }
         return Text(
             "\(share.formatted(.percent.precision(.fractionLength(0)))) remembered",
             comment: """
-                What VoiceOver says of the Statistics window's third number: the share of answers to cards already \
+                What VoiceOver says of Statistics' third number: the share of answers to cards already \
                 met that weren't Forgot, like “83% remembered”.
                 """)
     }
 }
 
-/// One of the Statistics window's numbers: its value, big, over its name,
+/// One of Statistics' numbers: its value, big, over its name,
 /// small and gray, on a tile, one element for VoiceOver, which says
 /// `spoken`.
 private struct StatisticsNumberTile<Value: View>: View {

@@ -42,7 +42,7 @@
       }
     },
     "%@ remembered" : {
-      "comment" : "What VoiceOver says of the Statistics window's third number: the share of answers to cards already met that weren't Forgot, like “83% remembered”."
+      "comment" : "What VoiceOver says of Statistics' third number: the share of answers to cards already met that weren't Forgot, like “83% remembered”."
     },
     "%@ shows you cards only while it's open. You can change this later in Settings." : {
       "comment" : "On the Welcome page, under whether the app opens at login. The name is the app's."
@@ -70,7 +70,7 @@
       }
     },
     "%@ · %lld answers" : {
-      "comment" : "What pointing at a day of the Statistics window's calendar shows, and VoiceOver says of it: the day's date, as the system writes it, like “Tuesday, October 6”, and the answers it had, like “Tuesday, October 6 · 14 answers”.",
+      "comment" : "What pointing at a day of Statistics' calendar shows, and VoiceOver says of it: the day's date, as the system writes it, like “Tuesday, October 6”, and the answers it had, like “Tuesday, October 6 · 14 answers”.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -249,7 +249,7 @@
       "comment" : "A button in the review panel, once nothing waits in the queue, with the emoji, when it has one, and the name of one of Ficha's decks: it opens the Cards window to add it."
     },
     "%lld answers" : {
-      "comment" : "What VoiceOver says of the Statistics window's second number: the times the user answered a card, in all decks or the deck picked.",
+      "comment" : "What VoiceOver says of Statistics' second number: the times the user answered a card, in all decks or the deck picked.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -357,7 +357,7 @@
       }
     },
     "%lld cards seen" : {
-      "comment" : "What VoiceOver says of the Statistics window's first number: the cards answered at least once, in all decks or the deck picked.",
+      "comment" : "What VoiceOver says of Statistics' first number: the cards answered at least once, in all decks or the deck picked.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -561,7 +561,7 @@
       }
     },
     "%lld days with an answer" : {
-      "comment" : "What VoiceOver says of the Statistics window's fourth number: the days the user answered a card, by Ficha's day, in all decks or the deck picked.",
+      "comment" : "What VoiceOver says of Statistics' fourth number: the days the user answered a card, by Ficha's day, in all decks or the deck picked.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -989,7 +989,7 @@
       "comment" : "A badge on a card the review panel brings before it's due, in a review ahead, and beside such a review in the Cards window's review log."
     },
     "All decks" : {
-      "comment" : "The first item of the Statistics window's pop-up, above the user's decks: the numbers of every card, each once."
+      "comment" : "The first item of Statistics' pop-up, above the user's decks: the numbers of every card, each once."
     },
     "Allow it in System Settings, in Login Items." : {
 
@@ -1128,10 +1128,10 @@
       "comment" : "For VoiceOver, the Cards window's chart: what Lucas answered, which colors each point."
     },
     "Answers" : {
-      "comment" : "In the Statistics window, under the number of times the user answered a card, in all decks or the deck picked."
+      "comment" : "In Statistics, under the number of times the user answered a card, in all decks or the deck picked."
     },
     "Answers by day" : {
-      "comment" : "What VoiceOver names the Statistics window's calendar, a cell for each day of its last weeks, greener the more answers the day had."
+      "comment" : "What VoiceOver names Statistics' calendar, a cell for each day of its last weeks, greener the more answers the day had."
     },
     "Apps using the microphone" : {
       "comment" : "In Diagnostics: which apps use a microphone."
@@ -1152,7 +1152,7 @@
       "comment" : "Settings, under How fast?, in the Pace tab: when the last deck in the queue is all met, as a day or a month."
     },
     "Back" : {
-      "comment" : "A button of the Statistics window's list of every card, Show All's: back to the numbers, the calendar and Hardest cards.\nIn the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it.\nThe Statistics window's list of every card: the column of when each card is back."
+      "comment" : "A button of Statistics' list of every card, Show All's: back to the numbers, the calendar and Hardest cards.\nIn the Cards window's card form, the label of the card's back.\nIn the Cards window, the label of a card's back, while Lucas edits it.\nStatistics' list of every card: the column of when each card is back."
     },
     "Back Up Now" : {
       "comment" : "Settings, under Backups: saves a backup now."
@@ -1161,10 +1161,10 @@
       "comment" : "A badge on a card the review panel shows back first, its back on top and its front under it once flipped, and beside a review that went that way in the Cards window's review log.\nIn the key of the Cards window's review log chart: the line of a card that goes both ways, back first."
     },
     "Back on %@" : {
-      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
+      "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
     },
     "Back today at %@" : {
-      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is back today."
+      "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is back today."
     },
     "Back up" : {
       "comment" : "Settings, under Backups: how often Ficha backs up on its own."
@@ -1239,7 +1239,7 @@
 
     },
     "Card" : {
-      "comment" : "The Statistics window's list of every card: the column of each card's picture and name."
+      "comment" : "Statistics' list of every card: the column of each card's picture and name."
     },
     "Card %lld can't be placed as an answer: only an import places a card. Nothing was recorded. Report it." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
@@ -1324,7 +1324,7 @@
       "comment" : "Settings, under Interruptions: how many cards the review panel brings each time."
     },
     "Cards seen" : {
-      "comment" : "In the Statistics window, under the number of cards answered at least once, in all decks or the deck picked."
+      "comment" : "In Statistics, under the number of cards answered at least once, in all decks or the deck picked."
     },
     "Cards to import" : {
       "comment" : "What VoiceOver names the grid of cards in the Cards window's Import Cards… sheet."
@@ -1357,7 +1357,7 @@
       "comment" : "A button of the Cards window's Import Cards… sheet: it opens an open panel for a CSV, TSV or text file of cards."
     },
     "Click a card to see it whole here." : {
-      "comment" : "The Statistics window, under “No card chosen”: a click on a card under Hardest cards, or in Show All's list, shows it whole there."
+      "comment" : "Statistics, under “No card chosen”: a click on a card under Hardest cards, or in Show All's list, shows it whole there."
     },
     "Close" : {
       "comment" : "The button that closes the Cards window's card form."
@@ -1717,10 +1717,10 @@
       "comment" : "In the Cards window's detail: when the card was made."
     },
     "Days" : {
-      "comment" : "In the Statistics window, under the number of days the user answered a card, by Ficha's day, in all decks or the deck picked."
+      "comment" : "In Statistics, under the number of days the user answered a card, by Ficha's day, in all decks or the deck picked."
     },
     "Deck" : {
-      "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it.\nThe Statistics window's list of every card: the column of its deck."
+      "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it.\nStatistics' list of every card: the column of its deck."
     },
     "Deck name" : {
       "comment" : "The Welcome page's field for the name of the user's own deck."
@@ -1822,7 +1822,7 @@
       "comment" : "In the Cards window's detail: when the card is due."
     },
     "Due now" : {
-      "comment" : "In the Cards window's detail, and in the Statistics window's list under Back: the card is due, front first or back first, as the orange dot on its tile in the Cards window says."
+      "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due, front first or back first, as the orange dot on its tile in the Cards window says."
     },
     "Each line is a card: its front, then its back, separated by a tab, a comma or a semicolon." : {
       "comment" : "In the box of the Cards window's Import Cards… sheet, under what it takes."
@@ -1976,7 +1976,7 @@
       "comment" : "The title of the Cards window's sheet that flags a card, with the card's front."
     },
     "Flagged" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nIn the Statistics window's list, under Back: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the card is flagged, out of the user's reviews until they fix it.\nIn Statistics' list, under Back: the card is flagged, out of the user's reviews until they fix it.\nThe flag icon beside a flagged card, in the Cards window."
     },
     "Flag…" : {
       "comment" : "A button of the Cards window that flags the card, asking for a note on what to fix.\nAn item of the review panel's ⋯ menu, whose key is M: it flags the card the panel shows, asking for a note on what to fix."
@@ -1997,7 +1997,7 @@
       "comment" : "The card form's and the editor's menu of the text's font, for VoiceOver."
     },
     "Forgot" : {
-      "comment" : "The Statistics window's list of every card: the column of how many of its answers were Forgot, after the first.\nThe review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
+      "comment" : "Statistics' list of every card: the column of how many of its answers were Forgot, after the first.\nThe review panel's button, once a card is turned over, for a card the user didn't remember: it records Anki's Again. Its key is 1."
     },
     "Forgot → back in %lld days" : {
       "comment" : "The Welcome page's step on the answers: Forgot brings the card back in days.",
@@ -2501,7 +2501,7 @@
       "comment" : "A rating, Anki's second button, as the Cards window's review log shows it: Lucas knew the card with effort. Anki's own name for it, “Difícil” in Spanish."
     },
     "Hardest cards" : {
-      "comment" : "The title of the Statistics window's five cards forgotten most."
+      "comment" : "The title of Statistics' five cards forgotten most."
     },
     "Held back by a Focus" : {
       "comment" : "In Diagnostics: a Focus of macOS was on, and Ficha's filter in it holds appearances back."
@@ -2896,7 +2896,7 @@
       "comment" : "Settings: the review panel never takes the keyboard on its own."
     },
     "New" : {
-      "comment" : "In the Cards window: a card that hasn't had its first review yet, or its back-first way, when it goes both ways.\nIn the Statistics window's list, under Back: the card hasn't had its first review yet, and waits its turn in the queue."
+      "comment" : "In the Cards window: a card that hasn't had its first review yet, or its back-first way, when it goes both ways.\nIn Statistics' list, under Back: the card hasn't had its first review yet, and waits its turn in the queue."
     },
     "New Card" : {
       "comment" : "A button in the Cards window while the user has no cards.\nA button where the Cards window lists a deck's or a folder's cards, while it has none: it opens the card form on that deck, or on the folder's first.\nA hidden button of the Cards window: ⌘N, which opens the card form.\nThe Cards window's toolbar button that opens the card form.\nThe title of the Cards window's card form."
@@ -3012,7 +3012,7 @@
 
     },
     "No card chosen" : {
-      "comment" : "The Statistics window, beside Hardest cards or Show All's list, in place of a card shown whole, while the user hasn't chosen one."
+      "comment" : "Statistics, beside Hardest cards or Show All's list, in place of a card shown whole, while the user hasn't chosen one."
     },
     "No card selected" : {
 
@@ -3092,7 +3092,7 @@
 
     },
     "Nothing forgotten yet." : {
-      "comment" : "In the Statistics window, under Hardest cards, in place of the cards forgotten most, while no card of what's picked was forgotten."
+      "comment" : "In Statistics, under Hardest cards, in place of the cards forgotten most, while no card of what's picked was forgotten."
     },
     "Nothing waits in the queue." : {
       "comment" : "In the review panel, under the decks it met in full: no deck has new cards."
@@ -3222,7 +3222,7 @@
       "comment" : "A button of the Welcome page: the app opens at login."
     },
     "Open in Cards" : {
-      "comment" : "A button under the card the Statistics window shows whole: it opens the Cards window on the card's deck, with the card selected, to fix it there."
+      "comment" : "A button under the card Statistics shows whole: it opens the Cards window on the card's deck, with the card selected, to fix it there."
     },
     "Opens the review panel with the cards that are due, as the menu's Review now does." : {
       "comment" : "What the app's Review Now action does, in the Shortcuts app."
@@ -3333,10 +3333,10 @@
       "comment" : "Settings, under Advanced: the header of the relearning steps."
     },
     "Remembered" : {
-      "comment" : "In the Statistics window, under the share of answers to cards already met that weren't Forgot, or under a dash while there's none."
+      "comment" : "In Statistics, under the share of answers to cards already met that weren't Forgot, or under a dash while there's none."
     },
     "Remembered: no answer to count yet" : {
-      "comment" : "What VoiceOver says of the Statistics window's third number, a dash, while no answer to a card already met counts for the share remembered."
+      "comment" : "What VoiceOver says of Statistics' third number, a dash, while no answer to a card already met counts for the share remembered."
     },
     "Remove Image" : {
       "comment" : "The button that removes the image on a side of a card."
@@ -3426,7 +3426,7 @@
 
     },
     "Seen" : {
-      "comment" : "The Statistics window's list of every card: the column of how many times the user answered it, both ways."
+      "comment" : "Statistics' list of every card: the column of how many times the user answered it, both ways."
     },
     "Seen %lld times" : {
       "comment" : "In the Cards window's detail, under when the card is back: how many times the user reviewed it, either way, like “Seen 3 times”. None for a new card out of the user's reviews, and for a card an import from Anki brought in with its progress, which the user hasn't reviewed in Ficha since.",
@@ -3467,7 +3467,7 @@
       "comment" : "The tooltip of the Cards window's button that sets the cards aside."
     },
     "Set aside" : {
-      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nIn the Statistics window's list, under Back: the card is set aside, on its own or with its decks, out of the user's reviews until it's put back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
+      "comment" : "In the Cards window, above the grid of cards, and for VoiceOver, on a card's tile: the user set the card aside on its own, out of their reviews until they put it back.\nIn Statistics' list, under Back: the card is set aside, on its own or with its decks, out of the user's reviews until it's put back.\nThe icon beside a card set aside on its own, in the Cards window.\nUnder a deck's name above its cards in the Cards window, in gray: the user set the deck aside, out of their reviews until they put it back."
     },
     "Set aside on %@" : {
       "comment" : "In the Cards window's detail: when Lucas set the card aside on its own, like Oct 14, 2026 at 9:00 AM."
@@ -3499,7 +3499,7 @@
       "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens macOS's Share menu with the deck's .ficha file, which ends in Save to File…."
     },
     "Show All" : {
-      "comment" : "A button of the Statistics window, beside Hardest cards: it shows the list of every card of what's picked, with their numbers, in the window's place."
+      "comment" : "A button of Statistics, beside Hardest cards: it shows the list of every card of what's picked, with their numbers, in the window's place."
     },
     "Show Card" : {
       "comment" : "In the Cards window's card form: closes it and selects the card the front repeats."
@@ -3559,13 +3559,13 @@
       "comment" : "Settings, under Interruptions: the button under the bar of the app's day that starts the day at the hour the active hours end at, as Advanced's Next day starts at does."
     },
     "Statistics" : {
-      "comment" : "The Statistics window's title."
+      "comment" : "Statistics' title."
     },
     "Statistics of" : {
-      "comment" : "The label of the Statistics window's pop-up, which VoiceOver says: whose numbers the window shows, all decks or one."
+      "comment" : "The label of Statistics' pop-up, which VoiceOver says: whose numbers the window shows, all decks or one."
     },
     "Statistics…" : {
-      "comment" : "A menu item that opens the Statistics window, with the numbers of the user's answers, in all decks or one.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens the Statistics window on the deck, with the numbers of its cards' answers."
+      "comment" : "A menu item that opens Statistics, with the numbers of the user's answers, in all decks or one.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens Statistics on the deck, with the numbers of its cards' answers."
     },
     "Steady" : {
       "comment" : "A pace in How fast? and in Settings' Pace tab, the one Ficha starts at: 2 new cards a day."
@@ -3738,7 +3738,7 @@
       "comment" : "On the Welcome page, under What do you want to remember? and over the folders of the decks that come with the app, which it calls categories, while it offers one of those decks. The name is the app's."
     },
     "These fill in as you answer cards." : {
-      "comment" : "A line under the Statistics window's four numbers while what its pop-up picked, all decks or one, has no answer yet, so each number is zero."
+      "comment" : "A line under Statistics' four numbers while what its pop-up picked, all decks or one, has no answer yet, so each number is zero."
     },
     "This Mac had cards before it ever synced, so sync waits for you. Turning it on sends all your cards to your iCloud." : {
       "comment" : "Settings, under Sync, on a Mac that had cards before it ever synced, which left sync off: turning it on sends every card."
@@ -3985,7 +3985,7 @@
       "comment" : "The Esc key's name, next to the button it presses."
     },
     "forgot %lld×" : {
-      "comment" : "In the Statistics window, beside a card's name under Hardest cards: how many times the user forgot it, like “forgot 6×”.",
+      "comment" : "In Statistics, beside a card's name under Hardest cards: how many times the user forgot it, like “forgot 6×”.",
       "localizations" : {
         "en" : {
           "variations" : {

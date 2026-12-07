@@ -5,10 +5,9 @@ import FichaICloud
 /// Ficha Dev's second device: another copy of the cards on the same Mac, in
 /// a folder of its own, which syncs through iCloud's Development environment
 /// as another device would, so Lucas watches a change made on one reach the
-/// other. Ficha Dev's debug menu opens it, its Cards window and its review
-/// now, and a deck's Statistics… in that Cards window opens its own
-/// Statistics window; it never shows up on its own, and has no Settings or
-/// backups of its own. Like the debug menu, it's Ficha Dev's alone, and its
+/// other. Ficha Dev's debug menu opens it, its Cards window, with its own
+/// Statistics behind the window's switch, and its review now; it never shows
+/// up on its own, and has no Settings or backups of its own. Like the debug menu, it's Ficha Dev's alone, and its
 /// texts are verbatim, never translated (ADR 0009).
 ///
 /// iCloud doesn't push a change to the device that made it, and both devices
@@ -20,9 +19,6 @@ final class SecondDevice {
     private let panel: ReviewPanel
     /// Its Cards window, once Lucas opened it.
     private var cardsWindow: CardsWindow?
-    /// Its Statistics window, once a deck's Statistics… in its Cards window
-    /// opened it.
-    private var statisticsWindow: AppWindow?
 
     /// Opens the second device's cards with `debugTools`, on Ficha Dev's
     /// time, and starts syncing them beside `thisMac`, in its zones.
@@ -47,35 +43,10 @@ final class SecondDevice {
 
     /// Opens its Cards window, apart from this Mac's, or brings it forward.
     func openCards() {
-        let window = cardsWindow ?? madeCardsWindow()
+        let window = cardsWindow ?? CardsWindow(model: model, frameName: "Cards of the second device")
         window.subtitle = "Second device"
         window.open()
         cardsWindow = window
-    }
-
-    /// Its Cards window, new, whose decks' Statistics… open its own
-    /// Statistics window.
-    private func madeCardsWindow() -> CardsWindow {
-        let statistics: @MainActor @Sendable (String) -> Void = { [weak self] deck in
-            self?.openStatistics(onDeck: deck)
-        }
-        return CardsWindow(model: model, frameName: "Cards of the second device", openStatistics: statistics)
-    }
-
-    /// Opens its Statistics window on `deck`, by its whole name, apart from
-    /// this Mac's, or brings it forward, picking `deck`, as this Mac's does.
-    private func openStatistics(onDeck deck: String) {
-        if let window = statisticsWindow, window.isVisible {
-            model.deckToOpenStatisticsOn = deck
-            window.bringForward()
-            return
-        }
-        let window = AppWindow.statistics(model: model, onDeck: deck) { [weak self] in
-            self?.openCards()
-        }
-        window.subtitle = "Second device"
-        window.show()
-        statisticsWindow = window
     }
 
     /// Opens its review panel with the cards a review now brings there.

@@ -201,16 +201,15 @@ struct YourDecksTitleMenuItems: View {
 /// (`DeckBar`); Import Cards…, which opens Import Cards…'s sheet on the deck
 /// (`ImportCardsSheet.swift`, #674); Share Deck…, off while the deck holds no
 /// card, which opens macOS's Share menu on its `.ficha` (`ShareDeck.swift`);
-/// Statistics…, which opens the Statistics window on the deck (ADR 0058);
-/// and Delete…, which asks first. Default's has no Rename…, Move to Folder ▸
-/// or Delete…. Dividers part Set Aside, the deck's name and looks, Import
+/// Statistics…, which turns the window's switch to Statistics on the deck,
+/// or back to Cards, as `DeckBar`'s Statistics button does (ADR 0060); and
+/// Delete…, which asks first. Default's has no Rename…, Move to Folder ▸ or
+/// Delete…. Dividers part Set Aside, the deck's name and looks, Import
 /// Cards…, Share Deck… and Statistics…, and Delete…. Each calls the state,
-/// which reads the decks as they are when Lucas chooses it, but Statistics…,
-/// which opens a window of the app's (`\.openStatistics`).
+/// which reads the decks as they are when Lucas chooses it.
 struct DeckMenuItems: View {
     let menu: CardsWindowState.DeckMenu
     @Binding var state: CardsWindowState
-    @Environment(\.openStatistics) private var openStatistics
 
     var body: some View {
         ForEach(Array(menu.items.enumerated()), id: \.element) { index, item in
@@ -337,14 +336,14 @@ struct DeckMenuItems: View {
             .disabled(!menu.canShare)
         case .statistics:
             Button {
-                openStatistics(menu.deck.name)
+                state.chooseStatistics(of: .deck(menu.deck.name))
             } label: {
                 Text(
                     "Statistics…",
                     comment: """
                         An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                        above the grid: it opens the Statistics window on the deck, with the numbers of its cards' \
-                        answers.
+                        above the grid: it turns the window's switch to Statistics on the deck, with the numbers of \
+                        its cards' answers, or back to Cards while it's there.
                         """)
             }
         case .delete:
@@ -416,17 +415,21 @@ extension CardsWindowState.DeckMenuItem {
 /// the deck's whole name, after its emoji and its symbol in its color, and
 /// under it where the deck stands, as the state says it (`DeckMenu.standing`):
 /// "In your reviews", after a green dot, or "Set aside", in gray (#665).
-/// Beside them, the Set Aside button, which does what the deck's menu's Set
-/// Aside does, and, while the deck is set aside, is Put Back, prominent; and
-/// the Actions menu, which holds the deck's menu, as its row's context menu
-/// in the sidebar does. Under them, the deck's description, as the state
+/// Beside them, three buttons (#690, ADR 0060): Statistics, tinted green,
+/// which turns the window's switch to Statistics on the deck, drawn on while
+/// it's there, and back to Cards then (`StatisticsBarButton`); Set Aside,
+/// tinted red, which does what the deck's menu's Set Aside does, and, while
+/// the deck is set aside, is Put Back, prominent and blue; and the Actions
+/// menu, gray, which holds the deck's menu, as its row's context menu in the
+/// sidebar does. The bar stays above the deck's Statistics, as above its
+/// cards. Under them, the deck's description, as the state
 /// says it, or the field Description… opens in its place (ADR 0044), and,
 /// while the deck is set aside, a line that says Ficha doesn't show its
 /// cards and keeps their progress, with cards or none. Share Deck…'s Share
 /// menu opens from the Actions menu. It's the keyboard's way to that menu
-/// and to the button: the arrow keys choose the deck in the sidebar, Tab
-/// goes on to Set Aside, or Put Back, and to the Actions menu while
-/// Keyboard navigation is on in System Settings, and Space presses the
+/// and to the buttons: the arrow keys choose the deck in the sidebar, Tab
+/// goes on to Statistics, to Set Aside, or Put Back, and to the Actions menu
+/// while Keyboard navigation is on in System Settings, and Space presses a
 /// button or opens the menu.
 struct DeckBar: View {
     let menu: CardsWindowState.DeckMenu
@@ -450,6 +453,7 @@ struct DeckBar: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                StatisticsBarButton(group: .deck(menu.deck.name), state: $state)
                 setAsideButton
                 Menu {
                     DeckMenuItems(menu: menu, state: $state)
@@ -532,9 +536,11 @@ struct DeckBar: View {
         }
     }
 
-    /// Set Aside, beside the Actions menu, which does what the deck's menu's
-    /// Set Aside does, through the same call, so the menu stays ticked in
-    /// step; while the deck is set aside, Put Back, prominent.
+    /// Set Aside, tinted red, beside the Actions menu, which does what the
+    /// deck's menu's Set Aside does, through the same call, so the menu stays
+    /// ticked in step; while the deck is set aside, Put Back, prominent and
+    /// blue. Red is Lucas's own, though setting a deck aside deletes nothing
+    /// (ADR 0060).
     @ViewBuilder
     private var setAsideButton: some View {
         switch menu.standing {
@@ -549,6 +555,8 @@ struct DeckBar: View {
                         menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.
                         """)
             }
+            .buttonStyle(.bordered)
+            .tint(.red)
             .fixedSize()
         case .setAside:
             Button {
@@ -563,6 +571,39 @@ struct DeckBar: View {
             }
             .buttonStyle(.borderedProminent)
             .fixedSize()
+        }
+    }
+}
+
+/// Statistics, in the bar above a deck's or a folder's cards, before its
+/// other buttons (#690, ADR 0060): tinted green, it turns the window's switch
+/// to Statistics on the deck or the folder, and, drawn on, filled green,
+/// while the switch is there, it turns it back to Cards
+/// (`CardsWindowState.chooseStatistics(of:)`). VoiceOver says it's selected
+/// while it's on.
+struct StatisticsBarButton: View {
+    let group: CardGroup
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        let isOn = state.isStatisticsButtonOn
+        let button = Button {
+            state.chooseStatistics(of: group)
+        } label: {
+            Text(
+                "Statistics",
+                comment: """
+                    A button above a deck's or a folder's cards in the Cards window, tinted green: it turns the \
+                    window's switch to Statistics on that deck or folder, and back to Cards while it's there.
+                    """)
+        }
+        .tint(.green)
+        .fixedSize()
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        if isOn {
+            button.buttonStyle(.borderedProminent)
+        } else {
+            button.buttonStyle(.bordered)
         }
     }
 }

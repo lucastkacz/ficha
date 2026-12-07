@@ -1,6 +1,6 @@
 import Foundation
 
-// The Statistics window's hardest cards and its list (#683, ADR 0058): how
+// Statistics' hardest cards and its list (#683, ADR 0058): how
 // many times the user forgot each card, the reviews of a way already met
 // rated again, both ways together, in its learning steps too, which the
 // panel's Forgot gives, rather than FSRS's difficulty, which ties too often

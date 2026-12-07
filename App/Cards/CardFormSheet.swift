@@ -4,7 +4,7 @@ import SwiftUI
 
 extension View {
     /// The Cards window's way to create cards: New Card in its toolbar, and
-    /// ⌘N, which open the card form on a new card, and the form itself, a
+    /// ⌘N, with the Cards view alone, which open the card form on a new card, and the form itself, a
     /// sheet over the window while `state` has it open. `failure` is the alert
     /// over the sheet.
     func creatingCards(_ state: Binding<CardsWindowState>, failure: Binding<Failure?>) -> some View {
@@ -20,38 +20,50 @@ private struct CreatingCards: ViewModifier {
     func body(content: Content) -> some View {
         content
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        state.openNewCardForm()
-                    } label: {
-                        Label {
-                            Text("New Card", comment: "The Cards window's toolbar button that opens the card form.")
-                        } icon: {
-                            Image(systemName: "plus")
-                        }
+                // With the Cards view alone, as the state says (ADR 0060).
+                if state.toolbarItems.contains(.newCard) {
+                    ToolbarItem(placement: .primaryAction) {
+                        newCardButton
                     }
-                    .help(
-                        Text(
-                            "New Card (⌘N)",
-                            comment: "The tooltip of the Cards window's toolbar button that opens the card form."))
                 }
             }
             .background {
                 // ⌘N, as ⌘F, works through a hidden button: the app has no
                 // main menu, whose File menu would hold it.
-                Button {
-                    state.openNewCardForm()
-                } label: {
-                    Text("New Card", comment: "A hidden button of the Cards window: ⌘N, which opens the card form.")
+                if state.toolbarItems.contains(.newCard) {
+                    Button {
+                        state.openNewCardForm()
+                    } label: {
+                        Text(
+                            "New Card",
+                            comment: "A hidden button of the Cards window: ⌘N, which opens the card form.")
+                    }
+                    .keyboardShortcut("n")
+                    .hidden()
                 }
-                .keyboardShortcut("n")
-                .hidden()
             }
             .sheetWithinWindow(
                 isPresented: Binding(get: { state.cardForm != nil }, set: { if !$0 { state.closeCardForm() } })
             ) { maximumHeight in
                 CardFormSheet(state: $state, maximumHeight: maximumHeight, failure: failure)
             }
+    }
+
+    /// New Card, in the toolbar, which opens the card form.
+    private var newCardButton: some View {
+        Button {
+            state.openNewCardForm()
+        } label: {
+            Label {
+                Text("New Card", comment: "The Cards window's toolbar button that opens the card form.")
+            } icon: {
+                Image(systemName: "plus")
+            }
+        }
+        .help(
+            Text(
+                "New Card (⌘N)",
+                comment: "The tooltip of the Cards window's toolbar button that opens the card form."))
     }
 }
 

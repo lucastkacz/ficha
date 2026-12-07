@@ -172,9 +172,7 @@ struct FichaDeckGrid: View {
 /// text with its formatting, drawn as the Cards window's detail draws an
 /// added card's (`SideText`, #644), a plain back in the secondary color, as
 /// the mock draws it, scrolling when it's taller than its place. It offers
-/// nothing to do with it: the card isn't the user's until Add Deck…. The
-/// Statistics window shows the card the user chose the same way, one of
-/// theirs, read-only (#683), whose Open in Cards, under it, is the window's.
+/// nothing to do with it: the card isn't the user's until Add Deck….
 struct FichaDeckCardView: View {
     /// What a side shows: its image, its text and its text's formatting.
     struct Side {
@@ -192,26 +190,13 @@ struct FichaDeckCardView: View {
     /// or less in the Welcome page's preview, so a card fits whole beside the
     /// grid (#640).
     var imageHeight: CGFloat = 320
-    /// The image named a name on the card's sides, as the file holds it, or
-    /// as Ficha keeps it, for one of the user's cards.
+    /// The image named a name on the card's sides, as the file holds it.
     let image: (ImageName) -> Result<Data, EngineError>?
     @Environment(\.appSize) private var appSize
 
     /// The card `card`, of one of Ficha's decks not added.
     init(
         card: CardContent, margin: CGFloat = 20, imageHeight: CGFloat = 320,
-        image: @escaping (ImageName) -> Result<Data, EngineError>?
-    ) {
-        front = Side(image: card.frontImage, text: card.front, formatting: card.textFormatting(on: .front))
-        back = Side(image: card.backImage, text: card.back, formatting: card.textFormatting(on: .back))
-        self.margin = margin
-        self.imageHeight = imageHeight
-        self.image = image
-    }
-
-    /// The user's card `card`, as the Statistics window shows the one chosen.
-    init(
-        card: Card, margin: CGFloat = 20, imageHeight: CGFloat = 320,
         image: @escaping (ImageName) -> Result<Data, EngineError>?
     ) {
         front = Side(image: card.frontImage, text: card.front, formatting: card.textFormatting(on: .front))

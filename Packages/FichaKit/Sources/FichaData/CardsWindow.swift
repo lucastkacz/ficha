@@ -256,7 +256,7 @@ func everyCardRow(
 
 /// The rows of `cards`, in their order, after `log`, the review log, in any
 /// order, each standing as `scheduler` replays its entries at `now`, as the
-/// Cards window and the Statistics window's list (#683) show them.
+/// Cards window and Statistics' list (#683) show them.
 func cardRows(
     of cards: [Card], after log: [ReviewLogEntry], with scheduler: Scheduler, at now: Date
 ) throws -> [CardRow] {

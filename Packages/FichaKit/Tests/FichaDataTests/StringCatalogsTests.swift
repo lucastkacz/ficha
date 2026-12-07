@@ -167,7 +167,7 @@ struct StringCatalogsTests {
             """)
     }
 
-    // The Statistics window's calendar shows the days the user answered,
+    // Statistics' calendar shows the days the user answered,
     // and keeps nothing that would press them to answer every day (ADR
     // 0058): no streak, current or best, no days in a row, and no goal.
     @Test("no String Catalog names a streak, days in a row or a goal", .bug(id: 682), arguments: StringCatalog.paths)

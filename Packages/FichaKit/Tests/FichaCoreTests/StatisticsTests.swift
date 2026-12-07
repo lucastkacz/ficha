@@ -2,7 +2,7 @@ import FichaCore
 import Foundation
 import Testing
 
-/// Tests on what the Statistics window sums from the review log (ADR 0058),
+/// Tests on what Statistics sums from the review log (ADR 0058),
 /// over logs made by hand in Buenos Aires, in October 2026, whose Ficha's
 /// day starts at 4:00 unless a test says otherwise: the four numbers (#675),
 /// the calendar of a year's days reviewed (#682, #686), and how many times

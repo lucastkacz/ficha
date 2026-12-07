@@ -405,40 +405,48 @@ enum Window: String, CaseIterable {
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
-    /// The Statistics window on All decks, as the menu's Statistics… opens
-    /// it, on the sample cards' twelve days of reviews, which the tool
-    /// makes as it loads them (`sampleEngine(at:)`), and the cards it
-    /// forgets on their last day (`statisticsEngine()`): the pop-up, the
-    /// four numbers, cards seen, answers, remembered and days (#675), the
-    /// calendar of the last 12 weeks under them, green on the days with
-    /// answers (#682), and Hardest cards under it, the five forgotten most,
-    /// with Show All, and beside them all "No card chosen" (#683).
+    /// The Cards window on Statistics with All Decks chosen, as the menu's
+    /// Statistics… opens it (ADR 0060), on the sample cards' twelve days of
+    /// reviews, which the tool makes as it loads them (`sampleEngine(at:)`),
+    /// and the cards it forgets on their last day (`statisticsEngine()`):
+    /// the switch on Statistics, All Decks first in the sidebar, no search
+    /// field or New Card, the four numbers, cards seen, answers, remembered
+    /// and days (#675), the calendar of this year under them, January to
+    /// December, green on the days with answers and fainter on the days to
+    /// come (#686), and Hardest cards under it, the five forgotten most,
+    /// with Show All, beside "No card selected" (#683). `--key cmd+1` turns
+    /// the switch back to Cards, as ⌘1 does, on the deck chosen before.
     case statistics
-    /// The same on Idiomas › Español, as its Statistics… in the Cards
-    /// window opens it: the deck's own numbers and days.
+    /// The same on Idiomas › Español, as its bar's Statistics turns the
+    /// switch: the deck's bar above the numbers, its Statistics button on,
+    /// and the deck's own numbers and days (#690).
     case statisticsDeck = "statistics-deck"
+    /// The same on the folder Idiomas: its bar, with Statistics on, and the
+    /// sum of its decks' cards, each once.
+    case statisticsFolder = "statistics-folder"
     /// The same on the sample cards with no review yet, as a new user's:
     /// zeros, a dash for remembered, "These fill in as you answer cards."
     /// under them, every day of the calendar gray, and "Nothing forgotten
     /// yet." under Hardest cards.
     case statisticsEmpty = "statistics-empty"
-    /// The Statistics window as `statistics` draws it, with the first of
-    /// Hardest cards chosen, shown whole beside them, with Open in Cards
-    /// (#683).
+    /// Statistics as `statistics` draws it, with the first of Hardest cards
+    /// chosen, shown beside them as the Cards view's detail shows its own,
+    /// with its actions, Edit (⌘L) first (#688), which `--key cmd+l` edits
+    /// there.
     case statisticsCard = "statistics-card"
-    /// The Statistics window on All decks once Show All showed the list of
-    /// every card in its place, with Back and the pop-up above it: a row a
-    /// card, its front's small picture and its name, its deck, Seen, Forgot
-    /// and when it's back, sorted by Forgot, the most first, as it opens.
-    /// `--click` on a column's header sorts it by that column, as a click
-    /// there does, and again the other way (#683).
+    /// Statistics on All Decks once Show All showed the list of every card
+    /// in its place, with Back above it: a row a card, its front's small
+    /// picture and its name, its deck, Seen, Forgot and when it's back,
+    /// sorted by Forgot, the most first, as it opens. `--click` on a
+    /// column's header sorts it by that column, as a click there does, and
+    /// again the other way (#683).
     case statisticsList = "statistics-list"
-    /// The same on Idiomas › Español, as its Statistics… opens it: that
-    /// deck's cards alone, and no Deck column, which the list shows in All
-    /// decks alone.
+    /// The same on Idiomas › Español: that deck's cards alone, and no Deck
+    /// column, which the list shows in All Decks and a folder alone.
     case statisticsListDeck = "statistics-list-deck"
-    /// The same with the sample's card with a picture on each side
-    /// selected, shown whole beside the list, both its pictures with it.
+    /// The same on All Decks with the sample's card with a picture on each
+    /// side chosen, shown beside the list as the Cards view's detail shows
+    /// it, both its pictures with it.
     case statisticsListCard = "statistics-list-card"
     /// The review panel on a new card, alone, drawn on a gradient in a
     /// window, since the panel's own has nothing behind its Liquid Glass below
@@ -1536,8 +1544,8 @@ func sampleEngine(at location: DatabaseLocation) throws -> (engine: Engine, time
 /// The sample cards' engine, as `sampleEngine(at:)` leaves it, in memory,
 /// once five of the cards its twelve days met were forgotten on their last
 /// day, from one to four times each, ten minutes apart, reviewed ahead
-/// where a way isn't due yet, so the Statistics
-/// window's Hardest cards lists five, beside the two those days forgot once
+/// where a way isn't due yet, so Statistics'
+/// Hardest cards lists five, beside the two those days forgot once
 /// (#683). Neither the flagged card nor the one set aside is among them.
 func statisticsEngine() throws -> Engine {
     let (engine, time) = try sampleEngine(at: .inMemory)
@@ -1988,6 +1996,25 @@ func cardsWindow(on group: CardGroup, of model: AppModel) -> CardsWindowState {
     return state
 }
 
+/// The Cards window of `model` on Statistics, as the menu's Statistics…
+/// opens it, on All Decks, or on the deck or the folder `group`, as its
+/// bar's Statistics turns the switch, then changed by `change`, as a click
+/// on a card or Show All would, since the tool's clicks press no button
+/// (ADR 0060).
+func statisticsWindow(
+    of model: AppModel, on group: CardGroup? = nil, _ change: (inout CardsWindowState) -> Void = { _ in }
+) -> NSWindow {
+    var state = model.openCardsWindow()
+    state.openFromMenu(.statistics)
+    if let group {
+        state.chooseStatistics(of: group)
+    }
+    change(&state)
+    let window = CardsWindow(model: model)
+    window.makeContent(opening: state)
+    return window
+}
+
 /// Scrolls the sidebar of the Cards window `window`, once it shows, to its
 /// last row. A click in the sidebar would scroll it as Finder's
 /// does, but in a window opened on a state of its own, as
@@ -2287,7 +2314,8 @@ func model(for name: Window) throws -> AppModel {
         }
     case .advanced, .advancedFoot: return try progressSettingsModel()
     case .diagnostics: return try focusHeldBackModel()
-    case .statistics, .statisticsDeck, .statisticsCard, .statisticsList, .statisticsListDeck, .statisticsListCard:
+    case .statistics, .statisticsDeck, .statisticsFolder, .statisticsCard, .statisticsList, .statisticsListDeck,
+        .statisticsListCard:
         return try AppModel(engine: try statisticsEngine())
     case .statisticsEmpty:
         let engine = try newUsersEngine()
@@ -2535,25 +2563,27 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
         let mac = SystemMacSignals { model.now }
         mac.focusChanged(holdsBack: true)
         return AppWindow(title: DiagnosticsView.windowTitle, content: DiagnosticsView(model: model, mac: mac))
-    case .statistics, .statisticsEmpty: return AppWindow.statistics(model: model, onDeck: nil)
-    case .statisticsDeck: return AppWindow.statistics(model: model, onDeck: "Idiomas::Español")
+    case .statistics, .statisticsEmpty: return statisticsWindow(of: model)
+    case .statisticsDeck: return statisticsWindow(of: model, on: .deck("Idiomas::Español"))
+    case .statisticsFolder: return statisticsWindow(of: model, on: .folder("Idiomas"))
     case .statisticsCard:
-        var state = model.openStatistics(on: nil)
-        state.choose(state.hardest.first?.id)
-        return AppWindow.statistics(model: model, state: state)
+        return statisticsWindow(of: model) { state in
+            state.chooseInStatistics(state.statistics.hardest.first?.id)
+        }
     case .statisticsList:
-        var state = model.openStatistics(on: nil)
-        state.showAll(true)
-        return AppWindow.statistics(model: model, state: state)
+        return statisticsWindow(of: model) { state in
+            state.showAllInStatistics(true)
+        }
     case .statisticsListDeck:
-        var state = model.openStatistics(on: "Idiomas::Español")
-        state.showAll(true)
-        return AppWindow.statistics(model: model, state: state)
+        return statisticsWindow(of: model, on: .deck("Idiomas::Español")) { state in
+            state.showAllInStatistics(true)
+        }
     case .statisticsListCard:
-        var state = model.openStatistics(on: nil)
-        state.showAll(true)
-        state.choose(state.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
-        return AppWindow.statistics(model: model, state: state)
+        return statisticsWindow(of: model) { state in
+            state.showAllInStatistics(true)
+            state.chooseInStatistics(
+                state.statistics.lines.first { $0.card.frontImage != nil && $0.card.backImage != nil }?.id)
+        }
     case .panelCard: return try panelWindow(model: model, on: "El sesgo de supervivencia")
     case .panelReview:
         return try panelWindow(model: model, on: try longestWaitingSampleCard(in: model.engine).row.card.front) {
