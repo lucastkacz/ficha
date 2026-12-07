@@ -360,9 +360,13 @@
   .stats .stats-cal .cell.to-come { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary-label) 22%, transparent); }
   .stats .stats-cal .cell.ringed { box-shadow: inset 0 0 0 2px var(--accent); }
   .stats-year .stats-day { margin: 0 0 0 auto; font-size: var(--text-callout); color: var(--secondary-label); }
-  /* Hardest cards, or Show All's list, beside the card chosen, shown as the Cards view shows one (#683, #688). */
-  .stats-split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-  .stats-split.list { flex: 1; min-height: 260px; align-items: stretch; }
+  /* Hardest cards, or Show All's list, beside the card chosen, shown as the Cards view shows one (#683, #688), with the
+     divider between them, which drags (#700): the card takes half the width beside Hardest cards and a third beside
+     the list until a drag gives it a width, never under 260 points, nor Hardest cards under 320 or the list under 480;
+     where the room holds neither, the card gives way first, down to a third of it. */
+  .stats-split { --card-w: 50%; --least-beside: 339px; display: grid; grid-template-columns: minmax(0, 1fr) 19px max(min(max(260px, var(--card-w)), calc(100% - var(--least-beside))), min(260px, 33.333%)); align-items: stretch; }
+  .stats-split.list { --card-w: 33.333%; --least-beside: 499px; flex: 1; min-height: 260px; align-items: stretch; }
+  .stats-split > .divider { align-self: stretch; cursor: col-resize; touch-action: none; background: linear-gradient(var(--separator), var(--separator)) center / 1px 100% no-repeat; }
   .stats .stats-hard { display: flex; flex-direction: column; gap: 8px; }
   .stats .stats-hard header { display: flex; align-items: baseline; justify-content: space-between; }
   .stats .stats-hard h3 { margin: 0; font-size: var(--text-headline, var(--text-body)); font-weight: 600; }
@@ -388,7 +392,7 @@
   .stats-list tbody tr[aria-selected="true"] { background: var(--accent); color: #fff; }
   .stats-list .pic { display: inline-block; width: 32px; height: 24px; margin-inline-end: 8px; vertical-align: middle; border-radius: 3px; overflow: hidden; }
   .stats-list .pic > * { width: 100%; height: 100%; }
-  .stats-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-inline-start: 18px; border-inline-start: 1px solid var(--separator); }
+  .stats-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-inline-start: 9px; }
   .stats-split.list .stats-card { overflow: auto; }
   .stats-card .none { margin: 24px auto; text-align: center; color: var(--secondary-label); padding: 20px; font-size: var(--text-callout); }
   .stats-card .none b { display: block; color: var(--label); font-size: var(--text-title3); margin-bottom: 4px; }
@@ -2119,19 +2123,44 @@
       const to = at < 0 ? 0 : Math.min(Math.max(at + by, 0), hardest.length - 1);
       if (hardest[to]) choose(hardest[to].card.id);
     };
+    // The widths a drag of the divider gave the card, beside Hardest cards
+    // and beside the list apart (#700), as the app's `StatisticsCardPlace`
+    // holds them, within their limits; the app keeps them on the Mac too.
+    const [cardWidths, setCardWidths] = useState({});
+    const neighbor = showsAll ? 'list' : 'hardest';
+    const splitStyle = cardWidths[neighbor] ? { '--card-w': `${cardWidths[neighbor]}px` } : undefined;
+    const dragDivider = (e) => {
+      e.preventDefault();
+      const split = e.currentTarget.parentElement;
+      const move = (m) => {
+        const box = split.getBoundingClientRect();
+        const room = box.width - 19;
+        const least = neighbor === 'list' ? 480 : 320;
+        const width = Math.max(Math.min(Math.max(box.right - m.clientX, 260), room - least), Math.min(260, room / 3));
+        setCardWidths((widths) => ({ ...widths, [neighbor]: width }));
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    };
+    const divider = html`<div className="divider" role="separator" aria-orientation="vertical"
+      aria-label="Width of the card chosen" onPointerDown=${dragDivider}></div>`;
     const cardSide = html`<aside className="stats-card" aria-label="The card chosen">
       ${detail || html`<p className="none"><b>No card chosen</b>Click a card to see it here.</p>`}</aside>`;
     return html`<div className="stats-main">
       ${bar}
       ${showsAll
-        ? html`<div className="stats-split list"><${StatisticsList} lines=${lines} showsDecks=${pick == null || Array.isArray(pick)} chosenId=${chosenId}
-            choose=${choose} back=${() => setShowsAll(false)} open=${(l) => goToCard(l.card)} />${cardSide}</div>`
+        ? html`<div className="stats-split list" style=${splitStyle}><${StatisticsList} lines=${lines} showsDecks=${pick == null || Array.isArray(pick)} chosenId=${chosenId}
+            choose=${choose} back=${() => setShowsAll(false)} open=${(l) => goToCard(l.card)} />${divider}${cardSide}</div>`
         : html`<div className="stats">
             <div className="stats-nums">${tiles.map(([value, name]) => html`<div key=${name}><b>${value}</b><span>${name}</span></div>`)}</div>
             ${n.reviews === 0 && html`<p className="empty">These fill in as you answer cards.</p>`}
             <${StatisticsCalendar} calendar=${app.reviewCalendar(pick, year)} firstYear=${app.firstYear(pick)}
               thisYear=${app.thisYear()} setYear=${setYear} />
-            <div className="stats-split">
+            <div className="stats-split" style=${splitStyle}>
               <section className="stats-hard">
                 <header><h3>Hardest cards</h3><${Button} title="Show All" onClick=${() => setShowsAll(true)} /></header>
                 ${hardest.length
@@ -2144,6 +2173,7 @@
                     </ol>`
                   : html`<p className="empty">Nothing forgotten yet.</p>`}
               </section>
+              ${divider}
               ${cardSide}
             </div>
           </div>`}

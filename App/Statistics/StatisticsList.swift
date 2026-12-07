@@ -216,6 +216,27 @@ struct StatisticsTableColumns {
                 localized: "Back",
                 comment: "Statistics' list of every card: the column of when each card is back."),
             cells: Self.longestBacks, headerGrows: true, at: size, ideal: 0, max: 0)
+        self.size = size
+    }
+
+    /// The app's size the columns were fitted at.
+    private let size: CardSize
+
+    /// The room the table puts beside each column's text, at 100%: an
+    /// estimate of the system's spacing between cells, our own, which the
+    /// pictures check.
+    private static var columnRoom: CGFloat { 17 }
+    /// The room around the columns, at 100%: the table's insets and its
+    /// scroller, an estimate too.
+    private static var tableRoom: CGFloat { 36 }
+
+    /// The least the table takes with every column whole at its least,
+    /// Deck among them when `showsDecks`, which the card chosen beside the
+    /// list leaves it (#700).
+    func leastWidth(showsDecks: Bool) -> CGFloat {
+        let shown = [card, seen, forgot, back] + (showsDecks ? [deck] : [])
+        let room = CGFloat(size.scaled(Double(Self.columnRoom)))
+        return shown.reduce(CGFloat(size.scaled(Double(Self.tableRoom)))) { $0 + $1.min + room }
     }
 
     /// The longest words Back says, each as it says them: a day of another

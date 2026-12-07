@@ -216,7 +216,8 @@ final class AppModel {
 
     /// Opens the Cards window on Lucas's cards as they are now, with the
     /// scheduling settings and the active hours he set, remembering the deck
-    /// he last added a card to, as this Mac's preferences keep it: what he
+    /// he last added a card to and the widths he dragged the card chosen in
+    /// Statistics to, as this Mac's preferences keep them: what he
     /// does in it goes through the state. It reads them before the window's
     /// first layout, so the opening deck's grid is there for it: the split view
     /// opens the middle pane at its ideal width only then, and at its least
@@ -224,7 +225,8 @@ final class AppModel {
     /// for changes.
     func openCardsWindow() -> CardsWindowState {
         var state = engine.openCardsWindow(
-            with: settings.scheduler, activeHours: settings.activeHours, lastDeckAddedTo: Preferences.lastDeckAddedTo)
+            with: settings.scheduler, activeHours: settings.activeHours, lastDeckAddedTo: Preferences.lastDeckAddedTo,
+            statisticsCardWidths: Preferences.statisticsCardWidths)
         state.read(with: settings.scheduler)
         return state
     }
