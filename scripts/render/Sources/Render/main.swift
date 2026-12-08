@@ -58,6 +58,11 @@ enum Window: String, CaseIterable {
     /// place, and at the sidebar's foot, under New Deck… and New Folder…, the
     /// row Open Deck… with ⌘O (#660).
     case cardsEmptyDeck = "cards-empty-deck"
+    /// The Cards window on Idiomas › Español, a deck in the folder Idiomas,
+    /// with its own color and emoji (`giveSampleDecksLooks(in:)`), its bar
+    /// showing its name as a path, "Idiomas › Español", whose Idiomas is a
+    /// link, in the accent color, which chooses the folder (#699).
+    case cardsDeckInFolder = "cards-deck-in-folder"
     /// The Cards window on Idiomas › Español with Import Cards…'s sheet over
     /// it, as the deck's menu opens it, which the tool can't open (#674): its
     /// title, the box a file is dropped on, Choose File…, Paste with ⌘V, and
@@ -416,25 +421,31 @@ enum Window: String, CaseIterable {
     /// The Diagnostics window, while a Focus holds appearances back, once it
     /// held one back.
     case diagnostics
-    /// The Cards window on Statistics with All Decks chosen, as the menu's
-    /// Statistics… opens it (ADR 0060), on the sample cards' twelve days of
-    /// reviews, which the tool makes as it loads them (`sampleEngine(at:)`),
-    /// and the cards it forgets on their last day (`statisticsEngine()`):
-    /// the switch on Statistics, All Decks first in the sidebar, no search
-    /// field or New Card, the four numbers, cards seen, answers, remembered
+    /// The Cards window on Statistics with All Decks chosen, as ⌘2 shows it
+    /// from nothing chosen (ADR 0060, ADR 0062), on the sample cards' twelve
+    /// days of reviews, which the tool makes as it loads them
+    /// (`sampleEngine(at:)`), and the cards it forgets on their last day
+    /// (`statisticsEngine()`): no switch in the toolbar, All Decks first in
+    /// the sidebar, no search field or New Card, All Decks' bar, its name
+    /// and Cards, tinted blue (#698), the four numbers, cards seen, answers, remembered
     /// and days (#675), the calendar of this year under them, January to
     /// December, green on the days with answers and fainter on the days to
     /// come (#686), and Hardest cards under it, the five forgotten most,
-    /// with Show All, beside "No card selected" (#683). `--key cmd+1` turns
-    /// the switch back to Cards, as ⌘1 does, on the deck chosen before.
+    /// with Show All, beside "No card selected" (#683). `--key cmd+1` shows
+    /// the Cards view, as ⌘1 does, on the deck chosen before.
     case statistics
-    /// The same on Idiomas › Español, as its bar's Statistics turns the
-    /// switch: the deck's bar above the numbers, its Statistics button on,
-    /// and the deck's own numbers and days (#690).
+    /// The same on Idiomas › Español, as its bar's Statistics shows it: the
+    /// deck's bar above the numbers, its name the path "All Decks › Idiomas
+    /// › Español" (#699), with Cards, blue, where Statistics was (#698), and
+    /// the deck's own numbers and days (#690).
     case statisticsDeck = "statistics-deck"
-    /// The same on the folder Idiomas: its bar, with Statistics on, and the
-    /// sum of its decks' cards, each once.
+    /// The same on the folder Idiomas: its bar, "All Decks › Idiomas", with
+    /// Cards, and the sum of its decks' cards, each once.
     case statisticsFolder = "statistics-folder"
+    /// The same on Idiomas › Español once the Set Aside button, which the
+    /// tool's clicks don't press, set it aside: Cards, tinted blue, beside
+    /// Put Back, prominent and blue (#698).
+    case statisticsSetAside = "statistics-set-aside"
     /// The same on the sample cards with no review yet, as a new user's:
     /// zeros, a dash for remembered, "These fill in as you answer cards."
     /// under them, every day of the calendar gray, and "Nothing forgotten
@@ -467,8 +478,8 @@ enum Window: String, CaseIterable {
     case statisticsListCard = "statistics-list-card"
     /// The same in a window `widerBy` wider, as `statistics-card-wide`.
     case statisticsListCardWide = "statistics-list-card-wide"
-    /// Statistics on All Decks, as the menu's Statistics… opens it, on the
-    /// cards `cards-long-log` draws, with that card chosen, first in Hardest
+    /// Statistics on All Decks, as `statistics` draws it, on the cards
+    /// `cards-long-log` draws, with that card chosen, first in Hardest
     /// cards, Details open and the detail scrolled to its end: its latest 20
     /// entries, "Latest 20 of 350" and Show More (#696).
     case statisticsLongLog = "statistics-long-log"
@@ -2030,9 +2041,9 @@ func cardsWindow(on group: CardGroup, of model: AppModel) -> CardsWindowState {
 /// within its screen's visible width.
 let widerBy = 480.0
 
-/// The Cards window of `model` on Statistics, as the menu's Statistics…
-/// opens it, on All Decks, or on the deck or the folder `group`, as its
-/// bar's Statistics turns the switch, then changed by `change`, as a click
+/// The Cards window of `model` on Statistics, as ⌘2 shows it from nothing
+/// chosen, on All Decks, or on the deck or the folder `group`, as its bar's
+/// Statistics shows it, then changed by `change`, as a click
 /// on a card or Show All would, since the tool's clicks press no button
 /// (ADR 0060). A `widened` one opens `widerBy` wider, as a user who widened
 /// it would see it, as far as its screen lets it (#700): it's widened before
@@ -2044,9 +2055,10 @@ func statisticsWindow(
     _ change: (inout CardsWindowState) -> Void = { _ in }
 ) -> NSWindow {
     var state = model.openCardsWindow()
-    state.openFromMenu(.statistics)
+    state.show(.statistics)
+    state.choose(.allDecks)
     if let group {
-        state.chooseStatistics(of: group)
+        state.turnView(of: group)
     }
     change(&state)
     let window = CardsWindow(model: model)
@@ -2240,7 +2252,8 @@ func model(for name: Window) throws -> AppModel {
         .welcomeDecksNone, .welcomeOwnDeck, .welcomeFolder, .welcomeOneButton, .welcomeHowFast, .welcomeLogin,
         .welcomePreview, .welcomePreviewTallest, .welcomeBegin:
         return try AppModel(engine: try newUsersEngine())
-    case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu:
+    case .cardsDecks, .cardsDeleteDeck, .cardsNewFolder, .cardsRenameFolder, .cardsDeleteFolder, .cardsFolderMenu,
+        .cardsDeckInFolder:
         let engine = try sampleEngine(at: .inMemory).engine
         try setSampleDeckAside(in: engine)
         try giveSampleDecksLooks(in: engine)
@@ -2362,8 +2375,8 @@ func model(for name: Window) throws -> AppModel {
         }
     case .advanced, .advancedFoot: return try progressSettingsModel()
     case .diagnostics: return try focusHeldBackModel()
-    case .statistics, .statisticsDeck, .statisticsFolder, .statisticsCard, .statisticsCardWide, .statisticsList,
-        .statisticsListDeck, .statisticsListCard, .statisticsListCardWide:
+    case .statistics, .statisticsDeck, .statisticsFolder, .statisticsSetAside, .statisticsCard, .statisticsCardWide,
+        .statisticsList, .statisticsListDeck, .statisticsListCard, .statisticsListCardWide:
         return try AppModel(engine: try statisticsEngine())
     case .cardsLongLog, .cardsLongLogMore, .statisticsLongLog: return try AppModel(engine: try longLogEngine())
     case .statisticsEmpty:
@@ -2456,6 +2469,10 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
         return window
     case .cardsDeckMenu:
         return try deckMenuWindow(model: model)
+    case .cardsDeckInFolder:
+        let window = CardsWindow(model: model)
+        window.makeContent(opening: cardsWindow(on: .deck("Idiomas::Español"), of: model))
+        return window
     case .cardsDeckDescription, .cardsDescriptionField:
         let deck = FichaDeck.pinturas.name
         var state = model.openCardsWindow()
@@ -2615,6 +2632,11 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
     case .statistics, .statisticsEmpty: return statisticsWindow(of: model)
     case .statisticsDeck: return statisticsWindow(of: model, on: .deck("Idiomas::Español"))
     case .statisticsFolder: return statisticsWindow(of: model, on: .folder("Idiomas"))
+    case .statisticsSetAside:
+        return statisticsWindow(of: model, on: .deck("Idiomas::Español")) { state in
+            // As the bar's Set Aside button does.
+            state.chooseSetAside(onDeck: "Idiomas::Español")
+        }
     case .statisticsCard:
         return statisticsWindow(of: model) { state in
             state.chooseInStatistics(state.statistics.hardest.first?.id)
@@ -3362,7 +3384,7 @@ func waitingPanelWindow(model: AppModel) throws -> NSWindow {
 func menuWindow(model: AppModel) -> NSWindow {
     let content = VStack(alignment: .leading) {
         MenuContent(
-            model: model, openReviewPanel: {}, openCards: {}, openStatistics: {}, openSettings: {},
+            model: model, openReviewPanel: {}, openCards: {}, openSettings: {},
             openBackupSettings: {}, openSyncSettings: {},
             checkAppearance: { nil }, timeMoved: {},
             secondDevice: SecondDeviceActions(openCards: {}, reviewNow: {}, syncNow: {}), showWelcomePage: {})

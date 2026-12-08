@@ -67,8 +67,9 @@ extension CardsWindowState {
         case importCards
         /// Share Deck….
         case shareDeck
-        /// Statistics…, which turns the window's switch to Statistics on
-        /// the deck, as the Statistics button in its bar does (#690).
+        /// Statistics…, which does what the button in its bar does, and
+        /// reads Cards… while the Statistics view shows the deck
+        /// (`viewLeadsTo(from:)`, #690, #698).
         case statistics
         /// Delete….
         case delete
@@ -96,9 +97,9 @@ extension CardsWindowState {
     public enum FolderMenuItem: Sendable, Hashable, CaseIterable {
         /// Rename…, which renames each of its decks' first level.
         case rename
-        /// Statistics…, which turns the window's switch to Statistics on the
-        /// folder, the sum of its decks, as the Statistics button in its bar
-        /// does (#690).
+        /// Statistics…, which does what the button in its bar does, the
+        /// sum of its decks, and reads Cards… while the Statistics view
+        /// shows the folder (`viewLeadsTo(from:)`, #690, #698).
         case statistics
         /// Delete Folder…, which asks first, and leaves its decks out of
         /// any.

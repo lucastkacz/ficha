@@ -4,8 +4,9 @@ import SwiftUI
 
 /// The Cards window's Statistics view (ADR 0058, ADR 0060), across the
 /// grid's and the detail's place beside the sidebar, which picks All Decks,
-/// a folder or a deck: under the bar of the deck or the folder chosen, with
-/// its Statistics button on (`bar`), four numbers of what's picked, since
+/// a folder or a deck: under the bar of the deck or the folder chosen, or
+/// All Decks', whose button reads Cards and leads back, and whose name leads
+/// up a level (`bar`, ADR 0062), four numbers of what's picked, since
 /// the first review in the log: the cards seen, the answers, the share
 /// remembered, or a dash while there's none, and the days with an answer, by
 /// Ficha's day. With no review yet, a line under them says they fill in as
@@ -27,7 +28,7 @@ import SwiftUI
 /// arrow keys move its selection.
 struct StatisticsView<Bar: View, Detail: View>: View {
     @Binding var state: CardsWindowState
-    /// The bar of the deck or the folder chosen, or nothing in All Decks.
+    /// The bar of the deck or the folder chosen, or All Decks' bar.
     let bar: Bar
     /// The card chosen, as the Cards view's detail shows it.
     let detail: Detail

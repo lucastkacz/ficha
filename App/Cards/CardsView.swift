@@ -10,13 +10,15 @@ import SwiftUI
 /// page made, the user's own (`AppModel.deckToOpenCardsOn`), when it made one;
 /// else on the first deck of the queue new cards come from, the one Lucas is
 /// meeting, or else on the first deck Your Decks lists, and on nothing while
-/// it lists none. A switch in its toolbar's center, Cards or Statistics, ⌘1
-/// and ⌘2, shows these panes or Statistics of what the sidebar chose in the
-/// grid's and the detail's place (ADR 0060, `StatisticsView`), where the
-/// sidebar lists All Decks first and not Ficha's decks; the menu bar's
-/// Statistics… opens the window there (`AppModel.cardsWindowView`), and a
-/// double click on a card there comes back here, on its deck with the card
-/// selected. The sidebar's Your Decks section lists every deck, and
+/// it lists none. The button in the bar above a deck's or a folder's cards,
+/// Statistics, and ⌘2, show Statistics of what the sidebar chose in the
+/// grid's and the detail's place (ADR 0060, ADR 0062, `StatisticsView`),
+/// where the sidebar lists All Decks first, with a bar of its own, and not
+/// Ficha's decks; there the button reads Cards, and it and ⌘1 come back to
+/// these panes, as a double click on a card there does, on its deck with
+/// the card selected. The menu bar's Cards… opens the window on these panes
+/// (`AppModel.cardsViewAsked`). The bar's name leads up a level, to the
+/// folder and, in Statistics, to All Decks (`BarPathName`, #699). The sidebar's Your Decks section lists every deck, and
 /// the folders that hold decks, one level, in the order the state lists
 /// them (`CardsWindowDecks.swift`, ADR 0052): Default first while it holds
 /// cards or is set aside, then the decks with cards in Lucas's reviews in
@@ -70,7 +72,7 @@ import SwiftUI
 /// deck's menu edits it in place, and Share Deck… opens macOS's Share menu on
 /// the deck's `.ficha`, ending in Save to File… (`DeckMenu.swift`,
 /// `ShareDeck.swift`); Statistics in its bar, or Statistics… in its menu, a
-/// folder's too, turns the switch to Statistics on it (`App/Statistics/`). The
+/// folder's too, shows Statistics on it (`App/Statistics/`). The
 /// grid lists the cards in the order they came in. He edits a card right there,
 /// in fields that take the detail's place while the sidebar and the grid wait.
 /// He selects several tiles with ⌘ or Shift, as in the Finder, or all of them
@@ -173,13 +175,13 @@ struct CardsView: View {
                     state.askToAddFichaDeck(deck)
                 }
             }
-            // The menu bar's Cards… or Statistics…, as it opens the window,
-            // or while it's open (ADR 0060), before the Welcome page's deck,
-            // which the Cards view then shows.
-            .onChange(of: model.cardsWindowView, initial: true) {
-                if let view = model.cardsWindowView {
-                    model.cardsWindowView = nil
-                    state.openFromMenu(view)
+            // The menu bar's Cards…, as it opens the window, or while it's
+            // open (ADR 0062), before the Welcome page's deck, which the
+            // Cards view then shows.
+            .onChange(of: model.cardsViewAsked, initial: true) {
+                if model.cardsViewAsked {
+                    model.cardsViewAsked = false
+                    state.openFromMenu()
                 }
             }
             // The deck the Welcome page made, as it opens the window, or
@@ -221,8 +223,8 @@ struct CardsView: View {
             }
     }
 
-    /// The window's panes, as the switch in its toolbar's center shows them
-    /// (ADR 0060): the Cards view's three, or the Statistics view's two, the
+    /// The window's panes, in the view the bar's button and ⌘1 and ⌘2 turn
+    /// to (ADR 0060, ADR 0062): the Cards view's three, or the Statistics view's two, the
     /// sidebar and Statistics across the grid's and the detail's place. Both
     /// draw at the app's one size, which the window's root sets and ⌘+, ⌘−
     /// and ⌘0 change from any window (`SizeKeys`, ADR 0056). The window's
@@ -234,55 +236,22 @@ struct CardsView: View {
             case .statistics: statisticsPanes
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                viewSwitch
-            }
-        }
         .background {
             viewKeys
         }
         .navigationTitle(String(localized: "Cards", comment: "The Cards window's title."))
     }
 
-    /// The switch in the toolbar's center, Cards or Statistics, a segmented
-    /// control, with ⌘1 and ⌘2, which turn it while nothing is edited, as
-    /// the state says (#689).
-    private var viewSwitch: some View {
-        Picker(selection: Binding(get: { state.view }, set: { state.show($0) })) {
-            Text("Cards", comment: "The first segment of the Cards window's switch, in its toolbar: the cards.")
-                .tag(CardsWindowState.WindowView.cards)
-            Text(
-                "Statistics",
-                comment: """
-                    The second segment of the Cards window's switch, in its toolbar: Statistics of what the sidebar \
-                    chose.
-                    """
-            )
-            .tag(CardsWindowState.WindowView.statistics)
-        } label: {
-            Text(
-                "View",
-                comment: "What VoiceOver names the Cards window's switch, Cards or Statistics, in its toolbar.")
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .help(
-            Text(
-                "Cards (⌘1) or Statistics (⌘2)",
-                comment: "The tooltip of the Cards window's switch, in its toolbar, with its keys."))
-    }
-
-    /// ⌘1 and ⌘2, which turn the switch to Cards and to Statistics, as hidden
-    /// buttons, as ⌘F and ⌘N are: the app has no main menu, whose View menu
-    /// would hold them.
+    /// ⌘1 and ⌘2, which show the Cards view and the Statistics view while
+    /// nothing is edited, as the state says, as hidden buttons, as ⌘F and ⌘N
+    /// are: the app has no main menu, whose View menu would hold them. The
+    /// bar's button names its key in its tooltip (`StatisticsBarButton`).
     private var viewKeys: some View {
         Group {
             Button {
                 state.show(.cards)
             } label: {
-                Text("Cards", comment: "A hidden button of the Cards window: ⌘1, which turns its switch to Cards.")
+                Text("Cards", comment: "A hidden button of the Cards window: ⌘1, which shows its Cards view.")
             }
             .keyboardShortcut("1")
             Button {
@@ -290,7 +259,7 @@ struct CardsView: View {
             } label: {
                 Text(
                     "Statistics",
-                    comment: "A hidden button of the Cards window: ⌘2, which turns its switch to Statistics.")
+                    comment: "A hidden button of the Cards window: ⌘2, which shows its Statistics view.")
             }
             .keyboardShortcut("2")
         }
@@ -349,6 +318,8 @@ struct CardsView: View {
                     DeckBar(menu: menu, state: $state)
                 } else if let menu = state.chosenFolderMenu {
                     FolderBar(menu: menu, state: $state)
+                } else if state.showsAllDecksBar {
+                    AllDecksBar(state: $state)
                 }
             } detail: {
                 detail
@@ -883,7 +854,7 @@ struct CardsView: View {
                     Text(
                         "All Decks",
                         comment: """
-                            The first row of the Cards window's sidebar while its switch is on Statistics: the \
+                            The first row of the Cards window's sidebar while its Statistics view shows: the \
                             numbers of every card, each once.
                             """)
                 } icon: {
@@ -1601,12 +1572,14 @@ private struct FolderBranch: View {
 
 /// The bar above the grid while the sidebar chose a folder (ADR 0052), and
 /// above its Statistics (ADR 0060): the folder's name, after Finder's folder
-/// symbol, Statistics, tinted green, which turns the window's switch to
-/// Statistics on the folder and back (`StatisticsBarButton`, #690), and the
-/// Actions menu, which holds the folder's menu, as its row's context menu in
-/// the sidebar does. It's the keyboard's way to that menu, as `DeckBar` is a
-/// deck's: the arrow keys choose the folder in the sidebar, Tab goes on to
-/// Statistics and the Actions menu while Keyboard navigation is on in System
+/// symbol, in the Statistics view a path whose All Decks leads up
+/// (`BarPathName`, #699), Statistics, tinted green, which shows the
+/// Statistics view of the folder, and in that view Cards, blue, which leads
+/// back (`StatisticsBarButton`, #690, #698), and the Actions menu, which
+/// holds the folder's menu, as its row's context menu in the sidebar does.
+/// It's the keyboard's way to that menu, as `DeckBar` is a deck's: the arrow
+/// keys choose the folder in the sidebar, Tab goes on to All Decks' link,
+/// Statistics, or Cards, and the Actions menu while Keyboard navigation is on in System
 /// Settings, and Space presses the button or opens the menu.
 private struct FolderBar: View {
     let menu: CardsWindowState.FolderMenu
@@ -1615,17 +1588,11 @@ private struct FolderBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Label {
-                    Text(verbatim: menu.folder)
-                } icon: {
+                BarPathName(state: $state) {
                     Image(systemName: CardGroup.folder(menu.folder).symbol)
                 }
-                .lineLimit(1)
-                .truncationMode(.middle)
-                // Its whole name, which a narrow pane may cut short.
-                .help(Text(verbatim: menu.folder))
                 Spacer()
-                StatisticsBarButton(group: .folder(menu.folder), state: $state)
+                StatisticsBarButton(state: $state)
                 Menu {
                     FolderMenuItems(menu: menu, state: $state)
                 } label: {
@@ -1651,8 +1618,9 @@ private struct FolderBar: View {
 /// The items of a folder's menu, on its row in the sidebar and in the
 /// Actions menu above the grid, as the state lists them
 /// (`CardsWindowState.FolderMenu.items`): Rename…, which opens the rename
-/// sheet on its name, Statistics…, which does what the folder's bar's
-/// Statistics does (ADR 0060), and Delete Folder…, which asks first.
+/// sheet on its name, Statistics…, or Cards… while the Statistics view shows
+/// the folder, which does what the folder's bar's button does (ADR 0060,
+/// ADR 0062, `ViewItem`), and Delete Folder…, which asks first.
 struct FolderMenuItems: View {
     let menu: CardsWindowState.FolderMenu
     @Binding var state: CardsWindowState
@@ -1672,17 +1640,7 @@ struct FolderMenuItems: View {
                             """)
                 }
             case .statistics:
-                Button {
-                    state.chooseStatistics(of: .folder(menu.folder))
-                } label: {
-                    Text(
-                        "Statistics…",
-                        comment: """
-                            An item of a folder's menu in the Cards window, on its row in the sidebar or in the \
-                            Actions menu above the grid: it turns the window's switch to Statistics on the folder, \
-                            with the numbers of its decks' cards, or back to Cards while it's there.
-                            """)
-                }
+                ViewItem(group: .folder(menu.folder), state: $state)
             case .delete:
                 Button {
                     state.askToDeleteFolder(menu.folder)

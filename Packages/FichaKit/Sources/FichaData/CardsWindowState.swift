@@ -37,14 +37,13 @@ import Foundation
 /// all of (`CardsWindowFichaDecks.swift`). A deck's
 /// description shows above its cards, and Description… edits it in place
 /// (`CardsWindowDeckDescription.swift`); Share Deck… writes its `.ficha` for
-/// macOS's Share menu (`CardsWindowShareDeck.swift`). A switch in its
-/// toolbar shows the cards, or Statistics of what the sidebar chose, which
-/// lists All Decks first then, a folder's sum or a deck's
-/// (`CardsWindowStatistics.swift`, ADR 0060).
+/// macOS's Share menu (`CardsWindowShareDeck.swift`). The button in the
+/// bar above a deck's or a folder's cards shows the cards, or Statistics of
+/// what the sidebar chose, which lists All Decks first then, a folder's sum
+/// or a deck's (`CardsWindowStatistics.swift`, ADR 0060, ADR 0062).
 public struct CardsWindowState: Sendable {
     /// What the sidebar offers, one at a time: a deck's cards, or one of
-    /// Ficha's decks or folders, or, with the switch on Statistics, All
-    /// Decks.
+    /// Ficha's decks or folders, or, in the Statistics view, All Decks.
     public enum SidebarItem: Sendable, Hashable {
         case cards(CardGroup)
         /// Every card, each once, which only Statistics lists, first, and
@@ -63,7 +62,7 @@ public struct CardsWindowState: Sendable {
     /// A section of the sidebar, as `sidebarSections` lists them, with what
     /// it offers.
     public enum SidebarSection: Sendable, Equatable, Identifiable {
-        /// All Decks, alone, first, while the switch is on Statistics (ADR
+        /// All Decks, alone, first, while the Statistics view shows (ADR
         /// 0060).
         case allDecks
         /// The Your Decks section: the folders and the decks in none, as
@@ -376,11 +375,11 @@ public struct CardsWindowState: Sendable {
     /// lists no deck and Lucas picked nothing else, as before the window
     /// first reads the cards, and when a new user opens it.
     public internal(set) var sidebarItem: SidebarItem?
-    /// Which of its two views the window shows, as the switch in its toolbar
-    /// says: the Cards view as it opens (ADR 0060,
+    /// Which of its two views the window shows, which the bar's button and
+    /// ⌘1 and ⌘2 turn: the Cards view as it opens (ADR 0060, ADR 0062,
     /// `CardsWindowStatistics.swift`).
     public internal(set) var view = WindowView.cards
-    /// Statistics of what the sidebar chose, while the switch is on it, as
+    /// Statistics of what the sidebar chose, while the Statistics view shows, as
     /// last read: `CardsWindowStatistics.swift`.
     public internal(set) var statistics: StatisticsState
     /// What the sidebar chose before All Decks, which the Cards view goes
@@ -628,7 +627,7 @@ public struct CardsWindowState: Sendable {
     }
 
     /// The selected cards the grid lists, which the detail shows and the
-    /// actions act on; with the switch on Statistics, the card chosen there,
+    /// actions act on; in the Statistics view, the card chosen there,
     /// while what's picked holds it (#688).
     public var selectedRows: [CardRow] {
         guard view == .cards else {

@@ -5,17 +5,15 @@ import SwiftUI
 
 /// The menu under Ficha's icon in the menu bar (#541): the backup's and
 /// iCloud's warnings while they apply, when the next card comes while none
-/// waits (ADR 0052), Review now, the deck in progress, Cards…,
-/// Statistics…, which opens the Cards window on Statistics, Settings…, Ficha Dev's debug menu, and Quit.
+/// waits (ADR 0052), Review now, the deck in progress, Cards…, which opens
+/// the Cards window on its cards, the way to Statistics too, through a deck's
+/// bar (ADR 0062), Settings…, Ficha Dev's debug menu, and Quit.
 struct MenuContent: View {
     let model: AppModel
     /// Opens the review panel with the cards a review now brings.
     let openReviewPanel: () -> Void
     /// Opens the Cards window on its cards.
     let openCards: () -> Void
-    /// Opens the Cards window on Statistics, with All Decks chosen (ADR
-    /// 0060).
-    let openStatistics: () -> Void
     /// Opens the Settings window.
     let openSettings: () -> Void
     /// Opens the Settings window on its Advanced tab, scrolled to its foot,
@@ -80,14 +78,6 @@ struct MenuContent: View {
                 localized: "Cards…", comment: "A menu item that opens the Cards window, where Lucas sees all his cards."
             ),
             action: openCards)
-        Button(
-            String(
-                localized: "Statistics…",
-                comment: """
-                    A menu item that opens the Cards window on Statistics, the numbers of the user's answers, in all \
-                    decks.
-                    """),
-            action: openStatistics)
         Button("Settings…", action: openSettings)
             .keyboardShortcut(",")
         if let debugTools = model.debugTools {

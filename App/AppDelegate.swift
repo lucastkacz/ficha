@@ -91,23 +91,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingDeckFile: URL?
 
     /// Opens the Cards window on its cards, as the menu's Cards… does, or
-    /// brings it forward when it's open, turning its switch back to Cards:
-    /// there's only one.
+    /// brings it forward when it's open, back on the Cards view, as the
+    /// window takes it (`AppModel.cardsViewAsked`): there's only one.
     func openCards() {
-        openCardsWindow(on: .cards)
-    }
-
-    /// Opens the Cards window on Statistics, with All Decks chosen, as the
-    /// menu's Statistics… does (ADR 0060), or brings it forward when it's
-    /// open, turning its switch there.
-    func openStatistics() {
-        openCardsWindow(on: .statistics)
-    }
-
-    /// Opens the Cards window, or brings it forward, with its switch on
-    /// `view`, as the window takes it (`AppModel.cardsWindowView`).
-    private func openCardsWindow(on view: CardsWindowState.WindowView) {
-        model?.cardsWindowView = view
+        model?.cardsViewAsked = true
         cardsWindowMadeIfNeeded()?.open()
     }
 
@@ -262,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let openWelcomeWindow {
             openWelcomeWindow.bringForwardWithTheApp()
         } else {
-            // As it was: Cards, or Statistics, whichever its switch shows.
+            // As it was: the Cards view, or the Statistics view, whichever shows.
             cardsWindowMadeIfNeeded()?.open()
         }
         return false
