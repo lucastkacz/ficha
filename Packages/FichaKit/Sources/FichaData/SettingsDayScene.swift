@@ -48,6 +48,13 @@ public struct SettingsDayScene: Sendable {
         public let reviews: Int
         /// Whether it says how many cards wait for the next day.
         public let showsWaiting: Bool
+
+        public init(now: Double, shown: Int, reviews: Int, showsWaiting: Bool) {
+            self.now = now
+            self.shown = shown
+            self.reviews = reviews
+            self.showsWaiting = showsWaiting
+        }
     }
 
     /// How long one loop lasts, in seconds.
