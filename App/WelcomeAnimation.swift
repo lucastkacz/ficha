@@ -101,8 +101,6 @@ struct WelcomeAnimationView: View {
     static let size = CGSize(width: 440 * scale, height: 200 * scale)
     /// The app's size, which the drawing grows with.
     @Environment(\.appSize) private var appSize
-    /// The height of the strip like the menu bar.
-    private var menuBarHeight: CGFloat { length(24) }
     /// How far the panel goes up from where it rests, under the strip, which
     /// hides it as it goes, as if into the icon: past its top margin, its
     /// height and its shadow.
@@ -176,8 +174,8 @@ struct WelcomeAnimationView: View {
     /// and out of sight as it goes.
     private func stage(_ moment: WelcomeAnimation.Frame) -> some View {
         VStack(spacing: 0) {
-            menuBar
-            panel(pressesGotIt: moment.pressesGotIt)
+            MenuBarStrip(app: app, scale: Self.scale)
+            SmallReviewPanel(pressesGotIt: moment.pressesGotIt, scale: Self.scale)
                 .padding(.top, length(12))
                 .padding(.trailing, length(10))
                 .offset(y: CGFloat(moment.lowered - 1) * panelTravel)
@@ -186,11 +184,28 @@ struct WelcomeAnimationView: View {
         }
         .background(Self.storm, in: .rect)
     }
+}
 
-    /// The strip like the menu bar, dark and translucent, with a few gray
-    /// items, where other apps' would be, and Ficha's icon, in white, at its
-    /// trailing end, as the menu bar's status items are.
-    private var menuBar: some View {
+/// The strip like the menu bar, dark and translucent, with a few gray items,
+/// where other apps' would be, and Ficha's icon, in white, at its trailing
+/// end, as the menu bar's status items are: the Welcome page's animation
+/// draws it, and so does the panel's scene of a setting's animation (ADR
+/// 0062). Each length is written as a drawing of 440 by 200 points has it,
+/// at `scale` and the app's size.
+struct MenuBarStrip: View {
+    let app: AppVariant
+    /// How much larger than written it is at 100%.
+    let scale: CGFloat
+    @Environment(\.appSize) private var appSize
+
+    /// Its height at 100%, as written.
+    static let height: CGFloat = 24
+
+    private func length(_ written: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(written * scale))
+    }
+
+    var body: some View {
         HStack(spacing: length(14)) {
             Spacer()
             ForEach(0..<3, id: \.self) { _ in
@@ -199,29 +214,42 @@ struct WelcomeAnimationView: View {
                     .frame(width: length(13), height: length(13))
             }
             Image(menuBarSymbol: app.menuBarSymbol)
-                .scaledFont(size: 15 * Self.scale)
+                .scaledFont(size: 15 * scale)
                 .foregroundStyle(Color.white)
         }
         .padding(.horizontal, length(14))
-        .frame(height: menuBarHeight)
+        .frame(height: length(Self.height))
         .background(Color.black.opacity(0.35), in: .rect)
     }
+}
 
-    /// The small review panel: a white card with a card's front, and the
-    /// panel's three buttons, by the panel's own words, as it draws them with
-    /// the keyboard: Forgot gray, Kind of yellow with a dark title, and Got
-    /// it in the accent, darker while it's pressed.
-    private func panel(pressesGotIt: Bool) -> some View {
+/// The small review panel the Welcome page's animation drops from the menu
+/// bar, and the panel's scene of a setting's animation does too (ADR 0062):
+/// a white card with a card's front, and the panel's three buttons, by the
+/// panel's own words, as it draws them with the keyboard: Forgot gray, Kind
+/// of yellow with a dark title, and Got it in the accent, darker while it's
+/// pressed. Each length is written as `MenuBarStrip`'s are.
+struct SmallReviewPanel: View {
+    let pressesGotIt: Bool
+    /// How much larger than written it is at 100%.
+    let scale: CGFloat
+    @Environment(\.appSize) private var appSize
+
+    private func length(_ written: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(written * scale))
+    }
+
+    var body: some View {
         VStack(spacing: length(12)) {
             // A card's content, not the app's: a word of Palabras lindas, one
             // of Ficha's decks, in Spanish as Ficha's decks are for now (ADR
             // 0040), so no String Catalog holds it. In title 2's 17 points,
             // scaled with the drawing.
             Text(verbatim: "ojalá")
-                .scaledFont(size: 17 * Self.scale, weight: .semibold)
-                .foregroundStyle(Self.ink)
+                .scaledFont(size: 17 * scale, weight: .semibold)
+                .foregroundStyle(WelcomeAnimationView.ink)
             HStack(spacing: length(6)) {
-                answer(.forgot, on: Self.gray, in: Self.ink)
+                answer(.forgot, on: WelcomeAnimationView.gray, in: WelcomeAnimationView.ink)
                 answer(.kindOf, on: Color.yellow, in: Color.black)
                 answer(.gotIt, on: Color.accentColor, in: Color.white)
                     .brightness(pressesGotIt ? -0.15 : 0)
@@ -238,7 +266,7 @@ struct WelcomeAnimationView: View {
     /// callout's 12 points, scaled with the drawing.
     private func answer(_ button: AnswerButton, on fill: Color, in title: Color) -> some View {
         ReviewPanelView.answerName(of: button, isNew: false)
-            .scaledFont(size: 12 * Self.scale, weight: .medium)
+            .scaledFont(size: 12 * scale, weight: .medium)
             .foregroundStyle(title)
             .padding(.horizontal, length(10))
             .padding(.vertical, length(5))

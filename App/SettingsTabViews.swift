@@ -868,30 +868,35 @@ private struct InterruptionRow: View {
             }
         case .meetings:
             Toggle(isOn: applies(.meeting)) {
-                Text("Meetings")
-                Text("The camera or the microphone in use")
+                SettingName(row: .meetings, model: model, name: Text("Meetings"))
+                SettingsRow.meetings.ownLineText
             }
         case .videos:
             Toggle(isOn: applies(.video)) {
-                Text("Videos")
-                Text("An app keeping the display awake")
+                SettingName(row: .videos, model: model, name: Text("Videos"))
+                SettingsRow.videos.ownLineText
             }
         case .fullScreenApps:
             Toggle(isOn: applies(.fullScreen)) {
-                Text(
-                    "Full-screen apps",
-                    comment: "Settings, under Hold appearances back during: whether a full-screen app holds them back.")
+                SettingName(
+                    row: .fullScreenApps, model: model,
+                    name: Text(
+                        "Full-screen apps",
+                        comment:
+                            "Settings, under Hold appearances back during: whether a full-screen app holds them back."))
                 line
             }
         case .waitAfterSuppression:
             Picker(selection: $model.settings.waitAfterSuppression) {
                 spans(waitsAfterSuppression, including: model.settings.waitAfterSuppression)
             } label: {
-                Text(
-                    "Then wait",
-                    comment:
-                        "Settings, under Hold appearances back during: how long an appearance waits once a meeting, a video, a full-screen app or a Focus ends."
-                )
+                SettingName(
+                    row: .waitAfterSuppression, model: model,
+                    name: Text(
+                        "Then wait",
+                        comment:
+                            "Settings, under Hold appearances back during: how long an appearance waits once a meeting, a video, a full-screen app or a Focus ends."
+                    ))
                 line
             }
         }

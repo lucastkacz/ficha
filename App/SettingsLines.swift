@@ -159,6 +159,34 @@ extension SettingsRow {
     }
 }
 
+extension SettingsRow {
+    /// The row's own line under its name, from before #663, which it keeps:
+    /// Meetings' and Videos', or nil for a row whose line FichaData picks, or
+    /// that has none.
+    var ownLineText: Text? {
+        switch self {
+        case .meetings: Text("The camera or the microphone in use")
+        case .videos: Text("An app keeping the display awake")
+        default: nil
+        }
+    }
+}
+
+extension SettingsPopoverLine {
+    /// The words an ⓘ's popover shows under the setting's animation (ADR
+    /// 0062): the line under its name, or its own. A section's footer waits
+    /// for the animations of the settings it explains, Pace's and
+    /// Advanced's, which #709 and #710 build with their words, so none shows
+    /// until then.
+    var text: Text? {
+        switch self {
+        case .line(let line): line.text
+        case .itsOwnLine(let row): row.ownLineText
+        case .sectionsFooter: nil
+        }
+    }
+}
+
 extension View {
     /// `line` as the view's help, which VoiceOver reads, and the pointer's
     /// tooltip shows, when there is one.
