@@ -147,8 +147,9 @@ public struct SettingsDayScene: Sendable {
 
     /// The stretch of the day the scene shows: the whole day for Start at
     /// and End at, whose hours it points at; and otherwise from the hour
-    /// before the first thing it shows to the hour after the last, three
-    /// hours at least, so the appearances don't crowd each other.
+    /// before the first thing it shows to the hour after the last, four
+    /// hours at least, so the appearances don't crowd each other, and an
+    /// even number of them, so the hour under its middle is a whole one.
     private static func stretch(
         _ script: DayScript, appearances: [Appearance], callout: Callout, asleep: ClosedRange<Double>?
     ) -> ClosedRange<Double> {
@@ -163,8 +164,15 @@ public struct SettingsDayScene: Sendable {
             return 0...1
         }
         // In whole hours, against a share's rounding.
-        let from = max(0, Int((first * 24 + 1e-9).rounded(.down)) - 1)
-        let to = min(24, max(from + 3, Int((last * 24 - 1e-9).rounded(.up)) + 1))
+        var from = max(0, Int((first * 24 + 1e-9).rounded(.down)) - 1)
+        var to = min(24, max(from + 4, Int((last * 24 - 1e-9).rounded(.up)) + 1))
+        if (to - from) % 2 == 1 {
+            if to < 24 {
+                to += 1
+            } else {
+                from -= 1
+            }
+        }
         return Double(from) / 24...Double(to) / 24
     }
 

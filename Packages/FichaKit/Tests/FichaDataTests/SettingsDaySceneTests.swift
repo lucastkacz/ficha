@@ -145,13 +145,13 @@ struct SettingsDaySceneTests {
         #expect(isAt(scene.appearances.first?.at, hours: 7))
         #expect(isAt(scene.appearances.last?.at, hours: 7.75))
         #expect(isSpan(scene.callout, from: 7, to: 7.75, length: .seconds(45 * 60)))
-        #expect(scene.shows == 6.0 / 24...9.0 / 24)
-        let between = scene.frame(at: 0.3 + 6.5 * 0.5)
-        #expect(isAt(between.now, hours: 7.5))
+        #expect(scene.shows == 6.0 / 24...10.0 / 24)
+        let between = scene.frame(at: 0.3 + 6.5 * 0.3)
+        #expect(isAt(between.now, hours: 7.2))
         #expect(between.shown == 1)
         #expect(between.reviews == 5)
-        #expect(scene.stillFrame == SettingsDayScene.Frame(now: 9.0 / 24, shown: 2, reviews: 6, showsWaiting: true))
-        #expect(scene.hourMarks == [10, 12, 13])
+        #expect(scene.stillFrame == SettingsDayScene.Frame(now: 10.0 / 24, shown: 2, reviews: 6, showsWaiting: true))
+        #expect(scene.hourMarks == [10, 12, 14])
     }
 
     @Test(
@@ -165,8 +165,8 @@ struct SettingsDaySceneTests {
 
         #expect(scene.appearances.map(\.cards) == [3, 2])
         #expect(scene.callout == .cards(3, at: 8.0 / 24))
-        #expect(scene.shows == 7.0 / 24...10.0 / 24)
-        let first = scene.frame(at: 0.4 + 6.5 * 0.4)
+        #expect(scene.shows == 7.0 / 24...11.0 / 24)
+        let first = scene.frame(at: 0.3 + 6.5 * 0.3)
         #expect(first.shown == 1)
         #expect(first.reviews == 3)
         #expect(scene.stillFrame.shown == 2)
@@ -210,10 +210,10 @@ struct SettingsDaySceneTests {
         #expect(along.appearances.map(\.cards) == [2])
         #expect(isSpan(along.callout, from: 10, to: 10 + 20.0 / 60, length: .seconds(20 * 60)))
         #expect(none.appearances.map(\.cards) == [1, 1])
-        #expect(along.shows == 9.0 / 24...12.0 / 24)
+        #expect(along.shows == 9.0 / 24...13.0 / 24)
         #expect(along.frame(at: 0.3).shown == 0)
         #expect(along.frame(at: 0.3 + 6.5 * 0.5).reviews == 2)
-        #expect(along.stillFrame == SettingsDayScene.Frame(now: 12.0 / 24, shown: 1, reviews: 2, showsWaiting: true))
+        #expect(along.stillFrame == SettingsDayScene.Frame(now: 13.0 / 24, shown: 1, reviews: 2, showsWaiting: true))
     }
 
     @Test("After the Mac wakes' script waits that long after the Mac wakes before the appearance", .bug(id: 708))

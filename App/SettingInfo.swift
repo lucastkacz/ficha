@@ -99,7 +99,9 @@ struct SettingPopover: View {
                     .scaledFont(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .scaledFrame(maxWidth: SettingAnimationView.size.width, alignment: .leading)
+                    // As wide as the animation, so it wraps there, and the
+                    // popover is as tall as its lines.
+                    .scaledFrame(width: SettingAnimationView.size.width, alignment: .leading)
                     // The animation reads it to VoiceOver as its description.
                     .accessibilityHidden(true)
             }
