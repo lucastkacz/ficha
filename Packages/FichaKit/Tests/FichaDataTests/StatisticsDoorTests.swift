@@ -39,7 +39,9 @@ struct StatisticsDoorTests {
         try newCardInDeck("che", deck: "Idiomas::Español::Rioplatense", in: engine)
     }
 
-    @Test("the toolbar offers no switch: New Card and the search field in the Cards view, nothing in Statistics", .bug(id: 698))
+    @Test(
+        "the toolbar offers no switch: New Card and the search field in the Cards view, nothing in Statistics",
+        .bug(id: 698))
     func theToolbarHasNoSwitch() throws {
         try makeDecks()
         var window = openWindow()

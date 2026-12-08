@@ -219,6 +219,11 @@ extension CardsWindowState {
     public struct BarPathStep: Sendable, Hashable {
         public let part: BarPathPart
         public let leadsTo: SidebarItem?
+
+        public init(part: BarPathPart, leadsTo: SidebarItem?) {
+            self.part = part
+            self.leadsTo = leadsTo
+        }
     }
 
     public var barButton: WindowView { .statistics }
