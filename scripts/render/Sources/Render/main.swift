@@ -649,6 +649,13 @@ enum AnimatedSetting: String, CaseIterable {
     case videos
     case fullScreenApps = "full-screen-apps"
     case thenWait = "then-wait"
+    case startAt = "start-at"
+    case endAt = "end-at"
+    case apart
+    case cardsPerAppearance = "cards-per-appearance"
+    case reviewsADay = "reviews-a-day"
+    case bringAlong = "bring-along"
+    case afterWaking = "after-waking"
 
     /// Its row of Settings.
     var row: SettingsRow {
@@ -657,6 +664,13 @@ enum AnimatedSetting: String, CaseIterable {
         case .videos: .videos
         case .fullScreenApps: .fullScreenApps
         case .thenWait: .waitAfterSuppression
+        case .startAt: .activeHoursStart
+        case .endAt: .activeHoursEnd
+        case .apart: .separation
+        case .cardsPerAppearance: .cardsPerAppearance
+        case .reviewsADay: .reviewsADay
+        case .bringAlong: .lookAhead
+        case .afterWaking: .waitAfterWaking
         }
     }
 }

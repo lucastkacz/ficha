@@ -72,22 +72,250 @@ public struct SettingsDayScene: Sendable {
     /// The stretch of the day the scene shows, as shares of it.
     public let shows: ClosedRange<Double>
     /// Reduce Motion's still frame.
-    public let stillFrame: Frame
+    public private(set) var stillFrame: Frame
 
-    /// The scene for `script` with `settings` as they are, by `calendar`.
+    /// The scene for `script` with `settings` as they are, by `calendar`;
+    /// or throws when the scheduler can't work out a card's standing.
     public init(_ script: DayScript, settings: ReviewSettings, calendar: Calendar) throws(SchedulingError) {
         self.script = script
         bar = FichasDayBar(settings)
-        appearances = []
-        waitingForNextDay = -1
-        asleep = nil
-        callout = .reviews(limit: nil)
-        shows = 0...1
-        stillFrame = Frame(now: -1, shown: -1, reviews: -1, showsWaiting: false)
+        let day = MadeUpDay(settings: settings, calendar: calendar)
+        let staging = Staging(script, settings: settings, day: day)
+        let played = try Self.play(staging, settings: settings, day: day, calendar: calendar)
+        appearances = played.appearances
+        waitingForNextDay = played.waiting
+        asleep = staging.asleep.map { day.share(of: $0.lowerBound)...day.share(of: $0.upperBound) }
+        let callout: Callout =
+            switch script {
+            case .startAt: .hour(settings.activeHours.start, at: day.share(of: day.activeStart))
+            case .endAt: .hour(settings.activeHours.end, at: day.share(of: day.activeEnd))
+            case .apart:
+                Self.span(from: played.first ?? day.activeStart, length: settings.separation, day: day)
+            case .cardsPerAppearance:
+                .cards(settings.cardsPerAppearance, at: played.appearances.first?.at ?? day.share(of: day.activeStart))
+            case .reviewsADay: .reviews(limit: settings.reviewsADay)
+            case .bringAlong:
+                Self.span(from: staging.due.first ?? day.activeStart, length: settings.lookAhead, day: day)
+            case .afterWaking:
+                Self.span(
+                    from: staging.asleep?.upperBound ?? day.activeStart, length: settings.waitAfterWaking, day: day)
+            }
+        self.callout = callout
+        shows = Self.stretch(script, appearances: played.appearances, callout: callout, asleep: asleep)
+        // A placeholder, until the frame it stands for is worked out.
+        stillFrame = Frame(now: 0, shown: 0, reviews: 0, showsWaiting: false)
+        stillFrame = frame(swept: 1)
     }
 
-    /// The frame `seconds` into the loop.
+    /// The frame `seconds` into the loop, which a time past it, or before
+    /// it, wraps into. The line rests at the stretch's start for 0.3
+    /// seconds, sweeps it over 6.5, and rests at its end, where the scene
+    /// says how many cards wait for the next day, until the loop ends: our
+    /// own moments, and provisional.
     public func frame(at seconds: Double) -> Frame {
-        stillFrame
+        let remainder = seconds.truncatingRemainder(dividingBy: Self.loop)
+        // To a thousandth of a second, so a time and the same time a loop
+        // later make the same frame.
+        let time = ((remainder < 0 ? remainder + Self.loop : remainder) * 1000).rounded() / 1000
+        return frame(swept: min(1, max(0, (time - Self.rests) / Self.sweeps)))
+    }
+
+    /// How long the line rests at the stretch's start, and sweeps it, in
+    /// seconds.
+    private static let rests = 0.3
+    private static let sweeps = 6.5
+
+    /// The frame with the line `progress` of the way, from 0 to 1, along
+    /// the stretch the scene shows.
+    private func frame(swept progress: Double) -> Frame {
+        let now = progress == 1 ? shows.upperBound : shows.lowerBound + progress * (shows.upperBound - shows.lowerBound)
+        let passed = appearances.filter { $0.at <= now }
+        return Frame(now: now, shown: passed.count, reviews: passed.last?.reviews ?? 0, showsWaiting: progress == 1)
+    }
+
+    /// A span of the day from `start`, `length` long.
+    private static func span(from start: Date, length: Duration, day: MadeUpDay) -> Callout {
+        .span(from: day.share(of: start), to: day.share(of: start.adding(length)), length: length)
+    }
+
+    /// The stretch of the day the scene shows: the whole day for Start at
+    /// and End at, whose hours it points at; and otherwise from the hour
+    /// before the first thing it shows to the hour after the last, three
+    /// hours at least, so the appearances don't crowd each other.
+    private static func stretch(
+        _ script: DayScript, appearances: [Appearance], callout: Callout, asleep: ClosedRange<Double>?
+    ) -> ClosedRange<Double> {
+        var moments = appearances.map(\.at)
+        if case .span(let from, let to, _) = callout {
+            moments += [from, to]
+        }
+        if let asleep {
+            moments += [asleep.lowerBound, asleep.upperBound]
+        }
+        guard script != .startAt, script != .endAt, let first = moments.min(), let last = moments.max() else {
+            return 0...1
+        }
+        // In whole hours, against a share's rounding.
+        let from = max(0, Int((first * 24 + 1e-9).rounded(.down)) - 1)
+        let to = min(24, max(from + 3, Int((last * 24 - 1e-9).rounded(.up)) + 1))
+        return Double(from) / 24...Double(to) / 24
+    }
+
+    /// The appearances the planner brings in the made-up day, and how many
+    /// of the cards due in it are left for the next. Walking time forward
+    /// from the day's start, each comes at the first time the planner says
+    /// it shows up, and its cards are answered Good at once, as one an
+    /// appearance brings; the next is asked for once the separation passed,
+    /// or the planner's reason not to show up ends.
+    private static func play(
+        _ staging: Staging, settings: ReviewSettings, day: MadeUpDay, calendar: Calendar
+    ) throws(SchedulingError) -> (appearances: [Appearance], first: Date?, waiting: Int) {
+        let cards = staging.due.indices.map { index in
+            (
+                id: Int64(index + 1), standing: CardStanding.inReviews, decks: ["Deck"], bothWays: false,
+                createdAt: day.start.addingTimeInterval(-30 * 86_400)
+            )
+        }
+        var log = staging.due.enumerated().map { index, due in
+            ReviewLogEntry(
+                placing: Int64(index + 1), on: Placement(interval: .seconds(3 * 86_400), due: due),
+                at: due.addingTimeInterval(-3 * 86_400))
+        }
+        var brought: Set<Int64> = []
+        var appearances: [Appearance] = []
+        var first: Date?
+        var reviews = 0
+        var lastClosing: Date?
+        var time = day.start
+        // A day takes fewer steps than these, an hour at a time at most.
+        var steps = 0
+        while time < day.end, steps < 1_000 {
+            steps += 1
+            var signals = SceneSignals()
+            if let asleep = staging.asleep {
+                signals.isAsleep = asleep.contains(time)
+                signals.lastWake = time >= asleep.upperBound ? asleep.upperBound : nil
+            }
+            let nextDue = staging.due.enumerated()
+                .filter { !brought.contains(Int64($0.offset + 1)) && $0.element > time }.map(\.element).min()
+            switch try settings.appearance(
+                cards: CardsInReviews(cards, log: log), lastClosing: lastClosing, signals: signals, now: time,
+                calendar: calendar)
+            {
+            case .show(let picked):
+                let ways = picked.reviews + picked.reviewsAhead + [picked.newWay].compactMap(\.self)
+                for way in ways {
+                    brought.insert(way.cardID)
+                    log.append(
+                        ReviewLogEntry(
+                            cardID: way.cardID, way: way.way, kind: .review(.good), answeredAt: time,
+                            responseTime: .seconds(3), trigger: .appearance))
+                }
+                reviews += ways.count
+                appearances.append(Appearance(at: day.share(of: time), cards: ways.count, reviews: reviews))
+                first = first ?? time
+                lastClosing = time
+                time = time.adding(settings.separation)
+            case .notNow(.asleep):
+                time = staging.asleep?.upperBound ?? day.end
+            case .notNow(.outsideActiveHours):
+                time = calendar.dateInterval(of: .hour, for: time)?.end ?? day.end
+            case .notNow(.nothingDue), .notNow(.suppressed):
+                time = nextDue ?? day.end
+            case .notNow(let reason):
+                time = reason.until ?? day.end
+            }
+        }
+        let waiting = staging.due.enumerated()
+            .filter { !brought.contains(Int64($0.offset + 1)) && $0.element < day.end }.count
+        return (appearances, first, waiting)
+    }
+}
+
+/// The made-up day a script of the day's scene plays: Ficha's day that
+/// starts on 6 January 2026, a day with no change of the clock, with its
+/// active hours.
+private struct MadeUpDay {
+    let start: Date
+    let end: Date
+    /// When active hours start and end in it.
+    let activeStart: Date
+    let activeEnd: Date
+
+    init(settings: ReviewSettings, calendar: Calendar) {
+        let dayStart = settings.dayStartsAtHour
+        // A calendar has every hour of that day and the next, so the date
+        // it can't make never comes.
+        func hour(_ hour: Int, nextDay: Bool) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 1, day: nextDay ? 7 : 6, hour: hour))
+                ?? Date(timeIntervalSinceReferenceDate: 0)
+        }
+        start = hour(dayStart, nextDay: false)
+        end = hour(dayStart, nextDay: true)
+        let hours = settings.activeHours
+        activeStart = hour(hours.start, nextDay: hours.start < dayStart)
+        let endsAt = hour(hours.end, nextDay: hours.end <= dayStart)
+        activeEnd = endsAt > activeStart ? endsAt : hour(hours.end, nextDay: true)
+    }
+
+    /// Where `time` is in the day, as a share of it.
+    func share(of time: Date) -> Double {
+        time.timeIntervalSince(start) / end.timeIntervalSince(start)
+    }
+}
+
+/// What a script stages in the made-up day: when each of its cards is due,
+/// earliest first, and when the Mac sleeps, for After the Mac wakes. Each
+/// script's moments are our own, and provisional: a few hours into active
+/// hours, so the planner's rule each shows plays alone.
+private struct Staging {
+    let due: [Date]
+    let asleep: Range<Date>?
+
+    init(_ script: DayScript, settings: ReviewSettings, day: MadeUpDay) {
+        let hour = 3_600.0
+        let minute = 60.0
+        let start = day.activeStart
+        func cards(_ count: Int, at time: Date) -> [Date] {
+            Array(repeating: time, count: max(0, count))
+        }
+        var asleep: Range<Date>?
+        let due: [Date]
+        switch script {
+        case .startAt:
+            // Due before active hours start, and then within them.
+            due =
+                cards(3, at: day.start.addingTimeInterval(30 * minute))
+                + cards(2, at: start.addingTimeInterval(4 * hour))
+        case .endAt:
+            // Due before they end, and after.
+            due =
+                cards(2, at: day.activeEnd.addingTimeInterval(-2 * hour))
+                + cards(2, at: day.activeEnd.addingTimeInterval(30 * minute))
+        case .apart:
+            // One more than an appearance brings, so a second comes.
+            let time = start.addingTimeInterval(2 * hour)
+            due =
+                cards(settings.cardsPerAppearance, at: time) + cards(1, at: time.addingTimeInterval(5 * minute))
+        case .cardsPerAppearance:
+            due = cards(settings.cardsPerAppearance + 2, at: start.addingTimeInterval(3 * hour))
+        case .reviewsADay:
+            // Four more than the limit, or than 20 with none.
+            due = cards(min(104, (settings.reviewsADay ?? 20) + 4), at: start)
+        case .bringAlong:
+            // One due, and one halfway through the look-ahead, or ten
+            // minutes later with none.
+            let time = start.addingTimeInterval(5 * hour)
+            let later = settings.lookAhead > .zero ? settings.lookAhead.timeInterval / 2 : 10 * minute
+            due = cards(1, at: time) + cards(1, at: time.addingTimeInterval(later))
+        case .afterWaking:
+            // Due while the Mac sleeps, from six hours into active hours to
+            // seven.
+            let sleeps = start.addingTimeInterval(6 * hour)
+            asleep = sleeps..<sleeps.addingTimeInterval(hour)
+            due = cards(1, at: sleeps.addingTimeInterval(30 * minute))
+        }
+        self.due = due
+        self.asleep = asleep
     }
 }

@@ -788,7 +788,9 @@ private struct InterruptionRow: View {
                     Text(hourOfDay(hour)).tag(hour)
                 }
             } label: {
-                Text("Start at", comment: "Settings, under Interruptions: the hour active hours start at.")
+                SettingName(
+                    row: .activeHoursStart, model: model,
+                    name: Text("Start at", comment: "Settings, under Interruptions: the hour active hours start at."))
                 line
             }
         case .activeHoursEnd:
@@ -808,25 +810,32 @@ private struct InterruptionRow: View {
                     }
                 }
             } label: {
-                Text("End at", comment: "Settings, under Interruptions: the hour active hours end at.")
+                SettingName(
+                    row: .activeHoursEnd, model: model,
+                    name: Text("End at", comment: "Settings, under Interruptions: the hour active hours end at."))
                 line
             }
         case .separation:
             Picker(selection: $model.settings.separation) {
                 spans(separations, including: model.settings.separation)
             } label: {
-                Text(
-                    "At least this long apart",
-                    comment: "Settings, under Interruptions: the least time between two appearances.")
+                SettingName(
+                    row: .separation, model: model,
+                    name: Text(
+                        "At least this long apart",
+                        comment: "Settings, under Interruptions: the least time between two appearances."))
                 line
             }
         case .cardsPerAppearance:
             Picker(selection: $model.settings.cardsPerAppearance) {
                 counts(1...10, including: model.settings.cardsPerAppearance)
             } label: {
-                Text(
-                    "Cards per appearance",
-                    comment: "Settings, under Interruptions: how many cards the review panel brings each time.")
+                SettingName(
+                    row: .cardsPerAppearance, model: model,
+                    name: Text(
+                        "Cards per appearance",
+                        comment:
+                            "Settings, under Interruptions: how many cards the review panel brings each time."))
                 line
             }
         case .reviewsADay:
@@ -839,31 +848,37 @@ private struct InterruptionRow: View {
                     }
                 }
             } label: {
-                Text(
-                    "Reviews a day, at most",
-                    comment: """
-                        Settings, under Interruptions: the reviews a day, how many reviews of graduated cards a day \
-                        brings at most; the due cards past them come in the next days.
-                        """)
+                SettingName(
+                    row: .reviewsADay, model: model,
+                    name: Text(
+                        "Reviews a day, at most",
+                        comment: """
+                            Settings, under Interruptions: the reviews a day, how many reviews of graduated cards a \
+                            day brings at most; the due cards past them come in the next days.
+                            """))
                 line
             }
         case .lookAhead:
             Picker(selection: $model.settings.lookAhead) {
                 spans(lookAheads, including: model.settings.lookAhead)
             } label: {
-                Text(
-                    "Bring along cards due within",
-                    comment:
-                        "Settings, under Interruptions: the look-ahead, how soon a card due later may come along.")
+                SettingName(
+                    row: .lookAhead, model: model,
+                    name: Text(
+                        "Bring along cards due within",
+                        comment:
+                            "Settings, under Interruptions: the look-ahead, how soon a card due later may come along."))
                 line
             }
         case .waitAfterWaking:
             Picker(selection: $model.settings.waitAfterWaking) {
                 spans(waitsAfterWaking, including: model.settings.waitAfterWaking)
             } label: {
-                Text(
-                    "After the Mac wakes, wait",
-                    comment: "Settings, under Interruptions: how long an appearance waits once the Mac wakes.")
+                SettingName(
+                    row: .waitAfterWaking, model: model,
+                    name: Text(
+                        "After the Mac wakes, wait",
+                        comment: "Settings, under Interruptions: how long an appearance waits once the Mac wakes."))
                 line
             }
         case .meetings:
@@ -1399,7 +1414,7 @@ private struct StepsSettings: View {
 
 /// The hour of the day `hour` starts at, as the Mac writes it, like "9:00":
 /// 24 is midnight, at the end of the day.
-private func hourOfDay(_ hour: Int) -> String {
+func hourOfDay(_ hour: Int) -> String {
     let start = DateComponents(calendar: .autoupdatingCurrent, year: 2001, month: 1, day: 1, hour: hour)
     return start.date?.formatted(date: .omitted, time: .shortened) ?? "\(hour)"
 }

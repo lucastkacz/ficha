@@ -338,8 +338,14 @@ extension SettingsRow {
         case .videos: .animation(.panel(.videos))
         case .fullScreenApps: .animation(.panel(.fullScreenApps))
         case .waitAfterSuppression: .animation(.panel(.thenWait))
-        case .activeHoursStart, .activeHoursEnd, .separation, .cardsPerAppearance, .reviewsADay, .lookAhead,
-            .waitAfterWaking, .startAtLogin, .dueCountInMenuBar, .size, .pace, .queue, .takeTheKeyboard, .idleBeforeTakingTheKeyboard,
+        case .activeHoursStart: .animation(.day(.startAt))
+        case .activeHoursEnd: .animation(.day(.endAt))
+        case .separation: .animation(.day(.apart))
+        case .cardsPerAppearance: .animation(.day(.cardsPerAppearance))
+        case .reviewsADay: .animation(.day(.reviewsADay))
+        case .lookAhead: .animation(.day(.bringAlong))
+        case .waitAfterWaking: .animation(.day(.afterWaking))
+        case .startAtLogin, .dueCountInMenuBar, .size, .pace, .queue, .takeTheKeyboard, .idleBeforeTakingTheKeyboard,
             .closeWhenUntouched, .syncWithICloud, .cardsToSync, .decksToSync, .learningSteps, .relearningSteps,
             .desiredRetention, .longestInterval, .nextDayStartsAt, .offerToFlag, .forgottenOftenAfter,
             .backupFrequency, .backupsKept:

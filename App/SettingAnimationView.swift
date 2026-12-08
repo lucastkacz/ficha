@@ -55,8 +55,22 @@ struct SettingAnimationView: View {
                     PanelSceneView(scene: panel, frame: seconds.map(panel.frame(at:)) ?? panel.stillFrame)
                 }
             }
-        case .day:
-            EmptyView()
+        case .day(let script):
+            if let day = dayScene(script) {
+                frames { seconds in
+                    DaySceneView(scene: day, frame: seconds.map(day.frame(at:)) ?? day.stillFrame)
+                }
+            }
+        }
+    }
+
+    /// The day's scene for `script`, with the settings as they are.
+    private func dayScene(_ script: DayScript) -> SettingsDayScene? {
+        do {
+            return try SettingsDayScene(script, settings: settings, calendar: .autoupdatingCurrent)
+        } catch {
+            logger.error("Couldn't work out the day's scene for \(String(describing: script)): \(error)")
+            return nil
         }
     }
 
@@ -88,6 +102,233 @@ struct SettingAnimationView: View {
             draw(seconds)
         case .still:
             draw(nil)
+        }
+    }
+}
+
+/// The day's scene at `frame`, as the desktop mock draws it: over the bar
+/// of Ficha's day, with the active hours filled in, the appearances as marks
+/// with the cards each brings, which show as the line sweeping the day
+/// passes them; what the script points at, an hour as a pin or a span of
+/// the day, in yellow, and said over the scene; the Mac asleep, as a shade;
+/// and, at the end of the sweep, how many cards wait for the next day. It
+/// shows the stretch of the day the scene says, with its hours under it.
+private struct DaySceneView: View {
+    let scene: SettingsDayScene
+    let frame: SettingsDayScene.Frame
+    @Environment(\.appSize) private var appSize
+    /// The track's width, and where its top is, as written.
+    private static let width: CGFloat = SettingAnimationView.size.width - 28
+    private static let top: CGFloat = 96
+
+    private func length(_ written: CGFloat) -> CGFloat {
+        CGFloat(appSize.scaled(written))
+    }
+
+    /// Where `share`, of the day, falls on the track, as written.
+    private func x(_ share: Double) -> CGFloat {
+        let shows = scene.shows
+        return CGFloat((share - shows.lowerBound) / (shows.upperBound - shows.lowerBound)) * Self.width
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            callout
+                .scaledFont(size: 13, weight: .semibold)
+                .foregroundStyle(Color.white)
+                .padding(.top, length(14))
+                .padding(.horizontal, length(12))
+            track
+                .frame(width: length(Self.width), height: length(10))
+                .offset(x: length(14), y: length(Self.top))
+            hours
+                .frame(width: length(Self.width))
+                .offset(x: length(14), y: length(SettingAnimationView.size.height - 26))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The track: the day line, and over it what the scene marks.
+    private var track: some View {
+        ZStack(alignment: .topLeading) {
+            if let asleep = scene.asleep {
+                Text(
+                    "Asleep", comment: "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac sleeps."
+                )
+                    .scaledFont(size: 9)
+                    .foregroundStyle(Color.white.opacity(0.7))
+                    .frame(
+                        width: length(x(asleep.upperBound) - x(asleep.lowerBound)), height: length(52), alignment: .top
+                    )
+                    .background(Color.black.opacity(0.45))
+                    .offset(x: length(x(asleep.lowerBound)), y: length(-40))
+            }
+            pointer
+            ForEach(Array(scene.appearances.enumerated()), id: \.offset) { place, appearance in
+                Text(appearance.cards, format: .number)
+                    .scaledFont(size: 10, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, length(3))
+                    .padding(.vertical, length(1))
+                    .frame(minWidth: length(14))
+                    .background(Color.accentColor, in: .capsule)
+                    .frame(width: length(16))
+                    .offset(x: length(x(appearance.at) - 8), y: length(-22))
+                    .opacity(place < frame.shown ? 1 : 0)
+            }
+            dayLine
+            Rectangle()
+                .fill(Color.white)
+                .frame(width: length(1.5), height: length(56))
+                .offset(x: length(x(frame.now)), y: length(-40))
+            if frame.showsWaiting, scene.waitingForNextDay > 0 {
+                Text(
+                    "Next day: \(scene.waitingForNextDay)",
+                    comment: """
+                        A setting's animation, in Settings' ⓘ of a setting of When the app shows up: once the line \
+                        sweeping the day ends, how many of the day's due cards wait for the next day, like \
+                        “Next day: 4”.
+                        """
+                )
+                .scaledFont(size: 10)
+                .foregroundStyle(Self.yellow)
+                .frame(width: length(Self.width), alignment: .trailing)
+                .offset(y: length(18))
+            }
+        }
+        .frame(width: length(Self.width), height: length(10), alignment: .topLeading)
+    }
+
+    /// The yellow of what the script points at, as the mock's.
+    private static let yellow = Color(red: 1, green: 214 / 255, blue: 10 / 255)
+
+    /// What the script points at on the track: a pin at an hour, or at the
+    /// appearance that brings the most cards, or a span of the day.
+    @ViewBuilder private var pointer: some View {
+        switch scene.callout {
+        case .hour(_, let at), .cards(_, let at):
+            Rectangle()
+                .fill(Self.yellow)
+                .frame(width: length(2), height: length(60))
+                .offset(x: length(x(at) - 1), y: length(-48))
+        case .span(let from, let to, _):
+            Rectangle()
+                .fill(Self.yellow.opacity(0.35))
+                .border(Self.yellow, width: length(1))
+                .frame(width: max(length(2), length(x(to) - x(from))), height: length(60))
+                .offset(x: length(x(from)), y: length(-48))
+        case .reviews:
+            EmptyView()
+        }
+    }
+
+    /// The bar of Ficha's day, with the active hours filled in, drawn whole
+    /// and clipped to the stretch the scene shows.
+    private var dayLine: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(scene.bar.stretches.enumerated()), id: \.offset) { _, stretch in
+                Rectangle()
+                    .fill(Color.white.opacity(stretch.filled ? 0.4 : 0))
+                    .frame(width: length((x(1) - x(0)) * CGFloat(stretch.hours) / 24))
+            }
+        }
+        .frame(height: length(10))
+        .offset(x: length(x(0)))
+        .frame(width: length(Self.width), height: length(10), alignment: .leading)
+        .background(Color.white.opacity(0.12))
+        .clipShape(.rect(cornerRadius: length(3)))
+    }
+
+    /// The hours at the stretch's start, middle and end.
+    private var hours: some View {
+        let shows = scene.shows
+        let marks = [shows.lowerBound, (shows.lowerBound + shows.upperBound) / 2, shows.upperBound]
+            .map { (scene.bar.dayStartsAtHour + Int(($0 * 24).rounded())) % 24 }
+        return HStack {
+            ForEach(Array(marks.enumerated()), id: \.offset) { place, hour in
+                if place > 0 {
+                    Spacer()
+                }
+                Text(hourOfDay(hour))
+            }
+        }
+        .scaledFont(size: 10)
+        .monospacedDigit()
+        .foregroundStyle(Color.white.opacity(0.6))
+    }
+
+    /// What the scene says over it: the hour, the span or the cards the
+    /// script points at, or the reviews the day had so far.
+    private var callout: Text {
+        switch scene.callout {
+        case .hour(let hour, _):
+            if scene.script == .endAt {
+                Text(
+                    "Until \(hourOfDay(hour))",
+                    comment: """
+                        A setting's animation, in Settings' ⓘ of End at: the hour active hours end, like \
+                        “Until 22:00”.
+                        """)
+            } else {
+                Text(
+                    "From \(hourOfDay(hour))",
+                    comment: """
+                        A setting's animation, in Settings' ⓘ of Start at: the hour active hours start, like \
+                        “From 9:00”.
+                        """)
+            }
+        case .span(_, _, let length):
+            spanText(length.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
+        case .cards(let count, _):
+            Text(
+                "\(count) cards",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of Cards per appearance: the cards one appearance brings \
+                    at most, like “5 cards”.
+                    """)
+        case .reviews(let limit?):
+            Text(
+                "\(frame.reviews) of \(limit) reviews",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of Reviews a day: the reviews the day had so far, and the \
+                    most it has, like “12 of 20 reviews”.
+                    """)
+        case .reviews(nil):
+            Text(
+                "\(frame.reviews) reviews",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of Reviews a day, with no limit: the reviews the day had \
+                    so far, like “12 reviews”.
+                    """)
+        }
+    }
+
+    /// The span the script points at, `length` long, said as its setting
+    /// does.
+    private func spanText(_ length: String) -> Text {
+        switch scene.script {
+        case .bringAlong:
+            Text(
+                "Within \(length)",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of Bring along: how soon a card is due to come along in \
+                    the same appearance, like “Within 20 min”.
+                    """)
+        case .afterWaking:
+            Text(
+                "Wakes, then \(length)",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac wakes, and the app waits \
+                    that long before it shows up, like “Wakes, then 2 min”.
+                    """)
+        case .startAt, .endAt, .apart, .cardsPerAppearance, .reviewsADay:
+            Text(
+                "\(length) apart",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of At least this long apart: how long after one \
+                    appearance the next may come, like “30 min apart”.
+                    """)
         }
     }
 }

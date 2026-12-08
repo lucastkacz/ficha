@@ -324,7 +324,7 @@
       }
     },
     "%lld cards" : {
-      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
+      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.\nA setting's animation, in Settings' ⓘ of Cards per appearance: the cards one appearance brings at most, like “5 cards”.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -851,7 +851,7 @@
       }
     },
     "%lld reviews" : {
-      "comment" : "For VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.",
+      "comment" : "For VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.\nA setting's animation, in Settings' ⓘ of Reviews a day, with no limit: the reviews the day had so far, like “12 reviews”.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -898,6 +898,12 @@
     },
     "⌘O" : {
       "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
+    },
+    "%lld of %lld reviews" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Reviews a day: the reviews the day had so far, and the most it has, like “12 of 20 reviews”."
+    },
+    "%@ apart" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of At least this long apart: how long after one appearance the next may come, like “30 min apart”."
     },
     "A camera" : {
       "comment" : "A camera whose name the OS doesn't give, in Diagnostics."
@@ -1208,6 +1214,9 @@
     },
     "As each backup is saved, the oldest ones beyond that number go. Copies before an update, a restore or an import stay until you delete them." : {
       "comment" : "Settings, under Backups, below its settings: \"that number\" is the one in Backups to keep, just above."
+    },
+    "Asleep" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac sleeps."
     },
     "At least this long apart" : {
       "comment" : "Settings, under Interruptions: the least time between two appearances."
@@ -2298,6 +2307,9 @@
         }
       }
     },
+    "From %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Start at: the hour active hours start, like “From 9:00”."
+    },
     "From %@ to %@" : {
       "comment" : "Settings, under Advanced: below the desired retention, the least and the most it can be.",
       "localizations" : {
@@ -3141,6 +3153,9 @@
     },
     "Next" : {
       "comment" : "A button of the Welcome page: on to its next step."
+    },
+    "Next day: %lld" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of a setting of When the app shows up: once the line sweeping the day ends, how many of the day's due cards wait for the next day, like “Next day: 4”."
     },
     "Next · %lld cards to meet" : {
       "comment" : "Settings, under Up next, in the Pace tab: below the name of a deck that waits its turn, how many of its new cards are still to meet.",
@@ -4050,6 +4065,9 @@
     "Unknown version" : {
       "comment" : "Settings, at the foot of General, when the build doesn't say."
     },
+    "Until %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of End at: the hour active hours end, like “Until 22:00”."
+    },
     "Until you empty the Trash, you can put back what you move there." : {
       "comment" : "Under the title of the question Settings' Backups asks before it moves copies to the Trash."
     },
@@ -4078,6 +4096,9 @@
     },
     "Waiting %@" : {
       "comment" : "A setting's animation, in Settings' ⓘ of Then wait: over a bar that empties, how long the app waits once a meeting, a video, a full-screen app or a Focus ends, as the setting says, like “Waiting 2 min”."
+    },
+    "Wakes, then %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac wakes, and the app waits that long before it shows up, like “Wakes, then 2 min”."
     },
     "Way" : {
       "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own; and the control over the chart that shows one way's entries."
@@ -4167,6 +4188,9 @@
           }
         }
       }
+    },
+    "Within %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Bring along: how soon a card is due to come along in the same appearance, like “Within 20 min”."
     },
     "Write “::” between a folder and the deck's name in it, as in “Idiomas::Inglés”. A name another deck has joins the two." : {
       "comment" : "Under the title of the Cards window's sheet that renames a deck."
