@@ -3701,12 +3701,6 @@
     "Paste Text" : {
       "comment" : "A button of the Cards window's Import Cards… sheet: it reads the pasteboard's text, such as rows copied from a spreadsheet."
     },
-    "Photo credits" : {
-      "comment" : "The title of the sheet that lists the photos of Ficha's decks."
-    },
-    "Photo credits…" : {
-      "comment" : "Settings, under General's About: the button that lists the photos of Ficha's decks, each with its author, its license and links to its page and its license."
-    },
     "Pick a category, or make your own deck." : {
       "comment" : "On the Welcome page, under What do you want to remember?, when it offers none of the decks that come with the app: over the tile that makes the user's own deck."
     },
@@ -3746,14 +3740,8 @@
     "Previous Year" : {
       "comment" : "What VoiceOver names the button before the year over Statistics' calendar."
     },
-    "Privacy Policy" : {
-
-    },
     "Process %d" : {
       "comment" : "A process with no name, by its id, in Diagnostics: a noun."
-    },
-    "Public domain" : {
-      "comment" : "In Settings' Photo credits, a photo's license: in the public domain."
     },
     "Purple" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
@@ -4409,9 +4397,6 @@
     },
     "Width of the card chosen" : {
       "comment" : "What VoiceOver calls the divider beside the card chosen in Statistics, which widens or narrows the card's place."
-    },
-    "Wikimedia Commons" : {
-      "comment" : "In Settings' Photo credits, the link to a photo's page on Wikimedia Commons, where it comes from."
     },
     "With review now" : {
       "comment" : "In Diagnostics: Lucas opened the review panel with Review now, from the menu or the Shortcuts app."

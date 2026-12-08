@@ -246,8 +246,8 @@ extension SizedWindow {
 
 extension View {
     /// Frames the view at `window`'s size at the app's size, within the
-    /// visible frame of the screen in front (ADR 0056), as Diagnostics and
-    /// Photo credits are: what doesn't fit, scrolls.
+    /// visible frame of the screen in front (ADR 0056), as Diagnostics is:
+    /// what doesn't fit, scrolls.
     func frame(of window: SizedWindow) -> some View {
         modifier(WindowFrame(window: window))
     }
@@ -255,12 +255,11 @@ extension View {
 
 /// A window's frame at the app's size, within the screen in front,
 /// `NSScreen.main`, the key window's. The view sizes its window before the
-/// window shows, and so before it has a screen of its own to read. Both open
-/// from Settings, the key window as they do: Photo credits is a sheet over
-/// it, on its screen, and Diagnostics a window `AppWindow.show()` centers,
-/// which on a Mac with more than one screen may show on another screen than
-/// Settings', at the size it took within Settings' screen, scrolling what
-/// doesn't fit.
+/// window shows, and so before it has a screen of its own to read.
+/// Diagnostics opens from Settings, the key window as it does, in a window
+/// `AppWindow.show()` centers, which on a Mac with more than one screen may
+/// show on another screen than Settings', at the size it took within
+/// Settings' screen, scrolling what doesn't fit.
 private struct WindowFrame: ViewModifier {
     let window: SizedWindow
     @Environment(\.appSize) private var appSize

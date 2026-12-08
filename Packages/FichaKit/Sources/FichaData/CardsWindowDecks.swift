@@ -423,12 +423,17 @@ extension CardsWindowState {
     }
 
     /// Opens the sidebar's folder `folder`, or closes it when `isOpen` is
-    /// false.
+    /// false. Closing it while one of its decks is chosen chooses the folder
+    /// instead, as Finder does, so the sidebar never keeps a row it hides
+    /// selected, which drew it over the rows below the folder.
     public mutating func setFolderOpen(_ isOpen: Bool, _ folder: String) {
         if isOpen {
             closedFolders.remove(folder)
         } else {
             closedFolders.insert(folder)
+            if case .cards(.deck(let deck))? = sidebarItem, Deck.folder(of: deck) == folder {
+                choose(.cards(.folder(folder)))
+            }
         }
     }
 

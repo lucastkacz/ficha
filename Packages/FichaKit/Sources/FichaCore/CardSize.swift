@@ -219,8 +219,6 @@ public enum SizedWindow: Sendable, CaseIterable {
     case welcomePage
     /// Diagnostics.
     case diagnostics
-    /// Photo credits, a sheet over Settings.
-    case photoCredits
 
     /// Its size at 100%.
     public var normal: WindowArea {
@@ -229,19 +227,13 @@ public enum SizedWindow: Sendable, CaseIterable {
         case .cardsWindowLeast: WindowArea(width: 880, height: 440)
         case .welcomePage: WindowArea(width: 732, height: 590)
         case .diagnostics: WindowArea(width: 460, height: 520)
-        case .photoCredits: WindowArea(width: 460, height: 320)
         }
     }
 
     /// Its size at `size`, within `visible`, the visible frame of its screen
-    /// (`CardSize.windowSize(_:within:)`), but Photo credits', whose height
-    /// stays its 320 points at 100%, Settings' least (`SettingsHeight.floor`),
-    /// so the sheet is never taller than the Settings window it opens over,
-    /// while its width grows and its list scrolls.
+    /// (`CardSize.windowSize(_:within:)`).
     public func size(at size: CardSize, within visible: WindowArea) -> WindowArea {
-        let grown = size.windowSize(normal, within: visible)
-        guard self == .photoCredits else { return grown }
-        return WindowArea(width: grown.width, height: min(normal.height, visible.height))
+        size.windowSize(normal, within: visible)
     }
 }
 

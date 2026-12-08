@@ -361,10 +361,6 @@ private struct SettingsRowView: View {
             size
         case .version:
             VersionRow()
-        case .privacyPolicy:
-            PrivacyPolicyRow()
-        case .photoCredits:
-            PhotoCreditsRow(model: model)
         case .pace:
             PaceRows(model: model)
         case .queue:
@@ -553,25 +549,6 @@ private struct VersionRow: View {
     /// The app's Info.plist value for `key`, which the build sets.
     private func infoPlistValue(_ key: String) -> String? {
         Bundle.main.object(forInfoDictionaryKey: key) as? String
-    }
-}
-
-/// A link that opens Ficha's privacy policy in the browser, at General's
-/// foot.
-private struct PrivacyPolicyRow: View {
-    /// Where Ficha's privacy policy is published: `site/privacy.md`, which
-    /// GitHub Pages publishes through `.github/workflows/pages.yml`.
-    private static let address = "https://lucastkacz.github.io/ficha/privacy/"
-
-    var body: some View {
-        if let url = URL(string: Self.address) {
-            Link("Privacy Policy", destination: url)
-        } else {
-            // A written-out address always makes a URL. Were it not to, the
-            // address shows instead, for the user to copy.
-            Text(verbatim: Self.address)
-                .textSelection(.enabled)
-        }
     }
 }
 

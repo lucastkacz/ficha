@@ -99,6 +99,23 @@ struct CardsWindowDecksTests {
         #expect(window.isFolderOpen("Arte"))
     }
 
+    @Test(
+        "closing a folder while one of its decks is chosen chooses the folder, as Finder does, and closing another leaves the choice as it was")
+    func closingAFolderChoosesItInPlaceOfItsDeck() throws {
+        try engine.makeDeck(named: "Arte::Pintura")
+        try engine.makeDeck(named: "Lenguaje::Lunfardo")
+        var window = openWindow()
+        window.choose(.cards(.deck("Arte::Pintura")))
+
+        window.setFolderOpen(false, "Lenguaje")
+        let otherClosed = window.sidebarItem
+        window.setFolderOpen(false, "Arte")
+
+        #expect(otherClosed == .cards(.deck("Arte::Pintura")))
+        #expect(window.sidebarItem == .cards(.folder("Arte")))
+        #expect(!window.isFolderOpen("Arte"))
+    }
+
     @Test("Change Deck… is offered with one card or several selected, and not with none")
     func changeDeckIsOffered() throws {
         let petricor = try engine.create(card(.word, front: "petricor", back: "El olor de la lluvia."))

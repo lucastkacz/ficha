@@ -45,7 +45,6 @@ struct SettingsTabsTests {
         ("Sync", "Cards to sync", .cardsToSync),
         ("Sync", "Decks to sync", .decksToSync),
         ("About", "Version", .version),
-        ("About", "Privacy Policy", .privacyPolicy),
     ]
 
     @Test(
@@ -153,7 +152,7 @@ struct SettingsTabsTests {
 
     /// The rows that hold no setting: what they say or do is all they are.
     static let noSetting: Set<SettingsRow> = [
-        .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies,
+        .version, .fichasDay, .backupsFolder, .lastBackup, .copies,
     ]
 
     // A new row gets a line, unless the list of those that already say what

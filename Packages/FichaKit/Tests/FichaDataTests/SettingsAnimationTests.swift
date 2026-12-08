@@ -9,7 +9,7 @@ import Testing
 struct SettingsAnimationTests {
     /// The eight rows that hold no setting (ADR 0062).
     static let holdNoSetting: Set<SettingsRow> = [
-        .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics,
+        .version, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics,
     ]
     /// The settings with no name on a row of their own, whose ⓘ sits on
     /// their section's heading.
