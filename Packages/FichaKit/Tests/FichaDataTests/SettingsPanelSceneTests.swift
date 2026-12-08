@@ -56,8 +56,14 @@ struct SettingsPanelSceneTests {
         #expect(fullScreen.frame(at: 2).lowered == 0)
         #expect(videos.frame(at: 5).lowered == 1)
         #expect(fullScreen.frame(at: 5).lowered == 1)
-        #expect(videos.stillFrame == videos.frame(at: 1.5))
-        #expect(fullScreen.stillFrame == fullScreen.frame(at: 1.5))
+        // Still, what holds the panel back is on, and the panel up in the
+        // icon.
+        for scene in [videos, fullScreen] {
+            #expect(scene.stillFrame.lowered == 0)
+            #expect(scene.stillFrame.isOn)
+            #expect(scene.stillFrame.suppression == scene.suppression)
+            #expect(scene.stillFrame.waitLeft == nil)
+        }
     }
 
     @Test("the panel goes back up into the icon as the loop ends, and a time before it wraps into it", .bug(id: 701))

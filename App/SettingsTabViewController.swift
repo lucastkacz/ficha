@@ -252,6 +252,8 @@ final class SettingsTabViewController: NSTabViewController {
 
     override func viewWillDisappear() {
         super.viewWillDisappear()
+        // An ⓘ's popover left open doesn't come back as Settings opens again.
+        model?.settingsInfo.close()
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }

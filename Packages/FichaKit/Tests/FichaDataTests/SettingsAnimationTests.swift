@@ -74,16 +74,53 @@ struct SettingsAnimationTests {
         .bug(id: 701))
     func onePopoverAtATime() {
         var popover = SettingsInfoPopover()
+        let now = Date(timeIntervalSinceReferenceDate: 0)
         #expect(popover.open == nil)
 
-        popover.click(.meetings)
+        popover.click(.meetings, at: now)
         #expect(popover.open == .meetings)
-        popover.click(.videos)
+        popover.click(.videos, at: now)
         #expect(popover.open == .videos)
-        popover.click(.videos)
+        popover.click(.videos, at: now)
         #expect(popover.open == nil)
-        popover.click(.waitAfterSuppression)
+        popover.click(.waitAfterSuppression, at: now)
+        popover.dismiss(at: now)
+        #expect(popover.open == nil)
+        popover.click(.meetings, at: now)
         popover.close()
         #expect(popover.open == nil)
+    }
+
+    @Test(
+        "a click on the open popover's ⓘ, which closes it first as a click outside, only closes it, and later opens it",
+        .bug(id: 701))
+    func theSameClickOnlyCloses() {
+        var popover = SettingsInfoPopover()
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+
+        popover.click(.meetings, at: now)
+        popover.dismiss(at: now.addingTimeInterval(1))
+        popover.click(.meetings, at: now.addingTimeInterval(1.1))
+        #expect(popover.open == nil)
+        // A click later opens it again.
+        popover.click(.meetings, at: now.addingTimeInterval(1.2))
+        #expect(popover.open == .meetings)
+        // Right after a close, a click on another ⓘ opens its popover.
+        popover.dismiss(at: now.addingTimeInterval(2))
+        popover.click(.videos, at: now.addingTimeInterval(2.1))
+        #expect(popover.open == .videos)
+        // And after Escape a while ago, a click on the same opens it.
+        popover.dismiss(at: now.addingTimeInterval(3))
+        popover.click(.videos, at: now.addingTimeInterval(4))
+        #expect(popover.open == .videos)
+    }
+
+    @Test("the ⓘ shows after a setting's name where its animation is built and it sits there", .bug(id: 708))
+    func infoAfterItsName() {
+        #expect(SettingsRow.meetings.hasInfoAfterItsName)
+        #expect(SettingsRow.activeHoursStart.hasInfoAfterItsName)
+        #expect(!SettingsRow.fichasDay.hasInfoAfterItsName)
+        #expect(!SettingsRow.startAtLogin.hasInfoAfterItsName)
+        #expect(!SettingsRow.pace.hasInfoAfterItsName)
     }
 }

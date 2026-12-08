@@ -90,15 +90,15 @@ public struct SettingsDayScene: Sendable {
             case .startAt: .hour(settings.activeHours.start, at: day.share(of: day.activeStart))
             case .endAt: .hour(settings.activeHours.end, at: day.share(of: day.activeEnd))
             case .apart:
-                Self.span(from: played.first ?? day.activeStart, length: settings.separation, day: day)
+                Self.span(from: played.first ?? day.longest, length: settings.separation, day: day)
             case .cardsPerAppearance:
-                .cards(settings.cardsPerAppearance, at: played.appearances.first?.at ?? day.share(of: day.activeStart))
+                .cards(settings.cardsPerAppearance, at: played.appearances.first?.at ?? day.share(of: day.longest))
             case .reviewsADay: .reviews(limit: settings.reviewsADay)
             case .bringAlong:
-                Self.span(from: staging.due.first ?? day.activeStart, length: settings.lookAhead, day: day)
+                Self.span(from: staging.due.first ?? day.longest, length: settings.lookAhead, day: day)
             case .afterWaking:
                 Self.span(
-                    from: staging.asleep?.upperBound ?? day.activeStart, length: settings.waitAfterWaking, day: day)
+                    from: staging.asleep?.upperBound ?? day.longest, length: settings.waitAfterWaking, day: day)
             }
         self.callout = callout
         shows = Self.stretch(script, appearances: played.appearances, callout: callout, asleep: asleep)
@@ -196,7 +196,8 @@ public struct SettingsDayScene: Sendable {
         var reviews = 0
         var lastClosing: Date?
         var time = day.start
-        // A day takes fewer steps than these, an hour at a time at most.
+        // A day takes far fewer: one for each appearance, at most one for
+        // each card, and one for each hour outside active hours.
         var steps = 0
         while time < day.end, steps < 1_000 {
             steps += 1
@@ -282,6 +283,9 @@ private struct MadeUpDay {
         let startsAt = (hours.start - dayStart + 24) % 24
         let endsAt = (hours.end - dayStart + 23) % 24 + 1
         let spans = bar.spans
+        // The bar always has a stretch that starts at Start at's hour and
+        // one that ends at End at's, so the stretches made up here never
+        // come.
         let first = spans.first { $0.from == startsAt } ?? FichasDayBar.Span(from: startsAt, to: 24)
         let last = spans.first { $0.to == endsAt } ?? FichasDayBar.Span(from: 0, to: endsAt)
         let longest =
@@ -302,10 +306,13 @@ private struct MadeUpDay {
 
 /// What a script stages in the made-up day: when each of its cards is due,
 /// earliest first, and when the Mac sleeps, for After the Mac wakes. Each
-/// script's moments are our own, and provisional: a few hours into the
-/// active hours' longest stretch, so the planner's rule each shows plays
-/// alone, as many as at the defaults' 13 hours, and closer together in a
-/// shorter one, so they stay within it.
+/// script's moments are our own, and provisional: Start at's and End at's
+/// at their hours, and the others' a few hours into the active hours'
+/// longest stretch, so the planner's rule each shows plays alone, as many
+/// as at the defaults' 13 hours, and closer together in a shorter one, so
+/// the cards are due within it; the settings' own lengths, such as the
+/// separation, stay as they are, so in a short stretch an appearance may
+/// not come before it ends, as the planner says.
 private struct Staging {
     let due: [Date]
     let asleep: Range<Date>?
@@ -314,7 +321,8 @@ private struct Staging {
         let minute = 60.0
         let hour = 60 * minute
         // An hour of the defaults' stretch, in the longest one.
-        let stretched = hour * min(1, day.longestLasts / (13 * hour))
+        let defaults = ReviewSettings.defaults.activeHours
+        let stretched = hour * min(1, day.longestLasts / (Double(defaults.end - defaults.start) * hour))
         let start = day.longest
         func cards(_ count: Int, at time: Date) -> [Date] {
             Array(repeating: time, count: max(0, count))
@@ -323,11 +331,11 @@ private struct Staging {
         let due: [Date]
         switch script {
         case .startAt:
-            // Due an hour before active hours start, or as the day starts,
+            // Due an hour before active hours start, which, when they start
+            // as Ficha's day does, is the day before, so they come at once,
             // and then within them.
-            let before = max(day.start, day.activeStart.addingTimeInterval(-hour))
             due =
-                cards(3, at: before)
+                cards(3, at: day.activeStart.addingTimeInterval(-hour))
                 + cards(2, at: day.activeStart.addingTimeInterval(min(4 * hour, day.afterStart / 2)))
         case .endAt:
             // Due before they end, and after.

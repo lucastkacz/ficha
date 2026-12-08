@@ -38,20 +38,9 @@ struct SettingInfoButton: View {
     let row: SettingsRow
     @Bindable var model: AppModel
     let name: Text
-    /// When its popover last closed by a click outside it, Escape or the
-    /// view going.
-    @State private var closedAt: Date?
-
     var body: some View {
         Button {
-            // A click on the ⓘ of the open popover closes it first, as one
-            // outside a transient popover does, before the button's action:
-            // that click only closes it.
-            if let closedAt, SystemTimeSource().now.timeIntervalSince(closedAt) < Self.sameClick {
-                self.closedAt = nil
-                return
-            }
-            model.settingsInfo.click(row)
+            model.settingsInfo.click(row, at: SystemTimeSource().now)
         } label: {
             Image(systemName: "info.circle")
                 .scaledFont(.body)
@@ -77,18 +66,13 @@ struct SettingInfoButton: View {
         }
     }
 
-    /// How soon after the popover closes a click on its ⓘ counts as the
-    /// click that closed it, in seconds: our own.
-    private static let sameClick = 0.3
-
     /// Whether its popover is open, which a click outside or Escape closes.
     private var isOpen: Binding<Bool> {
         Binding(
             get: { model.settingsInfo.open == row },
             set: { isOpen in
                 if !isOpen, model.settingsInfo.open == row {
-                    model.settingsInfo.close()
-                    closedAt = SystemTimeSource().now
+                    model.settingsInfo.dismiss(at: SystemTimeSource().now)
                 }
             })
     }

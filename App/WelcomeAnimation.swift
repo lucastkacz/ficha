@@ -30,7 +30,7 @@ enum WelcomeAnimation {
         case loops
         /// Still, `seconds` into its loop, for `make render`.
         case frozen(at: Double)
-        /// Still at `stillFrame`, as with Reduce Motion on, for `make
+        /// Still at its still frame, as with Reduce Motion on, for `make
         /// render`, which can't turn the setting on.
         case still
     }

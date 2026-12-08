@@ -398,17 +398,44 @@ extension SettingsRow {
 public struct SettingsInfoPopover: Sendable, Equatable {
     /// The row whose popover is open, or nil.
     public private(set) var open: SettingsRow?
+    /// The row whose popover a click outside it, or Escape, last closed, and
+    /// when.
+    private var dismissed: SettingsRow?
+    private var dismissedAt: Date?
+
+    /// How soon after a click outside the popover closes it a click on its
+    /// own ⓘ counts as that click: our own.
+    public static let sameClick = Duration.milliseconds(300)
 
     public init() {}
 
-    /// A click on `row`'s ⓘ: opens its popover, in place of any other, or
-    /// closes it while it's open.
-    public mutating func click(_ row: SettingsRow) {
+    /// A click on `row`'s ⓘ at `time`: opens its popover, in place of any
+    /// other, or closes it while it's open. A click on the ⓘ of the open
+    /// popover closes it first, as a click outside a transient popover does,
+    /// before the ⓘ hears it, so that click, coming within `sameClick` of
+    /// the close, only closes it.
+    public mutating func click(_ row: SettingsRow, at time: Date) {
+        defer {
+            dismissed = nil
+            dismissedAt = nil
+        }
+        if dismissed == row, let dismissedAt, time < dismissedAt.adding(Self.sameClick) {
+            return
+        }
         open = open == row ? nil : row
     }
 
-    /// A click outside the popover, or Escape: closes it.
+    /// A click outside the popover, or Escape, at `time`: closes it.
+    public mutating func dismiss(at time: Date) {
+        dismissed = open
+        dismissedAt = time
+        open = nil
+    }
+
+    /// Settings closing, or its tab changing: closes the popover.
     public mutating func close() {
         open = nil
+        dismissed = nil
+        dismissedAt = nil
     }
 }
