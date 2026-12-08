@@ -25,12 +25,16 @@ struct SettingsDaySceneTests {
 
     /// Whether `callout` is a span from `from` to `to` hours into the day,
     /// `length` long.
-    private func isSpan(_ callout: SettingsDayScene.Callout, from: Double, to: Double, length: Duration) -> Bool {
+    private func isSpan(
+        _ callout: SettingsDayScene.Callout, from: Double, to: Double, length: Duration
+    ) -> Bool {
         guard case .span(let start, let end, let spanLength) = callout else { return false }
         return isAt(start, hours: from) && isAt(end, hours: to) && spanLength == length
     }
 
-    @Test("all the settings of When Ficha shows up name the day's animation, and the bar of Ficha's day none", .bug(id: 708))
+    @Test(
+        "all the settings of When Ficha shows up name the day's animation, and the bar of Ficha's day none",
+        .bug(id: 708))
     func theSevenNameTheDay() {
         let scripts: [SettingsRow: DayScript] = [
             .activeHoursStart: .startAt, .activeHoursEnd: .endAt, .separation: .apart,
@@ -62,6 +66,22 @@ struct SettingsDaySceneTests {
         #expect(past9.reviews == 3)
         #expect(scene.frame(at: 8.3) == scene.frame(at: 0.3))
         #expect(scene.stillFrame == SettingsDayScene.Frame(now: 1, shown: 2, reviews: 5, showsWaiting: true))
+        #expect(scene.hourMarks == [4, 16, 4])
+    }
+
+    @Test(
+        "with active hours that pass the start of Ficha's day, Start at's script brings the cards due before them at their hour",
+        .bug(id: 708))
+    func startAtPastTheDay() throws {
+        var settings = ReviewSettings.defaults
+        settings.activeHours = try #require(ActiveHours(from: 22, to: 6))
+
+        let scene = try SettingsDayScene(.startAt, settings: settings, calendar: calendar)
+
+        #expect(scene.callout == .hour(22, at: 18.0 / 24))
+        #expect(scene.appearances.map(\.cards) == [3, 2])
+        #expect(isAt(scene.appearances.first?.at, hours: 18))
+        #expect(isAt(scene.appearances.last?.at, hours: 21))
     }
 
     @Test("End at's script stops at the hour, and a card due after it waits for the next day", .bug(id: 708))
@@ -73,7 +93,30 @@ struct SettingsDaySceneTests {
         #expect(scene.waitingForNextDay == 2)
         #expect(scene.callout == .hour(22, at: 18.0 / 24))
         #expect(!scene.frame(at: 3).showsWaiting)
-        #expect(scene.stillFrame.showsWaiting)
+        let halfway = scene.frame(at: 0.3 + 6.5 * 0.5)
+        #expect(isAt(halfway.now, hours: 12))
+        #expect(halfway.shown == 0)
+        let past = scene.frame(at: 0.3 + 6.5 * 0.75)
+        #expect(past.shown == 1)
+        #expect(past.reviews == 2)
+        #expect(scene.stillFrame == SettingsDayScene.Frame(now: 1, shown: 1, reviews: 2, showsWaiting: true))
+    }
+
+    @Test(
+        "with active hours that pass the start of Ficha's day, End at's script points at the hour they end at in it",
+        .bug(id: 708))
+    func endAtPastTheDay() throws {
+        var settings = ReviewSettings.defaults
+        settings.activeHours = try #require(ActiveHours(from: 22, to: 6))
+
+        let scene = try SettingsDayScene(.endAt, settings: settings, calendar: calendar)
+
+        #expect(scene.callout == .hour(6, at: 2.0 / 24))
+        // The cards due after 6:00 come once they start again, at 22:00.
+        #expect(scene.appearances.map(\.cards) == [2, 2])
+        #expect(isAt(scene.appearances.first?.at, hours: 1))
+        #expect(isAt(scene.appearances.last?.at, hours: 18))
+        #expect(scene.waitingForNextDay == 0)
     }
 
     @Test("End at's script draws active hours that cross midnight as they are, ending the next day", .bug(id: 708))
@@ -89,7 +132,9 @@ struct SettingsDaySceneTests {
         #expect(scene.waitingForNextDay == 2)
     }
 
-    @Test("At least this long apart's script brings a second appearance no sooner than that long after the first", .bug(id: 708))
+    @Test(
+        "At least this long apart's script brings a second appearance no sooner than that long after the first",
+        .bug(id: 708))
     func apart() throws {
         var settings = ReviewSettings.defaults
         settings.separation = .seconds(45 * 60)
@@ -101,9 +146,17 @@ struct SettingsDaySceneTests {
         #expect(isAt(scene.appearances.last?.at, hours: 7.75))
         #expect(isSpan(scene.callout, from: 7, to: 7.75, length: .seconds(45 * 60)))
         #expect(scene.shows == 6.0 / 24...9.0 / 24)
+        let between = scene.frame(at: 0.3 + 6.5 * 0.5)
+        #expect(isAt(between.now, hours: 7.5))
+        #expect(between.shown == 1)
+        #expect(between.reviews == 5)
+        #expect(scene.stillFrame == SettingsDayScene.Frame(now: 9.0 / 24, shown: 2, reviews: 6, showsWaiting: true))
+        #expect(scene.hourMarks == [10, 12, 13])
     }
 
-    @Test("Cards per appearance's script brings that many, and the next card waits for the next appearance", .bug(id: 708))
+    @Test(
+        "Cards per appearance's script brings that many, and the next card waits for the next appearance",
+        .bug(id: 708))
     func cardsPerAppearance() throws {
         var settings = ReviewSettings.defaults
         settings.cardsPerAppearance = 3
@@ -112,9 +165,17 @@ struct SettingsDaySceneTests {
 
         #expect(scene.appearances.map(\.cards) == [3, 2])
         #expect(scene.callout == .cards(3, at: 8.0 / 24))
+        #expect(scene.shows == 7.0 / 24...10.0 / 24)
+        let first = scene.frame(at: 0.4 + 6.5 * 0.4)
+        #expect(first.shown == 1)
+        #expect(first.reviews == 3)
+        #expect(scene.stillFrame.shown == 2)
+        #expect(scene.stillFrame.reviews == 5)
     }
 
-    @Test("Reviews a day's script counts reviews up to the limit, and those past it wait for the next day", .bug(id: 708))
+    @Test(
+        "Reviews a day's script counts reviews up to the limit, and those past it wait for the next day",
+        .bug(id: 708))
     func reviewsADay() throws {
         let limited = try SettingsDayScene(.reviewsADay, settings: .defaults, calendar: calendar)
         var settings = ReviewSettings.defaults
@@ -126,12 +187,20 @@ struct SettingsDaySceneTests {
         #expect(limited.waitingForNextDay == 4)
         #expect(limited.callout == .reviews(limit: 20))
         #expect(limited.stillFrame.reviews == 20)
+        #expect(limited.stillFrame.showsWaiting)
+        #expect(limited.shows == 4.0 / 24...8.0 / 24)
+        // 9:48, past the appearances at 9:00 and 9:30.
+        let partway = limited.frame(at: 0.3 + 6.5 * 0.45)
+        #expect(partway.shown == 2)
+        #expect(partway.reviews == 10)
         #expect(unlimited.appearances.map(\.cards) == [5, 5, 5, 5, 4])
         #expect(unlimited.waitingForNextDay == 0)
         #expect(unlimited.callout == .reviews(limit: nil))
     }
 
-    @Test("Bring along's script brings a card due that soon in the same appearance, and with none, in another", .bug(id: 708))
+    @Test(
+        "Bring along's script brings a card due that soon in the same appearance, and with none, in another",
+        .bug(id: 708))
     func bringAlong() throws {
         let along = try SettingsDayScene(.bringAlong, settings: .defaults, calendar: calendar)
         var settings = ReviewSettings.defaults
@@ -141,6 +210,10 @@ struct SettingsDaySceneTests {
         #expect(along.appearances.map(\.cards) == [2])
         #expect(isSpan(along.callout, from: 10, to: 10 + 20.0 / 60, length: .seconds(20 * 60)))
         #expect(none.appearances.map(\.cards) == [1, 1])
+        #expect(along.shows == 9.0 / 24...12.0 / 24)
+        #expect(along.frame(at: 0.3).shown == 0)
+        #expect(along.frame(at: 0.3 + 6.5 * 0.5).reviews == 2)
+        #expect(along.stillFrame == SettingsDayScene.Frame(now: 12.0 / 24, shown: 1, reviews: 2, showsWaiting: true))
     }
 
     @Test("After the Mac wakes' script waits that long after the Mac wakes before the appearance", .bug(id: 708))
@@ -154,5 +227,26 @@ struct SettingsDaySceneTests {
         #expect(scene.appearances.map(\.cards) == [1])
         #expect(isAt(scene.appearances.first?.at, hours: 12 + 5.0 / 60))
         #expect(isSpan(scene.callout, from: 12, to: 12 + 5.0 / 60, length: .seconds(5 * 60)))
+        #expect(scene.shows == 10.0 / 24...14.0 / 24)
+        #expect(scene.frame(at: 0.3 + 6.5 * 0.25).shown == 0)
+        #expect(scene.frame(at: 0.3 + 6.5 * 0.75).shown == 1)
+        #expect(scene.stillFrame == SettingsDayScene.Frame(now: 14.0 / 24, shown: 1, reviews: 1, showsWaiting: true))
+    }
+
+    @Test(
+        "with active hours that pass the start of Ficha's day, After the Mac wakes' script plays in their longest stretch",
+        .bug(id: 708))
+    func afterWakingPastTheDay() throws {
+        var settings = ReviewSettings.defaults
+        settings.activeHours = try #require(ActiveHours(from: 22, to: 6))
+        settings.waitAfterWaking = .seconds(5 * 60)
+
+        let scene = try SettingsDayScene(.afterWaking, settings: settings, calendar: calendar)
+
+        let asleep = try #require(scene.asleep)
+        #expect(asleep.lowerBound > 18.0 / 24)
+        #expect(asleep.upperBound < 1)
+        #expect(scene.appearances.map(\.cards) == [1])
+        #expect(isAt(scene.appearances.first?.at, hours: asleep.upperBound * 24 + 5.0 / 60))
     }
 }

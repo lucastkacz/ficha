@@ -2279,8 +2279,8 @@ func model(for name: Window) throws -> AppModel {
         .cardsImportPreview, .cardsImportSwapped,
         .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
         .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
-        .cardsHowFastFichaFolder, .general, .photoCredits, .settingAnimation, .settingAnimationStill, .pace, .interruptions, .settingsPanel, .panelCard,
-        .panelMetThemAll:
+        .cardsHowFastFichaFolder, .general, .photoCredits, .settingAnimation, .settingAnimationStill, .pace,
+        .interruptions, .settingsPanel, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -2441,7 +2441,9 @@ func model(for name: Window) throws -> AppModel {
 /// The app's window for `name`, closed, with its content, at the size it
 /// opens at: for `welcome` and `welcome-answers`, with its animation `frame`
 /// seconds in, or, when that's nil, at the first frame of `welcome`'s and
-/// 4.5 seconds into `welcome-answers`'.
+/// 4.5 seconds into `welcome-answers`'; for `setting-animation`, the popover
+/// of `setting`'s ⓘ, its animation `frame` seconds in, or 1.5 when that's
+/// nil, and for `setting-animation-still`, at its still frame.
 func window(
     _ name: Window, model: AppModel, frame: Double?, panelTallest: Int?, setting: AnimatedSetting?
 ) throws -> NSWindow {
@@ -4063,13 +4065,15 @@ do {
         try wait(0.5)
         print("\(action): the focus is on \(focus(in: window))")
     }
-    // A frame of the animation, a size other than 100% and a panel's
-    // tallest name the PNG, so that each keeps its own picture.
+    // The setting whose animation it draws, a frame of the animation, a
+    // size other than 100% and a panel's tallest name the PNG, so that each
+    // keeps its own picture.
     let frameName = request.frame.map { "-\($0)" } ?? ""
     let settingName = request.setting.map { "-\($0.rawValue)" } ?? ""
     let sizeName = request.size == .normal ? "" : "-size-\(request.size.percent)"
     let tallestName = request.panelTallest.map { "-tallest-\($0)" } ?? ""
-    let fileName = "\(name.rawValue)\(settingName)\(frameName)\(sizeName)\(tallestName)-\(request.isDark ? "dark" : "light").png"
+    let modeName = request.isDark ? "dark" : "light"
+    let fileName = "\(name.rawValue)\(settingName)\(frameName)\(sizeName)\(tallestName)-\(modeName).png"
     let output = request.output ?? URL(filePath: ".build/render/\(fileName)")
     try savePicture(of: window, to: output)
     print(

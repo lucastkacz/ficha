@@ -14,10 +14,11 @@ struct SettingName: View {
     let row: SettingsRow
     @Bindable var model: AppModel
     let name: Text
+    @Environment(\.appSize) private var appSize
 
     var body: some View {
-        if case .animation = row.animation, row.infoPlace == .afterItsName {
-            HStack(spacing: 4) {
+        if row.hasInfoAfterItsName {
+            HStack(spacing: CGFloat(appSize.scaled(4))) {
                 name
                 SettingInfoButton(row: row, model: model, name: name)
             }
@@ -29,16 +30,27 @@ struct SettingName: View {
 
 /// The ⓘ of `row`'s setting, `name`: a click opens its popover, whose arrow
 /// points at it, in place of any other open, and closes it while it's open;
-/// a click outside it, or Escape, closes it, as a transient popover does.
+/// a click outside it, or Escape, closes it, as a transient popover does,
+/// and so does Settings closing, or its tab changing.
 /// Tab reaches it while macOS's Keyboard navigation is on, and Space opens
 /// it, as any button; VoiceOver names it "About" and the setting's name.
 struct SettingInfoButton: View {
     let row: SettingsRow
     @Bindable var model: AppModel
     let name: Text
+    /// When its popover last closed by a click outside it, Escape or the
+    /// view going.
+    @State private var closedAt: Date?
 
     var body: some View {
         Button {
+            // A click on the ⓘ of the open popover closes it first, as one
+            // outside a transient popover does, before the button's action:
+            // that click only closes it.
+            if let closedAt, SystemTimeSource().now.timeIntervalSince(closedAt) < Self.sameClick {
+                self.closedAt = nil
+                return
+            }
             model.settingsInfo.click(row)
         } label: {
             Image(systemName: "info.circle")
@@ -58,7 +70,16 @@ struct SettingInfoButton: View {
             SettingPopover(row: row, settings: model.settings, motion: .loops)
                 .sizedAsTheApp(model.size)
         }
+        .onDisappear {
+            if model.settingsInfo.open == row {
+                model.settingsInfo.close()
+            }
+        }
     }
+
+    /// How soon after the popover closes a click on its ⓘ counts as the
+    /// click that closed it, in seconds: our own.
+    private static let sameClick = 0.3
 
     /// Whether its popover is open, which a click outside or Escape closes.
     private var isOpen: Binding<Bool> {
@@ -67,6 +88,7 @@ struct SettingInfoButton: View {
             set: { isOpen in
                 if !isOpen, model.settingsInfo.open == row {
                     model.settingsInfo.close()
+                    closedAt = SystemTimeSource().now
                 }
             })
     }

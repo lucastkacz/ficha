@@ -79,7 +79,7 @@ public struct SettingsDayScene: Sendable {
     public init(_ script: DayScript, settings: ReviewSettings, calendar: Calendar) throws(SchedulingError) {
         self.script = script
         bar = FichasDayBar(settings)
-        let day = MadeUpDay(settings: settings, calendar: calendar)
+        let day = MadeUpDay(settings: settings, bar: bar, calendar: calendar)
         let staging = Staging(script, settings: settings, day: day)
         let played = try Self.play(staging, settings: settings, day: day, calendar: calendar)
         appearances = played.appearances
@@ -105,6 +105,13 @@ public struct SettingsDayScene: Sendable {
         // A placeholder, until the frame it stands for is worked out.
         stillFrame = Frame(now: 0, shown: 0, reviews: 0, showsWaiting: false)
         stillFrame = frame(swept: 1)
+    }
+
+    /// The hours under the stretch the scene shows, at its start, middle and
+    /// end, by the clock: past midnight, from 0 again.
+    public var hourMarks: [Int] {
+        [shows.lowerBound, (shows.lowerBound + shows.upperBound) / 2, shows.upperBound]
+            .map { (bar.dayStartsAtHour + Int(($0 * 24).rounded())) % 24 }
     }
 
     /// The frame `seconds` into the loop, which a time past it, or before
@@ -236,15 +243,27 @@ public struct SettingsDayScene: Sendable {
 
 /// The made-up day a script of the day's scene plays: Ficha's day that
 /// starts on 6 January 2026, a day with no change of the clock, with its
-/// active hours.
+/// active hours, which may pass its start, as the bar of Ficha's day shows
+/// them, in one stretch or two (ADR 0045).
 private struct MadeUpDay {
     let start: Date
     let end: Date
-    /// When active hours start and end in it.
+    /// When active hours start and end in it: where the bar's stretch
+    /// starting at Start at's hour starts, and where the one ending at End
+    /// at's hour ends, which, when the hours pass the day's start, are the
+    /// day's two stretches.
     let activeStart: Date
     let activeEnd: Date
+    /// How long the stretch from `activeStart` lasts, and the one up to
+    /// `activeEnd`.
+    let afterStart: TimeInterval
+    let beforeEnd: TimeInterval
+    /// The bar's longest stretch, which the scripts that aren't about the
+    /// hours play in, and how long it lasts.
+    let longest: Date
+    let longestLasts: TimeInterval
 
-    init(settings: ReviewSettings, calendar: Calendar) {
+    init(settings: ReviewSettings, bar: FichasDayBar, calendar: Calendar) {
         let dayStart = settings.dayStartsAtHour
         // A calendar has every hour of that day and the next, so the date
         // it can't make never comes.
@@ -252,12 +271,27 @@ private struct MadeUpDay {
             calendar.date(from: DateComponents(year: 2026, month: 1, day: nextDay ? 7 : 6, hour: hour))
                 ?? Date(timeIntervalSinceReferenceDate: 0)
         }
-        start = hour(dayStart, nextDay: false)
+        let start = hour(dayStart, nextDay: false)
+        self.start = start
         end = hour(dayStart, nextDay: true)
+        func into(_ hours: Int) -> Date {
+            start.addingTimeInterval(Double(hours) * 3_600)
+        }
         let hours = settings.activeHours
-        activeStart = hour(hours.start, nextDay: hours.start < dayStart)
-        let endsAt = hour(hours.end, nextDay: hours.end <= dayStart)
-        activeEnd = endsAt > activeStart ? endsAt : hour(hours.end, nextDay: true)
+        // Hours into the day, the end's 1 to 24.
+        let startsAt = (hours.start - dayStart + 24) % 24
+        let endsAt = (hours.end - dayStart + 23) % 24 + 1
+        let spans = bar.spans
+        let first = spans.first { $0.from == startsAt } ?? FichasDayBar.Span(from: startsAt, to: 24)
+        let last = spans.first { $0.to == endsAt } ?? FichasDayBar.Span(from: 0, to: endsAt)
+        let longest =
+            spans.max { $0.to - $0.from < $1.to - $1.from } ?? FichasDayBar.Span(from: startsAt, to: endsAt)
+        activeStart = into(first.from)
+        afterStart = Double(first.to - first.from) * 3_600
+        activeEnd = into(last.to)
+        beforeEnd = Double(last.to - last.from) * 3_600
+        self.longest = into(longest.from)
+        longestLasts = Double(longest.to - longest.from) * 3_600
     }
 
     /// Where `time` is in the day, as a share of it.
@@ -268,16 +302,20 @@ private struct MadeUpDay {
 
 /// What a script stages in the made-up day: when each of its cards is due,
 /// earliest first, and when the Mac sleeps, for After the Mac wakes. Each
-/// script's moments are our own, and provisional: a few hours into active
-/// hours, so the planner's rule each shows plays alone.
+/// script's moments are our own, and provisional: a few hours into the
+/// active hours' longest stretch, so the planner's rule each shows plays
+/// alone, as many as at the defaults' 13 hours, and closer together in a
+/// shorter one, so they stay within it.
 private struct Staging {
     let due: [Date]
     let asleep: Range<Date>?
 
     init(_ script: DayScript, settings: ReviewSettings, day: MadeUpDay) {
-        let hour = 3_600.0
         let minute = 60.0
-        let start = day.activeStart
+        let hour = 60 * minute
+        // An hour of the defaults' stretch, in the longest one.
+        let stretched = hour * min(1, day.longestLasts / (13 * hour))
+        let start = day.longest
         func cards(_ count: Int, at time: Date) -> [Date] {
             Array(repeating: time, count: max(0, count))
         }
@@ -285,37 +323,39 @@ private struct Staging {
         let due: [Date]
         switch script {
         case .startAt:
-            // Due before active hours start, and then within them.
+            // Due an hour before active hours start, or as the day starts,
+            // and then within them.
+            let before = max(day.start, day.activeStart.addingTimeInterval(-hour))
             due =
-                cards(3, at: day.start.addingTimeInterval(30 * minute))
-                + cards(2, at: start.addingTimeInterval(4 * hour))
+                cards(3, at: before)
+                + cards(2, at: day.activeStart.addingTimeInterval(min(4 * hour, day.afterStart / 2)))
         case .endAt:
             // Due before they end, and after.
             due =
-                cards(2, at: day.activeEnd.addingTimeInterval(-2 * hour))
+                cards(2, at: day.activeEnd.addingTimeInterval(-min(2 * hour, day.beforeEnd / 2)))
                 + cards(2, at: day.activeEnd.addingTimeInterval(30 * minute))
         case .apart:
             // One more than an appearance brings, so a second comes.
-            let time = start.addingTimeInterval(2 * hour)
+            let time = start.addingTimeInterval(2 * stretched)
             due =
                 cards(settings.cardsPerAppearance, at: time) + cards(1, at: time.addingTimeInterval(5 * minute))
         case .cardsPerAppearance:
-            due = cards(settings.cardsPerAppearance + 2, at: start.addingTimeInterval(3 * hour))
+            due = cards(settings.cardsPerAppearance + 2, at: start.addingTimeInterval(3 * stretched))
         case .reviewsADay:
             // Four more than the limit, or than 20 with none.
             due = cards(min(104, (settings.reviewsADay ?? 20) + 4), at: start)
         case .bringAlong:
             // One due, and one halfway through the look-ahead, or ten
             // minutes later with none.
-            let time = start.addingTimeInterval(5 * hour)
+            let time = start.addingTimeInterval(5 * stretched)
             let later = settings.lookAhead > .zero ? settings.lookAhead.timeInterval / 2 : 10 * minute
             due = cards(1, at: time) + cards(1, at: time.addingTimeInterval(later))
         case .afterWaking:
-            // Due while the Mac sleeps, from six hours into active hours to
+            // Due while the Mac sleeps, from six hours into the stretch to
             // seven.
-            let sleeps = start.addingTimeInterval(6 * hour)
-            asleep = sleeps..<sleeps.addingTimeInterval(hour)
-            due = cards(1, at: sleeps.addingTimeInterval(30 * minute))
+            let sleeps = start.addingTimeInterval(6 * stretched)
+            asleep = sleeps..<sleeps.addingTimeInterval(stretched)
+            due = cards(1, at: sleeps.addingTimeInterval(stretched / 2))
         }
         self.due = due
         self.asleep = asleep

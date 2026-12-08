@@ -43,7 +43,9 @@ struct SettingsPanelSceneTests {
         #expect(scene.frame(at: 1.5).lowered == 1)
     }
 
-    @Test("Videos' and Full-screen apps' scripts hold the panel back during a video and a full-screen app", .bug(id: 701))
+    @Test(
+        "Videos' and Full-screen apps' scripts hold the panel back during a video and a full-screen app",
+        .bug(id: 701))
     func videosAndFullScreen() throws {
         let videos = try SettingsPanelScene(.videos, settings: .defaults, calendar: calendar)
         let fullScreen = try SettingsPanelScene(.fullScreenApps, settings: .defaults, calendar: calendar)
@@ -54,6 +56,33 @@ struct SettingsPanelSceneTests {
         #expect(fullScreen.frame(at: 2).lowered == 0)
         #expect(videos.frame(at: 5).lowered == 1)
         #expect(fullScreen.frame(at: 5).lowered == 1)
+        #expect(videos.stillFrame == videos.frame(at: 1.5))
+        #expect(fullScreen.stillFrame == fullScreen.frame(at: 1.5))
+    }
+
+    @Test("the panel goes back up into the icon as the loop ends, and a time before it wraps into it", .bug(id: 701))
+    func thePanelGoesBackUp() throws {
+        let scene = try SettingsPanelScene(.meetings, settings: .defaults, calendar: calendar)
+
+        #expect(scene.frame(at: 5.4).lowered == 1)
+        #expect(scene.frame(at: 5.8).lowered < 1)
+        #expect(scene.frame(at: 5.8).lowered > scene.frame(at: 5.95).lowered)
+        #expect(scene.frame(at: -4.5) == scene.frame(at: 1.5))
+    }
+
+    @Test(
+        "when active hours end before Then wait does, the panel never drops, as the planner never shows it",
+        .bug(id: 701))
+    func neverDropsPastActiveHours() throws {
+        var settings = ReviewSettings.defaults
+        settings.activeHours = try #require(ActiveHours(from: 9, to: 10))
+        settings.waitAfterSuppression = .seconds(60 * 60)
+
+        let scene = try SettingsPanelScene(.thenWait, settings: settings, calendar: calendar)
+
+        for seconds in stride(from: 0.0, to: SettingsPanelScene.loop, by: 0.25) {
+            #expect(scene.frame(at: seconds).lowered == 0, "\(seconds)")
+        }
     }
 
     @Test(
@@ -91,12 +120,15 @@ struct SettingsPanelSceneTests {
     @Test("Then wait's script holds the panel back with the first of what holds it back that's on", .bug(id: 701))
     func thenWaitTakesWhatHoldsItBack() throws {
         var settings = ReviewSettings.defaults
+        settings.suppressionsThatApply = [.video, .fullScreen]
+        let video = try SettingsPanelScene(.thenWait, settings: settings, calendar: calendar)
         settings.suppressionsThatApply = [.fullScreen]
 
         let fullScreen = try SettingsPanelScene(.thenWait, settings: settings, calendar: calendar)
         settings.suppressionsThatApply = []
         let focus = try SettingsPanelScene(.thenWait, settings: settings, calendar: calendar)
 
+        #expect(video.suppression == .video)
         #expect(fullScreen.suppression == .fullScreen)
         #expect(focus.suppression == .focus)
         #expect(focus.frame(at: 1.5).lowered == 0)

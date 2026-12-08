@@ -8,12 +8,12 @@ private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "settin
 /// A setting's animation (ADR 0062), as its ⓘ's popover shows it: its scene,
 /// on the app icon's bordeaux storm, as the Welcome page's, moved by the
 /// setting's script, which FichaData works out from the setting's value and
-/// the planner (`SettingsPanelScene`). Where it stands is a function of the
-/// time in its loop, so `make render` draws any moment of it; with Reduce
-/// Motion on, it draws its still frame, with no timeline ticking. It draws
-/// at the app's one size, 280 by 180 points at 100% (ADR 0062,
-/// provisional), one element for VoiceOver, which reads `description`, the
-/// setting's line.
+/// the planner (`SettingsPanelScene`, `SettingsDayScene`). Where it stands
+/// is a function of the time in its loop, so `make render` draws any moment
+/// of it; with Reduce Motion on, it draws its still frame, with no timeline
+/// ticking. It draws at the app's one size, 280 by 180 points at 100% (ADR
+/// 0062, provisional), one element for VoiceOver, which reads
+/// `description`, the setting's line.
 struct SettingAnimationView: View {
     /// Its size at 100%.
     static let size = CGSize(width: 280, height: 180)
@@ -153,15 +153,16 @@ private struct DaySceneView: View {
         ZStack(alignment: .topLeading) {
             if let asleep = scene.asleep {
                 Text(
-                    "Asleep", comment: "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac sleeps."
+                    "Asleep",
+                    comment: "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac sleeps."
                 )
-                    .scaledFont(size: 9)
-                    .foregroundStyle(Color.white.opacity(0.7))
-                    .frame(
-                        width: length(x(asleep.upperBound) - x(asleep.lowerBound)), height: length(52), alignment: .top
-                    )
-                    .background(Color.black.opacity(0.45))
-                    .offset(x: length(x(asleep.lowerBound)), y: length(-40))
+                .scaledFont(size: 9)
+                .foregroundStyle(Color.white.opacity(0.7))
+                .frame(
+                    width: length(x(asleep.upperBound) - x(asleep.lowerBound)), height: length(52), alignment: .top
+                )
+                .background(Color.black.opacity(0.45))
+                .offset(x: length(x(asleep.lowerBound)), y: length(-40))
             }
             pointer
             ForEach(Array(scene.appearances.enumerated()), id: \.offset) { place, appearance in
@@ -242,11 +243,8 @@ private struct DaySceneView: View {
 
     /// The hours at the stretch's start, middle and end.
     private var hours: some View {
-        let shows = scene.shows
-        let marks = [shows.lowerBound, (shows.lowerBound + shows.upperBound) / 2, shows.upperBound]
-            .map { (scene.bar.dayStartsAtHour + Int(($0 * 24).rounded())) % 24 }
-        return HStack {
-            ForEach(Array(marks.enumerated()), id: \.offset) { place, hour in
+        HStack {
+            ForEach(Array(scene.hourMarks.enumerated()), id: \.offset) { place, hour in
                 if place > 0 {
                     Spacer()
                 }
@@ -279,7 +277,7 @@ private struct DaySceneView: View {
                         """)
             }
         case .span(_, _, let length):
-            spanText(length.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
+            spanText(length.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
         case .cards(let count, _):
             Text(
                 "\(count) cards",
@@ -391,7 +389,7 @@ private struct PanelSceneView: View {
         let share = wait > .zero ? min(1, max(0, left / wait)) : 0
         return VStack(alignment: .leading, spacing: length(3)) {
             Text(
-                "Waiting \(wait.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))",
+                "Waiting \(wait.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))",
                 comment: """
                     A setting's animation, in Settings' ⓘ of Then wait: over a bar that empties, how long the app \
                     waits once a meeting, a video, a full-screen app or a Focus ends, as the setting says, like \

@@ -26,7 +26,7 @@ enum WelcomeAnimation {
     /// How the animation moves.
     enum Motion {
         /// In its loop, from its first frame as it shows, or, with Reduce
-        /// Motion on, still at `stillFrame`.
+        /// Motion on, still at its still frame.
         case loops
         /// Still, `seconds` into its loop, for `make render`.
         case frozen(at: Double)
@@ -109,7 +109,8 @@ struct WelcomeAnimationView: View {
     /// The app icon's bordeaux storm (ADR 0051), from #7A2433 at the top,
     /// through #40101C at 60%, to #1A060B at the foot, the same in light and
     /// dark mode, as the icon's: a drawing's own colors, as ADR 0051's icons
-    /// keep theirs. The step on what each answer does draws on it too.
+    /// keep theirs. The step on what each answer does draws on it too, and
+    /// so does a setting's animation (ADR 0062).
     static let storm = LinearGradient(
         stops: [
             Gradient.Stop(color: Color(red: 122.0 / 255, green: 36.0 / 255, blue: 51.0 / 255), location: 0),

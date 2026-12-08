@@ -194,6 +194,9 @@
         }
       }
     },
+    "%@ apart" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of At least this long apart: how long after one appearance the next may come, like “30 min apart”."
+    },
     "%@ can't open your cards" : {
 
     },
@@ -850,6 +853,39 @@
         }
       }
     },
+    "%lld of %lld reviews" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Reviews a day: the reviews the day had so far, and the most it has, like “12 of 20 reviews”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %#@limit@"
+          },
+          "substitutions" : {
+            "limit" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg review"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg reviews"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld reviews" : {
       "comment" : "For VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.\nA setting's animation, in Settings' ⓘ of Reviews a day, with no limit: the reviews the day had so far, like “12 reviews”.",
       "localizations" : {
@@ -898,12 +934,6 @@
     },
     "⌘O" : {
       "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
-    },
-    "%lld of %lld reviews" : {
-      "comment" : "A setting's animation, in Settings' ⓘ of Reviews a day: the reviews the day had so far, and the most it has, like “12 of 20 reviews”."
-    },
-    "%@ apart" : {
-      "comment" : "A setting's animation, in Settings' ⓘ of At least this long apart: how long after one appearance the next may come, like “30 min apart”."
     },
     "A camera" : {
       "comment" : "A camera whose name the OS doesn't give, in Diagnostics."
@@ -3154,9 +3184,6 @@
     "Next" : {
       "comment" : "A button of the Welcome page: on to its next step."
     },
-    "Next day: %lld" : {
-      "comment" : "A setting's animation, in Settings' ⓘ of a setting of When the app shows up: once the line sweeping the day ends, how many of the day's due cards wait for the next day, like “Next day: 4”."
-    },
     "Next · %lld cards to meet" : {
       "comment" : "Settings, under Up next, in the Pace tab: below the name of a deck that waits its turn, how many of its new cards are still to meet.",
       "localizations" : {
@@ -3236,6 +3263,9 @@
     },
     "Next day starts at" : {
       "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
+    },
+    "Next day: %lld" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of a setting of When the app shows up: once the line sweeping the day ends, how many of the day's due cards wait for the next day, like “Next day: 4”."
     },
     "Next in the queue: %@. Its first card comes with the next new one." : {
       "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."

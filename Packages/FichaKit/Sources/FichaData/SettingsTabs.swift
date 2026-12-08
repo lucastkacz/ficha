@@ -15,7 +15,9 @@ import Foundation
 // is decided here, and so is how each row says what it does, by a line
 // under its name, which the app words, or by its section's footer (ADR
 // 0056): the app draws each tab from it, in its order, so no row is lost on
-// the way, and none comes without saying what it does.
+// the way, and none comes without saying what it does. So is which setting
+// has an ⓘ, where it sits, the animation and line its popover shows, and
+// which popover is open, one at a time (ADR 0062).
 
 /// A tab of the Settings window. Its raw value is how the app's preferences
 /// keep the tab Settings was left on, and its tab's identifier, so it never
@@ -363,6 +365,13 @@ extension SettingsRow {
         case .pace, .queue, .learningSteps, .relearningSteps, .decksToSync: .onItsSectionsHeading
         default: animation == .holdsNoSetting ? nil : .afterItsName
         }
+    }
+
+    /// Whether the row shows an ⓘ after its name: its animation is built,
+    /// and its ⓘ sits there.
+    public var hasInfoAfterItsName: Bool {
+        guard case .animation = animation else { return false }
+        return infoPlace == .afterItsName
     }
 
     /// The line the row's popover shows under its animation, with
