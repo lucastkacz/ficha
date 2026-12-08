@@ -497,7 +497,7 @@
   }
   .settings .tab svg { width: 20px; height: 20px; }
   .settings .tab[aria-selected='true'] { background: var(--fill); color: var(--accent); }
-  .settings .form { flex: 1; overflow: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .settings .form { position: relative; flex: 1; overflow: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
   .fgroup h4 { margin: 0 0 6px 10px; font-size: var(--text-headline); font-weight: 600; }
   .fgroup h4 .origin { margin-left: 6px; vertical-align: 1px; }
   .fgroup .fsub { margin: -2px 0 6px 10px; color: var(--secondary-label); font-size: var(--text-callout); }
@@ -553,6 +553,61 @@
   .daybar-hours { display: flex; justify-content: space-between; color: var(--secondary-label); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
   .daybar-warning { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .daybar-warning > span::before { content: '⚠︎ '; color: var(--yellow); }
+  /* A setting's ⓘ, after its name, and its popover (ADR 0062, #701): its arrow at the ⓘ, the setting's animation, 280
+     by 180, on the app icon's storm as the Welcome page's, and under it the line under the setting's name. */
+  .fname { display: inline-flex; align-items: center; gap: 4px; }
+  .info { border: 0; padding: 0; background: none; color: var(--secondary-label); font-size: var(--text-body); line-height: 1; cursor: pointer; }
+  .info[aria-expanded='true'] { color: var(--accent); }
+  .setting-pop {
+    position: absolute; z-index: 5; width: 300px; padding: 10px; border-radius: 12px; background: var(--window-bg);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28), 0 0 0 0.5px var(--separator);
+  }
+  .setting-pop p { margin: 8px 2px 0; color: var(--secondary-label); font-size: var(--text-subheadline); }
+  .setting-pop .arrow { position: absolute; top: -7px; width: 14px; height: 14px; background: var(--window-bg); transform: rotate(45deg); }
+  .setting-pop.above .arrow { top: auto; bottom: -7px; }
+  .scene {
+    position: relative; width: 280px; height: 180px; overflow: hidden; border-radius: 10px; color: #fff;
+    background: linear-gradient(#7A2433, #40101C 60%, #1A060B); font-size: 11px;
+  }
+  .scene .strip { display: flex; justify-content: flex-end; align-items: center; gap: 9px; height: 20px; padding: 0 9px; background: rgba(0, 0, 0, 0.35); }
+  .scene .strip i { width: 9px; height: 9px; border-radius: 2px; background: rgba(255, 255, 255, 0.45); }
+  .scene .below { position: absolute; inset: 20px 0 0 0; overflow: hidden; }
+  .scene .card-drop {
+    position: absolute; top: 8px; inset-inline-end: 7px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 10px; border-radius: 10px; background: #fff; color: #16212A; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  }
+  .scene .card-drop b { font-size: 14px; font-weight: 600; }
+  .scene .answers { display: flex; gap: 4px; }
+  .scene .answers span { padding: 3px 7px; border-radius: 5px; background: #E7E9EC; font-size: 10px; font-weight: 500; }
+  .scene .answers .kind-of { background: var(--yellow); color: #000; }
+  .scene .answers .got-it { background: var(--accent); color: #fff; }
+  .scene .chip {
+    position: absolute; left: 10px; bottom: 10px; display: flex; gap: 5px; align-items: center; padding: 3px 8px;
+    border-radius: 999px; background: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.6);
+  }
+  .scene .chip.on { background: rgba(255, 255, 255, 0.9); color: #16212A; }
+  .scene .wait { position: absolute; left: 10px; bottom: 36px; width: 110px; }
+  .scene .wait i { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: #fff; }
+  .scene.day .callout { padding: 14px 12px 0; font-size: 13px; font-weight: 600; }
+  .scene.day .track { position: absolute; left: 14px; right: 14px; top: 96px; height: 10px; }
+  .scene.day .dayline { height: 10px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
+  .scene.day .dayline i { display: block; flex: none; height: 10px; }
+  .scene.day .dayline i.on { background: rgba(255, 255, 255, 0.4); }
+  .scene.day .now { position: absolute; top: -40px; bottom: -6px; width: 1.5px; background: #fff; }
+  .scene.day .mark { position: absolute; bottom: 16px; width: 16px; margin-left: -8px; text-align: center; opacity: 0; }
+  .scene.day .mark.shown { opacity: 1; }
+  .scene.day .mark b {
+    display: inline-block; min-width: 14px; padding: 1px 3px; border-radius: 7px; background: var(--accent);
+    font-size: 10px; font-weight: 600;
+  }
+  .scene.day .span { position: absolute; top: -48px; bottom: -2px; background: rgba(255, 214, 10, 0.35); border-inline: 1px solid #FFD60A; }
+  .scene.day .pin { position: absolute; top: -48px; bottom: -2px; width: 2px; margin-left: -1px; background: #FFD60A; }
+  .scene.day .asleep {
+    position: absolute; top: -40px; bottom: -2px; background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.7);
+    font-size: 9px; text-align: center;
+  }
+  .scene.day .next-day { position: absolute; right: 0; top: 18px; color: #FFD60A; font-size: 10px; }
+  .scene.day .hours { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; justify-content: space-between; color: rgba(255, 255, 255, 0.6); font-size: 10px; }
 
   .menubar .due-count { margin-left: 3px; font-variant-numeric: tabular-nums; }
 </style>
@@ -2308,9 +2363,12 @@
   }
   const Group = ({ title, sub, footer, children }) => html`<section className="fgroup">${title && html`<h4>${title}</h4>`}
     ${sub && html`<p className="fsub">${sub}</p>`}<div className="fbox">${children}</div>${footer && html`<p className="ffoot">${footer}</p>`}</section>`;
-  /** A row: its name, the line that says what it does (`line`, ADR 0056), then what it says of itself (`sub`). */
-  const Row = ({ label, line, sub, from, children }) => html`<div className="frow" title=${line}>
-    <div className="flabel"><span>${label}</span>${line && html`<small>${line}</small>`}${sub && html`<small>${sub}</small>`}<${Origin} from=${from} /></div>
+  /**
+   * A row: its name, with its ⓘ when `info` names its animation (ADR 0062), the line that says what it does (`line`,
+   * ADR 0056), then what it says of itself (`sub`).
+   */
+  const Row = ({ label, line, sub, from, info, children }) => html`<div className="frow" title=${line}>
+    <div className="flabel"><span className="fname">${label}${info && html`<${Info} id=${info} name=${label} line=${line || sub} />`}</span>${line && html`<small>${line}</small>`}${sub && html`<small>${sub}</small>`}<${Origin} from=${from} /></div>
     <div className="fcontrol">${children}</div></div>`;
   const Toggle = ({ on, onChange, label, disabled }) => html`<button type="button" role="switch" aria-checked=${on}
     aria-label=${label} className="switch" disabled=${disabled} onClick=${() => onChange(!on)}><i /></button>`;
@@ -2364,6 +2422,233 @@
       <div className="daybar-hours">${[0, 6, 12, 18, 24].map((h) => html`<span key=${h}>${hourLabel((bar.day + h) % 24)}</span>`)}</div>
       ${bar.offered !== null && html`<div className="daybar-warning"><span>Your hours pass the start of Ficha's day.</span>
         <${Button} title=${`Start the day at ${hourLabel(bar.offered)}`} onClick=${() => app.setSetting('dayStartsAtHour', bar.offered)} /></div>`}
+    </div>`;
+  }
+
+  // ---------------------------------------------------------------------
+  // A setting's animation (ADR 0062, #701, #708): an ⓘ after a setting's
+  // name opens a popover whose arrow points at it, one at a time, which a
+  // click outside it or Escape closes, with the setting's animation and,
+  // under it, the line under its name. An animation is a scene, drawn once,
+  // and a script for each setting, which reads the setting's own value. The
+  // panel's scene: the strip like the menu bar with Ficha's icon, and the
+  // review panel dropping from under it, as the Welcome page draws them, with
+  // what holds it back in a chip at the foot. The day's scene: Ficha's day,
+  // from its start to the next, with the active hours on it and
+  // appearances as marks, each with its cards, which a line sweeping the day
+  // brings in turn. Each is 280 by 180 at 100%, on the app icon's storm, and
+  // a function of the time in its loop, still with prefers-reduced-motion.
+  // The app's scripts take their numbers from the planner itself
+  // (FichaData's SettingsPanelScene and SettingsDayScene); the mock's walk
+  // their day with its own small rules, for the look.
+  // ---------------------------------------------------------------------
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  const ease = (p) => p * p * (3 - 2 * p);
+  /** A span as the scripts' labels say it: "2 min", "1 h 30 min", "None" for nothing. */
+  const spanLabel = (ms) => {
+    const m = Math.round(ms / E.MINUTE);
+    if (m === 0) return 'None';
+    const h = Math.floor(m / 60), rest = m % 60;
+    return h === 0 ? `${m} min` : rest === 0 ? `${h} h` : `${h} h ${rest} min`;
+  };
+  /** What holds appearances back in the panel's scene, as the chip at its foot says it, on and once over. */
+  const HOLDS = {
+    meeting: { on: 'In a meeting', over: 'Meeting over', icon: '◉' },
+    video: { on: 'A video playing', over: 'Video over', icon: '▶︎' },
+    fullScreen: { on: 'A full-screen app', over: 'Full screen over', icon: '⤢' },
+    focus: { on: 'A Focus on', over: 'Focus over', icon: '☾' },
+  };
+  /**
+   * The panel's script for setting `id` on settings `s`, in a 6-second loop: what holds it back goes on at 0 s and
+   * ends at 3 s; from 3 s to 4 s the planner waits Then wait; from 4 s on it's past. The panel drops, over 0.6 s,
+   * from the first moment the planner says it shows up, and goes back up from 5.4 s. Then wait's script shows the
+   * wait as a bar that empties. The still frame: what holds it back on, or Then wait's wait half gone.
+   */
+  function panelScript(id, s) {
+    const on = id === 'waitAfterSuppression'
+      ? (['meeting', 'video', 'fullScreen'].find((k) => s.suppressionsThatApply.includes(k)) ?? 'focus')
+      : { meetings: 'meeting', videos: 'video', fullScreenApps: 'fullScreen' }[id];
+    const holds = on === 'focus' || s.suppressionsThatApply.includes(on);
+    const wait = s.waitAfterSuppression;
+    const showsFrom = !holds ? 0 : wait > 0 ? 4 : 3;
+    const frame = (t) => ({
+      lowered: ease(clamp01((t - showsFrom) / 0.6)) * (1 - ease(clamp01((t - 5.4) / 0.6))),
+      on, isOn: t < 3,
+      waitLeft: id === 'waitAfterSuppression' && holds && t >= 3 && t < 4 ? 4 - t : null,
+    });
+    return { scene: 'panel', loop: 6, frame, still: frame(id === 'waitAfterSuppression' ? 3.5 : 1.5), wait: spanLabel(wait) };
+  }
+  /**
+   * The day's script for setting `id` on settings `s`: made-up cards, due at hours of Ficha's day, from its start,
+   * which the day's walk brings in appearances, as the planner would, a few minutes at a time; the callout each
+   * script draws; the stretch of the day the scene shows, the whole day for Start at and End at, and for the others
+   * whole hours from an hour before their first appearance or callout to an hour after their last, three at least,
+   * so marks half an hour apart stand apart; and an 8-second loop whose line sweeps that stretch from 0.3 s to 6.8 s
+   * and holds.
+   */
+  function dayScript(id, s) {
+    const bar = fichasDayBar(s);
+    const S = (s.activeHours[0] - bar.day + 24) % 24;
+    const length = ((s.activeHours[1] - s.activeHours[0] + 23) % 24) + 1;
+    const End = S + length;
+    const active = (h) => bar.spans.some(([a, b]) => h >= a && h < b);
+    const H = E.HOUR;
+    const sep = s.separation / H, ahead = s.lookAhead / H, wake = s.waitAfterWaking / H, cpa = s.cardsPerAppearance;
+    const cards = [];
+    const due = (h, n = 1) => { for (let i = 0; i < n; i++) cards.push({ due: h, brought: false }); };
+    let asleep = null;
+    let callout;
+    switch (id) {
+      case 'activeHoursStart': due(0.5, 3); due(S + 4, 2); callout = { kind: 'hour', at: S, label: `From ${hourLabel(s.activeHours[0])}` }; break;
+      case 'activeHoursEnd': due(End - 2, 2); due(End + 0.5, 2); callout = { kind: 'hour', at: End, label: `Until ${hourLabel(s.activeHours[1] % 24)}` }; break;
+      case 'separation': due(S + 2, cpa); due(S + 2 + 5 / 60); break;
+      case 'cardsPerAppearance': due(S + 3, cpa + 2); break;
+      case 'reviewsADay': due(S, Math.min(104, (s.reviewsADay ?? 20) + 4)); break;
+      case 'lookAhead': due(S + 5); due(S + 5 + (ahead > 0 ? ahead / 2 : 10 / 60)); break;
+      default: asleep = [S + 6, S + 7]; due(S + 6.5); break;
+    }
+    const marks = [];
+    let reviews = 0, last = null, t = 0;
+    for (let steps = 0; t < 24 && steps < 2000; steps++) {
+      if (!active(t)) { t = Math.floor(t) + 1; continue; }
+      if (asleep && t >= asleep[0] && t < asleep[1]) { t = asleep[1]; continue; }
+      if (last !== null && t < last + sep) { t = last + sep; continue; }
+      if (asleep && t >= asleep[1] && t < asleep[1] + wake) { t = asleep[1] + wake; continue; }
+      const left = s.reviewsADay === null ? Infinity : s.reviewsADay - reviews;
+      const waiting = cards.filter((c) => !c.brought && c.due <= t);
+      if (waiting.length === 0 || left <= 0) {
+        const next = Math.min(...cards.filter((c) => !c.brought && c.due > t).map((c) => c.due));
+        if (!Number.isFinite(next) || next >= 24) break;
+        t = next;
+        continue;
+      }
+      const bring = cards.filter((c) => !c.brought && c.due <= t + ahead).sort((a, b) => a.due - b.due).slice(0, Math.min(cpa, left));
+      bring.forEach((c) => { c.brought = true; });
+      reviews += bring.length;
+      marks.push({ at: t / 24, cards: bring.length, reviews });
+      last = t;
+      t += sep;
+    }
+    const waitingForNextDay = cards.filter((c) => !c.brought && c.due < 24).length;
+    switch (id) {
+      case 'separation':
+        callout = marks.length > 1 ? { kind: 'span', from: marks[0].at, to: marks[1].at, label: `${spanLabel(s.separation)} apart` } : null; break;
+      case 'cardsPerAppearance': callout = { kind: 'cards', at: marks[0]?.at ?? S / 24, label: `${cpa} card${cpa === 1 ? '' : 's'}` }; break;
+      case 'reviewsADay': callout = { kind: 'reviews' }; break;
+      case 'lookAhead': callout = { kind: 'span', from: (S + 5) / 24, to: (S + 5 + ahead) / 24, label: `Within ${spanLabel(s.lookAhead)}` }; break;
+      case 'waitAfterWaking': callout = { kind: 'span', from: asleep[1] / 24, to: (asleep[1] + wake) / 24, label: `Wakes, then ${spanLabel(s.waitAfterWaking)}` }; break;
+      default: callout = { ...callout, at: callout.at / 24 };
+    }
+    const whole = id === 'activeHoursStart' || id === 'activeHoursEnd';
+    const moments = [...marks.map((m) => m.at * 24), ...(callout && callout.kind === 'span' ? [callout.from * 24, callout.to * 24] : []),
+      ...(asleep ?? [])];
+    const from = whole || !moments.length ? 0 : Math.max(0, Math.floor(Math.min(...moments)) - 1);
+    const to = whole || !moments.length ? 24 : Math.min(24, Math.max(from + 3, Math.ceil(Math.max(...moments)) + 1));
+    const frame = (t) => {
+      const now = (from + clamp01((t - 0.3) / 6.5) * (to - from)) / 24;
+      const shown = marks.filter((m) => m.at <= now);
+      return { now, shown: shown.length, reviews: shown.length ? shown[shown.length - 1].reviews : 0, showsWaiting: now >= to / 24 };
+    };
+    return {
+      scene: 'day', loop: 8, frame, still: frame(8), bar, marks, waitingForNextDay, callout, view: [from / 24, to / 24],
+      asleep: asleep && [asleep[0] / 24, asleep[1] / 24], limit: s.reviewsADay,
+    };
+  }
+  const SCRIPTS = {
+    meetings: panelScript, videos: panelScript, fullScreenApps: panelScript, waitAfterSuppression: panelScript,
+    activeHoursStart: dayScript, activeHoursEnd: dayScript, separation: dayScript, cardsPerAppearance: dayScript,
+    reviewsADay: dayScript, lookAhead: dayScript, waitAfterWaking: dayScript,
+  };
+  const reducesMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** The panel's scene at `frame`. */
+  function PanelScene({ frame, script }) {
+    const hold = HOLDS[frame.on];
+    return html`<div className="scene">
+      <div className="strip"><i /><i /><i />${Icon.ficha(13)}</div>
+      <div className="below"><div className="card-drop" style=${{ transform: `translateY(${(frame.lowered - 1) * 110}px)` }}>
+        <b>ojalá</b><div className="answers"><span>Forgot</span><span className="kind-of">Kind of</span><span className="got-it">Got it</span></div>
+      </div></div>
+      <div className=${frame.isOn ? 'chip on' : 'chip'}><span>${hold.icon}</span>${frame.isOn ? hold.on : hold.over}</div>
+      ${frame.waitLeft !== null && html`<div className="wait"><span>Waiting ${script.wait}</span><i style=${{ width: `${frame.waitLeft * 100}%` }} /></div>`}
+    </div>`;
+  }
+  /** The day's scene at `frame`. */
+  function DayScene({ frame, script }) {
+    const stretches = [];
+    let at = 0;
+    for (const [a, b] of script.bar.spans) {
+      if (a > at) stretches.push([a - at, false]);
+      stretches.push([b - a, true]);
+      at = b;
+    }
+    if (at < 24) stretches.push([24 - at, false]);
+    const c = script.callout;
+    const [from, to] = script.view;
+    // Where `x`, a time of the day from 0 to 1, falls in the stretch shown; and how wide a span of it is.
+    const pct = (x) => `${((x - from) / (to - from)) * 100}%`;
+    const wide = (x) => `${(x / (to - from)) * 100}%`;
+    const hoursShown = [from, (from + to) / 2, to].map((x) => Math.round(x * 24));
+    return html`<div className="scene day">
+      <div className="callout">${c && c.kind === 'reviews'
+        ? (script.limit === null ? `${frame.reviews} reviews` : `${frame.reviews} of ${script.limit} reviews`) : c && c.label}</div>
+      <div className="track">
+        ${script.asleep && html`<div className="asleep" style=${{ left: pct(script.asleep[0]), width: wide(script.asleep[1] - script.asleep[0]) }}>Asleep</div>`}
+        ${c && c.kind === 'span' && html`<div className="span" style=${{ left: pct(c.from), width: `max(2px, ${wide(c.to - c.from)})` }} />`}
+        ${c && (c.kind === 'hour' || c.kind === 'cards') && html`<div className="pin" style=${{ left: pct(c.at) }} />`}
+        ${script.marks.map((m, i) => html`<div key=${i} className=${i < frame.shown ? 'mark shown' : 'mark'} style=${{ left: pct(m.at) }}><b>${m.cards}</b></div>`)}
+        <div className="dayline"><div style=${{ display: 'flex', width: wide(1), marginLeft: pct(0) }}>${stretches.map(([hours, on], i) => html`<i key=${i} className=${on ? 'on' : ''} style=${{ width: `${(hours / 24) * 100}%` }} />`)}</div></div>
+        <div className="now" style=${{ left: pct(frame.now) }} />
+        ${frame.showsWaiting && script.waitingForNextDay > 0 && html`<div className="next-day">Next day: ${script.waitingForNextDay}</div>`}
+      </div>
+      <div className="hours">${hoursShown.map((h, i) => html`<span key=${i}>${hourLabel((script.bar.day + h) % 24)}</span>`)}</div>
+    </div>`;
+  }
+  /** Setting `id`'s animation on settings `s`, looping, or still with prefers-reduced-motion. */
+  function SettingAnimation({ id, s }) {
+    const script = SCRIPTS[id](id, s);
+    const [t, setT] = useState(0);
+    const still = reducesMotion();
+    useEffect(() => {
+      if (still) return undefined;
+      const start = performance.now();
+      let frame;
+      const tick = (now) => { setT((now - start) / 1000); frame = requestAnimationFrame(tick); };
+      frame = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(frame);
+    }, [still]);
+    const at = still ? script.still : script.frame(t % script.loop);
+    return script.scene === 'panel' ? html`<${PanelScene} frame=${at} script=${script} />` : html`<${DayScene} frame=${at} script=${script} />`;
+  }
+  /** Which ⓘ is open, and where, in Settings' window: one at a time. */
+  const InfoOpen = createContext(null);
+  /** The ⓘ after setting `id`'s name, `name`, whose popover shows its animation over `line`. */
+  function Info({ id, name, line }) {
+    const ctx = useContext(InfoOpen);
+    const open = ctx && ctx.open && ctx.open.id === id;
+    const press = (e) => {
+      e.stopPropagation();
+      if (open) { ctx.setOpen(null); return; }
+      // Where the ⓘ is in the form's content, which the popover scrolls
+      // with, as macOS's stays at its ⓘ.
+      const button = e.currentTarget;
+      const form = button.closest('.form');
+      let x = 0, y = 0, n = button;
+      while (n && n !== form) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      ctx.setOpen({ id, line, x: x + button.offsetWidth / 2, y, height: button.offsetHeight, below: form.scrollHeight });
+    };
+    return html`<button type="button" className="info" aria-label=${`About ${name}`} aria-expanded=${!!open} onClick=${press}>ⓘ</button>`;
+  }
+  /** The open ⓘ's popover, in the form's content, its arrow at the ⓘ: under it, or over it where there's no room below. */
+  function InfoPopover({ open, s }) {
+    const above = open.y + open.height + 240 > open.below;
+    const left = Math.max(8, open.x - 150);
+    const style = above ? { left, top: open.y - 8, transform: 'translateY(-100%)' } : { left, top: open.y + open.height + 8 };
+    return html`<div className=${above ? 'setting-pop above' : 'setting-pop'} style=${style} role="dialog" aria-label=${open.line}
+      onClick=${(e) => e.stopPropagation()}>
+      <i className="arrow" style=${{ left: open.x - left - 7 }} />
+      <${SettingAnimation} id=${open.id} s=${s} />
+      <p>${open.line}</p>
     </div>`;
   }
   const sIcon = (paths) => html`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
@@ -2436,29 +2721,29 @@
     const [from, to] = s.activeHours;
     return html`
       <${Group} title="When Ficha shows up">
-        <${Row} label="Start at" line="The earliest Ficha shows up on its own" from="Appearances"><${Popup} label="Start at" value=${from} onChange=${(v) => app.setSetting('activeHours', [v, to])}
+        <${Row} info="activeHoursStart" label="Start at" line="The earliest Ficha shows up on its own" from="Appearances"><${Popup} label="Start at" value=${from} onChange=${(v) => app.setSetting('activeHours', [v, to])}
           options=${Array.from({ length: 24 }, (_, i) => i).filter((h) => activeHoursOK(h, to)).map((h) => ({ value: h, label: hourLabel(h) }))} /></${Row}>
-        <${Row} label="End at" line="The latest. After it, cards wait for the next day" from="Appearances"><${Popup} label="End at" value=${to} onChange=${(v) => app.setSetting('activeHours', [from, v])}
+        <${Row} info="activeHoursEnd" label="End at" line="The latest. After it, cards wait for the next day" from="Appearances"><${Popup} label="End at" value=${to} onChange=${(v) => app.setSetting('activeHours', [from, v])}
           options=${Array.from({ length: 24 }, (_, i) => i + 1).filter((h) => activeHoursOK(from, h))
             .map((h) => ({ value: h, label: h < from ? `${hourLabel(h)} next day` : hourLabel(h) }))} /></${Row}>
         <${DayBar} app=${app} />
-        <${Row} label="At least this long apart" line="The shortest wait between two appearances" from="Appearances"><${Popup} label="Apart" value=${s.separation} onChange=${set('separation')}
+        <${Row} info="separation" label="At least this long apart" line="The shortest wait between two appearances" from="Appearances"><${Popup} label="Apart" value=${s.separation} onChange=${set('separation')}
           options=${minutes([10, 15, 20, 30, 45, 60, 90, 120, 180, 240])} /></${Row}>
-        <${Row} label="Cards per appearance" line="At most this many each time Ficha shows up" from="Appearances">
+        <${Row} info="cardsPerAppearance" label="Cards per appearance" line="At most this many each time Ficha shows up" from="Appearances">
           <${Popup} label="Cards per appearance" value=${s.cardsPerAppearance} onChange=${set('cardsPerAppearance')}
             options=${Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></${Row}>
-        <${Row} label="Reviews a day, at most" line="Cards you've learned, coming back. Past this, they wait for the next day" from="new"><${Popup} label="Reviews a day, at most" value=${s.reviewsADay}
+        <${Row} info="reviewsADay" label="Reviews a day, at most" line="Cards you've learned, coming back. Past this, they wait for the next day" from="new"><${Popup} label="Reviews a day, at most" value=${s.reviewsADay}
           onChange=${set('reviewsADay')} options=${reviewsADayOptions(s.reviewsADay)} /></${Row}>
-        <${Row} label="Bring along cards due within" line="A card due this soon comes now, so Ficha interrupts you once, not twice" from="Appearances"><${Popup} label="Look-ahead" value=${s.lookAhead} onChange=${set('lookAhead')}
+        <${Row} info="lookAhead" label="Bring along cards due within" line="A card due this soon comes now, so Ficha interrupts you once, not twice" from="Appearances"><${Popup} label="Look-ahead" value=${s.lookAhead} onChange=${set('lookAhead')}
           options=${minutes([0, 5, 10, 15, 20, 30, 45, 60])} /></${Row}>
-        <${Row} label="After the Mac wakes, wait" line="So no card greets you the second you open the Mac" from="Appearances"><${Popup} label="After waking" value=${s.waitAfterWaking} onChange=${set('waitAfterWaking')}
+        <${Row} info="waitAfterWaking" label="After the Mac wakes, wait" line="So no card greets you the second you open the Mac" from="Appearances"><${Popup} label="After waking" value=${s.waitAfterWaking} onChange=${set('waitAfterWaking')}
           options=${minutes([0, 1, 2, 3, 5, 10, 15])} /></${Row}>
       </${Group}>
       <${Group} title="Hold appearances back during">
-        <${Row} label="Meetings" sub="The camera or the microphone in use" from="Appearances"><${Toggle} label="Meetings" on=${hold('meeting')} onChange=${setHold('meeting')} /></${Row}>
-        <${Row} label="Videos" sub="An app keeping the display awake" from="Appearances"><${Toggle} label="Videos" on=${hold('video')} onChange=${setHold('video')} /></${Row}>
-        <${Row} label="Full-screen apps" line="An app that fills the whole screen" from="Appearances"><${Toggle} label="Full-screen apps" on=${hold('fullScreen')} onChange=${setHold('fullScreen')} /></${Row}>
-        <${Row} label="Then wait" line="How long Ficha waits once one of these, or a Focus, ends" from="Appearances"><${Popup} label="Then wait" value=${s.waitAfterSuppression} onChange=${set('waitAfterSuppression')}
+        <${Row} info="meetings" label="Meetings" sub="The camera or the microphone in use" from="Appearances"><${Toggle} label="Meetings" on=${hold('meeting')} onChange=${setHold('meeting')} /></${Row}>
+        <${Row} info="videos" label="Videos" sub="An app keeping the display awake" from="Appearances"><${Toggle} label="Videos" on=${hold('video')} onChange=${setHold('video')} /></${Row}>
+        <${Row} info="fullScreenApps" label="Full-screen apps" line="An app that fills the whole screen" from="Appearances"><${Toggle} label="Full-screen apps" on=${hold('fullScreen')} onChange=${setHold('fullScreen')} /></${Row}>
+        <${Row} info="waitAfterSuppression" label="Then wait" line="How long Ficha waits once one of these, or a Focus, ends" from="Appearances"><${Popup} label="Then wait" value=${s.waitAfterSuppression} onChange=${set('waitAfterSuppression')}
           options=${minutes([0, 1, 2, 3, 5, 10, 15])} /></${Row}>
       </${Group}>`;
   }
@@ -2550,6 +2835,17 @@
     const [tab, setTab] = useState('general');
     const current = TABS.find((t) => t.id === tab);
     const props = { app, state, prefs, setPrefs };
+    // The ⓘ open, one at a time, which a click outside it, Escape or
+    // another tab closes (ADR 0062).
+    const [info, setInfo] = useState(null);
+    useEffect(() => {
+      if (!info) return undefined;
+      const close = () => setInfo(null);
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      document.addEventListener('click', close);
+      document.addEventListener('keydown', onKey);
+      return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onKey); };
+    }, [info]);
     // The tabs are the window's toolbar, which macOS draws at its own size
     // whatever the app's (ADR 0056), so they undo the zoom Window's content
     // takes.
@@ -2557,8 +2853,9 @@
       <div className="settings">
         <div className="toolbar" role="tablist" style=${state.size === 100 ? undefined : { zoom: 100 / state.size }}>
           ${TABS.map((t) => html`<button type="button" key=${t.id} role="tab" aria-selected=${t.id === tab} className="tab"
-            onClick=${() => setTab(t.id)}>${t.icon}<span>${t.name}</span></button>`)}
+            onClick=${() => { setTab(t.id); setInfo(null); }}>${t.icon}<span>${t.name}</span></button>`)}
         </div>
+        <${InfoOpen.Provider} value=${{ open: info, setOpen: setInfo }}>
         <div className="form" role="tabpanel" aria-label=${current.name}>
           ${tab === 'general' && html`<${GeneralTab} ...${props} />`}
           ${tab === 'pace' && html`<${PaceTab} ...${props} />`}
@@ -2566,7 +2863,9 @@
           ${tab === 'panel' && html`<${PanelTab} ...${props} />`}
           ${tab === 'sync' && html`<${SyncTab} ...${props} />`}
           ${tab === 'advanced' && html`<${AdvancedTab} ...${props} />`}
+          ${info && html`<${InfoPopover} open=${info} s=${app.settings} />`}
         </div>
+        </${InfoOpen.Provider}>
       </div>
     </${Window}>`;
   }
