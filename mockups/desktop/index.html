@@ -2762,7 +2762,7 @@
       learningSteps: Array(settings.learningSteps.length + 2).fill(G),
       relearningSteps: [...Array(settings.learningSteps.length + 2).fill(G), A, ...Array(settings.relearningSteps.length + 1).fill(G)],
       desiredRetention: Array(settings.learningSteps.length + 4).fill(G),
-      longestInterval: Array(settings.learningSteps.length + 13).fill(G),
+      longestInterval: Array(settings.learningSteps.length + (longest >= 36500 ? 7 : 13)).fill(G),
     }[id] ?? (() => {
       const lapses = after ?? 4;
       const r = Array(settings.learningSteps.length + 1).fill(G);
@@ -2783,9 +2783,10 @@
       });
     };
     let hops = play(settings);
-    // Longest interval's Got its stop once two in a row come back at the limit, as the app's do, or at twelve.
+    // Longest interval's Got its stop once two in a row come back at the limit, as the app's do, or at twelve; at No
+    // limit, six that grow.
     const atLimit = (h) => h.span >= longest * E.DAY;
-    if (id === 'longestInterval') {
+    if (id === 'longestInterval' && longest < 36500) {
       const end = hops.findIndex((h, i) => i > 0 && atLimit(h) && atLimit(hops[i - 1]));
       if (end >= 0) hops = hops.slice(0, end + 1);
     }
@@ -2793,7 +2794,7 @@
     const compared = id === 'desiredRetention' ? play({ ...settings, retention: other }) : null;
     const frame = (t) => ({ shown: hops.filter((_, i) => (i + 0.5) / hops.length <= clamp01((t - 0.3) / 6.5)).length });
     return { scene: 'card', loop: 8, frame, still: frame(8), hops, compared, other, retention: v.scheduler.retention,
-      longest: id === 'longestInterval' && atLimit(hops[hops.length - 1]) ? longest * E.DAY : null, id, after };
+      longest: id === 'longestInterval' && longest < 36500 && atLimit(hops[hops.length - 1]) ? longest * E.DAY : null, id, after };
   }
   /** The backups' script, with values `v`: saves landing a period apart, the pile keeping the last few. */
   function backupsScript(id, v) {

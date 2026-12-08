@@ -81,8 +81,8 @@ public struct SettingsCardScene: Sendable {
     public let compared: [Hop]
     /// That other retention, or nil.
     public let comparedRetention: Double?
-    /// For Longest interval, the limit, once the hops reach it; nil while
-    /// it's past them, as No limit is, and for the others.
+    /// For Longest interval, the limit the hops reach; nil at No limit, and
+    /// for the others.
     public let longest: Duration?
     /// For the offer to flag, the lapses it comes at, or nil while it's
     /// off; nil for the others.
@@ -100,6 +100,9 @@ public struct SettingsCardScene: Sendable {
     /// The most Got its Longest interval plays after the card graduates,
     /// looking for its limit: our own, as many as the scene has room for.
     private static let mostGotIts = 12
+    /// How many Got its it plays at No limit, where the intervals just grow:
+    /// our own, short of the scheduler's own cap of 100 years.
+    private static let gotItsAtNoLimit = 6
 
     /// The scene for `script` with `settings` as they are; or throws when
     /// the scheduler can't work out the card's intervals.
@@ -138,7 +141,10 @@ public struct SettingsCardScene: Sendable {
             compared = []
         }
         let limit = Duration.seconds(Int64(scheduler.longestIntervalInDays) * 86_400)
-        longest = script == .longestInterval && (hops.last?.span ?? .zero) >= limit ? limit : nil
+        let reaches =
+            scheduler.longestIntervalInDays < Scheduler.longestIntervalsInDays.upperBound
+            && (hops.last?.span ?? .zero) >= limit
+        longest = script == .longestInterval && reaches ? limit : nil
         flagsAfter = [.offerToFlag, .forgottenOftenAfter].contains(script) ? settings.forgottenOftenAfter : nil
         // A placeholder, until the frame it stands for is worked out.
         stillFrame = Frame(shown: 0)
@@ -147,10 +153,14 @@ public struct SettingsCardScene: Sendable {
 
     /// Longest interval's answers: `graduates`, then Got its until two in a
     /// row come back at the limit, as the scheduler gives them, or the most
-    /// the scene plays, when the limit is past them.
+    /// the scene plays, when the limit is past them; at No limit, a few
+    /// Got its that grow.
     private static func upToTheLongest(
         after graduates: [Rating], scheduler: Scheduler
     ) throws(SchedulingError) -> [Rating] {
+        if scheduler.longestIntervalInDays == Scheduler.longestIntervalsInDays.upperBound {
+            return graduates + Array(repeating: Rating.good, count: gotItsAtNoLimit)
+        }
         let limit = Duration.seconds(Int64(scheduler.longestIntervalInDays) * 86_400)
         for gotIts in 2...mostGotIts {
             let ratings = graduates + Array(repeating: Rating.good, count: gotIts)
