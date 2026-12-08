@@ -269,9 +269,12 @@ struct StatisticsDoorTests {
     @Test(
         "one of Ficha's decks the user hasn't added has no path and no bar's button to press",
         .bug(id: 698), .bug(id: 699))
-    func fichasDeckHasNoBar() throws {
+    func fichasDeckHasNoBar() async throws {
         try makeDecks()
+        let words = try fichaDeckFileInTheRepo(of: .palabrasLindas)
+        let file = try await engine.readFichaDeck(.palabrasLindas, at: words)
         var window = openWindow()
+        window.offerFichaDecks([.palabrasLindas: .success(file)])
         window.choose(.fichaDeck(.palabrasLindas))
 
         window.pressBarButton()
