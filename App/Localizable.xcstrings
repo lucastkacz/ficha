@@ -327,7 +327,7 @@
       }
     },
     "%lld cards" : {
-      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.\nA setting's animation, in Settings' ⓘ of Cards per appearance: the cards one appearance brings at most, like “5 cards”.",
+      "comment" : "A setting's animation, in Settings' ⓘ of Cards per appearance: the cards one appearance brings at most, like “5 cards”.\nOn the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -887,7 +887,7 @@
       }
     },
     "%lld reviews" : {
-      "comment" : "For VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.\nA setting's animation, in Settings' ⓘ of Reviews a day, with no limit: the reviews the day had so far, like “12 reviews”.",
+      "comment" : "A setting's animation, in Settings' ⓘ of Reviews a day, with no limit: the reviews the day had so far, like “12 reviews”.\nFor VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.",
       "localizations" : {
         "en" : {
           "variations" : {
