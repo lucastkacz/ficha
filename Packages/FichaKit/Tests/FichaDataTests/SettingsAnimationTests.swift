@@ -123,7 +123,69 @@ struct SettingsAnimationTests {
         #expect(SettingsRow.meetings.hasInfoAfterItsName)
         #expect(SettingsRow.activeHoursStart.hasInfoAfterItsName)
         #expect(!SettingsRow.fichasDay.hasInfoAfterItsName)
-        #expect(!SettingsRow.startAtLogin.hasInfoAfterItsName)
         #expect(!SettingsRow.pace.hasInfoAfterItsName)
+    }
+
+    @Test(
+        "General's, Pace's and Panel's eight settings name their animations, and How fast?'s and Up next's ⓘ sit on their headings",
+        .bug(id: 709))
+    func generalPaceAndPanel() {
+        let animations: [SettingsRow: SettingAnimation] = [
+            .startAtLogin: .panelBehavior(.startAtLogin), .dueCountInMenuBar: .panelBehavior(.dueCount),
+            .size: .panelBehavior(.size), .takeTheKeyboard: .panelBehavior(.takeTheKeyboard),
+            .idleBeforeTakingTheKeyboard: .panelBehavior(.idleFor),
+            .closeWhenUntouched: .panelBehavior(.closeWhenUntouched), .pace: .newCards(.howFast),
+            .queue: .newCards(.upNext),
+        ]
+
+        for (row, animation) in animations {
+            #expect(row.animation == .animation(animation), "\(row)")
+        }
+        #expect(SettingsRow.startAtLogin.hasInfoAfterItsName)
+        #expect(SettingsRow.size.hasInfoAfterItsName)
+        #expect(SettingsRow.pace.hasInfoOnItsSectionsHeading)
+        #expect(SettingsRow.queue.hasInfoOnItsSectionsHeading)
+        #expect(!SettingsRow.startAtLogin.hasInfoOnItsSectionsHeading)
+    }
+
+    @Test(
+        "Advanced's nine settings name their animations, and the learning and relearning steps' ⓘ sit on their headings",
+        .bug(id: 710))
+    func advanced() {
+        let animations: [SettingsRow: SettingAnimation] = [
+            .learningSteps: .card(.learningSteps), .relearningSteps: .card(.relearningSteps),
+            .desiredRetention: .card(.desiredRetention), .longestInterval: .card(.longestInterval),
+            .offerToFlag: .card(.offerToFlag), .forgottenOftenAfter: .card(.forgottenOftenAfter),
+            .nextDayStartsAt: .day(.nextDayStartsAt), .backupFrequency: .backups(.backUp),
+            .backupsKept: .backups(.backupsToKeep),
+        ]
+
+        for (row, animation) in animations {
+            #expect(row.animation == .animation(animation), "\(row)")
+        }
+        #expect(SettingsRow.learningSteps.hasInfoOnItsSectionsHeading)
+        #expect(SettingsRow.relearningSteps.hasInfoOnItsSectionsHeading)
+        #expect(SettingsRow.desiredRetention.hasInfoAfterItsName)
+        #expect(SettingsRow.backupsKept.hasInfoAfterItsName)
+        #expect(SettingsRow.backupsFolder.animation == .holdsNoSetting)
+        #expect(SettingsRow.lastBackup.animation == .holdsNoSetting)
+        #expect(SettingsRow.copies.animation == .holdsNoSetting)
+    }
+
+    @Test(
+        "Sync's three settings name iCloud's animations, and every row that holds a setting has its animation",
+        .bug(id: 711))
+    func syncAndEveryRow() {
+        #expect(SettingsRow.syncWithICloud.animation == .animation(.iCloud(.syncWithICloud)))
+        #expect(SettingsRow.cardsToSync.animation == .animation(.iCloud(.cardsToSync)))
+        #expect(SettingsRow.decksToSync.animation == .animation(.iCloud(.decksToSync)))
+        #expect(SettingsRow.decksToSync.hasInfoOnItsSectionsHeading)
+        for row in SettingsRow.allCases where !Self.holdNoSetting.contains(row) {
+            guard case .animation = row.animation else {
+                Issue.record("\(row) has no animation")
+                continue
+            }
+            #expect(row.hasInfoAfterItsName || row.hasInfoOnItsSectionsHeading, "\(row)")
+        }
     }
 }
