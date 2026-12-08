@@ -155,13 +155,7 @@ private struct SettingsSectionView: View {
             Section {
                 rows
             } footer: {
-                Text(
-                    "Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back.",
-                    comment: """
-                        Under the Size row of Settings, which sets the app's one size: what it grows, and the keys \
-                        that change it from any of the app's windows. ⌘+, ⌘− and ⌘0 stay as they are.
-                        """
-                )
+                SettingsSection.size.explainingText
             }
         case .general, .about, .diagnostics:
             Section {
@@ -177,16 +171,12 @@ private struct SettingsSectionView: View {
                         name: Text(
                             "How fast?",
                             comment: "A heading of Settings' Pace tab, over the paces: how fast new cards come."))
-                    Text(
-                        "One pace for all your decks. You'll see this same choice when you add a deck.",
-                        comment: """
-                            Settings, under How fast?, in the Pace tab, over the paces: the pace is the same for every \
-                            deck, and How fast? asks it again as a deck with cards comes in.
-                            """
-                    )
-                    .scaledFont(.callout, weight: .regular)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    if let line = SettingsSection.howFast.explainingText {
+                        line
+                            .scaledFont(.callout, weight: .regular)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } footer: {
                 HowFastFooter(pace: model.pace)
@@ -201,12 +191,7 @@ private struct SettingsSectionView: View {
                         "Up next",
                         comment: "A heading of Settings' Pace tab, over the queue of decks new cards come from."))
             } footer: {
-                Text(
-                    """
-                    New cards come from the first deck until you've met them all, then from the next. Cards you've \
-                    met keep coming from every deck.
-                    """,
-                    comment: "Settings, under Up next, in the Pace tab: below the queue of decks.")
+                SettingsSection.upNext.explainingText
             }
         case .whenFichaShowsUp:
             Section {
@@ -263,9 +248,7 @@ private struct SettingsSectionView: View {
                     name: Text(
                         "Learning steps", comment: "Settings, under Advanced: the header of the learning steps."))
             } footer: {
-                Text(
-                    "A new card waits each step in turn before it graduates. With none, its first review graduates it.",
-                    comment: "Settings, under Advanced: below the learning steps.")
+                SettingsSection.learningSteps.explainingText
             }
         case .relearningSteps:
             Section {
@@ -276,12 +259,7 @@ private struct SettingsSectionView: View {
                     name: Text(
                         "Relearning steps", comment: "Settings, under Advanced: the header of the relearning steps."))
             } footer: {
-                Text(
-                    """
-                    A card you forget waits each step in turn before it graduates again. With none, it gets FSRS's \
-                    interval at once.
-                    """,
-                    comment: "Settings, under Advanced: below the relearning steps; a card forgotten is a lapse.")
+                SettingsSection.relearningSteps.explainingText
             }
         case .retention:
             Section {
@@ -315,16 +293,7 @@ private struct SettingsSectionView: View {
             Section {
                 rows
             } footer: {
-                Text(
-                    """
-                    Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front \
-                    or back last changed. If you don't flag it, the panel offers again after half as many more.
-                    """,
-                    comment: """
-                        Settings, under Advanced: below the offer to flag a card forgotten often, which counts \
-                        Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key \
-                        1.
-                        """)
+                SettingsSection.forgottenOften.explainingText
             }
         case .backups:
             Section {
@@ -510,11 +479,17 @@ private struct StartAtLoginRow: View {
                     Button("Open Login Items", action: StartAtLogin.openLoginItems)
                 }
             } else {
-                Toggle(isOn: .constant(false)) {
-                    Text("Start at login")
+                // The switch alone is off, so its ⓘ still opens: it shows
+                // the app not opened at login, as Ficha Dev never is, and all
+                // 31 rows have theirs here too.
+                LabeledContent {
+                    Toggle(isOn: .constant(false)) { Text("Start at login") }
+                        .labelsHidden()
+                        .disabled(true)
+                } label: {
+                    SettingName(row: .startAtLogin, model: model, name: Text("Start at login"))
                     Text("\(AppVariant.current.name) never does, so it doesn't get in the real Ficha's way.")
                 }
-                .disabled(true)
             }
         }
         // Lucas may change it in System Settings meanwhile, even before he

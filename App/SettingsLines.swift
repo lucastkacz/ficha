@@ -174,15 +174,73 @@ extension SettingsRow {
 
 extension SettingsPopoverLine {
     /// The words an ⓘ's popover shows under the setting's animation (ADR
-    /// 0062): the line under its name, or its own. A section's footer waits
-    /// for the animations of the settings it explains, Pace's and
-    /// Advanced's, which #709 and #710 build with their words, so none shows
-    /// until then.
+    /// 0062): the line under its name, its own, or its section's footer.
     var text: Text? {
         switch self {
         case .line(let line): line.text
         case .itsOwnLine(let row): row.ownLineText
-        case .sectionsFooter: nil
+        case .sectionsFooter(let section): section.explainingText
+        }
+    }
+}
+
+extension SettingsSection {
+    /// The words that explain the settings the section's footer says, for
+    /// its footer and for their ⓘ's popover (ADR 0062, #709, #710): the
+    /// footer's own, or, for How fast?, whose footer is a date that changes
+    /// with the queue, the line under its heading, which says what a pace
+    /// is; nil for a section whose settings each have a line of their own.
+    var explainingText: Text? {
+        switch self {
+        case .size:
+            Text(
+                "Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back.",
+                comment: """
+                    Under the Size row of Settings, which sets the app's one size: what it grows, and the keys \
+                    that change it from any of the app's windows. ⌘+, ⌘− and ⌘0 stay as they are.
+                    """
+            )
+        case .howFast:
+            Text(
+                "One pace for all your decks. You'll see this same choice when you add a deck.",
+                comment: """
+                    Settings, under How fast?, in the Pace tab, over the paces: the pace is the same for every \
+                    deck, and How fast? asks it again as a deck with cards comes in.
+                    """
+            )
+        case .upNext:
+            Text(
+                """
+                New cards come from the first deck until you've met them all, then from the next. Cards you've \
+                met keep coming from every deck.
+                """,
+                comment: "Settings, under Up next, in the Pace tab: below the queue of decks.")
+        case .learningSteps:
+            Text(
+                "A new card waits each step in turn before it graduates. With none, its first review graduates it.",
+                comment: "Settings, under Advanced: below the learning steps.")
+        case .relearningSteps:
+            Text(
+                """
+                A card you forget waits each step in turn before it graduates again. With none, it gets FSRS's \
+                interval at once.
+                """,
+                comment: "Settings, under Advanced: below the relearning steps; a card forgotten is a lapse.")
+        case .forgottenOften:
+            Text(
+                """
+                Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front \
+                or back last changed. If you don't flag it, the panel offers again after half as many more.
+                """,
+                comment: """
+                    Settings, under Advanced: below the offer to flag a card forgotten often, which counts \
+                    Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key \
+                    1.
+                    """)
+        case .decksToSync: SyncSection.decksFooter
+        case .general, .about, .whenFichaShowsUp, .holdAppearancesBack, .reviewPanel, .sync, .retention, .nextDay,
+            .backups, .copies, .diagnostics:
+            nil
         }
     }
 }

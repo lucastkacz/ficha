@@ -25,7 +25,7 @@ enum SyncSection {
     }
 
     /// What the tab says under the list of decks.
-    static var decksFooter: some View {
+    static var decksFooter: Text {
         Text(
             """
             Only the cards in a ticked deck go up to iCloud, with their images and sounds. Unticking a deck \
