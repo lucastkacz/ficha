@@ -88,7 +88,8 @@ struct PanelBehaviorSceneView: View {
                         Image(systemName: "keyboard")
                             .scaledFont(size: 11)
                             .foregroundStyle(Color.accentColor)
-                            .offset(y: length(-4))
+                            // Under the panel, clear of its buttons.
+                            .offset(y: length(14))
                     }
                 }
                 .padding(.top, length(8))
@@ -546,13 +547,13 @@ struct CardSceneView: View {
 
 /// The backups' scene at `frame`: a pile of backups, each a small sheet
 /// with its number, the newest on top, as many as the pile keeps, at most
-/// six drawn, with the one going sliding off it faint.
+/// eight drawn, with the one going sliding off it faint.
 struct BackupsSceneView: View {
     let scene: SettingsBackupsScene
     let frame: SettingsBackupsScene.Frame
     @Environment(\.appSize) private var appSize
     /// How many sheets the pile draws at most.
-    private static let drawn = 6
+    private static let drawn = 8
 
     private func length(_ written: CGFloat) -> CGFloat {
         CGFloat(appSize.scaled(written))
@@ -566,7 +567,7 @@ struct BackupsSceneView: View {
             ZStack(alignment: .bottom) {
                 ForEach(Array(frame.pile.prefix(Self.drawn).enumerated().reversed()), id: \.element) { place, number in
                     sheet(number)
-                        .offset(y: length(CGFloat(-place) * 12))
+                        .offset(y: length(CGFloat(-place) * 13))
                 }
                 if let going = frame.going {
                     sheet(going)
@@ -574,7 +575,7 @@ struct BackupsSceneView: View {
                         .offset(x: length(70))
                 }
             }
-            .frame(width: length(240), height: length(120), alignment: .bottom)
+            .frame(width: length(240), height: length(128), alignment: .bottom)
             .offset(x: length(20), y: length(48))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -589,7 +590,10 @@ struct BackupsSceneView: View {
         }
         .scaledFont(size: 11, weight: .medium)
         .foregroundStyle(WelcomeAnimationView.ink)
-        .frame(width: length(110), height: length(26))
+        // At the sheet's top, so a sheet under a newer one still shows its
+        // number in the strip that peeks out.
+        .padding(.top, length(2))
+        .frame(width: length(110), height: length(26), alignment: .top)
         .background(Color.white, in: .rect(cornerRadius: length(5)))
         .shadow(color: Color.black.opacity(0.3), radius: length(3), y: length(2))
     }

@@ -484,6 +484,7 @@ private struct StartAtLoginRow: View {
                 // 31 rows have theirs here too.
                 LabeledContent {
                     Toggle(isOn: .constant(false)) { Text("Start at login") }
+                        .toggleStyle(.switch)
                         .labelsHidden()
                         .disabled(true)
                 } label: {
