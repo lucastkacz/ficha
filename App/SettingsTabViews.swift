@@ -172,9 +172,11 @@ private struct SettingsSectionView: View {
                 rows
             } header: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(
-                        "How fast?",
-                        comment: "A heading of Settings' Pace tab, over the paces: how fast new cards come.")
+                    SettingHeading(
+                        row: .pace, model: model,
+                        name: Text(
+                            "How fast?",
+                            comment: "A heading of Settings' Pace tab, over the paces: how fast new cards come."))
                     Text(
                         "One pace for all your decks. You'll see this same choice when you add a deck.",
                         comment: """
@@ -193,9 +195,11 @@ private struct SettingsSectionView: View {
             Section {
                 rows
             } header: {
-                Text(
-                    "Up next",
-                    comment: "A heading of Settings' Pace tab, over the queue of decks new cards come from.")
+                SettingHeading(
+                    row: .queue, model: model,
+                    name: Text(
+                        "Up next",
+                        comment: "A heading of Settings' Pace tab, over the queue of decks new cards come from."))
             } footer: {
                 Text(
                     """
@@ -245,7 +249,7 @@ private struct SettingsSectionView: View {
                 Section {
                     rows
                 } header: {
-                    SyncSection.decksHeader
+                    SettingHeading(row: .decksToSync, model: model, name: SyncSection.decksHeader)
                 } footer: {
                     SyncSection.decksFooter
                 }
@@ -254,7 +258,10 @@ private struct SettingsSectionView: View {
             Section {
                 rows
             } header: {
-                Text("Learning steps", comment: "Settings, under Advanced: the header of the learning steps.")
+                SettingHeading(
+                    row: .learningSteps, model: model,
+                    name: Text(
+                        "Learning steps", comment: "Settings, under Advanced: the header of the learning steps."))
             } footer: {
                 Text(
                     "A new card waits each step in turn before it graduates. With none, its first review graduates it.",
@@ -264,7 +271,10 @@ private struct SettingsSectionView: View {
             Section {
                 rows
             } header: {
-                Text("Relearning steps", comment: "Settings, under Advanced: the header of the relearning steps.")
+                SettingHeading(
+                    row: .relearningSteps, model: model,
+                    name: Text(
+                        "Relearning steps", comment: "Settings, under Advanced: the header of the relearning steps."))
             } footer: {
                 Text(
                     """
@@ -366,12 +376,16 @@ private struct SettingsRowView: View {
     private func content(line: Text?) -> some View {
         switch row {
         case .startAtLogin:
-            StartAtLoginRow(line: line)
+            StartAtLoginRow(model: model, line: line)
         case .dueCountInMenuBar:
             Toggle(isOn: $model.showsDueCount) {
-                Text(
-                    "Show how many cards are due in the menu bar",
-                    comment: "Settings, in General: whether the menu bar shows how many cards are due beside the icon.")
+                SettingName(
+                    row: .dueCountInMenuBar, model: model,
+                    name: Text(
+                        "Show how many cards are due in the menu bar",
+                        comment: """
+                            Settings, in General: whether the menu bar shows how many cards are due beside the icon.
+                            """))
                 line
             }
         case .size:
@@ -413,11 +427,11 @@ private struct SettingsRowView: View {
         case .relearningSteps:
             StepsSettings(list: .relearning, scheduler: $model.settings.scheduler)
         case .desiredRetention:
-            DesiredRetentionRow(scheduler: $model.settings.scheduler, line: line)
+            DesiredRetentionRow(model: model, scheduler: $model.settings.scheduler, line: line)
         case .longestInterval:
-            LongestIntervalRow(scheduler: $model.settings.scheduler, line: line)
+            LongestIntervalRow(model: model, scheduler: $model.settings.scheduler, line: line)
         case .nextDayStartsAt:
-            NextDayStartsAtRow(dayStartsAtHour: $model.settings.dayStartsAtHour, line: line)
+            NextDayStartsAtRow(model: model, dayStartsAtHour: $model.settings.dayStartsAtHour, line: line)
         case .offerToFlag: ForgottenOftenRow(setting: .offerToFlag, model: model)
         case .forgottenOftenAfter: ForgottenOftenRow(setting: .forgottenOftenAfter, model: model)
         case .backupsFolder:
@@ -440,19 +454,19 @@ private struct SettingsRowView: View {
     /// so this is what says the size can change, and the footer which keys
     /// change it.
     private var size: some View {
-        Picker(
-            String(
-                localized: "Size",
-                comment: """
-                    A row of Settings, in General, that picks the app's one size, from 80% to 200%: its text, rows \
-                    and cards in every window.
-                    """
-            ),
-            selection: Binding(get: { model.appSize.size }, set: { model.appSize.choose($0) })
-        ) {
+        Picker(selection: Binding(get: { model.appSize.size }, set: { model.appSize.choose($0) })) {
             ForEach(CardSize.steps, id: \.percent) { size in
                 Text(size.percent.formatted(.percent)).tag(size)
             }
+        } label: {
+            SettingName(
+                row: .size, model: model,
+                name: Text(
+                    "Size",
+                    comment: """
+                        A row of Settings, in General, that picks the app's one size, from 80% to 200%: its text, \
+                        rows and cards in every window.
+                        """))
         }
     }
 
@@ -475,6 +489,7 @@ private struct SettingsRowView: View {
 /// Whether the app starts at login, which only the real Ficha does, with
 /// what the system says when it waits for Lucas's OK in System Settings.
 private struct StartAtLoginRow: View {
+    let model: AppModel
     /// What it does, under its name.
     let line: Text?
     /// Whether the system starts the app at login, as it said last.
@@ -484,7 +499,7 @@ private struct StartAtLoginRow: View {
         Group {
             if StartAtLogin.isAvailable {
                 Toggle(isOn: Binding(get: { startAtLogin.startsAtLogin }, set: { turnStartAtLogin(on: $0) })) {
-                    Text("Start at login")
+                    SettingName(row: .startAtLogin, model: model, name: Text("Start at login"))
                     line
                     if startAtLogin == .requiresApproval {
                         Text("Allow it in System Settings, in Login Items.")
@@ -1070,6 +1085,7 @@ private struct DayBar: View {
 /// Ficha's day starts at, which syncs, as the settings that decide a card's
 /// progress do.
 private struct NextDayStartsAtRow: View {
+    let model: AppModel
     @Binding var dayStartsAtHour: Int
     /// What it does, under its name.
     let line: Text?
@@ -1080,11 +1096,13 @@ private struct NextDayStartsAtRow: View {
                 Text(hourOfDay(hour)).tag(hour)
             }
         } label: {
-            Text(
-                "Next day starts at",
-                comment: """
-                    Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock.
-                    """)
+            SettingName(
+                row: .nextDayStartsAt, model: model,
+                name: Text(
+                    "Next day starts at",
+                    comment: """
+                        Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock.
+                        """))
             line
         }
     }
@@ -1118,24 +1136,28 @@ private struct ReviewPanelRow: View {
                 Text("Always", comment: "Settings: the review panel takes the keyboard as it shows up.")
                     .tag(FocusMode.always)
             } label: {
-                Text(
-                    "Take the keyboard",
-                    comment: """
-                        Settings, in the Panel tab: when the review panel takes the keyboard as it shows up on its \
-                        own.
-                        """)
+                SettingName(
+                    row: .takeTheKeyboard, model: model,
+                    name: Text(
+                        "Take the keyboard",
+                        comment: """
+                            Settings, in the Panel tab: when the review panel takes the keyboard as it shows up on \
+                            its own.
+                            """))
                 line
             }
         case .idleBeforeTakingTheKeyboard:
             Picker(selection: $model.settings.idleBeforeTakingKeyboard) {
                 spans(idleTimes, including: model.settings.idleBeforeTakingKeyboard, in: [.seconds])
             } label: {
-                Text(
-                    "Idle for",
-                    comment: """
-                        Settings, in the Panel tab: how long Lucas must be idle before the review panel takes the \
-                        keyboard, in the "Once you're idle" focus mode.
-                        """)
+                SettingName(
+                    row: .idleBeforeTakingTheKeyboard, model: model,
+                    name: Text(
+                        "Idle for",
+                        comment: """
+                            Settings, in the Panel tab: how long Lucas must be idle before the review panel takes \
+                            the keyboard, in the "Once you're idle" focus mode.
+                            """))
                 line
             }
             .disabled(model.settings.focusMode != .onceIdle)
@@ -1143,12 +1165,14 @@ private struct ReviewPanelRow: View {
             Picker(selection: $model.settings.autoClose) {
                 spans(autoCloses, including: model.settings.autoClose)
             } label: {
-                Text(
-                    "Close it when untouched for",
-                    comment: """
-                        Settings, in the Panel tab: how long the review panel stays open untouched before it closes \
-                        on its own.
-                        """)
+                SettingName(
+                    row: .closeWhenUntouched, model: model,
+                    name: Text(
+                        "Close it when untouched for",
+                        comment: """
+                            Settings, in the Panel tab: how long the review panel stays open untouched before it \
+                            closes on its own.
+                            """))
                 line
             }
         }
@@ -1173,11 +1197,13 @@ private struct ForgottenOftenRow: View {
         switch setting {
         case .offerToFlag:
             Toggle(isOn: offersToFlag) {
-                Text(
-                    "Offer to flag a card you forget often",
-                    comment:
-                        "Settings, under Advanced: whether the review panel offers to flag a card the user keeps answering “Forgot”, Anki's Again, to while it's out of its learning and relearning steps, so it gets fixed."
-                )
+                SettingName(
+                    row: .offerToFlag, model: model,
+                    name: Text(
+                        "Offer to flag a card you forget often",
+                        comment:
+                            "Settings, under Advanced: whether the review panel offers to flag a card the user keeps answering “Forgot”, Anki's Again, to while it's out of its learning and relearning steps, so it gets fixed."
+                    ))
                 Text(
                     "So it gets fixed. Ficha never flags a card on its own.",
                     comment: "Settings, under Advanced: below the offer to flag a card forgotten often.")
@@ -1186,11 +1212,13 @@ private struct ForgottenOftenRow: View {
             // While the offer is on.
             if let number = Binding($model.settings.forgottenOftenAfter) {
                 Stepper(value: number, in: 4...20) {
-                    Text(
-                        "After forgetting it \(number.wrappedValue) times",
-                        comment:
-                            "Settings, under Advanced: how many “Forgot” answers, Anki's Again, to one of a card's ways while it was out of its learning and relearning steps, Anki's lapses, since its front or back last changed, bring the offer to flag it."
-                    )
+                    SettingName(
+                        row: .forgottenOftenAfter, model: model,
+                        name: Text(
+                            "After forgetting it \(number.wrappedValue) times",
+                            comment:
+                                "Settings, under Advanced: how many “Forgot” answers, Anki's Again, to one of a card's ways while it was out of its learning and relearning steps, Anki's lapses, since its front or back last changed, bring the offer to flag it."
+                        ))
                 }
             }
         }
@@ -1216,6 +1244,7 @@ extension FocusedValues {
 /// Advanced's desired retention, which Settings steps a percent at a time,
 /// within what the scheduler takes, as `Scheduler`'s changes decide.
 private struct DesiredRetentionRow: View {
+    let model: AppModel
     @Binding var scheduler: Scheduler
     /// What it does, under its name, above its range.
     let line: Text?
@@ -1232,7 +1261,7 @@ private struct DesiredRetentionRow: View {
                 .accessibilityValue(Text(scheduler.desiredRetention, format: .percent))
             }
         } label: {
-            name
+            SettingName(row: .desiredRetention, model: model, name: name)
             line
             Text(
                 "From \(Scheduler.desiredRetentions.lowerBound, format: .percent) to \(Scheduler.desiredRetentions.upperBound, format: .percent)",
@@ -1270,6 +1299,7 @@ private let noLimit = String(
 /// most, 36,500 days, the field says No limit, as `LongestIntervalFormat`
 /// writes and reads it (#604).
 private struct LongestIntervalRow: View {
+    let model: AppModel
     @Binding var scheduler: Scheduler
     /// What it does, under its name, above its unit.
     let line: Text?
@@ -1292,7 +1322,7 @@ private struct LongestIntervalRow: View {
                 .labelsHidden()
             }
         } label: {
-            name
+            SettingName(row: .longestInterval, model: model, name: name)
             line
             Text(
                 "In days, or no limit",

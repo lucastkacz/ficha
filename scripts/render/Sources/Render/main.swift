@@ -669,6 +669,26 @@ enum AnimatedSetting: String, CaseIterable {
     case reviewsADay = "reviews-a-day"
     case bringAlong = "bring-along"
     case afterWaking = "after-waking"
+    case startAtLogin = "start-at-login"
+    case dueCount = "due-count"
+    case size
+    case howFast = "how-fast"
+    case upNext = "up-next"
+    case takeTheKeyboard = "take-the-keyboard"
+    case idleFor = "idle-for"
+    case closeWhenUntouched = "close-when-untouched"
+    case learningSteps = "learning-steps"
+    case relearningSteps = "relearning-steps"
+    case desiredRetention = "desired-retention"
+    case longestInterval = "longest-interval"
+    case nextDayStartsAt = "next-day-starts-at"
+    case offerToFlag = "offer-to-flag"
+    case forgottenOftenAfter = "forgotten-often-after"
+    case backUp = "back-up"
+    case backupsToKeep = "backups-to-keep"
+    case syncWithICloud = "sync-with-icloud"
+    case cardsToSync = "cards-to-sync"
+    case decksToSync = "decks-to-sync"
 
     /// Its row of Settings.
     var row: SettingsRow {
@@ -684,6 +704,26 @@ enum AnimatedSetting: String, CaseIterable {
         case .reviewsADay: .reviewsADay
         case .bringAlong: .lookAhead
         case .afterWaking: .waitAfterWaking
+        case .startAtLogin: .startAtLogin
+        case .dueCount: .dueCountInMenuBar
+        case .size: .size
+        case .howFast: .pace
+        case .upNext: .queue
+        case .takeTheKeyboard: .takeTheKeyboard
+        case .idleFor: .idleBeforeTakingTheKeyboard
+        case .closeWhenUntouched: .closeWhenUntouched
+        case .learningSteps: .learningSteps
+        case .relearningSteps: .relearningSteps
+        case .desiredRetention: .desiredRetention
+        case .longestInterval: .longestInterval
+        case .nextDayStartsAt: .nextDayStartsAt
+        case .offerToFlag: .offerToFlag
+        case .forgottenOftenAfter: .forgottenOftenAfter
+        case .backUp: .backupFrequency
+        case .backupsToKeep: .backupsKept
+        case .syncWithICloud: .syncWithICloud
+        case .cardsToSync: .cardsToSync
+        case .decksToSync: .decksToSync
         }
     }
 }
@@ -2662,9 +2702,15 @@ func window(
             throw RenderError(description: "\(name.rawValue) needs --setting.\n\(usage)")
         }
         let motion: WelcomeAnimation.Motion = name == .settingAnimation ? .frozen(at: frame ?? 1.5) : .still
+        // A new install's values, with the sample's review settings and the
+        // size `--size` asks for, so a picture doesn't hang on this Mac's
+        // login items or iCloud.
+        var values = SettingValues.defaults
+        values.review = model.settings
+        values.size = model.size
         let window = AppWindow(
             title: "Setting's animation",
-            content: SettingPopover(row: setting.row, settings: model.settings, motion: motion)
+            content: SettingPopover(row: setting.row, values: values, motion: motion)
                 .sizedAsTheApp(model.size))
         if let content = window.contentView {
             window.setContentSize(content.fittingSize)
