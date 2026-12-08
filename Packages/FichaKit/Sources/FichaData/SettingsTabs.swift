@@ -290,6 +290,9 @@ public enum SettingAnimation: Sendable, Hashable {
     /// The panel's scene: the strip like the menu bar, with Ficha's icon,
     /// and the review panel dropping from under it.
     case panel(PanelScript)
+    /// The day's scene: a line of Ficha's day, with the active hours on it
+    /// and appearances as marks, each with its cards.
+    case day(DayScript)
 }
 
 /// Whether a row of Settings has an animation, which an ⓘ opens.
