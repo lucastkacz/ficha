@@ -108,8 +108,10 @@ public struct SettingsPanelScene: Sendable {
         let cards = CardsInReviews(
             [(id: 1, standing: .inReviews, decks: ["Deck"], bothWays: false, createdAt: createdAt)],
             log: [
+                // Graduated, with Anki's starting ease, as a placement of a day or
+                // more needs one.
                 ReviewLogEntry(
-                    placing: 1, on: Placement(interval: .seconds(3 * 86_400), due: due),
+                    placing: 1, on: Placement(interval: .seconds(3 * 86_400), due: due, ease: 2.5),
                     at: due.addingTimeInterval(-3 * 86_400))
             ])
         let wait = settings.waitAfterSuppression

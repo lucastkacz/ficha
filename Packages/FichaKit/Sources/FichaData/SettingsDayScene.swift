@@ -177,8 +177,10 @@ public struct SettingsDayScene: Sendable {
             )
         }
         var log = staging.due.enumerated().map { index, due in
+            // Graduated, with Anki's starting ease, as a placement of a day or
+            // more needs one.
             ReviewLogEntry(
-                placing: Int64(index + 1), on: Placement(interval: .seconds(3 * 86_400), due: due),
+                placing: Int64(index + 1), on: Placement(interval: .seconds(3 * 86_400), due: due, ease: 2.5),
                 at: due.addingTimeInterval(-3 * 86_400))
         }
         var brought: Set<Int64> = []
