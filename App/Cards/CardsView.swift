@@ -865,7 +865,7 @@ struct CardsView: View {
             }
         case .decks(let rows):
             Section {
-                ForEach(rows) { row in
+                ForEach(rows, id: \.measuredID) { row in
                     switch row {
                     case .deck(let deck): DeckRowView(row: deck, state: $state)
                     case .folder(let folder): FolderBranch(folder: folder, state: $state)
@@ -1549,7 +1549,7 @@ private struct FolderBranch: View {
             isExpanded: Binding(
                 get: { state.isFolderOpen(folder.name) }, set: { state.setFolderOpen($0, folder.name) })
         ) {
-            ForEach(folder.decks) { deck in
+            ForEach(folder.decks, id: \.measuredID) { deck in
                 DeckRowView(row: deck, state: $state)
             }
         } label: {
@@ -1696,6 +1696,31 @@ private struct DeckRowView: View {
             if let menu = state.menu(forDeck: row.id) {
                 DeckMenuItems(menu: menu, state: $state)
             }
+        }
+    }
+}
+
+extension CardsWindowState.DeckRow {
+    /// What names its row among the sidebar's for SwiftUI's `List`: the deck
+    /// with what its row says. macOS's list measures a row's height once, as
+    /// it comes in, and keeps it when the row's text changes, so a line that
+    /// came in shorter, or after the row, left the selection's highlight half
+    /// over it; a row whose words change comes in again, measured anew. Its
+    /// `tag` stays the deck's, so what the sidebar chose stays chosen. Our
+    /// own workaround, not a documented practice: a wrap from a narrower
+    /// sidebar or another size keeps its id, and its height.
+    var measuredID: String {
+        [id, shownTitle, line?.text ?? ""].joined(separator: "\n")
+    }
+}
+
+extension CardsWindowState.SidebarRow {
+    /// What names its row among the sidebar's for SwiftUI's `List`: a deck's
+    /// `measuredID`, or a folder's name, whose row keeps its height.
+    var measuredID: String {
+        switch self {
+        case .deck(let row): "deck\n" + row.measuredID
+        case .folder(let folder): "folder\n" + folder.name
         }
     }
 }

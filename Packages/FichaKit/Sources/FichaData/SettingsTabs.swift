@@ -4,7 +4,7 @@ import Foundation
 // Settings' six tabs (ADR 0033, ADR 0034, ADR 0041, ADR 0056, #492, #663),
 // each row where the desktop mock placed it, which Lucas approved on
 // 2026-11-25, with Panel since 2026-12-05: General, with the app's Size and
-// About at its foot, Photo credits… among it (ADR 0050); Pace, How fast? and
+// About at its foot; Pace, How fast? and
 // the queue new cards come from; Interruptions, when the review panel shows
 // up, with the bar of Ficha's day under the active hours and the reviews a
 // day under the cards per appearance (ADR 0046), and what holds it back;
@@ -77,8 +77,7 @@ public enum SettingsSection: Sendable, CaseIterable {
     /// Size, the app's, with the keys that change it from any window under
     /// it (ADR 0056).
     case size
-    /// About, at General's foot: which version of the app this is, its
-    /// privacy policy, and the credits of the photos in Ficha's decks.
+    /// About, at General's foot: which version of the app this is.
     case about
     /// How fast?: the three paces.
     case howFast
@@ -120,7 +119,7 @@ public enum SettingsSection: Sendable, CaseIterable {
         switch self {
         case .general: [.startAtLogin, .dueCountInMenuBar]
         case .size: [.size]
-        case .about: [.version, .privacyPolicy, .photoCredits]
+        case .about: [.version]
         case .howFast: [.pace]
         case .upNext: [.queue]
         case .whenFichaShowsUp:
@@ -155,11 +154,6 @@ public enum SettingsRow: Sendable, CaseIterable {
     case size
     /// Which version of the app this is.
     case version
-    /// The link to Ficha's privacy policy.
-    case privacyPolicy
-    /// Photo credits…, which lists every photo of Ficha's decks with its
-    /// author, its license and their links (`PhotoCredits`, #610).
-    case photoCredits
     /// How fast?: the pace, the new cards a day for every deck together,
     /// which the Appearances tab's New cards per day set before.
     case pace
@@ -266,7 +260,7 @@ extension SettingsRow {
         case .meetings, .videos, .diagnostics: .itsOwnLine
         case .size, .pace, .queue, .learningSteps, .relearningSteps, .offerToFlag, .forgottenOftenAfter, .decksToSync:
             .itsSectionsFooter
-        case .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies:
+        case .version, .fichasDay, .backupsFolder, .lastBackup, .copies:
             .holdsNoSetting
         case .startAtLogin, .dueCountInMenuBar, .activeHoursStart, .activeHoursEnd, .separation,
             .cardsPerAppearance, .reviewsADay, .lookAhead, .waitAfterWaking, .fullScreenApps,
@@ -344,7 +338,7 @@ extension SettingsRow {
     /// (ADR 0062).
     public var animation: SettingsRowAnimation {
         switch self {
-        case .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics:
+        case .version, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics:
             .holdsNoSetting
         case .meetings: .animation(.panel(.meetings))
         case .videos: .animation(.panel(.videos))

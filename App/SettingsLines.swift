@@ -151,7 +151,7 @@ extension SettingsRow {
             Text(
                 "The oldest go as new ones come",
                 comment: "Settings, in Advanced, under Backups: under Backups to keep, which backups go.")
-        case .takeTheKeyboard, .size, .version, .privacyPolicy, .photoCredits, .pace, .queue, .fichasDay, .meetings,
+        case .takeTheKeyboard, .size, .version, .pace, .queue, .fichasDay, .meetings,
             .videos, .decksToSync, .learningSteps, .relearningSteps, .offerToFlag, .forgottenOftenAfter,
             .backupsFolder, .lastBackup, .copies, .diagnostics:
             nil

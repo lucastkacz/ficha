@@ -300,14 +300,8 @@ enum Window: String, CaseIterable {
     /// at its top (#601).
     case menuAllForNow = "menu-all-for-now"
     /// Settings, on its General tab, in Ficha Dev, which never starts at
-    /// login, an ⓘ after each setting's name (#709), with About at its foot,
-    /// and Photo credits… there.
+    /// login, an ⓘ after each setting's name (#709), with About at its foot.
     case general
-    /// The list Photo credits… opens over Settings, in a window of its own,
-    /// since the tool can't open the sheet: every photo of Ficha's decks,
-    /// read from the repo's `App/FichaDecks/`, by deck, with its card, its
-    /// author, its license and its links (#610).
-    case photoCredits = "photo-credits"
     /// The content of the popover a setting's ⓘ opens (ADR 0062), in a
     /// window of its own, since the tool keeps no popover open: the
     /// setting's animation, which `--setting` names, at the moment of its
@@ -953,8 +947,7 @@ struct KeyPress {
 /// The letters, digits, = and - the tool presses, with their keys' codes on a
 /// US keyboard: ⌘= and ⌘- change the app's one size, which the Cards
 /// window, Settings, Diagnostics, Statistics and the Welcome page follow at
-/// once; the review panel and Photo credits draw at the size `--size` gave
-/// them.
+/// once; the review panel draws at the size `--size` gave it.
 let characterKeyCodes = [
     "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E, "f": kVK_ANSI_F,
     "g": kVK_ANSI_G, "h": kVK_ANSI_H, "i": kVK_ANSI_I, "j": kVK_ANSI_J, "k": kVK_ANSI_K, "l": kVK_ANSI_L,
@@ -2340,7 +2333,7 @@ func model(for name: Window) throws -> AppModel {
         .cardsImportPreview, .cardsImportSwapped,
         .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
         .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
-        .cardsHowFastFichaFolder, .general, .photoCredits, .settingAnimation, .settingAnimationStill, .pace,
+        .cardsHowFastFichaFolder, .general, .settingAnimation, .settingAnimationStill, .pace,
         .interruptions, .settingsPanel, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
@@ -2696,14 +2689,6 @@ func window(
     case .menuAllForNow:
         return try nextCardMenuWindow(model: model, saying: "That's all for now") { $0 == .allForNow }
     case .general: return settingsTabWindow(model: model, openingOn: .general)
-    case .photoCredits:
-        let credits = PhotoCredits(try fichaDecksInTheRepo(readBy: model.engine))
-        let window = AppWindow(
-            title: "Photo credits", content: PhotoCreditsView(credits: credits).sizedAsTheApp(model.size))
-        if let content = window.contentView {
-            window.setContentSize(content.fittingSize)
-        }
-        return window
     case .settingAnimation, .settingAnimationStill:
         guard let setting else {
             throw RenderError(description: "\(name.rawValue) needs --setting.\n\(usage)")
