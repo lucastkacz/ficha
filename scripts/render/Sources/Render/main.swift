@@ -474,7 +474,9 @@ enum Window: String, CaseIterable {
     /// The same on All Decks with the sample's card with a picture on each
     /// side chosen, shown beside the list as the Cards view's detail shows
     /// it, both its pictures with it, in a third of the width they share,
-    /// as before any drag of the divider between them (#700).
+    /// as before any drag of the divider between them (#700), and the
+    /// list's five columns whole, Back in its short words, "Today 3:00 PM"
+    /// or "Sep 27, 2028" (#705).
     case statisticsListCard = "statistics-list-card"
     /// The same in a window `widerBy` wider, as `statistics-card-wide`.
     case statisticsListCardWide = "statistics-list-card-wide"

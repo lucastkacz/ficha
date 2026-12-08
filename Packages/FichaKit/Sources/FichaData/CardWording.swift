@@ -12,7 +12,7 @@ import Foundation
 // write them from the String Catalog, as a finish date's
 // (`FinishDateWording.swift`), with a day or a time as the system's date
 // formats write it. Statistics' list of every card says the same
-// words under Back (#683), so they're the row's
+// under Back (#683), in shorter words (#705), so they're the row's
 // (`CardRow.wording(at:calendar:dayStartsAtHour:)`), which both call; the
 // list says instead whether a card out of the reviews is flagged or set
 // aside, and sorts by the time it's back (`StatisticsBack.swift`).

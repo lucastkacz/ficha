@@ -1182,6 +1182,22 @@
     return `Back on ${formatDay(day, new Date(day).getFullYear() !== new Date(today).getFullYear())}`;
   }
   /**
+   * When a card is back, as Show All's list says it, shorter than the
+   * detail, as Finder's Date Modified column says a date (#705): due now,
+   * "Today" and the time, or the date alone, with its year when it isn't
+   * this year's, as the app's `CardRow.Wording.Back.listWords` does.
+   */
+  function listBackWords(c, now) {
+    if (c.due <= now) return 'Due now';
+    const day = E.startOfDay(c.due);
+    const today = E.startOfDay(now);
+    if (day === today) return `Today ${formatTime(c.due)}`;
+    const date = new Date(day);
+    return date.getFullYear() !== new Date(today).getFullYear()
+      ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  /**
    * When a deck's next card comes, as the bar above its cards says it,
    * small, after where the deck stands (#691), as FichaData's `DeckNextCard`
    * decides: due now while one of its met cards is; today while new cards
@@ -2133,7 +2149,7 @@
         : app.deck(c.deckId).setAside ? 'aside' : c.state === 'new' ? 'new' : 'in';
       return { card: c, name: c.picture || !c.front ? firstLine(c.back).trim() || c.front || '' : c.front,
         deck: app.deck(c.deckId).name, seen: (c.reviewLog || []).length, forgot: forgot.get(c.id) || 0,
-        back: { aside: 'Set aside', flagged: 'Flagged', new: 'New' }[standing] || backWords(c, false, state.now),
+        back: { aside: 'Set aside', flagged: 'Flagged', new: 'New' }[standing] || listBackWords(c, state.now),
         // Where Back sorts, as the app's `StatisticsState.CardLine.BackOrder`
         // compares: the cards met by when they're back, the soonest first,
         // then new, flagged and set aside.

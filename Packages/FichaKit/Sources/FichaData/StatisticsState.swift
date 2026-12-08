@@ -49,9 +49,9 @@ public struct StatisticsState: Sendable {
         /// How many times it was forgotten, as `Statistics.forgotCounts`
         /// counts, which the list's Forgot and "forgot 6×" show.
         public let forgot: Int
-        /// When it's back, in the words a card's detail in the Cards window
-        /// uses (`CardRow.Wording.Back`), or that it's new, flagged or set
-        /// aside, which the list's Back shows (ADR 0058).
+        /// When it's back, as a card's detail in the Cards window has it
+        /// (`CardRow.Wording.Back`), which the list's Back says in shorter
+        /// words (#705), or that it's new, flagged or set aside (ADR 0058).
         public let back: Back
         /// Where it sorts when the list sorts by Back: by the time it's back,
         /// the soonest first, then new, flagged and set aside.
