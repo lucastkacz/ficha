@@ -368,8 +368,16 @@ extension SettingsRow {
         case .takeTheKeyboard: .animation(.panelBehavior(.takeTheKeyboard))
         case .idleBeforeTakingTheKeyboard: .animation(.panelBehavior(.idleFor))
         case .closeWhenUntouched: .animation(.panelBehavior(.closeWhenUntouched))
-        case .syncWithICloud, .cardsToSync, .decksToSync, .learningSteps, .relearningSteps, .desiredRetention,
-            .longestInterval, .nextDayStartsAt, .offerToFlag, .forgottenOftenAfter, .backupFrequency, .backupsKept:
+        case .learningSteps: .animation(.card(.learningSteps))
+        case .relearningSteps: .animation(.card(.relearningSteps))
+        case .desiredRetention: .animation(.card(.desiredRetention))
+        case .longestInterval: .animation(.card(.longestInterval))
+        case .nextDayStartsAt: .animation(.day(.nextDayStartsAt))
+        case .offerToFlag: .animation(.card(.offerToFlag))
+        case .forgottenOftenAfter: .animation(.card(.forgottenOftenAfter))
+        case .backupFrequency: .animation(.backups(.backUp))
+        case .backupsKept: .animation(.backups(.backupsToKeep))
+        case .syncWithICloud, .cardsToSync, .decksToSync:
             .notYet
         }
     }

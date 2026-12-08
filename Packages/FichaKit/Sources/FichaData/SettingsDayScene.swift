@@ -2,7 +2,7 @@ import FichaCore
 import Foundation
 
 /// A script of the day's scene (ADR 0062, #708): one of When Ficha shows
-/// up's seven settings.
+/// up's seven settings, or Advanced's Next day starts at (#710).
 public enum DayScript: Sendable, Hashable, CaseIterable {
     case startAt
     case endAt
@@ -11,6 +11,8 @@ public enum DayScript: Sendable, Hashable, CaseIterable {
     case reviewsADay
     case bringAlong
     case afterWaking
+    /// Next day starts at: the day turns at the hour, and a review before
+    /// it counts for the day before.
     case nextDayStartsAt
 }
 
@@ -19,7 +21,8 @@ public struct SettingsDayScene: Sendable {
     /// An appearance in the scene's day.
     public struct Appearance: Sendable, Equatable {
         /// When it comes, as a share of Ficha's day, from 0 at its start to
-        /// 1 at the next day's.
+        /// 1 at the next day's, and past it into the next day for Next day
+        /// starts at.
         public let at: Double
         /// How many cards it brings.
         public let cards: Int
@@ -72,7 +75,8 @@ public struct SettingsDayScene: Sendable {
     /// When the Mac sleeps, as shares of the day, for After the Mac wakes.
     public let asleep: ClosedRange<Double>?
     public let callout: Callout
-    /// The stretch of the day the scene shows, as shares of it.
+    /// The stretch of the day the scene shows, as shares of it, past 1 into
+    /// the next day for Next day starts at.
     public let shows: ClosedRange<Double>
     /// Reduce Motion's still frame.
     public private(set) var stillFrame: Frame
@@ -84,7 +88,10 @@ public struct SettingsDayScene: Sendable {
         bar = FichasDayBar(settings)
         let day = MadeUpDay(settings: settings, bar: bar, calendar: calendar)
         let staging = Staging(script, settings: settings, day: day)
-        let played = try Self.play(staging, settings: settings, day: day, calendar: calendar)
+        let played =
+            try script == .nextDayStartsAt
+            ? Self.turn(of: day, settings: settings, calendar: calendar)
+            : Self.play(staging, settings: settings, day: day, calendar: calendar)
         appearances = played.appearances
         waitingForNextDay = played.waiting
         asleep = staging.asleep.map { day.share(of: $0.lowerBound)...day.share(of: $0.upperBound) }
@@ -102,7 +109,7 @@ public struct SettingsDayScene: Sendable {
             case .afterWaking:
                 Self.span(
                     from: staging.asleep?.upperBound ?? day.longest, length: settings.waitAfterWaking, day: day)
-            case .nextDayStartsAt: .hour(settings.dayStartsAtHour, at: 0)
+            case .nextDayStartsAt: .hour(settings.dayStartsAtHour, at: 1)
             }
         self.callout = callout
         shows = Self.stretch(script, appearances: played.appearances, callout: callout, asleep: asleep)
@@ -150,7 +157,8 @@ public struct SettingsDayScene: Sendable {
     }
 
     /// The stretch of the day the scene shows: the whole day for Start at
-    /// and End at, whose hours it points at; and otherwise from the hour
+    /// and End at, whose hours it points at; four hours either side of the
+    /// next day's start for Next day starts at; and otherwise from the hour
     /// before the first thing it shows to the hour after the last, four
     /// hours at least, so the appearances don't crowd each other, and an
     /// even number of them, so the hour under its middle is a whole one.
@@ -163,6 +171,10 @@ public struct SettingsDayScene: Sendable {
         }
         if let asleep {
             moments += [asleep.lowerBound, asleep.upperBound]
+        }
+        // Next day starts at's: four hours either side of the day's turn.
+        if script == .nextDayStartsAt {
+            return 20.0 / 24...28.0 / 24
         }
         guard script != .startAt, script != .endAt, let first = moments.min(), let last = moments.max() else {
             return 0...1
@@ -178,6 +190,22 @@ public struct SettingsDayScene: Sendable {
             }
         }
         return Double(from) / 24...Double(to) / 24
+    }
+
+    /// Next day starts at's two reviews, answered an hour and a half before
+    /// the next day's start and an hour and a half after it, each counted
+    /// for the Ficha's day it's in, as the day's start puts it
+    /// (`Calendar.startOfFichasDay(for:startingAt:)`).
+    private static func turn(
+        of day: MadeUpDay, settings: ReviewSettings, calendar: Calendar
+    ) -> (appearances: [Appearance], first: Date?, waiting: Int) {
+        let times = [day.end.addingTimeInterval(-90 * 60), day.end.addingTimeInterval(90 * 60)]
+        let appearances = times.map { time in
+            Appearance(
+                at: day.share(of: time), cards: 1, reviews: 1,
+                countsForNextDay: calendar.startOfFichasDay(for: time, startingAt: settings.dayStartsAtHour) >= day.end)
+        }
+        return (appearances, times.first, 0)
     }
 
     /// The appearances the planner brings in the made-up day, and how many
@@ -373,6 +401,7 @@ private struct Staging {
             let later = settings.lookAhead > .zero ? settings.lookAhead.timeInterval / 2 : 10 * minute
             due = cards(1, at: time) + cards(1, at: time.addingTimeInterval(later))
         case .nextDayStartsAt:
+            // Its reviews are answered, not brought (`SettingsDayScene.turn`).
             due = []
         case .afterWaking:
             // Due while the Mac sleeps, from six hours into the stretch to
