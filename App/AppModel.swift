@@ -74,6 +74,8 @@ final class AppModel {
     /// day, and the queue new cards come from, which the model reads again as
     /// the settings or the database change.
     var pace: PaceTabState
+    /// Which ⓘ of Settings has its popover open, one at a time (ADR 0062).
+    var settingsInfo = SettingsInfoPopover()
     /// Settings' Sync tab, and the menu's line while iCloud is full, which
     /// the app's delegate opens as it starts syncing, or nil in a build not
     /// signed for iCloud, which doesn't sync and shows neither.

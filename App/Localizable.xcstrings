@@ -194,6 +194,9 @@
         }
       }
     },
+    "%@ apart" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of At least this long apart: how long after one appearance the next may come, like “30 min apart”."
+    },
     "%@ can't open your cards" : {
 
     },
@@ -324,7 +327,7 @@
       }
     },
     "%lld cards" : {
-      "comment" : "On the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
+      "comment" : "A setting's animation, in Settings' ⓘ of Cards per appearance: the cards one appearance brings at most, like “5 cards”.\nOn the Welcome page, on a tile of one of Ficha's decks and at the top of its preview: how many cards it brings.\nUnder the name of one of Ficha's decks in the Cards window's sidebar, and on its tile while the window shows its folder: how many cards it brings.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -850,8 +853,41 @@
         }
       }
     },
+    "%lld of %lld reviews" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Reviews a day: the reviews the day had so far, and the most it has, like “12 of 20 reviews”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %#@limit@"
+          },
+          "substitutions" : {
+            "limit" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg review"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg reviews"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld reviews" : {
-      "comment" : "For VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.",
+      "comment" : "A setting's animation, in Settings' ⓘ of Reviews a day, with no limit: the reviews the day had so far, like “12 reviews”.\nFor VoiceOver, in the Cards window's detail's Reviews row: how many times Lucas reviewed the card, either way.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -928,12 +964,18 @@
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
     },
+    "A Focus on" : {
+      "comment" : "A setting's animation, in Settings: a Focus of macOS is on."
+    },
     "A folder holds decks. Name its first one too." : {
       "comment" : "Under the title of the Cards window's sheet that makes a folder, which is there only while a deck is in it: so the sheet asks for its first deck's name too."
     },
     "A folder needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "A full-screen app" : {
+      "comment" : "A setting's animation, in Settings: an app is in full screen."
     },
     "A higher retention means shorter intervals and more reviews a day. A change applies from each card's next review." : {
       "comment" : "Settings, under Advanced: below the desired retention and the longest interval, as Anki's manual says it; a change never moves a card's due time."
@@ -971,6 +1013,12 @@
     "A type needs a name, so nothing changed. Write one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
       "extractionState" : "manual"
+    },
+    "A video playing" : {
+      "comment" : "A setting's animation, in Settings: a video is playing."
+    },
+    "About %@" : {
+      "comment" : "Settings: what VoiceOver names the ⓘ after a setting's name, which opens its animation, with the setting's name, as in “About Meetings”."
     },
     "Actions" : {
       "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: its menu, as on its row in the sidebar."
@@ -1196,6 +1244,9 @@
     },
     "As each backup is saved, the oldest ones beyond that number go. Copies before an update, a restore or an import stay until you delete them." : {
       "comment" : "Settings, under Backups, below its settings: \"that number\" is the one in Backups to keep, just above."
+    },
+    "Asleep" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac sleeps."
     },
     "At least this long apart" : {
       "comment" : "Settings, under Interruptions: the least time between two appearances."
@@ -2090,6 +2141,9 @@
     "Focus filter" : {
       "comment" : "In Diagnostics: Ficha's filter in a Focus of macOS, which the user adds in System Settings."
     },
+    "Focus over" : {
+      "comment" : "A setting's animation, in Settings: the Focus of macOS ended."
+    },
     "Folder" : {
       "comment" : "Settings, under Backups: the folder the copies are in.\nThe first field of the Cards window's sheet that makes a folder: the folder's name."
     },
@@ -2283,6 +2337,9 @@
         }
       }
     },
+    "From %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Start at: the hour active hours start, like “From 9:00”."
+    },
     "From %@ to %@" : {
       "comment" : "Settings, under Advanced: below the desired retention, the least and the most it can be.",
       "localizations" : {
@@ -2302,6 +2359,9 @@
     },
     "Full screen" : {
       "comment" : "A detector in Diagnostics: the app in front in full screen."
+    },
+    "Full screen over" : {
+      "comment" : "A setting's animation, in Settings: the app left full screen."
     },
     "Full-screen apps" : {
       "comment" : "Settings, under Hold appearances back during: whether a full-screen app holds them back."
@@ -2724,6 +2784,9 @@
     "In %@" : {
       "comment" : "In the Cards window's detail, under a card in several decks: the decks it's in, each by its whole name, its home first, like “In Arte and Historia › Roma”."
     },
+    "In a meeting" : {
+      "comment" : "A setting's animation, in Settings: a meeting is on."
+    },
     "In days, or no limit" : {
       "comment" : "Settings, under Advanced: below the longest interval, its unit, and that at its most it has no limit."
     },
@@ -2934,6 +2997,9 @@
     },
     "Make my own deck" : {
       "comment" : "On the Welcome page, after Ficha's decks: the user makes a deck of their own instead."
+    },
+    "Meeting over" : {
+      "comment" : "A setting's animation, in Settings: the meeting ended."
     },
     "Meetings" : {
 
@@ -3197,6 +3263,9 @@
     },
     "Next day starts at" : {
       "comment" : "Settings, under Advanced: Anki's setting, the hour the app's day starts at, by the Mac's clock."
+    },
+    "Next day: %lld" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of a setting of When the app shows up: once the line sweeping the day ends, how many of the day's due cards wait for the next day, like “Next day: 4”."
     },
     "Next in the queue: %@. Its first card comes with the next new one." : {
       "comment" : "In the review panel, under the decks it met in full: the deck new cards come from now, with its emoji and name."
@@ -4035,6 +4104,9 @@
     "Unknown version" : {
       "comment" : "Settings, at the foot of General, when the build doesn't say."
     },
+    "Until %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of End at: the hour active hours end, like “Until 22:00”."
+    },
     "Until you empty the Trash, you can put back what you move there." : {
       "comment" : "Under the title of the question Settings' Backups asks before it moves copies to the Trash."
     },
@@ -4052,8 +4124,17 @@
         }
       }
     },
+    "Video over" : {
+      "comment" : "A setting's animation, in Settings: the video ended."
+    },
     "Videos" : {
 
+    },
+    "Waiting %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Then wait: over a bar that empties, how long the app waits once a meeting, a video, a full-screen app or a Focus ends, as the setting says, like “Waiting 2 min”."
+    },
+    "Wakes, then %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac wakes, and the app waits that long before it shows up, like “Wakes, then 2 min”."
     },
     "Way" : {
       "comment" : "For VoiceOver, the Cards window's chart: which way each entry went, front first or back first, which has a line of its own; and the control over the chart that shows one way's entries."
@@ -4143,6 +4224,9 @@
           }
         }
       }
+    },
+    "Within %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Bring along: how soon a card is due to come along in the same appearance, like “Within 20 min”."
     },
     "Write “::” between a folder and the deck's name in it, as in “Idiomas::Inglés”. A name another deck has joins the two." : {
       "comment" : "Under the title of the Cards window's sheet that renames a deck."

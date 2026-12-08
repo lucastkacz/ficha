@@ -303,6 +303,15 @@ enum Window: String, CaseIterable {
     /// read from the repo's `App/FichaDecks/`, by deck, with its card, its
     /// author, its license and its links (#610).
     case photoCredits = "photo-credits"
+    /// The content of the popover a setting's ⓘ opens (ADR 0062), in a
+    /// window of its own, since the tool keeps no popover open: the
+    /// setting's animation, which `--setting` names, at the moment of its
+    /// loop `--frame` gives, or 1.5 seconds in, and under it its line, on
+    /// the sample cards' settings, Ficha's defaults.
+    case settingAnimation = "setting-animation"
+    /// The same at Reduce Motion's still frame, which the tool draws without
+    /// turning the setting on.
+    case settingAnimationStill = "setting-animation-still"
     /// The Welcome page the real Ficha shows the first time it opens on a
     /// Mac, on its first step (#597), 732 by 590 points at 100%, as each of
     /// the page's windows is, grown with `--size` up to the largest size
@@ -646,6 +655,39 @@ extension Window {
     ]
 }
 
+/// The settings whose animation `setting-animation` draws, as `--setting`
+/// names them (ADR 0062).
+enum AnimatedSetting: String, CaseIterable {
+    case meetings
+    case videos
+    case fullScreenApps = "full-screen-apps"
+    case thenWait = "then-wait"
+    case startAt = "start-at"
+    case endAt = "end-at"
+    case apart
+    case cardsPerAppearance = "cards-per-appearance"
+    case reviewsADay = "reviews-a-day"
+    case bringAlong = "bring-along"
+    case afterWaking = "after-waking"
+
+    /// Its row of Settings.
+    var row: SettingsRow {
+        switch self {
+        case .meetings: .meetings
+        case .videos: .videos
+        case .fullScreenApps: .fullScreenApps
+        case .thenWait: .waitAfterSuppression
+        case .startAt: .activeHoursStart
+        case .endAt: .activeHoursEnd
+        case .apart: .separation
+        case .cardsPerAppearance: .cardsPerAppearance
+        case .reviewsADay: .reviewsADay
+        case .bringAlong: .lookAhead
+        case .afterWaking: .waitAfterWaking
+        }
+    }
+}
+
 /// What the tool was asked to draw.
 struct Request {
     var window: Window?
@@ -656,6 +698,8 @@ struct Request {
     var frame: Double?
     /// The app's size the window draws at, `--size`'s (ADR 0056).
     var size = CardSize.normal
+    /// The setting whose animation `setting-animation` draws, `--setting`'s.
+    var setting: AnimatedSetting?
     /// The tallest the review panel grows, `--panel-tallest`'s, as its window
     /// sets it by its screen in the app, or nil for none, where a card never
     /// scrolls and its picture is what the size asks (ADR 0057).
@@ -919,6 +963,7 @@ let sizeSteps = CardSize.steps.map { String($0.percent) }.joined(separator: ", "
 
 let usage = """
     Usage: make render ARGS="<window> [--dark] [--size <percent>] [--panel-tallest <points>] [--frame <seconds>]
+                             [--setting <setting>]
                              [--click <point> | --key <keys> | --type <text>]... [--out <file.png>]"
       <window>   one of these, which "A window's picture" in docs/development.md describes:
     \(indentedLines(listing: Window.allCases.map(\.rawValue), indent: 13, width: 118))
@@ -927,8 +972,10 @@ let usage = """
       --panel-tallest  with \(Window.panelsWithATallest.map(\.rawValue).joined(separator: ", ")),
                  the tallest the review panel grows, in whole points, as its screen sets it, like 632, a laptop's,
                  where a card's picture gives way to its text, by default none
-      --frame    with welcome or welcome-answers, the seconds into its animation to draw, like 2.5, which wraps
-                 past its loop, instead of its first frame
+      --frame    with welcome, welcome-answers or setting-animation, the seconds into its animation to draw, like
+                 2.5, which wraps past its loop, instead of its first frame, or setting-animation's 1.5
+      --setting  with setting-animation and setting-animation-still, the setting whose animation it draws:
+                 \(AnimatedSetting.allCases.map(\.rawValue).joined(separator: ", "))
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
       --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab, option+return
@@ -1050,10 +1097,19 @@ func request(from arguments: [String]) throws(RenderError) -> Request {
             request.panelTallest = points
         case "--frame":
             guard let text = arguments.popFirst(), let seconds = Double(text), seconds.isFinite, seconds >= 0 else {
-                throw RenderError(
-                    description: "--frame takes the seconds into a Welcome page's animation, like 2.5.\n\(usage)")
+                throw RenderError(description: "--frame takes the seconds into an animation, like 2.5.\n\(usage)")
             }
             request.frame = seconds
+        case "--setting":
+            guard let name = arguments.popFirst(), let setting = AnimatedSetting(rawValue: name) else {
+                throw RenderError(
+                    description: """
+                        --setting takes a setting with an animation: \
+                        \(AnimatedSetting.allCases.map(\.rawValue).joined(separator: ", ")).
+                        \(usage)
+                        """)
+            }
+            request.setting = setting
         case "--click":
             request.actions.append(.click(try mouseClick(named: arguments.popFirst() ?? "")))
         case "--key":
@@ -2237,8 +2293,8 @@ func model(for name: Window) throws -> AppModel {
         .cardsImportPreview, .cardsImportSwapped,
         .cardsSidebarNewDeck, .cardsHowFastFichaDeck, .cardsHowFastDeckFile, .cardsHowFastAlreadyYours,
         .cardsDeckMenu, .cardsFichaDeckWords, .cardsFichaDeckPicture, .cardsFichaDeckFlower, .cardsFichaFolder,
-        .cardsHowFastFichaFolder, .general, .photoCredits, .pace, .interruptions, .settingsPanel, .panelCard,
-        .panelMetThemAll:
+        .cardsHowFastFichaFolder, .general, .photoCredits, .settingAnimation, .settingAnimationStill, .pace,
+        .interruptions, .settingsPanel, .panelCard, .panelMetThemAll:
         return try AppModel(engine: try sampleEngine(at: .inMemory).engine)
     case .interruptionsNight: return try activeHoursModel(from: 20, to: 3)
     case .interruptionsPastTheDay: return try activeHoursModel(from: 22, to: 6)
@@ -2400,8 +2456,12 @@ func model(for name: Window) throws -> AppModel {
 /// The app's window for `name`, closed, with its content, at the size it
 /// opens at: for `welcome` and `welcome-answers`, with its animation `frame`
 /// seconds in, or, when that's nil, at the first frame of `welcome`'s and
-/// 4.5 seconds into `welcome-answers`'.
-func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?) throws -> NSWindow {
+/// 4.5 seconds into `welcome-answers`'; for `setting-animation`, the popover
+/// of `setting`'s ⓘ, its animation `frame` seconds in, or 1.5 when that's
+/// nil, and for `setting-animation-still`, at its still frame.
+func window(
+    _ name: Window, model: AppModel, frame: Double?, panelTallest: Int?, setting: AnimatedSetting?
+) throws -> NSWindow {
     let tallest = panelTallest.map { CGFloat($0) } ?? .infinity
     switch name {
     case .cards:
@@ -2593,6 +2653,19 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
         let credits = PhotoCredits(try fichaDecksInTheRepo(readBy: model.engine))
         let window = AppWindow(
             title: "Photo credits", content: PhotoCreditsView(credits: credits).sizedAsTheApp(model.size))
+        if let content = window.contentView {
+            window.setContentSize(content.fittingSize)
+        }
+        return window
+    case .settingAnimation, .settingAnimationStill:
+        guard let setting else {
+            throw RenderError(description: "\(name.rawValue) needs --setting.\n\(usage)")
+        }
+        let motion: WelcomeAnimation.Motion = name == .settingAnimation ? .frozen(at: frame ?? 1.5) : .still
+        let window = AppWindow(
+            title: "Setting's animation",
+            content: SettingPopover(row: setting.row, settings: model.settings, motion: motion)
+                .sizedAsTheApp(model.size))
         if let content = window.contentView {
             window.setContentSize(content.fittingSize)
         }
@@ -3943,12 +4016,20 @@ do {
                 \(usage)
                 """)
     }
-    guard request.frame == nil || name == .welcome || name == .welcomeAnswers else {
+    guard request.frame == nil || [.welcome, .welcomeAnswers, .settingAnimation].contains(name) else {
         throw RenderError(
             description: """
-                --frame goes with welcome or welcome-answers, whose animation it stills, not \(name.rawValue).
+                --frame goes with welcome, welcome-answers or setting-animation, whose animation it stills, not \
+                \(name.rawValue).
                 \(usage)
                 """)
+    }
+    let animatesASetting = [.settingAnimation, .settingAnimationStill].contains(name)
+    guard animatesASetting == (request.setting != nil) else {
+        throw RenderError(
+            description: animatesASetting
+                ? "\(name.rawValue) needs --setting, the setting whose animation it draws.\n\(usage)"
+                : "--setting goes with setting-animation and setting-animation-still, not \(name.rawValue).\n\(usage)")
     }
     // The times the windows show, such as "Next card around 14:00.", by the
     // sample's calendar's time zone, Buenos Aires's, which the engines decide
@@ -3977,7 +4058,8 @@ do {
     // and ⌘+ and ⌘− set it, and the review panel, drawn alone, takes from
     // the model too (`panelWindow(showing:at:tallest:readingFichaDecks:)`).
     model.appSize.choose(request.size)
-    let window = try window(name, model: model, frame: request.frame, panelTallest: request.panelTallest)
+    let window = try window(
+        name, model: model, frame: request.frame, panelTallest: request.panelTallest, setting: request.setting)
     window.level = belowDesktop
     window.ignoresMouseEvents = true
     try actAsKey(window, isMain: true)
@@ -4017,12 +4099,15 @@ do {
         try wait(0.5)
         print("\(action): the focus is on \(focus(in: window))")
     }
-    // A frame of the animation, a size other than 100% and a panel's
-    // tallest name the PNG, so that each keeps its own picture.
+    // The setting whose animation it draws, a frame of the animation, a
+    // size other than 100% and a panel's tallest name the PNG, so that each
+    // keeps its own picture.
     let frameName = request.frame.map { "-\($0)" } ?? ""
+    let settingName = request.setting.map { "-\($0.rawValue)" } ?? ""
     let sizeName = request.size == .normal ? "" : "-size-\(request.size.percent)"
     let tallestName = request.panelTallest.map { "-tallest-\($0)" } ?? ""
-    let fileName = "\(name.rawValue)\(frameName)\(sizeName)\(tallestName)-\(request.isDark ? "dark" : "light").png"
+    let modeName = request.isDark ? "dark" : "light"
+    let fileName = "\(name.rawValue)\(settingName)\(frameName)\(sizeName)\(tallestName)-\(modeName).png"
     let output = request.output ?? URL(filePath: ".build/render/\(fileName)")
     try savePicture(of: window, to: output)
     print(

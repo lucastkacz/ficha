@@ -15,7 +15,9 @@ import Foundation
 // is decided here, and so is how each row says what it does, by a line
 // under its name, which the app words, or by its section's footer (ADR
 // 0056): the app draws each tab from it, in its order, so no row is lost on
-// the way, and none comes without saying what it does.
+// the way, and none comes without saying what it does. So is which setting
+// has an ⓘ, where it sits, the animation and line its popover shows, and
+// which popover is open, one at a time (ADR 0062).
 
 /// A tab of the Settings window. Its raw value is how the app's preferences
 /// keep the tab Settings was left on, and its tab's identifier, so it never
@@ -281,5 +283,159 @@ extension SettingsRow {
     public func line(with settings: ReviewSettings) -> SettingsLine? {
         guard explanation == .line else { return nil }
         return self == .takeTheKeyboard ? .takeTheKeyboard(settings.focusMode) : .of(self)
+    }
+}
+
+/// A setting's animation (ADR 0062, #701): the scene it's drawn on, with
+/// the setting's script, which says what moves in it and when.
+public enum SettingAnimation: Sendable, Hashable {
+    /// The panel's scene: the strip like the menu bar, with Ficha's icon,
+    /// and the review panel dropping from under it.
+    case panel(PanelScript)
+    /// The day's scene: a line of Ficha's day, with the active hours on it
+    /// and appearances as marks, each with its cards.
+    case day(DayScript)
+}
+
+/// Whether a row of Settings has an animation, which an ⓘ opens.
+public enum SettingsRowAnimation: Sendable, Hashable {
+    /// Its animation: the row shows its ⓘ.
+    case animation(SettingAnimation)
+    /// None yet: the row holds a setting, whose animation a later issue
+    /// builds, and shows no ⓘ until then (ADR 0062).
+    case notYet
+    /// None ever: the row holds no setting.
+    case holdsNoSetting
+}
+
+/// Where a row's ⓘ sits (ADR 0062, provisional).
+public enum SettingsInfoPlace: Sendable, Hashable {
+    /// After the setting's name, on its row.
+    case afterItsName
+    /// On its section's heading, for a setting with no name on a row of its
+    /// own.
+    case onItsSectionsHeading
+}
+
+/// The line an ⓘ's popover shows under the animation: the one that says
+/// what the setting does, under its name or in its section's footer.
+public enum SettingsPopoverLine: Sendable, Hashable {
+    /// The line under its name, as `SettingsRow.line(with:)` picks it.
+    case line(SettingsLine)
+    /// Its own line under its name, from before #663: Meetings' and Videos'.
+    case itsOwnLine(SettingsRow)
+    /// Its section's footer.
+    case sectionsFooter(SettingsSection)
+}
+
+extension SettingsRow {
+    /// The row's animation, none yet, or none ever: a row that holds no
+    /// setting has none, and a setting shows no ⓘ until its animation is
+    /// built, by tab, Interruptions first (ADR 0062).
+    public var animation: SettingsRowAnimation {
+        switch self {
+        case .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics:
+            .holdsNoSetting
+        case .meetings: .animation(.panel(.meetings))
+        case .videos: .animation(.panel(.videos))
+        case .fullScreenApps: .animation(.panel(.fullScreenApps))
+        case .waitAfterSuppression: .animation(.panel(.thenWait))
+        case .activeHoursStart: .animation(.day(.startAt))
+        case .activeHoursEnd: .animation(.day(.endAt))
+        case .separation: .animation(.day(.apart))
+        case .cardsPerAppearance: .animation(.day(.cardsPerAppearance))
+        case .reviewsADay: .animation(.day(.reviewsADay))
+        case .lookAhead: .animation(.day(.bringAlong))
+        case .waitAfterWaking: .animation(.day(.afterWaking))
+        case .startAtLogin, .dueCountInMenuBar, .size, .pace, .queue, .takeTheKeyboard, .idleBeforeTakingTheKeyboard,
+            .closeWhenUntouched, .syncWithICloud, .cardsToSync, .decksToSync, .learningSteps, .relearningSteps,
+            .desiredRetention, .longestInterval, .nextDayStartsAt, .offerToFlag, .forgottenOftenAfter,
+            .backupFrequency, .backupsKept:
+            .notYet
+        }
+    }
+
+    /// Where the row's ⓘ sits once its animation is built, or nil for a row
+    /// that holds no setting: on its section's heading for a setting with
+    /// no name on a row of its own, the paces, the queue, the learning and
+    /// relearning steps and the decks to sync, and after its name for the
+    /// rest (ADR 0062, provisional).
+    public var infoPlace: SettingsInfoPlace? {
+        switch self {
+        case .pace, .queue, .learningSteps, .relearningSteps, .decksToSync: .onItsSectionsHeading
+        default: animation == .holdsNoSetting ? nil : .afterItsName
+        }
+    }
+
+    /// Whether the row shows an ⓘ after its name: its animation is built,
+    /// and its ⓘ sits there.
+    public var hasInfoAfterItsName: Bool {
+        guard case .animation = animation else { return false }
+        return infoPlace == .afterItsName
+    }
+
+    /// The line the row's popover shows under its animation, with
+    /// `settings` as they are, the one that says what its setting does, or
+    /// nil for a row that holds no setting.
+    public func popoverLine(with settings: ReviewSettings) -> SettingsPopoverLine? {
+        guard animation != .holdsNoSetting else { return nil }
+        switch explanation {
+        case .line: return line(with: settings).map(SettingsPopoverLine.line)
+        case .itsOwnLine: return .itsOwnLine(self)
+        case .itsSectionsFooter: return section.map(SettingsPopoverLine.sectionsFooter)
+        case .holdsNoSetting: return nil
+        }
+    }
+
+    /// The section that holds the row.
+    public var section: SettingsSection? {
+        SettingsSection.allCases.first { $0.rows.contains(self) }
+    }
+}
+
+/// Which ⓘ of Settings has its popover open: one at a time, as Apple's
+/// popovers are (ADR 0062, provisional).
+public struct SettingsInfoPopover: Sendable, Equatable {
+    /// The row whose popover is open, or nil.
+    public private(set) var open: SettingsRow?
+    /// The row whose popover a click outside it, or Escape, last closed, and
+    /// when.
+    private var dismissed: SettingsRow?
+    private var dismissedAt: Date?
+
+    /// How soon after a click outside the popover closes it a click on its
+    /// own ⓘ counts as that click: our own.
+    public static let sameClick = Duration.milliseconds(300)
+
+    public init() {}
+
+    /// A click on `row`'s ⓘ at `time`: opens its popover, in place of any
+    /// other, or closes it while it's open. A click on the ⓘ of the open
+    /// popover closes it first, as a click outside a transient popover does,
+    /// before the ⓘ hears it, so that click, coming within `sameClick` of
+    /// the close, only closes it.
+    public mutating func click(_ row: SettingsRow, at time: Date) {
+        defer {
+            dismissed = nil
+            dismissedAt = nil
+        }
+        if dismissed == row, let dismissedAt, time < dismissedAt.adding(Self.sameClick) {
+            return
+        }
+        open = open == row ? nil : row
+    }
+
+    /// A click outside the popover, or Escape, at `time`: closes it.
+    public mutating func dismiss(at time: Date) {
+        dismissed = open
+        dismissedAt = time
+        open = nil
+    }
+
+    /// Settings closing, or its tab changing: closes the popover.
+    public mutating func close() {
+        open = nil
+        dismissed = nil
+        dismissedAt = nil
     }
 }
