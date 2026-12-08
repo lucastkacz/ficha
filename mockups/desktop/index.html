@@ -614,6 +614,38 @@
   .scene.day .next-day { position: absolute; right: 0; top: 18px; color: #FFD60A; font-size: 10px; }
   .scene.day .hours { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; justify-content: space-between; color: rgba(255, 255, 255, 0.6); font-size: 10px; }
 
+  /* The other settings' scenes (#709-#711). */
+  .scene .strip .count { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .scene .card-drop.clicked { box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.4); }
+  .scene.day .mark small { display: block; margin-top: 2px; font-size: 9px; color: rgba(255, 255, 255, 0.8); white-space: nowrap; margin-left: -12px; margin-right: -12px; }
+  .scene.day .mark.next b { background: #fff; color: #16212A; }
+  .scene.day .dayline.days { display: flex; gap: 2px; background: none; }
+  .scene.day .dayline.days i { flex: 1; background: rgba(255, 255, 255, 0.4); }
+  .scene .callout { padding: 14px 12px 0; font-size: 13px; font-weight: 600; }
+  .scene.card-time .bars { position: absolute; left: 14px; right: 14px; bottom: 14px; top: 48px; display: flex; align-items: flex-end; gap: 5px; }
+  .scene.card-time .hop { position: relative; flex: 1; display: flex; align-items: flex-end; gap: 1px; height: 100%; }
+  .scene.card-time .hop i { flex: 1; border-radius: 2px 2px 0 0; opacity: 0; }
+  .scene.card-time .hop i.shown { opacity: 1; }
+  .scene.card-time .hop i.learning, .scene.card-time .hop i.relearning { background: rgba(255, 255, 255, 0.4); }
+  .scene.card-time .hop i.graduated { background: #fff; }
+  .scene.card-time .hop i.forgot { background: #FF453A; }
+  .scene.card-time .hop i.compared { background: #FFD60A; }
+  .scene.card-time .flag { position: absolute; top: -16px; left: 0; color: #FFD60A; }
+  .scene.card-time .limit { position: absolute; left: 0; right: 0; height: 1.5px; background: #FFD60A; }
+  .scene.backups .pile { position: absolute; left: 110px; top: 80px; }
+  .scene.backups .paper, .scene.icloud .paper {
+    position: absolute; width: 44px; height: 56px; border-radius: 5px; background: #fff; color: #16212A;
+    display: flex; align-items: center; justify-content: center; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  .scene.backups .paper.going { opacity: 0.35; transform: translate(-60px, 20px); }
+  .scene.icloud .box { position: absolute; top: 70px; width: 70px; height: 84px; border: 1.5px solid rgba(255, 255, 255, 0.6); border-radius: 8px; padding-top: 4px; text-align: center; font-size: 10px; color: rgba(255, 255, 255, 0.8); }
+  .scene.icloud .box.left { left: 14px; }
+  .scene.icloud .box.right { right: 14px; width: 48px; border-radius: 10px; }
+  .scene.icloud .cloud { position: absolute; left: 124px; top: 92px; font-size: 26px; }
+  .scene.icloud .cloud.off { opacity: 0.3; }
+  .scene.icloud .paper { width: 30px; height: 20px; font-size: 11px; background: var(--accent); color: #fff; }
+  .scene.icloud .paper.other { background: #fff; color: #16212A; }
+
   .menubar .due-count { margin-left: 3px; font-variant-numeric: tabular-nums; }
 </style>
 
@@ -2542,6 +2574,20 @@
    */
   function dayScript(id, s) {
     const bar = fichasDayBar(s);
+    if (id === 'nextDayStartsAt') {
+      // Next day starts at's: a review an hour and a half before the day turns, which counts for the day before, and
+      // one an hour and a half after, for the new day, from 20 hours into the day to 4 into the next.
+      const frame = (t) => {
+        const now = (20 + clamp01((t - 0.3) / 6.5) * 8) / 24;
+        const shown = [22.5, 25.5].filter((h) => h / 24 <= now).length;
+        return { now, shown, reviews: shown, showsWaiting: false };
+      };
+      return {
+        scene: 'day', loop: 8, frame, still: frame(8), bar, waitingForNextDay: 0, asleep: null, limit: null,
+        marks: [{ at: 22.5 / 24, cards: 1, label: 'Yesterday' }, { at: 25.5 / 24, cards: 1, label: 'Today' }],
+        callout: { kind: 'hour', at: 1, label: `A new day at ${hourLabel(s.dayStartsAtHour)}` }, view: [20 / 24, 28 / 24],
+      };
+    }
     const S = (s.activeHours[0] - bar.day + 24) % 24;
     const length = ((s.activeHours[1] - s.activeHours[0] + 23) % 24) + 1;
     const End = S + length;
@@ -2608,11 +2654,260 @@
       asleep: asleep && [asleep[0] / 24, asleep[1] / 24], limit: s.reviewsADay,
     };
   }
+  // ---------------------------------------------------------------------
+  // The other settings' animations (#709-#711), on the same 280 by 180
+  // storm: the panel's scene as General and Panel move it, the new cards
+  // over days, a card over time, the backups' pile and iCloud's two
+  // devices. The app's scripts take their numbers from the planners and the
+  // scheduler (FichaData's SettingsPanelBehavior, SettingsNewCardsScene,
+  // SettingsCardScene, SettingsBackupsScene and SettingsICloudScene); the
+  // mock's follow the same moments with the kit's engine, for the look.
+  // ---------------------------------------------------------------------
+  /**
+   * The panel's scene as General's and Panel's setting `id` moves it, with values `v`, in a 6-second loop: the Mac
+   * logs in at 1 s and the icon comes at 1.6 s; cards fall due at 1, 2.5 and 4 s; ⌘+ at 1.5 s and ⌘− at 3.5 s; the
+   * panel drops at 1 s, typing stops at 3 s, a second stands for Idle for, a click comes at 4.5 s, and the panel goes
+   * back up at 5.4 s; left untouched, it drops at 0.6 s and goes up at 4.8 s.
+   */
+  function behaviorScript(id, v) {
+    const p = v.prefs;
+    const drop = (t, from, to = 5.4) => ease(clamp01((t - from) / 0.6)) * (1 - ease(clamp01((t - to) / 0.6)));
+    const idleAt = 3, takesAt = { never: 4.5, idle: idleAt + 1, always: 1 };
+    const frame = (t) => {
+      const f = { lowered: 0, iconShows: true, count: null, scale: 1, chip: null, isOn: true };
+      switch (id) {
+        case 'startAtLogin':
+          f.iconShows = p.login && t >= 1.6;
+          f.chip = t < 1 ? 'Logging in' : p.login ? 'Opened at login' : 'Not opened at login';
+          f.isOn = t < 1 || p.login;
+          break;
+        case 'dueCountInMenuBar': {
+          const due = [1, 2.5, 4].filter((at) => at <= t).length;
+          f.count = p.showsDueCount && due > 0 ? due : null;
+          f.chip = p.showsDueCount ? `Due: ${due}` : 'The icon alone';
+          f.isOn = p.showsDueCount;
+          break;
+        }
+        case 'size': {
+          f.lowered = 1;
+          const pressed = t >= 1.5 && t < 2.1 ? '⌘+' : t >= 3.5 && t < 4.1 ? '⌘−' : null;
+          const percent = t >= 1.5 && t < 3.5 ? Math.min(200, v.size + 10) : v.size;
+          f.scale = percent / 100;
+          f.chip = `${pressed ? `${pressed}  ` : ''}${percent}%`;
+          f.isOn = pressed !== null;
+          break;
+        }
+        case 'closeWhenUntouched': {
+          f.lowered = drop(t, 0.6, 4.8);
+          const left = Math.max(0, Math.round((v.autoClose / 1000) * clamp01((4.8 - t) / 4.2)));
+          f.chip = t < 4.8 ? `Closes in ${spanLabel(left * 1000 || E.MINUTE / 60)}` : 'Its card comes back later';
+          f.isOn = t < 4.8;
+          break;
+        }
+        default: {
+          // Take the keyboard and Idle for.
+          const mode = id === 'idleBeforeTakingTheKeyboard' ? 'idle' : p.focus;
+          f.lowered = drop(t, 1);
+          const has = t >= takesAt[mode] && t < 5.4;
+          if (has) f.chip = mode === 'never' ? 'Clicked: the keys go to the panel' : 'The keys go to the panel';
+          else if (t < idleAt) f.chip = 'Typing in another app';
+          else f.chip = mode === 'idle' ? `Idle ${Math.round((t - idleAt) * p.idle)} s of ${p.idle} s` : 'Typing in another app';
+          f.isOn = has;
+          f.clicked = mode === 'never' && t >= 4.5 && t < 4.8;
+        }
+      }
+      return f;
+    };
+    const still = { startAtLogin: 3, dueCountInMenuBar: 4.5, size: 2.5, closeWhenUntouched: 3 }[id] ?? 4.6;
+    return { scene: 'behavior', loop: 6, frame, still: frame(still) };
+  }
+  /**
+   * How fast?'s and Up next's script, with values `v`: one deck of 8 new cards, or decks of 3 and 5 in the queue,
+   * met at the pace's new cards a day, the day's scene's line laid over days, which an 8-second loop sweeps from
+   * 0.3 s to 6.8 s and holds.
+   */
+  function newCardsScript(id, v) {
+    const perDay = E.PACES.find((p) => p.id === v.pace)?.perDay ?? 2;
+    const decks = id === 'pace' ? [8] : [3, 5];
+    const days = [];
+    const metOn = [];
+    let left = [...decks];
+    for (let d = 0; left.some((n) => n > 0) && d < 30; d++) {
+      let room = perDay;
+      const cards = left.map(() => 0);
+      for (let i = 0; i < left.length && room > 0; i++) {
+        const take = Math.min(room, left[i]);
+        cards[i] = take; left[i] -= take; room -= take;
+        if (take > 0 && left[i] === 0) metOn[i] = d;
+      }
+      days.push(cards);
+    }
+    const shows = Math.max(4, days.length + 1);
+    const frame = (t) => {
+      const now = clamp01((t - 0.3) / 6.5) * shows;
+      return { now, shown: days.filter((_, d) => d + 0.5 <= now).length, met: metOn.filter((d) => d + 0.5 <= now).length };
+    };
+    return { scene: 'newCards', loop: 8, frame, still: frame(8), days, metOn, shows, perDay, upNext: id === 'queue' };
+  }
+  /**
+   * A card over time's script for setting `id`, with values `v`: the answers its setting shows, each a hop with the
+   * interval the kit's scheduler gives it, in an 8-second loop whose hops come in turn from 0.3 s to 6.8 s.
+   */
+  function cardScript(id, v) {
+    const longest = id === 'longestInterval' ? 10 : v.scheduler.longestIntervalDays;
+    const settings = { ...v.scheduler, longestIntervalDays: longest };
+    const after = v.prefs.offerFlag ? v.prefs.flagAfter : null;
+    const G = 3, A = 1;
+    const ratings = {
+      learningSteps: Array(settings.learningSteps.length + 2).fill(G),
+      relearningSteps: [...Array(settings.learningSteps.length + 2).fill(G), A, ...Array(settings.relearningSteps.length + 1).fill(G)],
+      desiredRetention: Array(settings.learningSteps.length + 4).fill(G),
+      longestInterval: Array(settings.learningSteps.length + 6).fill(G),
+    }[id] ?? (() => {
+      const lapses = after ?? 4;
+      const r = Array(settings.learningSteps.length + 1).fill(G);
+      for (let i = 0; i < lapses; i++) r.push(A, ...Array(settings.relearningSteps.length + 1).fill(G));
+      return r.slice(0, -1 - settings.relearningSteps.length);
+    })();
+    const play = (s) => {
+      let card = { id: 'scene', state: 'new', step: 0, mem: null, due: null, last: null, lapses: 0 };
+      let now = 0;
+      return ratings.map((g) => {
+        const was = card.state;
+        card = E.rate(card, g, now, s);
+        const span = card.due - now;
+        now = card.due;
+        const lapses = card.lapses || 0;
+        return { g, span, stage: card.state === 'review' ? 'graduated' : card.state, lapses,
+          offers: g === A && was === 'review' && lapses === after };
+      });
+    };
+    const hops = play(settings);
+    const other = Math.round((v.scheduler.retention >= 0.95 ? v.scheduler.retention - 0.05 : v.scheduler.retention + 0.05) * 100) / 100;
+    const compared = id === 'desiredRetention' ? play({ ...settings, retention: other }) : null;
+    const frame = (t) => ({ shown: hops.filter((_, i) => (i + 0.5) / hops.length <= clamp01((t - 0.3) / 6.5)).length });
+    return { scene: 'card', loop: 8, frame, still: frame(8), hops, compared, other, retention: v.scheduler.retention,
+      longest: id === 'longestInterval' ? longest * E.DAY : null, id, after };
+  }
+  /** The backups' script, with values `v`: saves landing a period apart, the pile keeping the last few. */
+  function backupsScript(id, v) {
+    const kept = id === 'backupsKept' ? Math.min(v.prefs.keep, 6) : Math.min(v.prefs.keep, 3);
+    const saves = id === 'backupsKept' ? kept + 2 : 4;
+    const frame = (t) => {
+      const progress = clamp01((t - 0.3) / 6.5) * (saves + 1);
+      const saved = Math.min(saves, Math.floor(progress));
+      const pile = Array.from({ length: Math.min(saved, kept) }, (_, i) => saved - i);
+      return { saved, pile, going: saved > kept && progress - saved < 0.5 ? saved - kept : null };
+    };
+    return { scene: 'backups', loop: 8, frame, still: frame(8), kept: v.prefs.keep, every: v.prefs.backup, id };
+  }
+  /** iCloud's script for setting `id`, with values `v`: cards answered on the Mac, travelling to the iPhone or not. */
+  function iCloudScript(id, v) {
+    const only = id === 'decksToSync' || v.prefs.syncWhat === 'decks';
+    const cards = id === 'syncWithICloud' ? [{ deck: 0 }] : [{ deck: 0 }, { deck: 1 }];
+    cards.forEach((c) => { c.travels = v.prefs.sync && (!only || c.deck === 0); });
+    const frame = (t) => ({
+      answered: cards.filter((_, i) => 1 + 0.6 * i <= t).length,
+      arrived: cards.map((c, i) => (c.travels ? clamp01((t - (1.5 + 0.6 * i)) / 1.5) : 0)),
+    });
+    return { scene: 'iCloud', loop: 6, frame, still: frame(4.5), cards, syncs: v.prefs.sync, only };
+  }
+
+  /** The panel's scene as General's and Panel's scripts move it, at `frame`. */
+  function BehaviorScene({ frame }) {
+    return html`<div className="scene">
+      <div className="strip"><i /><i /><i />${frame.iconShows && Icon.ficha(13)}${frame.count !== null && html`<span className="count">${frame.count}</span>`}</div>
+      <div className="below"><div className=${frame.clicked ? 'card-drop clicked' : 'card-drop'}
+        style=${{ transform: `translateY(${(frame.lowered - 1) * 110}px) scale(${frame.scale})`, transformOrigin: 'top right' }}>
+        <b>ojalá</b><div className="answers"><span>Forgot</span><span className="kind-of">Kind of</span><span className="got-it">Got it</span></div>
+      </div></div>
+      ${frame.chip && html`<div className=${frame.isOn ? 'chip on' : 'chip'}>${frame.chip}</div>`}
+    </div>`;
+  }
+  /** How fast?'s and Up next's scene at `frame`: days in a row, each day's new cards a mark, a pin where a deck is met. */
+  function NewCardsScene({ frame, script }) {
+    const x = (d) => `${(d / script.shows) * 100}%`;
+    const callout = script.upNext
+      ? (frame.met > 0 ? 'First deck met: the next one starts' : 'New cards from the first deck')
+      : (frame.met > 0 ? `Deck met in ${script.metOn[0] + 1} day${script.metOn[0] === 0 ? '' : 's'}`
+        : `${script.perDay} new card${script.perDay === 1 ? '' : 's'} a day`);
+    return html`<div className="scene day">
+      <div className="callout">${callout}</div>
+      <div className="track">
+        ${script.metOn.map((d, i) => i < frame.met && html`<div key=${`m${i}`} className="pin" style=${{ left: x(d + 1) }} />`)}
+        ${script.days.map((cards, d) => cards.map((n, deck) => n > 0 && html`<div key=${`${d}-${deck}`}
+          className=${`${d < frame.shown ? 'mark shown' : 'mark'}${deck > 0 ? ' next' : ''}`}
+          style=${{ left: x(d + 0.5), bottom: `${16 + deck * 18}px` }}><b>${n}</b></div>`))}
+        <div className="dayline days">${Array.from({ length: script.shows }, (_, d) => html`<i key=${d} />`)}</div>
+        <div className="now" style=${{ left: x(frame.now) }} />
+      </div>
+      <div className="hours"><span>Today</span><span>In ${script.shows} days</span></div>
+    </div>`;
+  }
+  /** A card over time's scene at `frame`: each answer a bar as tall as its interval, on a scale of logarithms. */
+  function CardScene({ frame, script }) {
+    const top = Math.max(...script.hops.map((h) => h.span), ...(script.compared ?? []).map((h) => h.span), script.longest ?? 0);
+    const tall = (span) => `${Math.max(4, (Math.log(Math.max(span, 10 * E.MINUTE) / (10 * E.MINUTE)) / Math.log(top / (10 * E.MINUTE))) * 100)}%`;
+    const last = frame.shown > 0 ? script.hops[frame.shown - 1] : null;
+    const interval = (h) => E.formatInterval(h.span);
+    const pct = (r) => `${Math.round(r * 100)}%`;
+    let callout;
+    if (script.id === 'longestInterval' && last && last.span >= script.longest) callout = `Up to ${E.formatInterval(script.longest)}, and no further`;
+    else if (script.id === 'desiredRetention') callout = `${pct(script.retention)}, and ${pct(script.other)} in yellow`;
+    else if (script.id === 'offerToFlag' || script.id === 'forgottenOftenAfter') {
+      const n = last?.lapses ?? 0;
+      callout = script.after === null ? `Forgotten ${n} time${n === 1 ? '' : 's'}, never offered`
+        : last?.offers ? `Forgotten ${n} time${n === 1 ? '' : 's'}: flag it?` : `Forgotten ${n} of ${script.after} times`;
+    } else callout = !last ? 'A new card' : last.g === 1 ? `Forgot: back in ${interval(last)}` : `Got it: back in ${interval(last)}`;
+    return html`<div className="scene card-time">
+      <div className="callout">${callout}</div>
+      <div className="bars">
+        ${script.longest && html`<div className="limit" style=${{ bottom: tall(script.longest) }} />`}
+        ${script.hops.map((h, i) => html`<div key=${i} className="hop">
+          ${h.offers && i < frame.shown && html`<span className="flag">⚑</span>`}
+          <i className=${`${h.g === 1 ? 'forgot' : h.stage}${i < frame.shown ? ' shown' : ''}`} style=${{ height: tall(h.span) }} />
+          ${script.compared && html`<i className=${`compared${i < frame.shown ? ' shown' : ''}`} style=${{ height: tall(script.compared[i].span) }} />`}
+        </div>`)}
+      </div>
+    </div>`;
+  }
+  /** The backups' scene at `frame`: a pile of backups, the newest on top, the oldest sliding off. */
+  function BackupsScene({ frame, script }) {
+    const callout = script.every === 'hour' ? 'A backup every hour' : script.every === 'week' ? 'A backup every week' : 'A backup every day';
+    return html`<div className="scene backups">
+      <div className="callout">${script.id === 'backupsKept' ? `Keeps the last ${script.kept}` : callout}</div>
+      <div className="pile">
+        ${frame.going !== null && html`<div className="paper going">${frame.going}</div>`}
+        ${frame.pile.slice().reverse().map((n, i) => html`<div key=${n} className="paper" style=${{ transform: `translate(${i * 6}px, ${-i * 6}px)` }}>${n}</div>`)}
+      </div>
+    </div>`;
+  }
+  /** iCloud's scene at `frame`: the Mac, iCloud and an iPhone, and the cards answered on the Mac travelling or not. */
+  function ICloudScene({ frame, script }) {
+    const callout = !script.syncs ? 'Not syncing: each device keeps its own'
+      : script.only ? 'Only the ticked decks travel' : script.cards.length > 1 ? 'Every card travels' : 'Answered here, answered there';
+    return html`<div className="scene icloud">
+      <div className="callout">${callout}</div>
+      <div className="box left">Mac</div><div className=${script.syncs ? 'cloud' : 'cloud off'}>☁︎</div><div className="box right">iPhone</div>
+      ${script.cards.map((c, i) => html`<div key=${i} className=${`paper${c.deck ? ' other' : ''}${i < frame.answered ? ' answered' : ''}`}
+        style=${{ left: `calc(34px + ${frame.arrived[i]} * 176px)`, top: `${92 + i * 26}px` }}>${i < frame.answered ? '✓' : ''}</div>`)}
+    </div>`;
+  }
+
   const SCRIPTS = {
     meetings: panelScript, videos: panelScript, fullScreenApps: panelScript, waitAfterSuppression: panelScript,
     activeHoursStart: dayScript, activeHoursEnd: dayScript, separation: dayScript, cardsPerAppearance: dayScript,
     reviewsADay: dayScript, lookAhead: dayScript, waitAfterWaking: dayScript,
+    startAtLogin: behaviorScript, dueCountInMenuBar: behaviorScript, size: behaviorScript, takeTheKeyboard: behaviorScript,
+    idleBeforeTakingTheKeyboard: behaviorScript, closeWhenUntouched: behaviorScript,
+    pace: newCardsScript, queue: newCardsScript,
+    learningSteps: cardScript, relearningSteps: cardScript, desiredRetention: cardScript, longestInterval: cardScript,
+    offerToFlag: cardScript, forgottenOftenAfter: cardScript, nextDayStartsAt: dayScript,
+    backupFrequency: backupsScript, backupsKept: backupsScript,
+    syncWithICloud: iCloudScript, cardsToSync: iCloudScript, decksToSync: iCloudScript,
   };
+  const SCENES = { panel: PanelScene, day: DayScene, behavior: BehaviorScene, newCards: NewCardsScene, card: CardScene,
+    backups: BackupsScene, iCloud: ICloudScene };
   const reducesMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** The panel's scene at `frame`. */
@@ -2637,6 +2932,8 @@
       at = b;
     }
     if (at < 24) stretches.push([24 - at, false]);
+    // Next day starts at's stretch runs into the next day, whose hours are the same.
+    const days = script.view[1] > 1 ? 2 : 1;
     const c = script.callout;
     const [from, to] = script.view;
     // Where `x`, a time of the day from 0 to 1, falls in the stretch shown; and how wide a span of it is.
@@ -2650,8 +2947,8 @@
         ${script.asleep && html`<div className="asleep" style=${{ left: pct(script.asleep[0]), width: wide(script.asleep[1] - script.asleep[0]) }}>Asleep</div>`}
         ${c && c.kind === 'span' && html`<div className="span" style=${{ left: pct(c.from), width: `max(2px, ${wide(c.to - c.from)})` }} />`}
         ${c && (c.kind === 'hour' || c.kind === 'cards') && html`<div className="pin" style=${{ left: pct(c.at) }} />`}
-        ${script.marks.map((m, i) => html`<div key=${i} className=${i < frame.shown ? 'mark shown' : 'mark'} style=${{ left: pct(m.at) }}><b>${m.cards}</b></div>`)}
-        <div className="dayline"><div style=${{ display: 'flex', width: wide(1), marginLeft: pct(0) }}>${stretches.map(([hours, on], i) => html`<i key=${i} className=${on ? 'on' : ''} style=${{ width: `${(hours / 24) * 100}%` }} />`)}</div></div>
+        ${script.marks.map((m, i) => html`<div key=${i} className=${i < frame.shown ? 'mark shown' : 'mark'} style=${{ left: pct(m.at) }}><b>${m.cards}</b>${m.label && html`<small>${m.label}</small>`}</div>`)}
+        <div className="dayline"><div style=${{ display: 'flex', width: wide(days), marginLeft: pct(0) }}>${Array.from({ length: days }, () => stretches).flat().map(([hours, on], i) => html`<i key=${i} className=${on ? 'on' : ''} style=${{ width: `${(hours / 24 / days) * 100}%` }} />`)}</div></div>
         <div className="now" style=${{ left: pct(frame.now) }} />
         ${frame.showsWaiting && script.waitingForNextDay > 0 && html`<div className="next-day">Next day: ${script.waitingForNextDay}</div>`}
       </div>
@@ -2672,7 +2969,7 @@
       return () => cancelAnimationFrame(frame);
     }, [still]);
     const at = still ? script.still : script.frame(t % script.loop);
-    return script.scene === 'panel' ? html`<${PanelScene} frame=${at} script=${script} />` : html`<${DayScene} frame=${at} script=${script} />`;
+    return html`<${SCENES[script.scene]} frame=${at} script=${script} />`;
   }
   /** Which ⓘ is open, and where, in Settings' window: one at a time. */
   const InfoOpen = createContext(null);
@@ -2720,12 +3017,12 @@
   function GeneralTab({ app, state, prefs, setPrefs }) {
     return html`
       <${Group}>
-        <${Row} label="Start at login" line="Ficha opens on its own when you turn on the Mac" from="General"><${Toggle} label="Start at login" on=${prefs.login} onChange=${(login) => setPrefs({ ...prefs, login })} /></${Row}>
-        <${Row} label="Show how many cards are due in the menu bar" line="A number beside Ficha's icon. Off, the icon alone" from="General">
+        <${Row} info="startAtLogin" label="Start at login" line="Ficha opens on its own when you turn on the Mac" from="General"><${Toggle} label="Start at login" on=${prefs.login} onChange=${(login) => setPrefs({ ...prefs, login })} /></${Row}>
+        <${Row} info="dueCountInMenuBar" label="Show how many cards are due in the menu bar" line="A number beside Ficha's icon. Off, the icon alone" from="General">
           <${Toggle} label="Show how many cards are due" on=${prefs.showsDueCount} onChange=${(showsDueCount) => setPrefs({ ...prefs, showsDueCount })} /></${Row}>
       </${Group}>
       <${Group} footer="Text, rows and cards, in every window. ⌘+ and ⌘− change it from any of them, and ⌘0 brings it back.">
-        <${Row} label="Size" from="General"><${Popup} label="Size" value=${state.size}
+        <${Row} info="size" label="Size" line="Text, rows and cards, in every window" from="General"><${Popup} label="Size" value=${state.size}
           options=${[80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200].map((v) => ({ value: v, label: `${v}%` }))}
           onChange=${(v) => app.setSize(v)} /></${Row}>
       </${Group}>
@@ -2747,7 +3044,7 @@
       return /^today\b/.test(when) ? when : `by ${when}`;
     };
     return html`
-      <${Group} title=${html`How fast?<${Origin} from="Appearances" label="Replaces New cards per day, in Appearances" />`}
+      <${Group} title=${html`<span className="fname">How fast?<${Info} id="pace" name="How fast?" line="One pace for all your decks" /></span><${Origin} from="Appearances" label="Replaces New cards per day, in Appearances" />`}
         sub="One pace for all your decks. You'll see this same choice when you add a deck." footer=${last ? `At this pace, you'll have met every deck in your queue ${metWhen(last)}.` : 'No deck waits for new cards.'}>
         ${E.PACES.map((p) => {
           const all = queue.length ? app.finishDates({ pace: p.id })[queue[queue.length - 1].id] : null;
@@ -2755,7 +3052,7 @@
             <${Radio} on=${state.pace === p.id} label=${p.name} onClick=${() => app.setPace(p.id)} /></${Row}>`;
         })}
       </${Group}>
-      <${Group} title=${html`Up next<${Origin} from="new" label="New: the queue" />`} footer="New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck.">
+      <${Group} title=${html`<span className="fname">Up next<${Info} id="queue" name="Up next" line="New cards come from the first deck until you've met them all, then from the next" /></span><${Origin} from="new" label="New: the queue" />`} footer="New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck.">
         ${queue.length
           ? queue.map((d, i) => html`<div className="queue-row" key=${d.id}>
               <span className="emoji">${d.emoji}</span>
@@ -2814,12 +3111,12 @@
     const set = (key) => (v) => app.setSetting(key, v);
     return html`
       <${Group} title="The review panel" footer="When it shows up on its own. Opened with Review now, it takes the keyboard at once.">
-        <${Row} label="Take the keyboard" line=${TAKE_THE_KEYBOARD_LINES[prefs.focus]} from="Review panel"><${Popup} label="Take the keyboard" value=${prefs.focus}
+        <${Row} info="takeTheKeyboard" label="Take the keyboard" line=${TAKE_THE_KEYBOARD_LINES[prefs.focus]} from="Review panel"><${Popup} label="Take the keyboard" value=${prefs.focus}
           onChange=${(focus) => setPrefs({ ...prefs, focus })}
           options=${[{ value: 'never', label: 'Never' }, { value: 'idle', label: "Once you're idle" }, { value: 'always', label: 'Always' }]} /></${Row}>
-        <${Row} label="Idle for" line="No keys and no mouse for this long" from="Review panel"><${Popup} label="Idle for" value=${prefs.idle} disabled=${prefs.focus !== 'idle'}
+        <${Row} info="idleBeforeTakingTheKeyboard" label="Idle for" line="No keys and no mouse for this long" from="Review panel"><${Popup} label="Idle for" value=${prefs.idle} disabled=${prefs.focus !== 'idle'}
           onChange=${(idle) => setPrefs({ ...prefs, idle })} options=${[1, 2, 3, 5, 10, 15, 30].map((v) => ({ value: v, label: `${v} s` }))} /></${Row}>
-        <${Row} label="Close it when untouched for" line="A panel you don't touch closes. Its cards come back later" from="Review panel"><${Popup} label="Auto-close" value=${s.autoClose} onChange=${set('autoClose')}
+        <${Row} info="closeWhenUntouched" label="Close it when untouched for" line="A panel you don't touch closes. Its cards come back later" from="Review panel"><${Popup} label="Auto-close" value=${s.autoClose} onChange=${set('autoClose')}
           options=${minutes([1, 2, 3, 5, 10, 15, 20, 30, 60])} /></${Row}>
       </${Group}>`;
   }
@@ -2828,12 +3125,12 @@
     const added = state.decks.filter((d) => d.added);
     return html`
       <${Group} footer="Your cards and their progress stay the same on each of your devices, through your own iCloud. Each device keeps its own backups.">
-        <${Row} label="Sync with iCloud" line="The same cards on each of your devices, in your private iCloud" from="Sync"><${Toggle} label="Sync with iCloud" on=${prefs.sync} onChange=${(sync) => setPrefs({ ...prefs, sync })} /></${Row}>
-        <${Row} label="Cards to sync" line="Every card, or only the decks you pick" from="Sync"><${Popup} label="Cards to sync" value=${prefs.syncWhat} disabled=${!prefs.sync}
+        <${Row} info="syncWithICloud" label="Sync with iCloud" line="The same cards on each of your devices, in your private iCloud" from="Sync"><${Toggle} label="Sync with iCloud" on=${prefs.sync} onChange=${(sync) => setPrefs({ ...prefs, sync })} /></${Row}>
+        <${Row} info="cardsToSync" label="Cards to sync" line="Every card, or only the decks you pick" from="Sync"><${Popup} label="Cards to sync" value=${prefs.syncWhat} disabled=${!prefs.sync}
           onChange=${(syncWhat) => setPrefs({ ...prefs, syncWhat })}
           options=${[{ value: 'all', label: 'Every card' }, { value: 'decks', label: 'Decks to sync' }]} /></${Row}>
       </${Group}>
-      ${prefs.sync && prefs.syncWhat === 'decks' && html`<${Group} title="Decks to sync">
+      ${prefs.sync && prefs.syncWhat === 'decks' && html`<${Group} title=${html`<span className="fname">Decks to sync<${Info} id="decksToSync" name="Decks to sync" line="Only the cards in the decks you tick sync" /></span>`}>
         ${added.length ? added.map((d) => html`<${Row} key=${d.id} label=${`${d.emoji} ${d.name}`} from="Sync"><${Toggle} label=${d.name} on=${true} onChange=${() => {}} /></${Row}>`)
           : html`<${Row} label="No decks yet" />`}
       </${Group}>`}`;
@@ -2843,34 +3140,34 @@
     const r = app.scheduler.retention;
     const step = (d) => app.setRetention(Math.min(0.99, Math.max(0.7, Math.round((r + d / 100) * 100) / 100)));
     return html`
-      <${Group} title="Learning steps" footer="A new card waits each step in turn before it graduates. With none, its first review graduates it.">
+      <${Group} title=${html`<span className="fname">Learning steps<${Info} id="learningSteps" name="Learning steps" line="A new card waits each step in turn before it graduates" /></span>`} footer="A new card waits each step in turn before it graduates. With none, its first review graduates it.">
         <${Row} label="Steps" from="Scheduling"><span className="chips"><${Capsule}>1h</${Capsule}><${Capsule}>4h</${Capsule}></span></${Row}>
       </${Group}>
-      <${Group} title="Relearning steps" footer="A card you forget waits each step in turn before it graduates again. With none, it gets FSRS's interval at once.">
+      <${Group} title=${html`<span className="fname">Relearning steps<${Info} id="relearningSteps" name="Relearning steps" line="A card you forget waits each step in turn before it graduates again" /></span>`} footer="A card you forget waits each step in turn before it graduates again. With none, it gets FSRS's interval at once.">
         <${Row} label="Steps" from="Scheduling"><span className="chips"><${Capsule}>1h</${Capsule}></span></${Row}>
       </${Group}>
       <${Group} footer="A higher retention means shorter intervals and more reviews a day. A change applies from each card's next review.">
-        <${Row} label="Desired retention" line="How sure you want to be of a card when it comes back. Higher means more reviews"
+        <${Row} info="desiredRetention" label="Desired retention" line="How sure you want to be of a card when it comes back. Higher means more reviews"
           sub="From 70% to 99%" from="Scheduling">
           <span className="num">${Math.round(r * 100)}%</span><${Stepper} label="Desired retention" onStep=${step} /></${Row}>
-        <${Row} label="Longest interval" line="The longest a card waits between two reviews" sub="In days, or no limit" from="Scheduling"><span className="num">No limit</span></${Row}>
+        <${Row} info="longestInterval" label="Longest interval" line="The longest a card waits between two reviews" sub="In days, or no limit" from="Scheduling"><span className="num">No limit</span></${Row}>
       </${Group}>
       <${Group} footer="Ficha's day runs from this hour to the same hour the next day, and your new cards a day count by it.">
-        <${Row} label="Next day starts at" line="Ficha's day turns over at this hour, not at midnight" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}
+        <${Row} info="nextDayStartsAt" label="Next day starts at" line="Ficha's day turns over at this hour, not at midnight" from="new"><${Popup} label="Next day starts at" value=${app.settings.dayStartsAtHour}
           onChange=${(v) => app.setSetting('dayStartsAtHour', v)}
           options=${Array.from({ length: 24 }, (_, h) => ({ value: h, label: hourLabel(h) }))} /></${Row}>
       </${Group}>
       <${Group} footer="Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more.">
-        <${Row} label="Offer to flag a card you forget often" sub="So it gets fixed. Ficha never flags a card on its own."
+        <${Row} info="offerToFlag" label="Offer to flag a card you forget often" sub="So it gets fixed. Ficha never flags a card on its own."
           from="Review panel">
           <${Toggle} label="Offer to flag" on=${prefs.offerFlag} onChange=${(offerFlag) => setPrefs({ ...prefs, offerFlag })} /></${Row}>
-        ${prefs.offerFlag && html`<${Row} label=${`After forgetting it ${prefs.flagAfter} times`} from="Review panel">
+        ${prefs.offerFlag && html`<${Row} info="forgottenOftenAfter" line="Each “Forgot” to a card out of its steps counts" label=${`After forgetting it ${prefs.flagAfter} times`} from="Review panel">
           <${Stepper} label="Times" onStep=${(d) => setPrefs({ ...prefs, flagAfter: Math.min(20, Math.max(4, prefs.flagAfter + d)) })} /></${Row}>`}
       </${Group}>
       <${Group} title="Backups">
-        <${Row} label="Back up" line="A copy of your cards, saved on this Mac" from="Backups"><${Popup} label="Back up" value=${prefs.backup} onChange=${(backup) => setPrefs({ ...prefs, backup })}
+        <${Row} info="backupFrequency" label="Back up" line="A copy of your cards, saved on this Mac" from="Backups"><${Popup} label="Back up" value=${prefs.backup} onChange=${(backup) => setPrefs({ ...prefs, backup })}
           options=${[{ value: 'hour', label: 'Every hour' }, { value: 'day', label: 'Every day' }, { value: 'week', label: 'Every week' }]} /></${Row}>
-        <${Row} label="Backups to keep" line="The oldest go as new ones come" from="Backups"><${Popup} label="Backups to keep" value=${prefs.keep} onChange=${(keep) => setPrefs({ ...prefs, keep })}
+        <${Row} info="backupsKept" label="Backups to keep" line="The oldest go as new ones come" from="Backups"><${Popup} label="Backups to keep" value=${prefs.keep} onChange=${(keep) => setPrefs({ ...prefs, keep })}
           options=${Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></${Row}>
         <${Row} label="Last backup" sub="Today, 8:00" from="Backups"><${Button} title="Back Up Now" /></${Row}>
         <${Row} label="Folder" sub="Ficha › Backups" from="Backups"><${Button} title="Show in Finder" /></${Row}>
@@ -2917,7 +3214,8 @@
           ${tab === 'panel' && html`<${PanelTab} ...${props} />`}
           ${tab === 'sync' && html`<${SyncTab} ...${props} />`}
           ${tab === 'advanced' && html`<${AdvancedTab} ...${props} />`}
-          ${info && html`<${InfoPopover} open=${info} s=${app.settings} />`}
+          ${info && html`<${InfoPopover} open=${info}
+            s=${{ ...app.settings, prefs, size: state.size, pace: state.pace, scheduler: app.scheduler }} />`}
         </div>
         </${InfoOpen.Provider}>
       </div>
