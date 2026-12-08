@@ -7,7 +7,7 @@ import Testing
 /// sits and which line its popover shows, and on the popover being one at a
 /// time (ADR 0062).
 struct SettingsAnimationTests {
-    /// The eight rows that hold no setting (ADR 0062).
+    /// The six rows that hold no setting (ADR 0062).
     static let holdNoSetting: Set<SettingsRow> = [
         .version, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics,
     ]
@@ -16,10 +16,10 @@ struct SettingsAnimationTests {
     static let onTheirHeading: Set<SettingsRow> = [.pace, .queue, .learningSteps, .relearningSteps, .decksToSync]
 
     @Test(
-        "of Settings' 39 rows, the 31 that hold a setting name an animation, the eight that hold none name none, and Hold appearances back during's four name the panel's",
+        "of Settings' 37 rows, the 31 that hold a setting name an animation, the six that hold none name none, and Hold appearances back during's four name the panel's",
         .bug(id: 701))
     func eachRowNamesItsAnimation() {
-        #expect(SettingsRow.allCases.count == 39)
+        #expect(SettingsRow.allCases.count == 37)
         for row in SettingsRow.allCases {
             if Self.holdNoSetting.contains(row) {
                 #expect(row.animation == .holdsNoSetting, "\(row)")
