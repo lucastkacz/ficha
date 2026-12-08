@@ -314,10 +314,7 @@ public enum SettingAnimation: Sendable, Hashable {
 public enum SettingsRowAnimation: Sendable, Hashable {
     /// Its animation: the row shows its ⓘ.
     case animation(SettingAnimation)
-    /// None yet: the row holds a setting, whose animation a later issue
-    /// builds, and shows no ⓘ until then (ADR 0062).
-    case notYet
-    /// None ever: the row holds no setting.
+    /// None: the row holds no setting.
     case holdsNoSetting
 }
 
@@ -342,9 +339,9 @@ public enum SettingsPopoverLine: Sendable, Hashable {
 }
 
 extension SettingsRow {
-    /// The row's animation, none yet, or none ever: a row that holds no
-    /// setting has none, and a setting shows no ⓘ until its animation is
-    /// built, by tab, Interruptions first (ADR 0062).
+    /// The row's animation, or none: every row that holds a setting has
+    /// one, on one of the five scenes, and a row that holds none has none
+    /// (ADR 0062).
     public var animation: SettingsRowAnimation {
         switch self {
         case .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics:
@@ -377,16 +374,17 @@ extension SettingsRow {
         case .forgottenOftenAfter: .animation(.card(.forgottenOftenAfter))
         case .backupFrequency: .animation(.backups(.backUp))
         case .backupsKept: .animation(.backups(.backupsToKeep))
-        case .syncWithICloud, .cardsToSync, .decksToSync:
-            .notYet
+        case .syncWithICloud: .animation(.iCloud(.syncWithICloud))
+        case .cardsToSync: .animation(.iCloud(.cardsToSync))
+        case .decksToSync: .animation(.iCloud(.decksToSync))
         }
     }
 
-    /// Where the row's ⓘ sits once its animation is built, or nil for a row
-    /// that holds no setting: on its section's heading for a setting with
-    /// no name on a row of its own, the paces, the queue, the learning and
-    /// relearning steps and the decks to sync, and after its name for the
-    /// rest (ADR 0062, provisional).
+    /// Where the row's ⓘ sits, or nil for a row that holds no setting: on
+    /// its section's heading for a setting with no name on a row of its
+    /// own, the paces, the queue, the learning and relearning steps and the
+    /// decks to sync, and after its name for the rest (ADR 0062,
+    /// provisional).
     public var infoPlace: SettingsInfoPlace? {
         switch self {
         case .pace, .queue, .learningSteps, .relearningSteps, .decksToSync: .onItsSectionsHeading
@@ -394,15 +392,15 @@ extension SettingsRow {
         }
     }
 
-    /// Whether the row shows an ⓘ after its name: its animation is built,
-    /// and its ⓘ sits there.
+    /// Whether the row shows an ⓘ after its name: it has an animation, and
+    /// its ⓘ sits there.
     public var hasInfoAfterItsName: Bool {
         guard case .animation = animation else { return false }
         return infoPlace == .afterItsName
     }
 
-    /// Whether the row shows an ⓘ on its section's heading: its animation is
-    /// built, and its ⓘ sits there.
+    /// Whether the row shows an ⓘ on its section's heading: it has an
+    /// animation, and its ⓘ sits there.
     public var hasInfoOnItsSectionsHeading: Bool {
         guard case .animation = animation else { return false }
         return infoPlace == .onItsSectionsHeading
