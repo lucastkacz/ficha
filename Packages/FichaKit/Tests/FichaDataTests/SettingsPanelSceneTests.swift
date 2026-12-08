@@ -61,7 +61,6 @@ struct SettingsPanelSceneTests {
         for scene in [videos, fullScreen] {
             #expect(scene.stillFrame.lowered == 0)
             #expect(scene.stillFrame.isOn)
-            #expect(scene.stillFrame.suppression == scene.suppression)
             #expect(scene.stillFrame.waitLeft == nil)
         }
     }

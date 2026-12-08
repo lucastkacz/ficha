@@ -309,7 +309,7 @@ private struct MadeUpDay {
 /// script's moments are our own, and provisional: Start at's and End at's
 /// at their hours, and the others' a few hours into the active hours'
 /// longest stretch, so the planner's rule each shows plays alone, as many
-/// as at the defaults' 13 hours, and closer together in a shorter one, so
+/// as in the defaults' active hours, and closer together in a shorter one, so
 /// the cards are due within it; the settings' own lengths, such as the
 /// separation, stay as they are, so in a short stretch an appearance may
 /// not come before it ends, as the planner says.
@@ -322,7 +322,8 @@ private struct Staging {
         let hour = 60 * minute
         // An hour of the defaults' stretch, in the longest one.
         let defaults = ReviewSettings.defaults.activeHours
-        let stretched = hour * min(1, day.longestLasts / (Double(defaults.end - defaults.start) * hour))
+        let lasts = Double((defaults.end - defaults.start + 24) % 24) * hour
+        let stretched = hour * min(1, day.longestLasts / lasts)
         let start = day.longest
         func cards(_ count: Int, at time: Date) -> [Date] {
             Array(repeating: time, count: max(0, count))

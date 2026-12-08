@@ -85,9 +85,11 @@ struct SettingsAnimationTests {
         popover.click(.videos, at: now)
         #expect(popover.open == nil)
         popover.click(.waitAfterSuppression, at: now)
+        #expect(popover.open == .waitAfterSuppression)
         popover.dismiss(at: now)
         #expect(popover.open == nil)
         popover.click(.meetings, at: now)
+        #expect(popover.open == .meetings)
         popover.close()
         #expect(popover.open == nil)
     }
@@ -103,7 +105,7 @@ struct SettingsAnimationTests {
         popover.dismiss(at: now.addingTimeInterval(1))
         popover.click(.meetings, at: now.addingTimeInterval(1.1))
         #expect(popover.open == nil)
-        // A click later opens it again.
+        // The next click opens it again.
         popover.click(.meetings, at: now.addingTimeInterval(1.2))
         #expect(popover.open == .meetings)
         // Right after a close, a click on another ⓘ opens its popover.
