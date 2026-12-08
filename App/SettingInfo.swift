@@ -10,8 +10,8 @@ import SwiftUI
 // and which one is open, one at a time (`SettingsInfoPopover`), which the
 // app's model keeps while Settings is open.
 
-/// A setting's name, with its ⓘ after it once its animation is built and the
-/// ⓘ sits on its row, or alone.
+/// A setting's name, with its ⓘ after it when the ⓘ sits on its row, or
+/// alone.
 struct SettingName: View {
     let row: SettingsRow
     @Bindable var model: AppModel
@@ -86,8 +86,8 @@ struct SettingInfoButton: View {
             Text(
                 "About \(name)",
                 comment: """
-                    Settings: what VoiceOver names the ⓘ after a setting's name, which opens its animation, with the \
-                    setting's name, as in “About Meetings”.
+                    Settings: what VoiceOver names the ⓘ after a setting's name, or on its section's heading, which \
+                    opens its animation, with the name, as in “About Meetings” or “About How fast?”.
                     """)
         )
         .popover(isPresented: isOpen, arrowEdge: .bottom) {

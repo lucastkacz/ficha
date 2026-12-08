@@ -160,4 +160,17 @@ struct SettingsPanelBehaviorTests {
         #expect(!scene.frame(at: 3).comesBackLater)
         #expect(scene.stillFrame == scene.frame(at: 3))
     }
+
+    @Test("Idle for and Take the keyboard hold still with the panel down and the keys taken", .bug(id: 709))
+    func keyboardStillFrames() throws {
+        for focusMode in [FocusMode.never, .onceIdle, .always] {
+            let scene = try SettingsPanelBehavior(
+                .takeTheKeyboard, values: values { $0.review.focusMode = focusMode }, calendar: calendar)
+            #expect(scene.stillFrame == scene.frame(at: 4.6), "\(focusMode)")
+            #expect(scene.stillFrame.hasKeyboard, "\(focusMode)")
+        }
+        let idleFor = try SettingsPanelBehavior(.idleFor, values: values(), calendar: calendar)
+        #expect(idleFor.stillFrame == idleFor.frame(at: 4.6))
+        #expect(idleFor.stillFrame.hasKeyboard)
+    }
 }

@@ -61,4 +61,26 @@ struct SettingsBackupsSceneTests {
 
         #expect(scene.stillFrame.pile == [4, 3])
     }
+
+    @Test("Backups to keep plays daily backups whatever the frequency set", .bug(id: 710))
+    func backupsToKeepPlaysDaily() throws {
+        for frequency in [BackupSettings.Frequency.hourly, .weekly] {
+            let scene = SettingsBackupsScene(
+                .backupsToKeep, backups: try backups(frequency, kept: 3), calendar: calendar)
+            #expect(scene.frequency == .daily, "\(frequency)")
+            #expect(scene.stillFrame.pile == [5, 4, 3], "\(frequency)")
+        }
+    }
+
+    @Test("Back up: the backups land in turn over the loop", .bug(id: 710))
+    func backUpOverTheLoop() throws {
+        let scene = SettingsBackupsScene(.backUp, backups: try backups(.daily), calendar: calendar)
+        let landed = [0.2, 2, 4, 6, 7.5].map { scene.frame(at: $0).saved }
+
+        #expect(landed.first == 0)
+        #expect(landed.last == 4)
+        #expect(zip(landed, landed.dropFirst()).allSatisfy { $0 <= $1 })
+        #expect(landed.contains { $0 > 0 && $0 < 4 })
+        #expect(scene.stillFrame.saved == 4)
+    }
 }

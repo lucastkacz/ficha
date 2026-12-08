@@ -265,6 +265,9 @@
         }
       }
     },
+    "%@, and %@ in yellow" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Desired retention: the setting's retention, whose intervals show white, and another one, whose intervals show yellow beside them, like “85%, and 90% in yellow”."
+    },
     "%@, back first" : {
       "comment" : "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Got it, back first”."
     },
@@ -831,6 +834,29 @@
     "%lld new a day" : {
       "comment" : "In How fast?, beside a pace's name, and in Settings' Pace tab, below it: how many new cards a day it brings."
     },
+    "%lld new cards a day" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of How fast?: the new cards each day brings, the pace's, like “2 new cards a day”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new card a day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new cards a day"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "comment" : "Under a deck's name in the Cards window's sidebar: how many of its cards are met.",
       "localizations" : {
@@ -935,37 +961,11 @@
     "⌘O" : {
       "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
     },
-    "%lld new cards a day" : {
-      "comment" : "A setting's animation, in Settings' ⓘ of How fast?: the new cards each day brings, the pace's, like “2 new cards a day”.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new card a day"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new cards a day"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%@, and %@ in yellow" : {
-      "comment" : "A setting's animation, in Settings' ⓘ of Desired retention: the setting's retention, whose intervals show white, and another one, whose intervals show yellow beside them, like “85%, and 90% in yellow”."
+    "A backup every day" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to daily."
     },
     "A backup every hour" : {
       "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to hourly."
-    },
-    "A backup every day" : {
-      "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to daily."
     },
     "A backup every week" : {
       "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to weekly."
@@ -1059,7 +1059,7 @@
       "comment" : "A setting's animation, in Settings: a video is playing."
     },
     "About %@" : {
-      "comment" : "Settings: what VoiceOver names the ⓘ after a setting's name, which opens its animation, with the setting's name, as in “About Meetings”."
+      "comment" : "Settings: what VoiceOver names the ⓘ after a setting's name, or on its section's heading, which opens its animation, with the name, as in “About Meetings” or “About How fast?”."
     },
     "Actions" : {
       "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: its menu, as on its row in the sidebar."

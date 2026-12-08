@@ -16,7 +16,7 @@ struct SettingsAnimationTests {
     static let onTheirHeading: Set<SettingsRow> = [.pace, .queue, .learningSteps, .relearningSteps, .decksToSync]
 
     @Test(
-        "of Settings' 39 rows, the 31 that hold a setting name an animation or none yet, the eight that hold none name none, and Hold appearances back during's four name the panel's",
+        "of Settings' 39 rows, the 31 that hold a setting name an animation, the eight that hold none name none, and Hold appearances back during's four name the panel's",
         .bug(id: 701))
     func eachRowNamesItsAnimation() {
         #expect(SettingsRow.allCases.count == 39)

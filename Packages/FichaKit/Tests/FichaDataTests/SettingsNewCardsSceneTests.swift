@@ -66,4 +66,18 @@ struct SettingsNewCardsSceneTests {
         #expect(half.met == 1)
         #expect(scene.frame(at: 8.2) == scene.frame(at: 0.2))
     }
+
+    @Test("How fast?'s line sweeps its days, and holds still on the deck met", .bug(id: 709))
+    func howFastFrames() {
+        let scene = SettingsNewCardsScene(.howFast, settings: settings(.steady), calendar: calendar)
+
+        #expect(scene.frame(at: 0.2).shown == 0)
+        #expect(scene.frame(at: 0.2).met == 0)
+        #expect(scene.stillFrame.shown == 4)
+        #expect(scene.stillFrame.met == 1)
+        #expect(scene.stillFrame == scene.frame(at: 7.5))
+        let half = scene.frame(at: 0.3 + 6.5 * 0.45)
+        #expect(half.shown == 2)
+        #expect(half.met == 0)
+    }
 }

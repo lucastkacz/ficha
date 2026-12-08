@@ -59,4 +59,22 @@ struct SettingsICloudSceneTests {
         #expect(off.cards.map(\.travels) == [false, false])
         #expect(scene.stillFrame.answered == 2)
     }
+
+    @Test("Decks to sync plays the ticked decks even while the values say every card syncs", .bug(id: 711))
+    func decksToSyncAlwaysPlaysTheTickedDecks() {
+        let scene = SettingsICloudScene(.decksToSync, values: values(onlyChosenDecks: false))
+
+        #expect(scene.onlyChosenDecks)
+        #expect(scene.cards.map(\.travels) == [true, false])
+    }
+
+    @Test("Cards to sync: a card answered is on its way partway through the loop", .bug(id: 711))
+    func cardsToSyncMidLoop() {
+        let scene = SettingsICloudScene(.cardsToSync, values: values(onlyChosenDecks: true))
+        let midway = scene.frame(at: 2.2)
+
+        #expect(midway.answered == 2)
+        #expect(midway.arrived[0] > 0 && midway.arrived[0] < 1)
+        #expect(midway.arrived[1] == 0)
+    }
 }
