@@ -474,7 +474,7 @@ struct CardSceneView: View {
         switch scene.script {
         case .learningSteps, .relearningSteps, .longestInterval:
             if let last {
-                if let longest = scene.longest, last.span >= longest {
+                if let longest = scene.longest, scene.isAtTheLongest(last) {
                     Text(
                         "Up to \(intervalText(longest)), and no further",
                         comment: """
@@ -629,6 +629,10 @@ struct BackupsSceneView: View {
 /// sheet in its deck's color, the ticked deck's in the accent and the
 /// other's in white, travelling over to the iPhone while it syncs, or
 /// staying put; Decks to sync's and Cards to sync's decks with their ticks.
+/// It keeps those physical sides, as the day's line keeps time running
+/// left to right: the cards travel the way the drawing reads, from where
+/// they're answered to where they arrive, and the app's UI is English
+/// alone (ADR 0036).
 struct ICloudSceneView: View {
     let scene: SettingsICloudScene
     let frame: SettingsICloudScene.Frame

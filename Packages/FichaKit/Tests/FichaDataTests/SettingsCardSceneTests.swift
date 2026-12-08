@@ -100,8 +100,30 @@ struct SettingsCardSceneTests {
         #expect(scene.longest == .seconds(10 * 86_400))
         #expect(scene.hops.allSatisfy { $0.span <= .seconds(10 * 86_400) })
         #expect(scene.hops.suffix(2).allSatisfy { $0.span == .seconds(10 * 86_400) })
+        let last = try #require(scene.hops.last)
+        #expect(scene.isAtTheLongest(last))
         let steps = try SettingsCardScene(.learningSteps, settings: settings())
         #expect(steps.longest == nil)
+    }
+
+    @Test("Longest interval at No limit: the intervals keep growing, with no limit drawn", .bug(id: 710))
+    func longestIntervalWithNoLimit() throws {
+        let scene = try SettingsCardScene(.longestInterval, settings: settings())
+
+        #expect(scene.longest == nil)
+        let spans = scene.hops.map(\.span)
+        #expect(zip(spans, spans.dropFirst()).suffix(4).allSatisfy { $0 < $1 })
+        let last = try #require(scene.hops.last)
+        #expect(!scene.isAtTheLongest(last))
+    }
+
+    @Test("Longest interval at a hundred days: the Got its go on until two come back at it", .bug(id: 710))
+    func longestIntervalAtAHundredDays() throws {
+        let scene = try SettingsCardScene(.longestInterval, settings: settings(try scheduler(longest: 100)))
+
+        #expect(scene.longest == .seconds(100 * 86_400))
+        #expect(scene.hops.suffix(2).allSatisfy { $0.span == .seconds(100 * 86_400) })
+        #expect(scene.hops.dropLast(2).allSatisfy { $0.span < .seconds(100 * 86_400) })
     }
 
     @Test(
@@ -134,5 +156,22 @@ struct SettingsCardSceneTests {
         #expect(scene.frame(at: 3.55).shown > 0)
         #expect(scene.frame(at: 3.55).shown < scene.hops.count)
         #expect(scene.frame(at: 8.2) == scene.frame(at: 0.2))
+    }
+
+    @Test(
+        "every script holds still on all its hops, and Desired retention's other hops are the scheduler's at it",
+        .bug(id: 710))
+    func stillFramesAndTheComparedIntervals() throws {
+        let settings = settings(try scheduler())
+        for script in CardScript.allCases {
+            let scene = try SettingsCardScene(script, settings: settings)
+            #expect(scene.stillFrame.shown == scene.hops.count, "\(script)")
+            #expect(scene.frame(at: 0.2).shown == 0, "\(script)")
+        }
+        let scene = try SettingsCardScene(.desiredRetention, settings: settings)
+        let other = try #require(scene.comparedRetention)
+        let changed = try #require(settings.scheduler.changingDesiredRetention(to: other))
+        let spans = try changed.spans(ofANewCardAnswered: scene.compared.map(\.rating))
+        #expect(scene.compared.map(\.span) == spans)
     }
 }

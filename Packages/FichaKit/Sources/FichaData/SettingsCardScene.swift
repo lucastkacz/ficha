@@ -81,7 +81,8 @@ public struct SettingsCardScene: Sendable {
     public let compared: [Hop]
     /// That other retention, or nil.
     public let comparedRetention: Double?
-    /// For Longest interval, the limit; nil for the others.
+    /// For Longest interval, the limit, once the hops reach it; nil while
+    /// it's past them, as No limit is, and for the others.
     public let longest: Duration?
     /// For the offer to flag, the lapses it comes at, or nil while it's
     /// off; nil for the others.
@@ -96,6 +97,9 @@ public struct SettingsCardScene: Sendable {
     private static let retentionStep = 0.05
     /// How many lapses the offer to flag plays while it's off.
     private static let lapsesWhileOff = 4
+    /// The most Got its Longest interval plays after the card graduates,
+    /// looking for its limit: our own, as many as the scene has room for.
+    private static let mostGotIts = 12
 
     /// The scene for `script` with `settings` as they are; or throws when
     /// the scheduler can't work out the card's intervals.
@@ -110,7 +114,7 @@ public struct SettingsCardScene: Sendable {
             case .learningSteps: graduates + [.good]
             case .relearningSteps: graduates + [.good, .again] + relearns + [.good]
             case .desiredRetention: graduates + Array(repeating: .good, count: 4)
-            case .longestInterval: graduates + Array(repeating: .good, count: 6)
+            case .longestInterval: try Self.upToTheLongest(after: graduates, scheduler: scheduler)
             case .offerToFlag, .forgottenOftenAfter:
                 graduates
                     + (1...(settings.forgottenOftenAfter ?? Self.lapsesWhileOff)).flatMap { lapse in
@@ -133,11 +137,35 @@ public struct SettingsCardScene: Sendable {
             comparedRetention = nil
             compared = []
         }
-        longest = script == .longestInterval ? .seconds(Int64(scheduler.longestIntervalInDays) * 86_400) : nil
+        let limit = Duration.seconds(Int64(scheduler.longestIntervalInDays) * 86_400)
+        longest = script == .longestInterval && (hops.last?.span ?? .zero) >= limit ? limit : nil
         flagsAfter = [.offerToFlag, .forgottenOftenAfter].contains(script) ? settings.forgottenOftenAfter : nil
         // A placeholder, until the frame it stands for is worked out.
         stillFrame = Frame(shown: 0)
         stillFrame = frame(swept: 1)
+    }
+
+    /// Longest interval's answers: `graduates`, then Got its until two in a
+    /// row come back at the limit, as the scheduler gives them, or the most
+    /// the scene plays, when the limit is past them.
+    private static func upToTheLongest(
+        after graduates: [Rating], scheduler: Scheduler
+    ) throws(SchedulingError) -> [Rating] {
+        let limit = Duration.seconds(Int64(scheduler.longestIntervalInDays) * 86_400)
+        for gotIts in 2...mostGotIts {
+            let ratings = graduates + Array(repeating: Rating.good, count: gotIts)
+            let spans = try scheduler.spans(ofANewCardAnswered: ratings)
+            if spans.suffix(2).allSatisfy({ $0 >= limit }) {
+                return ratings
+            }
+        }
+        return graduates + Array(repeating: Rating.good, count: mostGotIts)
+    }
+
+    /// Whether `hop` came back at Longest interval's limit, which the
+    /// intervals don't pass; false for the others' hops.
+    public func isAtTheLongest(_ hop: Hop) -> Bool {
+        longest.map { hop.span >= $0 } ?? false
     }
 
     /// The hops `ratings` make of a new card, with `scheduler`'s intervals,
