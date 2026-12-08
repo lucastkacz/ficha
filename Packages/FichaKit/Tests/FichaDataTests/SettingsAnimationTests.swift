@@ -1,5 +1,6 @@
 import FichaCore
 import FichaData
+import Foundation
 import Testing
 
 /// Tests on which rows of Settings have an ⓘ and an animation, where the ⓘ
