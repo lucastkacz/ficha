@@ -360,10 +360,16 @@ extension SettingsRow {
         case .reviewsADay: .animation(.day(.reviewsADay))
         case .lookAhead: .animation(.day(.bringAlong))
         case .waitAfterWaking: .animation(.day(.afterWaking))
-        case .startAtLogin, .dueCountInMenuBar, .size, .pace, .queue, .takeTheKeyboard, .idleBeforeTakingTheKeyboard,
-            .closeWhenUntouched, .syncWithICloud, .cardsToSync, .decksToSync, .learningSteps, .relearningSteps,
-            .desiredRetention, .longestInterval, .nextDayStartsAt, .offerToFlag, .forgottenOftenAfter,
-            .backupFrequency, .backupsKept:
+        case .startAtLogin: .animation(.panelBehavior(.startAtLogin))
+        case .dueCountInMenuBar: .animation(.panelBehavior(.dueCount))
+        case .size: .animation(.panelBehavior(.size))
+        case .pace: .animation(.newCards(.howFast))
+        case .queue: .animation(.newCards(.upNext))
+        case .takeTheKeyboard: .animation(.panelBehavior(.takeTheKeyboard))
+        case .idleBeforeTakingTheKeyboard: .animation(.panelBehavior(.idleFor))
+        case .closeWhenUntouched: .animation(.panelBehavior(.closeWhenUntouched))
+        case .syncWithICloud, .cardsToSync, .decksToSync, .learningSteps, .relearningSteps, .desiredRetention,
+            .longestInterval, .nextDayStartsAt, .offerToFlag, .forgottenOftenAfter, .backupFrequency, .backupsKept:
             .notYet
         }
     }
@@ -390,7 +396,8 @@ extension SettingsRow {
     /// Whether the row shows an ⓘ on its section's heading: its animation is
     /// built, and its ⓘ sits there.
     public var hasInfoOnItsSectionsHeading: Bool {
-        false
+        guard case .animation = animation else { return false }
+        return infoPlace == .onItsSectionsHeading
     }
 
     /// The line the row's popover shows under its animation, with
