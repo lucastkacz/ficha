@@ -265,6 +265,9 @@
         }
       }
     },
+    "%@, and %@ in yellow" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Desired retention: the setting's retention, whose intervals show white, and another one, whose intervals show yellow beside them, like “85%, and 90% in yellow”."
+    },
     "%@, back first" : {
       "comment" : "For VoiceOver, a point of the Cards window's chart: what Lucas answered, in a review that went back first, like “Got it, back first”."
     },
@@ -831,6 +834,29 @@
     "%lld new a day" : {
       "comment" : "In How fast?, beside a pace's name, and in Settings' Pace tab, below it: how many new cards a day it brings."
     },
+    "%lld new cards a day" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of How fast?: the new cards each day brings, the pace's, like “2 new cards a day”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new card a day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new cards a day"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "comment" : "Under a deck's name in the Cards window's sidebar: how many of its cards are met.",
       "localizations" : {
@@ -935,6 +961,15 @@
     "⌘O" : {
       "comment" : "Open Deck…'s shortcut, shown as a menu item shows it, at the trailing side of its row at the foot of the Cards window's sidebar."
     },
+    "A backup every day" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to daily."
+    },
+    "A backup every hour" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to hourly."
+    },
+    "A backup every week" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Back up, set to weekly."
+    },
     "A camera" : {
       "comment" : "A camera whose name the OS doesn't give, in Diagnostics."
     },
@@ -983,8 +1018,14 @@
     "A microphone" : {
       "comment" : "A microphone whose name the OS doesn't give, in Diagnostics."
     },
+    "A new card" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of an Advanced setting: a new card, before its first answer."
+    },
     "A new card waits each step in turn before it graduates. With none, its first review graduates it." : {
       "comment" : "Settings, under Advanced: below the learning steps."
+    },
+    "A new day at %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Next day starts at: the hour the app's day turns, like “A new day at 4:00”."
     },
     "A newer version of Ficha changed the database, and this version won't open it, so as not to damage your cards. Open it with the version that changed it, or a newer one." : {
       "comment" : "A message of an error of Ficha's engine, EngineError, which the app and the widget show. Added by hand, since Xcode doesn't extract FichaKit's texts: EngineMessagesTests checks every message is here.",
@@ -1018,7 +1059,7 @@
       "comment" : "A setting's animation, in Settings: a video is playing."
     },
     "About %@" : {
-      "comment" : "Settings: what VoiceOver names the ⓘ after a setting's name, which opens its animation, with the setting's name, as in “About Meetings”."
+      "comment" : "Settings: what VoiceOver names the ⓘ after a setting's name, or on its section's heading, which opens its animation, with the name, as in “About Meetings” or “About How fast?”."
     },
     "Actions" : {
       "comment" : "A menu button of the Cards window, above the grid while the sidebar chose a deck or a folder: its menu, as on its row in the sidebar."
@@ -1232,6 +1273,9 @@
     },
     "Answer" : {
       "comment" : "For VoiceOver, the Cards window's chart: what Lucas answered, which colors each point."
+    },
+    "Answered here, answered there" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Sync with iCloud: a card answered on the Mac shows answered on the user's other device."
     },
     "Answers" : {
       "comment" : "In Statistics, under the number of times the user answered a card, in all decks, a folder or the deck picked."
@@ -1480,6 +1524,9 @@
     "Choose File…" : {
       "comment" : "A button of the Cards window's Import Cards… sheet: it opens an open panel for a CSV, TSV or text file of cards."
     },
+    "Clicked: the keys go to the panel" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Take the keyboard, set to after a click: the user clicked the review panel, and what they type goes to it."
+    },
     "Close" : {
       "comment" : "The button that closes the Cards window's card form."
     },
@@ -1491,6 +1538,9 @@
     },
     "Closed on its own" : {
       "comment" : "How an appearance closed, in Diagnostics."
+    },
+    "Closes in %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Close it when untouched for: nobody touches the review panel, and it closes in this long, as the setting says, like “Closes in 5 min”."
     },
     "Color" : {
       "comment" : "A submenu of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: the deck's own color, which no other deck shows."
@@ -1855,6 +1905,29 @@
     "Deck" : {
       "comment" : "In the Cards window's card form, the label of the card's deck.\nIn the Cards window, the label of a card's deck, while Lucas edits it.\nStatistics' list of every card: the column of its deck."
     },
+    "Deck met in %lld days" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of How fast?: once a line of days passes it, the day a deck's new cards are all met, counting today, like “Deck met in 4 days”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deck met in %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deck met in %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Deck name" : {
       "comment" : "The Welcome page's field for the name of the user's own deck."
     },
@@ -1969,6 +2042,9 @@
     "Due now" : {
       "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due, front first or back first, as the orange dot on its tile in the Cards window says."
     },
+    "Due: %lld" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Show how many cards are due in the menu bar: how many cards are due, as the menu bar shows them beside the icon, like “Due: 3”."
+    },
     "Each “Forgot” to a card out of its learning and relearning steps counts, since the card's front or back last changed. If you don't flag it, the panel offers again after half as many more." : {
       "comment" : "Settings, under Advanced: below the offer to flag a card forgotten often, which counts Anki's lapses. “Forgot” is the review panel's button that records Anki's Again, also on key 1."
     },
@@ -2016,6 +2092,9 @@
     },
     "Every card" : {
       "comment" : "Settings, under Sync: the choice that syncs every card."
+    },
+    "Every card travels" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Cards to sync, set to every card: every card syncs to the user's other device."
     },
     "Every card, or only the decks you pick" : {
       "comment" : "Settings, in Sync: under Cards to sync, above its two choices, what it chooses."
@@ -2116,6 +2195,9 @@
     },
     "First deck" : {
       "comment" : "The second field of the Cards window's sheet that makes a folder: the name of the deck it makes in it."
+    },
+    "First deck met: the next one starts" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Up next: the first deck's new cards are all met, and new cards now come from the next deck in the queue."
     },
     "First row is titles" : {
       "comment" : "A switch of the Cards window's Import Cards… sheet: the text's first row names its columns, so it doesn't come in as a card."
@@ -2291,6 +2373,12 @@
         }
       }
     },
+    "Forgot: back in %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of the relearning steps: a card forgotten comes back after the relearning step, like “Forgot: back in 1h”. “Forgot” is the review panel's button."
+    },
+    "Forgotten %lld of %lld times" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of the offer to flag a card forgotten often: how many times the card was forgotten so far, and how many bring the offer, like “Forgotten 3 of 8 times”."
+    },
     "Forgotten %lld times" : {
       "comment" : "The note the review panel offers to flag a card with, once the user answered “Forgot”, Anki's Again, to it this many times front first while it was graduated, out of its learning and relearning steps, since its front or back last changed: Anki's lapses. They can add to it.",
       "localizations" : {
@@ -2330,6 +2418,52 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Forgotten %lld times back first"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Forgotten %lld times, never offered" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of the offer to flag a card forgotten often, while it's off: how many times the card was forgotten so far, and the panel never offers to flag it, like “Forgotten 3 times, never offered”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Forgotten %lld time, never offered"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Forgotten %lld times, never offered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Forgotten %lld times: flag it?" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of the offer to flag a card forgotten often: the card was forgotten this many times, and the panel offers to flag it, like “Forgotten 8 times: flag it?”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Forgotten %lld time: flag it?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Forgotten %lld times: flag it?"
                 }
               }
             }
@@ -2671,6 +2805,9 @@
     "Got it sends a card further each time. Forgot brings it back soon. Kind of, a bit sooner than Got it." : {
       "comment" : "On the Welcome page's step on what each answer does, under its drawing: what the review panel's three buttons do."
     },
+    "Got it: back in %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of the learning and relearning steps and of Longest interval: a card answered Got it comes back after this interval, like “Got it: back in 4h”. “Got it” is the review panel's button."
+    },
     "Gray" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
     },
@@ -2737,6 +2874,9 @@
     "iCloud is full: your changes wait until you free up space" : {
       "comment" : "Settings, under Sync: iCloud refused what this Mac sent, for lack of room."
     },
+    "Idle %@ of %@" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Take the keyboard and of Idle for: how long the user has been idle since they stopped typing, and how long the panel waits for, as Idle for says, like “Idle 3 sec of 5 sec”."
+    },
     "Idle for" : {
       "comment" : "Settings, in the Panel tab: how long Lucas must be idle before the review panel takes the keyboard, in the \"Once you're idle\" focus mode."
     },
@@ -2783,6 +2923,29 @@
     },
     "In %@" : {
       "comment" : "In the Cards window's detail, under a card in several decks: the decks it's in, each by its whole name, its home first, like “In Arte and Historia › Roma”."
+    },
+    "In %lld days" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of How fast? and Up next: under the end of a line of days, how many days it shows, like “In 5 days”.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "In a meeting" : {
       "comment" : "A setting's animation, in Settings: a meeting is on."
@@ -2840,6 +3003,9 @@
         }
       }
     },
+    "Its card comes back later" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Close it when untouched for: the review panel closed untouched, and its card comes back in a later appearance."
+    },
     "Its decks move with it, each keeping its name in it." : {
       "comment" : "Under the title of the Cards window's sheet that renames a folder."
     },
@@ -2848,6 +3014,9 @@
     },
     "Keeping the display awake" : {
       "comment" : "A detector in Diagnostics: the apps keeping the display awake, as a video does."
+    },
+    "Keeps the last %lld" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Backups to keep: the pile keeps this many backups, the newest, and the oldest goes as a new one comes, like “Keeps the last 7”."
     },
     "Kind" : {
       "comment" : "Settings, under Backups: the column of each copy's kind."
@@ -2946,6 +3115,9 @@
     },
     "Line %lld opens a quote it never closes." : {
       "comment" : "In Import Cards…'s lines left out: a line whose quoted field never ends."
+    },
+    "Logging in" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Start at login: the Mac is logging in."
     },
     "Longest interval" : {
       "comment" : "Settings, under Advanced: the longest a card can wait after a review, in days."
@@ -3154,6 +3326,9 @@
     "New cards come from the first deck until you've met them all, then from the next. Cards you've met keep coming from every deck." : {
       "comment" : "Settings, under Up next, in the Pace tab: below the queue of decks."
     },
+    "New cards from the first deck" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Up next: new cards come from the first deck in the queue until it's met."
+    },
     "New cards wait their turn" : {
       "comment" : "Above a deck's cards in the Cards window, small, after “In your reviews”: the deck's cards in the user's reviews are new, and new cards come from another deck first, one deck at a time."
     },
@@ -3350,8 +3525,14 @@
     "Not Now" : {
       "comment" : "A button of the Welcome page: the app doesn't open at login."
     },
+    "Not opened at login" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Start at login, while it's off: the Mac logged in, and the app didn't open."
+    },
     "Not synced yet" : {
       "comment" : "Settings, under Sync: sync is on, and this Mac hasn't synced yet, or not since the app's data was deleted from iCloud."
+    },
+    "Not syncing: each device keeps its own" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of a setting of Sync, while sync is off: the cards answered on the Mac stay on it, and the other device keeps its own."
     },
     "Note" : {
 
@@ -3474,6 +3655,9 @@
     "Only the cards in a ticked deck go up to iCloud, with their images and sounds. Unticking a deck deletes nothing: its cards stay on each of your devices." : {
       "comment" : "Settings, under Sync, below the list of decks: what ticking and unticking a deck does."
     },
+    "Only the ticked decks travel" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Cards to sync and Decks to sync: only the cards in the decks the user ticked sync; each device keeps its own copy of the others."
+    },
     "Open %@ when you log in?" : {
       "comment" : "The question on the Welcome page. The name is the app's."
     },
@@ -3488,6 +3672,9 @@
     },
     "Open Login Items" : {
 
+    },
+    "Opened at login" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Start at login: the app opened on its own as the Mac logged in."
     },
     "Opens the review panel with the cards that are due, as the menu's Review now does." : {
       "comment" : "What the app's Review Now action does, in the Shortcuts app."
@@ -3973,8 +4160,14 @@
     "The earliest %@ shows up on its own" : {
       "comment" : "Settings, in Interruptions, with the app's name: under Start at, the hour active hours start at, what it does."
     },
+    "The icon alone" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Show how many cards are due in the menu bar, while it's off: the menu bar shows the app's icon with no number."
+    },
     "The keys answer the card the moment it shows up, even mid-sentence" : {
       "comment" : "Settings, in the Panel tab: under Take the keyboard, while it's Always, what that does: the review panel takes the keys as it shows up, even while the user is typing elsewhere."
+    },
+    "The keys go to the panel" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Take the keyboard and of Idle for: the review panel took the keyboard, and what the user types goes to it."
     },
     "The keys stay with what you were doing until you click the panel" : {
       "comment" : "Settings, in the Panel tab: under Take the keyboard, while it's Never, what that does: the review panel shows up without taking the keys."
@@ -4054,6 +4247,9 @@
     "today" : {
       "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “on track for today”."
     },
+    "Today" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of How fast? and Up next, under today on a line of days; and of Next day starts at, over a review answered after the app's day turned, which counts for the new day."
+    },
     "Today %@" : {
       "comment" : "In Statistics' list, under Back: the card is due again later today, at this time, like “Today 3:00 PM”, as Finder's Date Modified column says a time of today. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set."
     },
@@ -4098,6 +4294,9 @@
     "Turning it on sends %@ of images and sounds to your iCloud." : {
       "comment" : "Settings, under Sync, while sync is off: what the images and sounds turning sync on sends weigh, said from 100 MB."
     },
+    "Typing in another app" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Take the keyboard and of Idle for: the user is typing in another app while the review panel shows up."
+    },
     "Undo" : {
 
     },
@@ -4112,6 +4311,9 @@
     },
     "Up next" : {
       "comment" : "A heading of Settings' Pace tab, over the queue of decks new cards come from."
+    },
+    "Up to %@, and no further" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Longest interval: the card's intervals reached the longest, which they don't pass, like “Up to 1.5mo, and no further”."
     },
     "Version %@ (%@)" : {
       "comment" : "Settings, at the foot of General: the release version, then the build number in parentheses.",
@@ -4233,6 +4435,9 @@
     },
     "Yellow" : {
       "comment" : "One of Finder's tag colors, which a deck can have."
+    },
+    "Yesterday" : {
+      "comment" : "A setting's animation, in Settings' ⓘ of Next day starts at: over a review answered before the app's day turned, past midnight, which counts for the day before."
     },
     "You already have %@." : {
       "comment" : "On the Welcome page, under the decks that come with the app, to pick from: those whose cards became the user's while the page was open, as iCloud brought them from another device, which it no longer offers. The value is their names, as a list."

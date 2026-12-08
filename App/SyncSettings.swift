@@ -20,12 +20,12 @@ enum SyncSection {
     }
 
     /// The heading of the list of decks to choose.
-    static var decksHeader: some View {
+    static var decksHeader: Text {
         Text("Decks to sync", comment: "Settings, under Sync: the heading of the list of decks to choose.")
     }
 
     /// What the tab says under the list of decks.
-    static var decksFooter: some View {
+    static var decksFooter: Text {
         Text(
             """
             Only the cards in a ticked deck go up to iCloud, with their images and sounds. Unticking a deck \
@@ -56,7 +56,10 @@ struct SyncSwitchRow: View {
     var body: some View {
         if let sync = model.sync {
             Toggle(isOn: Binding(get: { sync.switchIsOn }, set: { model.sync?.turnSync(on: $0) })) {
-                Text("Sync with iCloud", comment: "Settings, under Sync: the switch that turns sync on and off.")
+                SettingName(
+                    row: .syncWithICloud, model: model,
+                    name: Text(
+                        "Sync with iCloud", comment: "Settings, under Sync: the switch that turns sync on and off."))
                 line
                 statusLine(sync.status)
             }
@@ -201,7 +204,9 @@ struct CardsToSyncRow: View {
                 )
                 .tag(true)
             } label: {
-                Text("Cards to sync", comment: "Settings, under Sync: the choice of which cards sync.")
+                SettingName(
+                    row: .cardsToSync, model: model,
+                    name: Text("Cards to sync", comment: "Settings, under Sync: the choice of which cards sync."))
                 line
             }
             .pickerStyle(.radioGroup)

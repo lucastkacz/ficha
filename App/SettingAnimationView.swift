@@ -8,7 +8,8 @@ private let logger = Logger(subsystem: "com.lucastkacz.ficha", category: "settin
 /// A setting's animation (ADR 0062), as its ⓘ's popover shows it: its scene,
 /// on the app icon's bordeaux storm, as the Welcome page's, moved by the
 /// setting's script, which FichaData works out from the setting's value and
-/// the planner (`SettingsPanelScene`, `SettingsDayScene`). Where it stands
+/// the planners (`SettingsPanelScene`, `SettingsDayScene`, and the others,
+/// `App/SettingAnimationScenes.swift`'s views draw). Where it stands
 /// is a function of the time in its loop, so `make render` draws any moment
 /// of it; with Reduce Motion on, it draws its still frame, with no timeline
 /// ticking. It draws at the app's one size, 280 by 180 points at 100% (ADR
@@ -19,7 +20,8 @@ struct SettingAnimationView: View {
     static let size = CGSize(width: 280, height: 180)
 
     let animation: SettingAnimation
-    let settings: ReviewSettings
+    /// The values of Settings its script reads.
+    let values: SettingValues
     let motion: WelcomeAnimation.Motion
     /// What VoiceOver reads for it: the line the popover shows under it.
     let description: Text?
@@ -61,13 +63,55 @@ struct SettingAnimationView: View {
                     DaySceneView(scene: day, frame: seconds.map(day.frame(at:)) ?? day.stillFrame)
                 }
             }
+        case .panelBehavior(let script):
+            if let panel = worked({ () throws(SchedulingError) in
+                try SettingsPanelBehavior(script, values: values, calendar: .autoupdatingCurrent)
+            }) {
+                frames { seconds in
+                    PanelBehaviorSceneView(scene: panel, frame: seconds.map(panel.frame(at:)) ?? panel.stillFrame)
+                }
+            }
+        case .newCards(let script):
+            let days = SettingsNewCardsScene(script, settings: values.review, calendar: .autoupdatingCurrent)
+            frames { seconds in
+                NewCardsSceneView(scene: days, frame: seconds.map(days.frame(at:)) ?? days.stillFrame)
+            }
+        case .card(let script):
+            if let card = worked({ () throws(SchedulingError) in
+                try SettingsCardScene(script, settings: values.review)
+            }) {
+                frames { seconds in
+                    CardSceneView(scene: card, frame: seconds.map(card.frame(at:)) ?? card.stillFrame)
+                }
+            }
+        case .backups(let script):
+            let backups = SettingsBackupsScene(script, backups: values.backups, calendar: .autoupdatingCurrent)
+            frames { seconds in
+                BackupsSceneView(scene: backups, frame: seconds.map(backups.frame(at:)) ?? backups.stillFrame)
+            }
+        case .iCloud(let script):
+            let iCloud = SettingsICloudScene(script, values: values)
+            frames { seconds in
+                ICloudSceneView(scene: iCloud, frame: seconds.map(iCloud.frame(at:)) ?? iCloud.stillFrame)
+            }
+        }
+    }
+
+    /// The scene `make` works out, or nil when the scheduler couldn't,
+    /// which it logs.
+    private func worked<Scene>(_ make: () throws(SchedulingError) -> Scene) -> Scene? {
+        do {
+            return try make()
+        } catch {
+            logger.error("Couldn't work out the scene of \(String(describing: animation)): \(error)")
+            return nil
         }
     }
 
     /// The day's scene for `script`, with the settings as they are.
     private func dayScene(_ script: DayScript) -> SettingsDayScene? {
         do {
-            return try SettingsDayScene(script, settings: settings, calendar: .autoupdatingCurrent)
+            return try SettingsDayScene(script, settings: values.review, calendar: .autoupdatingCurrent)
         } catch {
             logger.error("Couldn't work out the day's scene for \(String(describing: script)): \(error)")
             return nil
@@ -77,7 +121,7 @@ struct SettingAnimationView: View {
     /// The panel's scene for `script`, with the settings as they are.
     private func panelScene(_ script: PanelScript) -> SettingsPanelScene? {
         do {
-            return try SettingsPanelScene(script, settings: settings, calendar: .autoupdatingCurrent)
+            return try SettingsPanelScene(script, settings: values.review, calendar: .autoupdatingCurrent)
         } catch {
             logger.error("Couldn't work out the panel's scene for \(String(describing: script)): \(error)")
             return nil
@@ -166,7 +210,7 @@ private struct DaySceneView: View {
             }
             pointer
             ForEach(Array(scene.appearances.enumerated()), id: \.offset) { place, appearance in
-                Text(appearance.cards, format: .number)
+                mark(appearance)
                     .scaledFont(size: 10, weight: .semibold)
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
@@ -174,6 +218,8 @@ private struct DaySceneView: View {
                     .padding(.vertical, length(1))
                     .frame(minWidth: length(14))
                     .background(Color.accentColor, in: .capsule)
+                    // As wide as its words, past the mark's width, centered.
+                    .fixedSize()
                     .frame(width: length(16))
                     .offset(x: length(x(appearance.at) - 8), y: length(-22))
                     .opacity(place < frame.shown ? 1 : 0)
@@ -202,7 +248,29 @@ private struct DaySceneView: View {
     }
 
     /// The yellow of what the script points at, as the mock's.
-    private static let yellow = Color(red: 1, green: 214 / 255, blue: 10 / 255)
+    private static let yellow = settingSceneYellow
+
+    /// What an appearance's mark says: the cards it brings, or, for Next
+    /// day starts at, the day its review counts for.
+    private func mark(_ appearance: SettingsDayScene.Appearance) -> Text {
+        guard scene.script == .nextDayStartsAt else {
+            return Text(appearance.cards, format: .number)
+        }
+        return appearance.countsForNextDay
+            ? Text(
+                "Today",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of How fast? and Up next, under today on a line of days; \
+                    and of Next day starts at, over a review answered after the app's day turned, which counts for \
+                    the new day.
+                    """)
+            : Text(
+                "Yesterday",
+                comment: """
+                    A setting's animation, in Settings' ⓘ of Next day starts at: over a review answered before the \
+                    app's day turned, past midnight, which counts for the day before.
+                    """)
+    }
 
     /// What the script points at on the track: a pin at an hour, or at the
     /// appearance that brings the most cards, or a span of the day.
@@ -261,7 +329,14 @@ private struct DaySceneView: View {
     private var callout: Text {
         switch scene.callout {
         case .hour(let hour, _):
-            if scene.script == .endAt {
+            if scene.script == .nextDayStartsAt {
+                Text(
+                    "A new day at \(hourOfDay(hour))",
+                    comment: """
+                        A setting's animation, in Settings' ⓘ of Next day starts at: the hour the app's day turns, \
+                        like “A new day at 4:00”.
+                        """)
+            } else if scene.script == .endAt {
                 Text(
                     "Until \(hourOfDay(hour))",
                     comment: """
@@ -320,7 +395,7 @@ private struct DaySceneView: View {
                     A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac wakes, and the app waits \
                     that long before it shows up, like “Wakes, then 2 min”.
                     """)
-        case .startAt, .endAt, .apart, .cardsPerAppearance, .reviewsADay:
+        case .startAt, .endAt, .apart, .cardsPerAppearance, .reviewsADay, .nextDayStartsAt:
             Text(
                 "\(length) apart",
                 comment: """

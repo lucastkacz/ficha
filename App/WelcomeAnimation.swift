@@ -197,6 +197,12 @@ struct MenuBarStrip: View {
     let app: AppVariant
     /// How much larger than written it is at 100%.
     let scale: CGFloat
+    /// Whether it shows the app's icon, as a setting's animation of Start at
+    /// login may not (#709).
+    var showsIcon = true
+    /// The number beside the icon, as the menu bar shows how many cards are
+    /// due, or nil for the icon alone (#709).
+    var count: Int?
     @Environment(\.appSize) private var appSize
 
     /// Its height at 100%, as written.
@@ -214,9 +220,18 @@ struct MenuBarStrip: View {
                     .fill(Color.white.opacity(0.45))
                     .frame(width: length(13), height: length(13))
             }
-            Image(menuBarSymbol: app.menuBarSymbol)
-                .scaledFont(size: 15 * scale)
+            if showsIcon {
+                HStack(spacing: length(3)) {
+                    Image(menuBarSymbol: app.menuBarSymbol)
+                        .scaledFont(size: 15 * scale)
+                    if let count {
+                        Text(count, format: .number)
+                            .scaledFont(size: 13 * scale, weight: .medium)
+                            .monospacedDigit()
+                    }
+                }
                 .foregroundStyle(Color.white)
+            }
         }
         .padding(.horizontal, length(14))
         .frame(height: length(Self.height))

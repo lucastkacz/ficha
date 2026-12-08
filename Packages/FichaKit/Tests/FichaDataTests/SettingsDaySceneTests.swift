@@ -249,4 +249,26 @@ struct SettingsDaySceneTests {
         #expect(scene.appearances.map(\.cards) == [1])
         #expect(isAt(scene.appearances.first?.at, hours: asleep.upperBound * 24 + 5.0 / 60))
     }
+
+    @Test(
+        "Next day starts at's script: the day turns at the hour, and a review before it counts for the day before",
+        .bug(id: 710))
+    func nextDayStartsAt() throws {
+        var settings = ReviewSettings.defaults
+        settings.dayStartsAtHour = 5
+
+        let scene = try SettingsDayScene(.nextDayStartsAt, settings: settings, calendar: calendar)
+
+        #expect(scene.callout == .hour(5, at: 1))
+        #expect(scene.appearances.count == 2)
+        #expect(isAt(scene.appearances.first?.at, hours: 22.5))
+        #expect(isAt(scene.appearances.last?.at, hours: 25.5))
+        #expect(scene.appearances.map(\.countsForNextDay) == [false, true])
+        #expect(isAt(scene.shows.lowerBound, hours: 20))
+        #expect(isAt(scene.shows.upperBound, hours: 28))
+        #expect(scene.hourMarks == [1, 5, 9])
+        #expect(scene.frame(at: 0.3).shown == 0)
+        #expect(scene.stillFrame.shown == 2)
+        #expect(SettingsRow.nextDayStartsAt.animation == .animation(.day(.nextDayStartsAt)))
+    }
 }

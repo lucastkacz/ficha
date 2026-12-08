@@ -292,19 +292,29 @@ public enum SettingAnimation: Sendable, Hashable {
     /// The panel's scene: the strip like the menu bar, with Ficha's icon,
     /// and the review panel dropping from under it.
     case panel(PanelScript)
+    /// The panel's scene, as General's and Panel's settings move it: the
+    /// icon at login, the count beside it, the panel's size, the keyboard
+    /// and the panel left untouched (#709).
+    case panelBehavior(PanelBehaviorScript)
     /// The day's scene: a line of Ficha's day, with the active hours on it
     /// and appearances as marks, each with its cards.
     case day(DayScript)
+    /// The day's scene over days: the new cards each day brings, by the
+    /// pace, and the decks met in turn (#709).
+    case newCards(NewCardsScript)
+    /// A card over time: its intervals as steps that grow (#710).
+    case card(CardScript)
+    /// Backups: a pile of backups, the newest on top (#710).
+    case backups(BackupsScript)
+    /// iCloud: two devices and the cards between them (#711).
+    case iCloud(ICloudScript)
 }
 
 /// Whether a row of Settings has an animation, which an ⓘ opens.
 public enum SettingsRowAnimation: Sendable, Hashable {
     /// Its animation: the row shows its ⓘ.
     case animation(SettingAnimation)
-    /// None yet: the row holds a setting, whose animation a later issue
-    /// builds, and shows no ⓘ until then (ADR 0062).
-    case notYet
-    /// None ever: the row holds no setting.
+    /// None: the row holds no setting.
     case holdsNoSetting
 }
 
@@ -329,9 +339,9 @@ public enum SettingsPopoverLine: Sendable, Hashable {
 }
 
 extension SettingsRow {
-    /// The row's animation, none yet, or none ever: a row that holds no
-    /// setting has none, and a setting shows no ⓘ until its animation is
-    /// built, by tab, Interruptions first (ADR 0062).
+    /// The row's animation, or none: every row that holds a setting has
+    /// one, on one of the five scenes, and a row that holds none has none
+    /// (ADR 0062).
     public var animation: SettingsRowAnimation {
         switch self {
         case .version, .privacyPolicy, .photoCredits, .fichasDay, .backupsFolder, .lastBackup, .copies, .diagnostics:
@@ -347,19 +357,34 @@ extension SettingsRow {
         case .reviewsADay: .animation(.day(.reviewsADay))
         case .lookAhead: .animation(.day(.bringAlong))
         case .waitAfterWaking: .animation(.day(.afterWaking))
-        case .startAtLogin, .dueCountInMenuBar, .size, .pace, .queue, .takeTheKeyboard, .idleBeforeTakingTheKeyboard,
-            .closeWhenUntouched, .syncWithICloud, .cardsToSync, .decksToSync, .learningSteps, .relearningSteps,
-            .desiredRetention, .longestInterval, .nextDayStartsAt, .offerToFlag, .forgottenOftenAfter,
-            .backupFrequency, .backupsKept:
-            .notYet
+        case .startAtLogin: .animation(.panelBehavior(.startAtLogin))
+        case .dueCountInMenuBar: .animation(.panelBehavior(.dueCount))
+        case .size: .animation(.panelBehavior(.size))
+        case .pace: .animation(.newCards(.howFast))
+        case .queue: .animation(.newCards(.upNext))
+        case .takeTheKeyboard: .animation(.panelBehavior(.takeTheKeyboard))
+        case .idleBeforeTakingTheKeyboard: .animation(.panelBehavior(.idleFor))
+        case .closeWhenUntouched: .animation(.panelBehavior(.closeWhenUntouched))
+        case .learningSteps: .animation(.card(.learningSteps))
+        case .relearningSteps: .animation(.card(.relearningSteps))
+        case .desiredRetention: .animation(.card(.desiredRetention))
+        case .longestInterval: .animation(.card(.longestInterval))
+        case .nextDayStartsAt: .animation(.day(.nextDayStartsAt))
+        case .offerToFlag: .animation(.card(.offerToFlag))
+        case .forgottenOftenAfter: .animation(.card(.forgottenOftenAfter))
+        case .backupFrequency: .animation(.backups(.backUp))
+        case .backupsKept: .animation(.backups(.backupsToKeep))
+        case .syncWithICloud: .animation(.iCloud(.syncWithICloud))
+        case .cardsToSync: .animation(.iCloud(.cardsToSync))
+        case .decksToSync: .animation(.iCloud(.decksToSync))
         }
     }
 
-    /// Where the row's ⓘ sits once its animation is built, or nil for a row
-    /// that holds no setting: on its section's heading for a setting with
-    /// no name on a row of its own, the paces, the queue, the learning and
-    /// relearning steps and the decks to sync, and after its name for the
-    /// rest (ADR 0062, provisional).
+    /// Where the row's ⓘ sits, or nil for a row that holds no setting: on
+    /// its section's heading for a setting with no name on a row of its
+    /// own, the paces, the queue, the learning and relearning steps and the
+    /// decks to sync, and after its name for the rest (ADR 0062,
+    /// provisional).
     public var infoPlace: SettingsInfoPlace? {
         switch self {
         case .pace, .queue, .learningSteps, .relearningSteps, .decksToSync: .onItsSectionsHeading
@@ -367,11 +392,18 @@ extension SettingsRow {
         }
     }
 
-    /// Whether the row shows an ⓘ after its name: its animation is built,
-    /// and its ⓘ sits there.
+    /// Whether the row shows an ⓘ after its name: it has an animation, and
+    /// its ⓘ sits there.
     public var hasInfoAfterItsName: Bool {
         guard case .animation = animation else { return false }
         return infoPlace == .afterItsName
+    }
+
+    /// Whether the row shows an ⓘ on its section's heading: it has an
+    /// animation, and its ⓘ sits there.
+    public var hasInfoOnItsSectionsHeading: Bool {
+        guard case .animation = animation else { return false }
+        return infoPlace == .onItsSectionsHeading
     }
 
     /// The line the row's popover shows under its animation, with

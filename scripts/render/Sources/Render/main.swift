@@ -223,13 +223,15 @@ enum Window: String, CaseIterable {
     /// first.
     case cardsHowFastFichaFolder = "cards-how-fast-ficha-folder"
     /// Settings, on its Advanced tab, scrolled to its foot, where Backups
-    /// shows, as "Last backup failed" in the menu opens it.
+    /// shows, as "Last backup failed" in the menu opens it, with Back up's
+    /// and Backups to keep's ⓘ (#710).
     case backups
     /// The same once a backup failed.
     case backupsFailed = "backups-failed"
     /// Settings, on its Pace tab, at Steady, on the sample cards, with the
     /// line that says one pace is for all decks under How fast? (#662), its
-    /// paces and the queue of decks new cards come from.
+    /// paces and the queue of decks new cards come from, with an ⓘ on How
+    /// fast?'s heading and on Up next's (#709).
     case pace
     /// Settings, on its Interruptions tab, with When Ficha shows up and
     /// Hold appearances back during, a line under each setting's name but
@@ -243,18 +245,20 @@ enum Window: String, CaseIterable {
     /// starts the day at 6:00.
     case interruptionsPastTheDay = "interruptions-past-the-day"
     /// Settings, on its Panel tab, with The review panel's three rows, each
-    /// with its line, Take the keyboard's saying what Once you're idle does,
-    /// and the section's footer (#663).
+    /// with its ⓘ and its line, Take the keyboard's saying what Once you're
+    /// idle does, and the section's footer (#663, #709).
     case settingsPanel = "settings-panel"
     /// Settings, on its Advanced tab, at its top, with the settings that
     /// decide progress in the database not Ficha's: the learning and
     /// relearning steps, the desired retention, the longest interval, Next
-    /// day starts at, at 5:00, and the forgotten-often count.
+    /// day starts at, at 5:00, and the forgotten-often count, each with its
+    /// ⓘ, the steps' on their headings (#710).
     case advanced
     /// The same scrolled to its foot, with the button that opens
     /// Diagnostics.
     case advancedFoot = "advanced-foot"
-    /// Settings, on its Sync tab, once the Mac synced.
+    /// Settings, on its Sync tab, once the Mac synced, with its settings'
+    /// ⓘs (#711).
     case sync
     /// Settings, on its Sync tab, on a Mac signed out of iCloud.
     case syncNoAccount = "sync-no-account"
@@ -296,7 +300,8 @@ enum Window: String, CaseIterable {
     /// at its top (#601).
     case menuAllForNow = "menu-all-for-now"
     /// Settings, on its General tab, in Ficha Dev, which never starts at
-    /// login, with About at its foot, and Photo credits… there.
+    /// login, an ⓘ after each setting's name (#709), with About at its foot,
+    /// and Photo credits… there.
     case general
     /// The list Photo credits… opens over Settings, in a window of its own,
     /// since the tool can't open the sheet: every photo of Ficha's decks,
@@ -307,7 +312,9 @@ enum Window: String, CaseIterable {
     /// window of its own, since the tool keeps no popover open: the
     /// setting's animation, which `--setting` names, at the moment of its
     /// loop `--frame` gives, or 1.5 seconds in, and under it its line, on
-    /// the sample cards' settings, Ficha's defaults.
+    /// the sample cards' settings, Ficha's defaults, and a new install's
+    /// other values, but the count beside the icon, which Show how many
+    /// cards are due's picture shows on, since that's what it's about.
     case settingAnimation = "setting-animation"
     /// The same at Reduce Motion's still frame, which the tool draws without
     /// turning the setting on.
@@ -669,6 +676,26 @@ enum AnimatedSetting: String, CaseIterable {
     case reviewsADay = "reviews-a-day"
     case bringAlong = "bring-along"
     case afterWaking = "after-waking"
+    case startAtLogin = "start-at-login"
+    case dueCount = "due-count"
+    case size
+    case howFast = "how-fast"
+    case upNext = "up-next"
+    case takeTheKeyboard = "take-the-keyboard"
+    case idleFor = "idle-for"
+    case closeWhenUntouched = "close-when-untouched"
+    case learningSteps = "learning-steps"
+    case relearningSteps = "relearning-steps"
+    case desiredRetention = "desired-retention"
+    case longestInterval = "longest-interval"
+    case nextDayStartsAt = "next-day-starts-at"
+    case offerToFlag = "offer-to-flag"
+    case forgottenOftenAfter = "forgotten-often-after"
+    case backUp = "back-up"
+    case backupsToKeep = "backups-to-keep"
+    case syncWithICloud = "sync-with-icloud"
+    case cardsToSync = "cards-to-sync"
+    case decksToSync = "decks-to-sync"
 
     /// Its row of Settings.
     var row: SettingsRow {
@@ -684,6 +711,26 @@ enum AnimatedSetting: String, CaseIterable {
         case .reviewsADay: .reviewsADay
         case .bringAlong: .lookAhead
         case .afterWaking: .waitAfterWaking
+        case .startAtLogin: .startAtLogin
+        case .dueCount: .dueCountInMenuBar
+        case .size: .size
+        case .howFast: .pace
+        case .upNext: .queue
+        case .takeTheKeyboard: .takeTheKeyboard
+        case .idleFor: .idleBeforeTakingTheKeyboard
+        case .closeWhenUntouched: .closeWhenUntouched
+        case .learningSteps: .learningSteps
+        case .relearningSteps: .relearningSteps
+        case .desiredRetention: .desiredRetention
+        case .longestInterval: .longestInterval
+        case .nextDayStartsAt: .nextDayStartsAt
+        case .offerToFlag: .offerToFlag
+        case .forgottenOftenAfter: .forgottenOftenAfter
+        case .backUp: .backupFrequency
+        case .backupsToKeep: .backupsKept
+        case .syncWithICloud: .syncWithICloud
+        case .cardsToSync: .cardsToSync
+        case .decksToSync: .decksToSync
         }
     }
 }
@@ -975,7 +1022,7 @@ let usage = """
       --frame    with welcome, welcome-answers or setting-animation, the seconds into its animation to draw, like
                  2.5, which wraps past its loop, instead of its first frame, or setting-animation's 1.5
       --setting  with setting-animation and setting-animation-still, the setting whose animation it draws:
-                 \(AnimatedSetting.allCases.map(\.rawValue).joined(separator: ", "))
+    \(indentedLines(listing: AnimatedSetting.allCases.map(\.rawValue), indent: 13, width: 118))
       --click    a click, in points from the window's top-left corner, after the modifiers held down: 280,121,
                  cmd+280,121, shift+280,145; on a row of a table or the sidebar, a column header, or a sheet
       --key      a key, after the modifiers held down: cmd+f, cmd+a, escape, return, shift+tab, option+return
@@ -2662,9 +2709,17 @@ func window(
             throw RenderError(description: "\(name.rawValue) needs --setting.\n\(usage)")
         }
         let motion: WelcomeAnimation.Motion = name == .settingAnimation ? .frozen(at: frame ?? 1.5) : .still
+        // A new install's values, with the sample's review settings and the
+        // size `--size` asks for, so a picture doesn't hang on this Mac's
+        // login items or iCloud; and the count beside the icon on for the
+        // setting that shows it.
+        var values = SettingValues.defaults
+        values.review = model.settings
+        values.size = model.size
+        values.showsDueCount = setting == .dueCount
         let window = AppWindow(
             title: "Setting's animation",
-            content: SettingPopover(row: setting.row, settings: model.settings, motion: motion)
+            content: SettingPopover(row: setting.row, values: values, motion: motion)
                 .sizedAsTheApp(model.size))
         if let content = window.contentView {
             window.setContentSize(content.fittingSize)

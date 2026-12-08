@@ -158,7 +158,9 @@ struct BackupFrequencyRow: View {
             Text("Every week", comment: "Settings, under Backups: Ficha backs up once a week.")
                 .tag(BackupSettings.Frequency.weekly)
         } label: {
-            Text("Back up", comment: "Settings, under Backups: how often Ficha backs up on its own.")
+            SettingName(
+                row: .backupFrequency, model: model,
+                name: Text("Back up", comment: "Settings, under Backups: how often Ficha backs up on its own."))
             line
         }
     }
@@ -178,9 +180,11 @@ struct BackupsKeptRow: View {
                     .tag(count)
             }
         } label: {
-            Text(
-                "Backups to keep",
-                comment: "Settings, under Backups: how many backups Ficha keeps, the newest ones.")
+            SettingName(
+                row: .backupsKept, model: model,
+                name: Text(
+                    "Backups to keep",
+                    comment: "Settings, under Backups: how many backups Ficha keeps, the newest ones."))
             line
         }
     }
