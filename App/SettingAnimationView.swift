@@ -61,6 +61,8 @@ struct SettingAnimationView: View {
                     DaySceneView(scene: day, frame: seconds.map(day.frame(at:)) ?? day.stillFrame)
                 }
             }
+        case .panelBehavior, .newCards, .card, .backups, .iCloud:
+            EmptyView()
         }
     }
 
@@ -320,7 +322,7 @@ private struct DaySceneView: View {
                     A setting's animation, in Settings' ⓘ of After the Mac wakes: the Mac wakes, and the app waits \
                     that long before it shows up, like “Wakes, then 2 min”.
                     """)
-        case .startAt, .endAt, .apart, .cardsPerAppearance, .reviewsADay:
+        case .startAt, .endAt, .apart, .cardsPerAppearance, .reviewsADay, .nextDayStartsAt:
             Text(
                 "\(length) apart",
                 comment: """

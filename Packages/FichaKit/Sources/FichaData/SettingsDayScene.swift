@@ -11,6 +11,7 @@ public enum DayScript: Sendable, Hashable, CaseIterable {
     case reviewsADay
     case bringAlong
     case afterWaking
+    case nextDayStartsAt
 }
 
 /// The day's scene as a script moves it.
@@ -24,6 +25,8 @@ public struct SettingsDayScene: Sendable {
         public let cards: Int
         /// How many reviews the day had with it.
         public let reviews: Int
+        /// Whether its reviews count for the next Ficha's day.
+        public let countsForNextDay: Bool
     }
 
     /// What the script points at, over the day.
@@ -99,6 +102,7 @@ public struct SettingsDayScene: Sendable {
             case .afterWaking:
                 Self.span(
                     from: staging.asleep?.upperBound ?? day.longest, length: settings.waitAfterWaking, day: day)
+            case .nextDayStartsAt: .hour(settings.dayStartsAtHour, at: 0)
             }
         self.callout = callout
         shows = Self.stretch(script, appearances: played.appearances, callout: callout, asleep: asleep)
@@ -230,7 +234,8 @@ public struct SettingsDayScene: Sendable {
                             responseTime: .seconds(3), trigger: .appearance))
                 }
                 reviews += ways.count
-                appearances.append(Appearance(at: day.share(of: time), cards: ways.count, reviews: reviews))
+                appearances.append(
+                    Appearance(at: day.share(of: time), cards: ways.count, reviews: reviews, countsForNextDay: false))
                 first = first ?? time
                 lastClosing = time
                 time = time.adding(settings.separation)
@@ -367,6 +372,8 @@ private struct Staging {
             let time = start.addingTimeInterval(5 * stretched)
             let later = settings.lookAhead > .zero ? settings.lookAhead.timeInterval / 2 : 10 * minute
             due = cards(1, at: time) + cards(1, at: time.addingTimeInterval(later))
+        case .nextDayStartsAt:
+            due = []
         case .afterWaking:
             // Due while the Mac sleeps, from six hours into the stretch to
             // seven.

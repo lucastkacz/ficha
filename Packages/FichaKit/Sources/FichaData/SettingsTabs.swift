@@ -292,9 +292,22 @@ public enum SettingAnimation: Sendable, Hashable {
     /// The panel's scene: the strip like the menu bar, with Ficha's icon,
     /// and the review panel dropping from under it.
     case panel(PanelScript)
+    /// The panel's scene, as General's and Panel's settings move it: the
+    /// icon at login, the count beside it, the panel's size, the keyboard
+    /// and the panel left untouched (#709).
+    case panelBehavior(PanelBehaviorScript)
     /// The day's scene: a line of Ficha's day, with the active hours on it
     /// and appearances as marks, each with its cards.
     case day(DayScript)
+    /// The day's scene over days: the new cards each day brings, by the
+    /// pace, and the decks met in turn (#709).
+    case newCards(NewCardsScript)
+    /// A card over time: its intervals as steps that grow (#710).
+    case card(CardScript)
+    /// Backups: a pile of backups, the newest on top (#710).
+    case backups(BackupsScript)
+    /// iCloud: two devices and the cards between them (#711).
+    case iCloud(ICloudScript)
 }
 
 /// Whether a row of Settings has an animation, which an ⓘ opens.
@@ -372,6 +385,12 @@ extension SettingsRow {
     public var hasInfoAfterItsName: Bool {
         guard case .animation = animation else { return false }
         return infoPlace == .afterItsName
+    }
+
+    /// Whether the row shows an ⓘ on its section's heading: its animation is
+    /// built, and its ⓘ sits there.
+    public var hasInfoOnItsSectionsHeading: Bool {
+        false
     }
 
     /// The line the row's popover shows under its animation, with
