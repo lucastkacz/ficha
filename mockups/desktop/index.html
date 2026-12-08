@@ -1132,7 +1132,8 @@
   // menu, which ends in Save to File… (#557); both are in the Actions menu
   // of the deck's bar, beside Statistics and Set Aside (#690). A folder of
   // Your Decks, chosen, shows its decks' cards, each once (ADR 0052), and
-  // the switch in the toolbar shows Statistics in the window (#689).
+  // its bar's Statistics, green, shows Statistics in the window (#689,
+  // #698).
   // ---------------------------------------------------------------------
   /** A deck's line, as its row says it (#491). */
   function deckStatus(app, state, d) {
@@ -1536,13 +1537,16 @@
   /** A menu's chevron, as an Actions button draws it. */
   const chevron = html`<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>`;
 
-  // The Cards window's two views (#689, ADR 0060): a switch in its
-  // toolbar's center, Cards or Statistics, ⌘1 and ⌘2. On Cards, a deck's
+  // The Cards window's two views (#689, ADR 0060, ADR 0062): the bar's
+  // button and ⌘1 and ⌘2 turn between them, with no switch in the
+  // toolbar (#698). On Cards, a deck's
   // or a folder's cards, as before; on Statistics, what the sidebar chose
   // as numbers, across the grid's and the detail's place together, with
   // All Decks first in the sidebar and no Ficha's Decks. A deck's bar
-  // holds Statistics, green, Set Aside, red, or Put Back, blue, and the
-  // Actions menu (#690); a folder's, Statistics and Actions.
+  // holds Statistics, green, or Cards, blue, on Statistics, Set Aside,
+  // red, or Put Back, blue, and the Actions menu (#690, #698); a folder's,
+  // Statistics, or Cards, and Actions; All Decks', Cards alone; and the
+  // bar's name is a path whose links lead up a level (#699).
   function CardsWindow({ app, state, request, ...win }) {
     // The queue's decks with cards, in its order, then the decks with none
     // yet, by name, then those set aside, as the app's Your Decks lists them.
@@ -1769,7 +1773,7 @@
       return () => window.removeEventListener('keydown', onKey);
     });
     // A double click on a row of Hardest cards or of the list, or Return on
-    // the chosen one: the switch to Cards on the card's deck, the deck
+    // the chosen one: the Cards view on the card's deck, the deck
     // picked when the card is in it, else its home, with the card selected
     // (#688).
     const goToCard = (card) => {
@@ -2093,7 +2097,7 @@
   // StatisticsView: the Cards window's Statistics view (ADR 0058, ADR 0060,
   // #675, #689), what the sidebar chose as numbers, across the grid's and
   // the detail's place together: the deck's or the folder's bar on top,
-  // its Statistics button on, or All Decks'; four numbers of what's
+  // its button reading Cards, or All Decks', with Cards alone (#698); four numbers of what's
   // picked, as FichaCore's Statistics.numbers sums them (the toy's
   // `statistics`): cards seen, answers, remembered, a dash while no answer
   // counts for it, and days, by Ficha's day; with no answer yet, a line
@@ -2723,7 +2727,7 @@
       html`<${Menu} left=${Math.min(ficha.current ? ficha.current.offsetLeft - 6 : w, w - 296)} onDismiss=${() => setMenu(false)}>
         <${MenuContent} app=${app} dismiss=${() => setMenu(false)} onReviewNow=${() => app.reviewNow()}
           onCards=${() => openCards((app.currentDeck() || state.decks[0]).id, false)}
- onSettings=${() => openFicha('settings')} />
+          onSettings=${() => openFicha('settings')} />
       </${Menu}>`}
       <${ReviewPanelView} app=${app} state=${state} face=${face} dock=${!full}
         onOfferDeck=${(id) => (app.close(), openCards(id, true))} />

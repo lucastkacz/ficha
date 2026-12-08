@@ -230,4 +230,3 @@ extension CardsWindowState {
         }
     }
 }
-

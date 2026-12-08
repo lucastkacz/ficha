@@ -422,7 +422,7 @@ enum Window: String, CaseIterable {
     /// held one back.
     case diagnostics
     /// The Cards window on Statistics with All Decks chosen, as ⌘2 shows it
-    /// from nothing chosen (ADR 0060, ADR 0062), on the sample cards' twelve
+    /// and the sidebar's All Decks is chosen (ADR 0060, ADR 0062), on the sample cards' twelve
     /// days of reviews, which the tool makes as it loads them
     /// (`sampleEngine(at:)`), and the cards it forgets on their last day
     /// (`statisticsEngine()`): no switch in the toolbar, All Decks first in
@@ -2041,10 +2041,10 @@ func cardsWindow(on group: CardGroup, of model: AppModel) -> CardsWindowState {
 /// within its screen's visible width.
 let widerBy = 480.0
 
-/// The Cards window of `model` on Statistics, as ⌘2 shows it from nothing
-/// chosen, on All Decks, or on the deck or the folder `group`, as its bar's
-/// Statistics shows it, then changed by `change`, as a click
-/// on a card or Show All would, since the tool's clicks press no button
+/// The Cards window of `model` on Statistics, as ⌘2 shows it from the deck
+/// it opens on, on All Decks, chosen in the sidebar, or on the deck or the
+/// folder `group`, as its bar's Statistics shows it, then changed by
+/// `change`, as a click on a card or Show All would, since the tool's clicks press no button
 /// (ADR 0060). A `widened` one opens `widerBy` wider, as a user who widened
 /// it would see it, as far as its screen lets it (#700): it's widened before
 /// it gets its content, since resizing a window whose table shows stops the
@@ -2633,10 +2633,20 @@ func window(_ name: Window, model: AppModel, frame: Double?, panelTallest: Int?)
     case .statisticsDeck: return statisticsWindow(of: model, on: .deck("Idiomas::Español"))
     case .statisticsFolder: return statisticsWindow(of: model, on: .folder("Idiomas"))
     case .statisticsSetAside:
-        return statisticsWindow(of: model, on: .deck("Idiomas::Español")) { state in
+        var isSetAside = false
+        let window = statisticsWindow(of: model, on: .deck("Idiomas::Español")) { state in
             // As the bar's Set Aside button does.
             state.chooseSetAside(onDeck: "Idiomas::Español")
+            isSetAside = state.chosenDeckMenu?.standing == .setAside
         }
+        guard isSetAside else {
+            throw RenderError(
+                description: """
+                    Statistics doesn't say Idiomas › Español is set aside once its Set Aside button set it aside: \
+                    fix chooseSetAside(onDeck:) or DeckMenu.standing.
+                    """)
+        }
+        return window
     case .statisticsCard:
         return statisticsWindow(of: model) { state in
             state.chooseInStatistics(state.statistics.hardest.first?.id)

@@ -382,8 +382,8 @@ struct StatisticsTests {
     // No Swift test runs a SwiftUI menu, so this reads the menu's source, as
     // `SourceWordsTests` reads the sources: each item's title is a string
     // of its own line.
-    @Test("the menu bar's menu has Statistics… between Cards… and Settings…", .bug(id: 675))
-    func theMenuHasStatisticsBetweenCardsAndSettings() throws {
+    @Test("the menu bar's menu has Cards… before Settings…, and no Statistics…", .bug(id: 675), .bug(id: 698))
+    func theMenuHasNoStatistics() throws {
         let app = try SourceFile.swift(in: ["App"])
         let menuFile = app.first { $0.path == "App/MenuContent.swift" }
         let menu = try #require(menuFile, "App/MenuContent.swift, the menu bar's menu, is gone.")
@@ -392,10 +392,9 @@ struct StatisticsTests {
         let settingsLine = menu.lines.firstIndex { $0.contains(#""Settings…""#) }
 
         let cards = try #require(cardsLine, "The menu bar's menu has no Cards… item.")
-        let statistics = try #require(statisticsLine, "The menu bar's menu has no Statistics… item (#675).")
         let settings = try #require(settingsLine, "The menu bar's menu has no Settings… item.")
-        #expect(cards < statistics)
-        #expect(statistics < settings)
+        #expect(cards < settings)
+        #expect(statisticsLine == nil, "The menu bar's menu still has Statistics… (#698).")
     }
 
     // Each card is met, an again that doesn't count, and then forgotten as
@@ -783,8 +782,8 @@ struct StatisticsTests {
 
     @Test(
         "while a card is edited, neither the bar's button, ⌘1, ⌘2 nor a double click change the view or the deck chosen",
-        .bug(id: 689), .bug(id: 688))
-    func theSwitchWaitsWhileACardIsEdited() throws {
+        .bug(id: 689), .bug(id: 688), .bug(id: 698))
+    func theViewWaitsWhileACardIsEdited() throws {
         let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         try engine.meet(coliseo)
         var inCards = openWindow()
@@ -795,7 +794,11 @@ struct StatisticsTests {
         inStatistics.startEditing()
 
         inCards.show(.statistics)
+        inCards.pressBarButton()
+        inCards.turnView(of: .deck("Historia"))
         inStatistics.show(.cards)
+        inStatistics.pressBarButton()
+        inStatistics.turnView(of: .deck("Historia"))
         inStatistics.openInCards(coliseo.id)
 
         #expect(inCards.editing != nil)

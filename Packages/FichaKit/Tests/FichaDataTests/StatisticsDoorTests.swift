@@ -267,6 +267,21 @@ struct StatisticsDoorTests {
     }
 
     @Test(
+        "one of Ficha's decks the user hasn't added has no path and no bar's button to press",
+        .bug(id: 698), .bug(id: 699))
+    func fichasDeckHasNoBar() throws {
+        try makeDecks()
+        var window = openWindow()
+        window.choose(.fichaDeck(.palabrasLindas))
+
+        window.pressBarButton()
+
+        #expect(window.barPath.isEmpty)
+        #expect(window.view == .cards)
+        #expect(window.sidebarItem == .fichaDeck(.palabrasLindas))
+    }
+
+    @Test(
         "choosing a part of the bar's path chooses its row and keeps the view, and does nothing while a card is edited",
         .bug(id: 699))
     func choosingAPartChoosesItsRow() throws {

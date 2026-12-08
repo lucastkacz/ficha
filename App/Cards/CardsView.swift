@@ -306,7 +306,8 @@ struct CardsView: View {
 
     /// The Statistics view's two panes (ADR 0060): the sidebar, and
     /// Statistics of what it chose across the grid's and the detail's place,
-    /// under the bar of the deck or the folder chosen, with the card chosen
+    /// under the bar of the deck or the folder chosen, or All Decks' bar
+    /// (`AllDecksBar`, ADR 0062), with the card chosen
     /// there shown as the Cards view's detail shows its own
     /// (`StatisticsView`). No search field, and no ⌘F.
     private var statisticsPanes: some View {

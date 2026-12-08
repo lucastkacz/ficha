@@ -336,8 +336,8 @@
    * given. The front one is active. A `toolbar` sits in the title bar, at
    * its trailing end, as SwiftUI's `.toolbar` and a `.searchable` field
    * placed in it do in a window with a unified toolbar, and a `principal`
-   * in its center, as a `ToolbarItem(placement: .principal)` does, such as
-   * the Cards window's switch (#689). With `fitsContent`,
+   * in its center, as a `ToolbarItem(placement: .principal)` does, which
+   * no mock uses since the Cards window's switch went (#698). With `fitsContent`,
    * it takes its content's height, as a SwiftUI window whose view has
    * `.fixedSize()` does, up to the screen's foot, where its content scrolls;
    * `height` then only places it.
