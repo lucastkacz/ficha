@@ -205,3 +205,27 @@ extension CardsWindowState {
         }
     }
 }
+
+// Stubs for #698's and #699's tests first, which the code replaces.
+extension CardsWindowState {
+    /// A part of the path the bar's name shows (#699).
+    public enum BarPathPart: Sendable, Hashable {
+        case allDecks
+        case folder(String)
+        case deck(String)
+    }
+
+    /// A part of the bar's path, and the row it chooses, or nil for none.
+    public struct BarPathStep: Sendable, Hashable {
+        public let part: BarPathPart
+        public let leadsTo: SidebarItem?
+    }
+
+    public var barButton: WindowView { .statistics }
+    public var showsAllDecksBar: Bool { false }
+    public func viewLeadsTo(from group: CardGroup) -> WindowView { .statistics }
+    public mutating func pressBarButton() {}
+    public mutating func openFromMenu() {}
+    public var barPath: [BarPathStep] { [] }
+    public mutating func chooseInBar(_ item: SidebarItem) {}
+}
