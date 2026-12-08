@@ -619,7 +619,8 @@ final class FichaDecksTests {
     }
 
     @Test(
-        "closing one of Ficha's folders while one of its decks is chosen chooses the folder, and closing a folder of the user's by the same name leaves the choice as it was")
+        "closing one of Ficha's folders while one of its decks is chosen chooses the folder, and closing a folder of the user's by the same name leaves the choice as it was"
+    )
     func closingOneOfFichasFoldersChoosesItInPlaceOfItsDeck() async throws {
         let files = try await fichaDeckFilesInTheRepo()
         try engine.addFichaDeck(try #require(files[.floresDeArgentina]))

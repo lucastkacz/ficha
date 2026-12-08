@@ -100,7 +100,8 @@ struct CardsWindowDecksTests {
     }
 
     @Test(
-        "closing a folder while one of its decks is chosen chooses the folder, as Finder does, and closing another leaves the choice as it was")
+        "closing a folder while one of its decks is chosen chooses the folder, as Finder does, and closing another leaves the choice as it was"
+    )
     func closingAFolderChoosesItInPlaceOfItsDeck() throws {
         try engine.makeDeck(named: "Arte::Pintura")
         try engine.makeDeck(named: "Lenguaje::Lunfardo")
