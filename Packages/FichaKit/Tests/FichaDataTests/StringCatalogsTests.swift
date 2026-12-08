@@ -201,6 +201,34 @@ struct StringCatalogsTests {
             way, run make strings, and run the test again.
             """)
     }
+
+    // Show All's list says when a card is back in a short form, as Finder's
+    // Date Modified column does, so its five columns fit beside a chosen
+    // card at the window's first width: a time later today as "Today" and
+    // the time, a later day as its date alone, with no weekday, and neither
+    // with "Back on", which the column's header says (#705). The card's
+    // detail keeps its longer words.
+    @Test("Show All's Back says Today and a time, or a date alone, and not the detail's Back on", .bug(id: 705))
+    func showAllsBackIsShort() throws {
+        let catalog = try StringCatalog.read(at: "App/Localizable.xcstrings")
+        let app = try SourceFile.swift(in: ["App"])
+        let listFile = app.first { $0.path == "App/Statistics/StatisticsList.swift" }
+        let list = try #require(listFile, "App/Statistics/StatisticsList.swift, Show All's list, is gone.")
+        let saysTheDetailsWords = list.lines.filter { $0.contains("back.words") || $0.contains("$0.words") }
+
+        #expect(
+            catalog.strings["Today %@"] != nil,
+            """
+            App/Localizable.xcstrings has no “Today %@”, which Show All's Back says of a card back later today \
+            (#705): write it in StatisticsList.swift, run make strings, and run the test again.
+            """)
+        #expect(
+            saysTheDetailsWords.isEmpty,
+            """
+            Show All's list still says a card's detail's words under Back, “Back on Wed, Sep 27, 2028”, which cut \
+            the list at the window's first width (#705): say the short ones, and run the test again.
+            """)
+    }
 }
 
 /// The parts of a String Catalog FichaKit's tests read, from the repo.

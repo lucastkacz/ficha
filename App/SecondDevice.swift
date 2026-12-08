@@ -6,7 +6,7 @@ import FichaICloud
 /// a folder of its own, which syncs through iCloud's Development environment
 /// as another device would, so Lucas watches a change made on one reach the
 /// other. Ficha Dev's debug menu opens it, its Cards window, with its own
-/// Statistics behind the window's switch, and its review now; it never shows
+/// Statistics behind its bars' buttons, and its review now; it never shows
 /// up on its own, and has no Settings or backups of its own. Like the debug menu, it's Ficha Dev's alone, and its
 /// texts are verbatim, never translated (ADR 0009).
 ///

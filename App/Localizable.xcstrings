@@ -1089,7 +1089,7 @@
       "comment" : "A badge on a card the review panel brings before it's due, in a review ahead, and beside such a review in the Cards window's review log."
     },
     "All Decks" : {
-      "comment" : "The first row of the Cards window's sidebar while its switch is on Statistics: the numbers of every card, each once."
+      "comment" : "The first part of the name above a deck's or a folder's Statistics in the Cards window, a link to the numbers of every card, and All Decks' own name above its Statistics.\nThe first row of the Cards window's sidebar while its Statistics view shows: the numbers of every card, each once."
     },
     "all met %@" : {
       "comment" : "In How fast?, beside a pace: when the deck's new cards are all met, starting with today."
@@ -1267,10 +1267,10 @@
       "comment" : "A badge on a card the review panel shows back first, its back on top and its front under it once flipped, and beside a review that went that way in the Cards window's review log.\nIn the Cards window's review log: in its chart's key, the line of a card that goes both ways, back first, and the segment of the control over the chart that shows that way's entries."
     },
     "Back on %@" : {
-      "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
+      "comment" : "In the Cards window's detail: the card is due again on a later day, by its weekday, month and day, and its year when it isn't this year, like “Back on Tue, Dec 15” or “Back on Fri, Jan 21, 2028”. The day is Ficha's, which starts at 4:00, or the hour the user set, so a card due at 2:00 AM on a Friday is back on Thursday."
     },
     "Back today at %@" : {
-      "comment" : "In the Cards window's detail, and in Statistics' list under Back: the card is due again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is back today."
+      "comment" : "In the Cards window's detail: the card is due again later today, at this time, like “Back today at 3:00 PM”. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set, so at 11:00 PM a card due at 2:00 AM is back today."
     },
     "Back up" : {
       "comment" : "Settings, under Backups: how often Ficha backs up on its own."
@@ -1427,10 +1427,10 @@
       "extractionState" : "manual"
     },
     "Cards" : {
-      "comment" : "A hidden button of the Cards window: ⌘1, which turns its switch to Cards.\nThe Cards window's title.\nThe first segment of the Cards window's switch, in its toolbar: the cards."
+      "comment" : "A button above a deck's, a folder's or All Decks' Statistics in the Cards window, tinted blue, where Statistics is above their cards: it leads back to the cards.\nA hidden button of the Cards window: ⌘1, which shows its Cards view.\nThe Cards window's title."
     },
-    "Cards (⌘1) or Statistics (⌘2)" : {
-      "comment" : "The tooltip of the Cards window's switch, in its toolbar, with its keys."
+    "Cards (⌘1)" : {
+      "comment" : "The tooltip of the Cards button above Statistics in the Cards window, with its key."
     },
     "Cards in %@" : {
       "comment" : "What VoiceOver names the Cards window's grid while it lists a deck's cards, with the deck's whole name, like “Idiomas › Inglés”."
@@ -1460,7 +1460,7 @@
       "comment" : "Settings, in Interruptions: under Reviews a day, at most, what it counts, reviews of the cards the user has learned, and what happens past it."
     },
     "Cards…" : {
-      "comment" : "A menu item that opens the Cards window, where Lucas sees all his cards."
+      "comment" : "A menu item that opens the Cards window, where Lucas sees all his cards.\nAn item of a deck's or a folder's menu in the Cards window, in place of Statistics… while the window shows that deck's or folder's Statistics: it leads back to its cards, as the Cards button above its Statistics does."
     },
     "Change Deck" : {
       "comment" : "The title of the Cards window's sheet that moves cards to another deck."
@@ -3781,6 +3781,9 @@
     "Share Deck…" : {
       "comment" : "An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it opens macOS's Share menu with the deck's .ficha file, which ends in Save to File…."
     },
+    "Show %@" : {
+      "comment" : "What VoiceOver says of a link in the name above a deck's or a folder's cards, or their Statistics, which leads up a level: “Show Ciencias”, “Show All Decks”."
+    },
     "Show All" : {
       "comment" : "A button of Statistics, beside Hardest cards: it shows the list of every card of what's picked, with their numbers, in place of the calendar and Hardest cards."
     },
@@ -3848,10 +3851,13 @@
       "comment" : "Settings, under Interruptions: the button under the bar of the app's day that starts the day at the hour the active hours end at, as Advanced's Next day starts at does."
     },
     "Statistics" : {
-      "comment" : "A button above a deck's or a folder's cards in the Cards window, tinted green: it turns the window's switch to Statistics on that deck or folder, and back to Cards while it's there.\nA hidden button of the Cards window: ⌘2, which turns its switch to Statistics.\nThe second segment of the Cards window's switch, in its toolbar: Statistics of what the sidebar chose."
+      "comment" : "A button above a deck's or a folder's cards in the Cards window, tinted green: it shows Statistics of that deck or folder.\nA hidden button of the Cards window: ⌘2, which shows its Statistics view."
+    },
+    "Statistics (⌘2)" : {
+      "comment" : "The tooltip of the Statistics button above a deck's or a folder's cards, with its key."
     },
     "Statistics…" : {
-      "comment" : "A menu item that opens the Cards window on Statistics, the numbers of the user's answers, in all decks.\nAn item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it turns the window's switch to Statistics on the deck, with the numbers of its cards' answers, or back to Cards while it's there.\nAn item of a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it turns the window's switch to Statistics on the folder, with the numbers of its decks' cards, or back to Cards while it's there."
+      "comment" : "An item of a deck's or a folder's menu in the Cards window, on its row in the sidebar or in the Actions menu above the grid: it shows Statistics of that deck or folder, as the Statistics button above its cards does."
     },
     "Steady" : {
       "comment" : "A pace in How fast? and in Settings' Pace tab, the one Ficha starts at: 2 new cards a day."
@@ -4048,6 +4054,9 @@
     "today" : {
       "comment" : "A finish date's day, in the Cards window and Settings' Pace tab: “on track for today”."
     },
+    "Today %@" : {
+      "comment" : "In Statistics' list, under Back: the card is due again later today, at this time, like “Today 3:00 PM”, as Finder's Date Modified column says a time of today. Today is Ficha's day, which runs until 4:00 the next morning, or the hour the user set."
+    },
     "Today's %lld are done." : {
       "comment" : "The review panel's title when review now brings no card, since the user had all of today's reviews a day, with how many those are.",
       "localizations" : {
@@ -4120,9 +4129,6 @@
     },
     "Videos" : {
 
-    },
-    "View" : {
-      "comment" : "What VoiceOver names the Cards window's switch, Cards or Statistics, in its toolbar."
     },
     "Waiting %@" : {
       "comment" : "A setting's animation, in Settings' ⓘ of Then wait: over a bar that empties, how long the app waits once a meeting, a video, a full-screen app or a Focus ends, as the setting says, like “Waiting 2 min”."

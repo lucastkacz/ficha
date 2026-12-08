@@ -336,8 +336,8 @@
    * given. The front one is active. A `toolbar` sits in the title bar, at
    * its trailing end, as SwiftUI's `.toolbar` and a `.searchable` field
    * placed in it do in a window with a unified toolbar, and a `principal`
-   * in its center, as a `ToolbarItem(placement: .principal)` does, such as
-   * the Cards window's switch (#689). With `fitsContent`,
+   * in its center, as a `ToolbarItem(placement: .principal)` does, which
+   * no mock uses since the Cards window's switch went (#698). With `fitsContent`,
    * it takes its content's height, as a SwiftUI window whose view has
    * `.fixedSize()` does, up to the screen's foot, where its content scrolls;
    * `height` then only places it.
@@ -475,11 +475,10 @@
   // now", as NextCard.menuLine says; Review now, the deck in progress, the
   // queue's first deck with new cards left, with how many of its cards are
   // met, as its row in the Cards window counts them, none while no deck has
-  // new cards left; then Cards…, Statistics…, which opens the Cards
-  // window on Statistics, with All Decks chosen (#675, #689), Settings… and
-  // Quit.
+  // new cards left; then Cards…, the way to Statistics too, through a
+  // deck's bar, with no Statistics… of its own (#698), Settings… and Quit.
   // ---------------------------------------------------------------------
-  function MenuContent({ app, onReviewNow, onCards, onStatistics, onSettings, dismiss }) {
+  function MenuContent({ app, onReviewNow, onCards, onSettings, dismiss }) {
     const due = app.dueCount();
     const next = app.menuLine(due);
     const current = app.currentDeck();
@@ -495,7 +494,6 @@
       <${MenuSeparator} />
       ${current && html`<${MenuNote}>${current.name} · ${total - app.newLeft(current.id)} of ${total}</${MenuNote}>`}
       <${MenuRow} title="Cards…" disabled=${!onCards} onClick=${run(onCards)} />
-      <${MenuRow} title="Statistics…" disabled=${!onStatistics} onClick=${run(onStatistics)} />
       <${MenuRow} title="Settings…" shortcut="⌘ ," disabled=${!onSettings} onClick=${run(onSettings)} />
       <${MenuSeparator} />
       <${MenuRow} title="Quit" shortcut="⌘ Q" disabled=${true} />`;

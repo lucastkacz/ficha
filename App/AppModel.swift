@@ -109,12 +109,11 @@ final class AppModel {
     /// window, which it opens, takes it, at once, and has its sidebar choose
     /// it: nil while none waits.
     var deckToOpenCardsOn: String?
-    /// The view the menu bar's Cards… or Statistics… asked the Cards
-    /// window, which it opens, to show, until the window takes it, at once,
-    /// and turns its switch there, Statistics on All Decks
-    /// (`CardsWindowState.openFromMenu(_:)`, ADR 0060): nil while none
+    /// Whether the menu bar's Cards… asked the Cards window, which it opens,
+    /// to show its Cards view, until the window takes it, at once
+    /// (`CardsWindowState.openFromMenu()`, ADR 0062): false while nothing
     /// waits.
-    var cardsWindowView: CardsWindowState.WindowView?
+    var cardsViewAsked = false
     /// Whether `readFichaDecks()` reads Ficha's decks from the app's
     /// resources: always in the app. `make render`, whose app has no bundle
     /// of its own, turns it off, and gives a picture's windows the decks

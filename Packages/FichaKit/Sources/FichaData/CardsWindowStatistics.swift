@@ -1,23 +1,29 @@
 import FichaCore
 import Foundation
 
-// The Cards window's two views (ADR 0060): a switch in its toolbar, Cards or
-// Statistics, ⌘1 and ⌘2, shows a deck's or a folder's cards, or Statistics of
-// what the sidebar chose (#689). With Statistics on, the sidebar lists All
-// Decks first, every card once, and not Ficha's decks the user hasn't added;
-// a folder sums its decks, and a deck counts its own; the toolbar offers no
-// search field and no New Card. Turning it on keeps the deck or the folder
-// chosen, and chooses All Decks otherwise; turning back from All Decks
-// returns to what was chosen before it. The menu's Statistics… opens the
-// window on Statistics and All Decks, and its Cards… on the cards. A deck's
-// bar and a folder's hold a Statistics button, and their menus Statistics…,
-// which turn the switch to Statistics on that deck or folder, and back to
-// Cards when it's on (#690). The card chosen in Statistics shows as the Cards
-// view shows its own, with its actions, and a double click on its row, or
-// Return, goes to it in the Cards view, in its deck (#688).
+// The Cards window's two views (ADR 0060, ADR 0062): the Cards view, a
+// deck's or a folder's cards, and the Statistics view, Statistics of what
+// the sidebar chose. No switch in the toolbar turns between them: the
+// button in the bar above a deck's or a folder's cards does, which reads
+// Statistics in the Cards view, and Cards in the Statistics view, and ⌘1
+// and ⌘2 do too (#698). With the Statistics view, the sidebar lists All
+// Decks first, every card once, with a bar of its own whose button reads
+// Cards, and not Ficha's decks the user hasn't added; a folder sums its
+// decks, and a deck counts its own; the toolbar offers no search field and
+// no New Card. Turning to it keeps the deck or the folder chosen, and
+// chooses All Decks otherwise; turning back from All Decks returns to what
+// was chosen before it. The menu bar's Cards… opens the window on the Cards
+// view; it has no Statistics…. A deck's and a folder's menus hold
+// Statistics…, which does what the bar's button does, and reads Cards…
+// while the Statistics view shows that deck or folder. The bar's name is a
+// path whose parts but the last lead up a level, to the folder and, in the
+// Statistics view, to All Decks (#699). The card chosen in Statistics shows
+// as the Cards view shows its own, with its actions, and a double click on
+// its row, or Return, goes to it in the Cards view, in its deck (#688).
 
 extension CardsWindowState {
-    /// A view of the window, as the switch in its toolbar shows it.
+    /// A view of the window, which the bar's button and ⌘1 and ⌘2 turn
+    /// between.
     public enum WindowView: Sendable, Hashable, CaseIterable {
         /// A deck's or a folder's cards, as a grid, and the card chosen.
         case cards
@@ -28,8 +34,6 @@ extension CardsWindowState {
 
     /// What the window's toolbar holds, beyond the sidebar's button.
     public enum ToolbarItem: Sendable, Hashable {
-        /// The switch, Cards or Statistics.
-        case viewSwitch
         /// New Card, which opens the card form.
         case newCard
         /// The search field, which narrows the grid.
@@ -49,25 +53,39 @@ extension CardsWindowState {
         }
     }
 
-    /// What the toolbar holds in the view the switch shows: the switch, and,
-    /// with the cards alone, New Card and the search field.
+    /// What the toolbar holds in the view shown: New Card and the search
+    /// field with the cards alone, and nothing in Statistics.
     public var toolbarItems: [ToolbarItem] {
         switch view {
-        case .cards: [.viewSwitch, .newCard, .search]
-        case .statistics: [.viewSwitch]
+        case .cards: [.newCard, .search]
+        case .statistics: []
         }
     }
 
-    /// Whether the Statistics button in the bar above a deck's or a folder's
-    /// cards shows on: while the switch is on Statistics.
-    public var isStatisticsButtonOn: Bool {
-        view == .statistics
+    /// The view the bar's button leads to, which it reads: Statistics, in
+    /// green, in the Cards view, and Cards, in blue, in the Statistics view,
+    /// in a deck's bar, a folder's and All Decks' (#698).
+    public var barButton: WindowView {
+        view == .cards ? .statistics : .cards
     }
 
-    /// Turns the switch to `view`, as a click on it, ⌘1 or ⌘2 do, while
-    /// nothing is edited: Statistics keeps the deck or the folder chosen, and
-    /// chooses All Decks otherwise; Cards, from All Decks, chooses again
-    /// what was chosen before it. The window reads again.
+    /// Whether the Statistics view shows All Decks' bar, its name and the
+    /// Cards button alone: while the sidebar chose All Decks.
+    public var showsAllDecksBar: Bool {
+        view == .statistics && sidebarItem == .allDecks
+    }
+
+    /// The view the Statistics… item of the menus of `group`, a deck or a
+    /// folder, leads to, which its words name: Cards… while the Statistics
+    /// view shows that deck or folder, and Statistics… otherwise.
+    public func viewLeadsTo(from group: CardGroup) -> WindowView {
+        view == .statistics && sidebarItem == .cards(group) ? .cards : .statistics
+    }
+
+    /// Turns the view, as ⌘1 and ⌘2 do, to `view`, while nothing is
+    /// edited: Statistics keeps the deck or the folder chosen, and chooses
+    /// All Decks otherwise; Cards, from All Decks, chooses again what was
+    /// chosen before it. The window reads again.
     public mutating func show(_ view: WindowView) {
         guard view != self.view, editing == nil else { return }
         self.view = view
@@ -90,22 +108,29 @@ extension CardsWindowState {
         readAgain()
     }
 
-    /// Opens the window on `view`, as the menu bar's Cards… and Statistics…
-    /// ask, the window opening or already open: Statistics on All Decks and
-    /// this year, and the cards as the switch turns back to them.
-    public mutating func openFromMenu(_ view: WindowView) {
-        show(view)
-        guard view == .statistics, self.view == .statistics else { return }
-        choose(.allDecks)
-        statistics.showThisYear()
+    /// Opens the window on the Cards view, as the menu bar's Cards… asks,
+    /// the window opening or already open.
+    public mutating func openFromMenu() {
+        show(.cards)
     }
 
-    /// Chooses Statistics in the bar above the cards of `group`, a deck or a
-    /// folder, or Statistics… in its menu: the sidebar chooses it, and the
-    /// switch turns to Statistics, or back to Cards while it's on Statistics
-    /// of that deck or folder already.
-    public mutating func chooseStatistics(of group: CardGroup) {
-        if view == .statistics, sidebarItem == .cards(group) {
+    /// Presses the button of the bar shown, as `barButton` reads it: in a
+    /// deck's or a folder's, as its menus' Statistics… does
+    /// (`turnView(of:)`), and in All Decks', back to the Cards view.
+    public mutating func pressBarButton() {
+        switch sidebarItem {
+        case .cards(let group)?: turnView(of: group)
+        case .allDecks?: show(.cards)
+        default: break
+        }
+    }
+
+    /// Chooses the Statistics… item of the menus of `group`, a deck or a
+    /// folder, or its bar's button: the sidebar chooses it, and the window
+    /// turns to the Statistics view, or back to the Cards view while the
+    /// Statistics view shows that deck or folder already.
+    public mutating func turnView(of group: CardGroup) {
+        guard viewLeadsTo(from: group) == .statistics else {
             show(.cards)
             return
         }
@@ -149,8 +174,8 @@ extension CardsWindowState {
     }
 
     /// Goes to the card with the id `cardID` in the Cards view, as a double
-    /// click on its row in Statistics, or Return on it, does: the switch
-    /// turns to Cards, the sidebar chooses the deck `cardToOpen(_:)` says,
+    /// click on its row in Statistics, or Return on it, does: the window
+    /// turns to the Cards view, the sidebar chooses the deck `cardToOpen(_:)` says,
     /// and the grid selects the card and scrolls to it.
     public mutating func openInCards(_ cardID: CardRow.ID) {
         guard let card = cardToOpen(cardID), editing == nil else { return }
@@ -187,8 +212,8 @@ extension CardsWindowState {
         statistics.stepYear(forward: forward)
     }
 
-    /// Reads Statistics of what the sidebar chose, while the switch is on
-    /// it, with the window's own read, and lets go of the card chosen there
+    /// Reads Statistics of what the sidebar chose, while the Statistics view
+    /// shows, with the window's own read, and lets go of the card chosen there
     /// once what's picked no longer holds it.
     mutating func readStatistics() {
         guard view == .statistics else {
