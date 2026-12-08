@@ -1706,7 +1706,9 @@ extension CardsWindowState.DeckRow {
     /// it comes in, and keeps it when the row's text changes, so a line that
     /// came in shorter, or after the row, left the selection's highlight half
     /// over it; a row whose words change comes in again, measured anew. Its
-    /// `tag` stays the deck's, so what the sidebar chose stays chosen.
+    /// `tag` stays the deck's, so what the sidebar chose stays chosen. Our
+    /// own workaround, not a documented practice: a wrap from a narrower
+    /// sidebar or another size keeps its id, and its height.
     var measuredID: String {
         [id, shownTitle, line?.text ?? ""].joined(separator: "\n")
     }

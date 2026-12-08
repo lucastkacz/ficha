@@ -120,12 +120,17 @@ extension CardsWindowState {
     }
 
     /// Opens the folder `folder` in the sidebar's Ficha's Decks section, or
-    /// closes it when `isOpen` is false.
+    /// closes it when `isOpen` is false. Closing it while one of its decks
+    /// is chosen chooses the folder instead, as `setFolderOpen` does in Your
+    /// Decks.
     public mutating func setFichaFolderOpen(_ isOpen: Bool, _ folder: String) {
         if isOpen {
             closedFichaFolders.remove(folder)
         } else {
             closedFichaFolders.insert(folder)
+            if case .fichaDeck(let deck)? = sidebarItem, deck.folder == folder {
+                choose(.fichaFolder(folder))
+            }
         }
     }
 
