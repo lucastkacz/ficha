@@ -7,8 +7,9 @@ import SwiftUI
 /// again, ⌘[ too: a table, a row a card of what the sidebar picked, with the
 /// small picture of its front, when it has one, and its name, its deck, in
 /// All Decks and a folder, how many times it was seen, both ways, how many
-/// of those it was forgotten, and when it's back, in the words a card's
-/// detail in the Cards view uses, or that it's new, flagged or set aside
+/// of those it was forgotten, and when it's back, in short words, as
+/// Finder's Date Modified column says a date, "Today 3:00 PM" or "Sep 27,
+/// 2028" (#705), or that it's new, flagged or set aside
 /// (`StatisticsState.CardLine.Back`), which sorts in the state's order
 /// (`StatisticsState.CardLine.BackOrder`). It opens sorted by Forgot, the
 /// most first, in the order the state gives (`StatisticsState.lines`); a
@@ -97,7 +98,7 @@ struct StatisticsList: View {
                     }
                     .width(fitting: columns.forgot)
                     TableColumn(Text(columns.back.header), value: \.backOrder) { line in
-                        Text(line.back.words)
+                        Text(line.back.listWords)
                             .scaledFont(.body)
                     }
                     .width(fitting: columns.back)
@@ -159,7 +160,7 @@ struct StatisticsList: View {
 /// The columns of Statistics' list, each with its header and its
 /// widths in the app's language, at the app's size. Seen, Forgot and Back
 /// are as wide as their header and their texts need, and no wider: Seen and
-/// Forgot as a count of four digits, and Back as its longest words, a day
+/// Forgot as a count of four digits, and Back as its longest words, a date
 /// with its year, a time later today, new, flagged and set aside, measured
 /// in the app's language. Deck is as wide as the longest of the decks'
 /// names it shows, up to a cap, past which a name is cut, and narrows down
@@ -252,39 +253,72 @@ struct StatisticsTableColumns {
         if let late {
             backs += [.inReviews(.today(at: late)), .inReviews(.on(late, inThisYear: false))]
         }
-        return backs.map { String(localized: $0.words) }
+        return backs.map(\.listWords)
     }
 }
 
 extension StatisticsState.CardLine.Back {
-    /// When a row's card is back, as the list's Back says it: in the words
-    /// of a card's detail in the Cards window, or that it's new, flagged or
-    /// set aside.
-    var words: LocalizedStringResource {
+    /// When a row's card is back, as the list's Back says it: in short
+    /// words (`CardRow.Wording.Back.listWords`), or that it's new, flagged
+    /// or set aside.
+    var listWords: String {
         switch self {
         case .inReviews(let back):
-            back.words
+            back.listWords
         case .new:
-            LocalizedStringResource(
-                "New",
+            String(
+                localized: "New",
                 comment: """
                     In Statistics' list, under Back: the card hasn't had its first review yet, and waits \
                     its turn in the queue.
                     """)
         case .flagged:
-            LocalizedStringResource(
-                "Flagged",
+            String(
+                localized: "Flagged",
                 comment: """
                     In Statistics' list, under Back: the card is flagged, out of the user's reviews until \
                     they fix it.
                     """)
         case .setAside:
-            LocalizedStringResource(
-                "Set aside",
+            String(
+                localized: "Set aside",
                 comment: """
                     In Statistics' list, under Back: the card is set aside, on its own or with its decks, \
                     out of the user's reviews until it's put back.
                     """)
         }
+    }
+}
+
+extension CardRow.Wording.Back {
+    /// When a card is back, as Statistics' list says it under Back, shorter
+    /// than a card's detail, as Finder's Date Modified column says a date,
+    /// so the list's five columns fit beside a chosen card (#705): due now
+    /// as the detail says it, a time later today as "Today 3:00 PM", and a
+    /// later day as its date alone, "Dec 15", with its year when it isn't
+    /// this year's, "Sep 27, 2028", with neither "Back" nor the weekday.
+    var listWords: String {
+        switch self {
+        case .now, .outOfReviews:
+            String(localized: words)
+        case .today(let time):
+            String(
+                localized: "Today \(time.formatted(date: .omitted, time: .shortened))",
+                comment: """
+                    In Statistics' list, under Back: the card is due again later today, at this time, like \
+                    “Today 3:00 PM”, as Finder's Date Modified column says a time of today. Today is Ficha's day, \
+                    which runs until 4:00 the next morning, or the hour the user set.
+                    """)
+        case .on(let day, let inThisYear):
+            day.formatted(Self.listDayFormat(inThisYear: inThisYear))
+        }
+    }
+
+    /// How Statistics' list writes a later day: by its month and day, and
+    /// its year too when it isn't this year's, as `dayFormat(inThisYear:)`
+    /// does without the weekday.
+    static func listDayFormat(inThisYear: Bool) -> Date.FormatStyle {
+        let format: Date.FormatStyle = .dateTime.month(.abbreviated).day()
+        return inThisYear ? format : format.year()
     }
 }

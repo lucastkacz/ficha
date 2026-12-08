@@ -396,14 +396,19 @@
   .stats-split.list .stats-card { overflow: auto; }
   .stats-card .none { margin: 24px auto; text-align: center; color: var(--secondary-label); padding: 20px; font-size: var(--text-callout); }
   .stats-card .none b { display: block; color: var(--label); font-size: var(--text-title3); margin-bottom: 4px; }
-  /* A deck's or a folder's bar (#665, #690): its name, cut when it's narrow, and Statistics, green, Set Aside, red, and
-     the Actions menu, gray, at its trailing side. */
+  /* A deck's or a folder's bar (#665, #690, #698, #699): its name, a path cut when it's narrow, and Statistics, green,
+     or Cards, blue, Set Aside, red, and the Actions menu, gray, at its trailing side. */
   .cards .deck-bar .deck-words { flex: 1; min-width: 0; }
   .cards .deck-bar h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cards .bar-buttons { flex: none; display: flex; gap: 8px; align-items: center; }
   .btn.tint-green { background: color-mix(in srgb, var(--green) 20%, transparent); color: color-mix(in srgb, var(--green) 55%, var(--label)); }
   .btn.tint-green:hover { background: color-mix(in srgb, var(--green) 28%, transparent); }
-  .btn.tint-green.on { background: var(--green); color: #fff; }
+  .btn.tint-blue { background: color-mix(in srgb, var(--accent) 16%, transparent); color: color-mix(in srgb, var(--accent) 80%, var(--label)); }
+  .btn.tint-blue:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+  /* The bar's name as a path (#699): links in the accent color, " › " as text, the last part as the name was. */
+  .cards .deck-bar h2 .path-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+  .cards .deck-bar h2 .path-link:hover { text-decoration: underline; }
+  .cards .deck-bar h2 .path-sep { color: var(--secondary-label); }
   .btn.tint-red { background: color-mix(in srgb, var(--red) 16%, transparent); color: color-mix(in srgb, var(--red) 70%, var(--label)); }
   .btn.tint-red:hover { background: color-mix(in srgb, var(--red) 24%, transparent); }
   .cards .actions-btn { display: inline-flex; align-items: center; gap: 5px; }
@@ -582,18 +587,21 @@
    * as cards before they come in (#674); a deck's description,
    * Description… and Share Deck…'s menu (#557); a card in several decks,
    * which lists in each and whose detail names them, with Add to Deck… in
-   * its detail (#622); Statistics inside the Cards window, behind a
-   * switch in its toolbar's center, Cards or Statistics, ⌘1 and ⌘2, across
-   * the grid's and the detail's place, with All Decks first in the sidebar,
-   * a folder's sum and no Ficha's Decks, and the menu's Statistics… opening
-   * it on All Decks (#689); four numbers (#675), the calendar of a year,
+   * its detail (#622); Statistics inside the Cards window, behind the
+   * green Statistics button of a deck's or a folder's bar, and ⌘2, with no
+   * switch in the toolbar and no Statistics… in the menu, across the grid's
+   * and the detail's place, with All Decks first in the sidebar, with its
+   * own bar, a folder's sum and no Ficha's Decks (#689, #698); a blue Cards
+   * button in the green one's place there, and ⌘1, leading back (#698);
+   * the bar's name a path whose folder, and in Statistics All Decks, are
+   * links that lead up a level (#699); four numbers (#675), the calendar of a year,
    * January to December, across the width, with the year and its two
    * buttons (#682, #686), and Hardest cards under it, with Show All's
    * sortable list of every card, and a card clicked in either shown as the
    * Cards view shows it, with Edit first, a double click or Return going to
    * it in its deck (#683, #688); and a deck's bar with Statistics, green,
-   * Set Aside, red, and Actions, gray, and a folder's with Statistics and
-   * Actions (#690).
+   * or Cards, blue, Set Aside, red, and Actions, gray, and a folder's with
+   * Statistics, or Cards, and Actions (#690, #698).
    * And, as before,
    * the panel over a working day on a fast clock, and what holds it back.
    * A deck's bar says, under its name, whether the deck is in the user's
@@ -610,7 +618,7 @@
    * open panel would choose it, with Add Deck… for How fast?.
    * mockups/README.md lists where the mock and the app differ.
    */
-  const { useState, useEffect, useRef, createContext, useContext } = React;
+  const { useState, useEffect, useRef, createContext, useContext, Fragment } = React;
   const {
     html, Icon, useStore, useClock, useTheme, useScreen, Stage, MenuBar, Menu, MenuContent,
     ReviewPanelView, DocumentWindow, CallWindow, VideoWindow, Dock, DOCK, Window, Button, Capsule, Divider, Segmented,
@@ -1124,7 +1132,8 @@
   // menu, which ends in Save to File… (#557); both are in the Actions menu
   // of the deck's bar, beside Statistics and Set Aside (#690). A folder of
   // Your Decks, chosen, shows its decks' cards, each once (ADR 0052), and
-  // the switch in the toolbar shows Statistics in the window (#689).
+  // its bar's Statistics, green, shows Statistics in the window (#689,
+  // #698).
   // ---------------------------------------------------------------------
   /** A deck's line, as its row says it (#491). */
   function deckStatus(app, state, d) {
@@ -1171,6 +1180,22 @@
     const today = E.startOfDay(now);
     if (day === today) return `Back today at ${formatTime(c.due)}`;
     return `Back on ${formatDay(day, new Date(day).getFullYear() !== new Date(today).getFullYear())}`;
+  }
+  /**
+   * When a card is back, as Show All's list says it, shorter than the
+   * detail, as Finder's Date Modified column says a date (#705): due now,
+   * "Today" and the time, or the date alone, with its year when it isn't
+   * this year's, as the app's `CardRow.Wording.Back.listWords` does.
+   */
+  function listBackWords(c, now) {
+    if (c.due <= now) return 'Due now';
+    const day = E.startOfDay(c.due);
+    const today = E.startOfDay(now);
+    if (day === today) return `Today ${formatTime(c.due)}`;
+    const date = new Date(day);
+    return date.getFullYear() !== new Date(today).getFullYear()
+      ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
   /**
    * When a deck's next card comes, as the bar above its cards says it,
@@ -1515,11 +1540,12 @@
 
   /**
    * A tinted bordered button, as `.buttonStyle(.bordered)` with `.tint`:
-   * the system's green for a bar's Statistics, drawn on while the
-   * Statistics view shows (#690), and red for Set Aside.
+   * the system's green for a bar's Statistics (#690), blue for the Cards
+   * button in its place while the Statistics view shows (#698), and red for
+   * Set Aside.
    */
-  const TintButton = ({ title, tint, on, onClick, ...rest }) => html`<button type="button"
-    className=${`btn tint-${tint}${on ? ' on' : ''}`} aria-pressed=${on == null ? undefined : on} onClick=${onClick} ...${rest}>${title}</button>`;
+  const TintButton = ({ title, tint, tip, onClick, ...rest }) => html`<button type="button"
+    className=${`btn tint-${tint}`} title=${tip} onClick=${onClick} ...${rest}>${title}</button>`;
 
   /** All Decks' symbol, a stack of cards, as SF Symbols' `square.stack`. */
   const stackIcon = (size) => html`<svg width=${size} height=${size} viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="3" y="6.5" width="14" height="11" rx="2.5" /><path d="M5 4.2h10M7 2h6" strokeLinecap="round" /></g></svg>`;
@@ -1527,13 +1553,16 @@
   /** A menu's chevron, as an Actions button draws it. */
   const chevron = html`<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>`;
 
-  // The Cards window's two views (#689, ADR 0060): a switch in its
-  // toolbar's center, Cards or Statistics, ⌘1 and ⌘2. On Cards, a deck's
+  // The Cards window's two views (#689, ADR 0060, ADR 0062): the bar's
+  // button and ⌘1 and ⌘2 turn between them, with no switch in the
+  // toolbar (#698). On Cards, a deck's
   // or a folder's cards, as before; on Statistics, what the sidebar chose
   // as numbers, across the grid's and the detail's place together, with
   // All Decks first in the sidebar and no Ficha's Decks. A deck's bar
-  // holds Statistics, green, Set Aside, red, or Put Back, blue, and the
-  // Actions menu (#690); a folder's, Statistics and Actions.
+  // holds Statistics, green, or Cards, blue, on Statistics, Set Aside,
+  // red, or Put Back, blue, and the Actions menu (#690, #698); a folder's,
+  // Statistics, or Cards, and Actions; All Decks', Cards alone; and the
+  // bar's name is a path whose links lead up a level (#699).
   function CardsWindow({ app, state, request, ...win }) {
     // The queue's decks with cards, in its order, then the decks with none
     // yet, by name, then those set aside, as the app's Your Decks lists them.
@@ -1555,11 +1584,11 @@
     // A folder of Your Decks chosen in the sidebar, by name, which shows its
     // decks' cards, each once, or their sum on Statistics (#689).
     const [yourFolder, setYourFolder] = useState(null);
-    // The switch: 'cards' or 'statistics' (#689); All Decks, chosen with
-    // Statistics alone, over what the sidebar chose before it, which
-    // turning back to Cards returns to.
-    const [view, setView] = useState(request && request.view === 'statistics' ? 'statistics' : 'cards');
-    const [allDecks, setAllDecks] = useState(Boolean(request && request.view === 'statistics'));
+    // The view: 'cards' or 'statistics' (#689), which the bar's button and
+    // ⌘1 and ⌘2 turn (#698); All Decks, chosen with Statistics alone, over
+    // what the sidebar chose before it, which its bar's Cards returns to.
+    const [view, setView] = useState('cards');
+    const [allDecks, setAllDecks] = useState(false);
     // Statistics' year, which opens on this one (#686); Show All's list in
     // the numbers' place; and the card chosen in Hardest cards or the list.
     const [statsYear, setStatsYear] = useState(() => app.thisYear());
@@ -1624,8 +1653,6 @@
     }, [win.active]);
     useEffect(() => {
       if (!request) return;
-      // The menu's Statistics…: the switch on Statistics, All Decks chosen.
-      if (request.view === 'statistics') return (setView('statistics'), setAllDecks(true), setShowsAll(false));
       setView('cards');
       setAllDecks(false);
       setYourFolder(null);
@@ -1726,8 +1753,9 @@
       setActionsOpen(null);
     };
     const showCards = () => (setView('cards'), setAllDecks(false), setActionsOpen(null));
-    // A bar's Statistics: the switch on Statistics on its deck or folder,
-    // and back to Cards when it's already on (#690).
+    // A bar's button, or its Actions menu's item: Statistics on its deck or
+    // folder, and, in the Statistics view, Cards, back to the Cards view
+    // (#690, #698).
     const barStatistics = (folderName, deckId) => {
       if (statistics) return showCards();
       setFichaFolder(null);
@@ -1761,7 +1789,7 @@
       return () => window.removeEventListener('keydown', onKey);
     });
     // A double click on a row of Hardest cards or of the list, or Return on
-    // the chosen one: the switch to Cards on the card's deck, the deck
+    // the chosen one: the Cards view on the card's deck, the deck
     // picked when the card is in it, else its home, with the card selected
     // (#688).
     const goToCard = (card) => {
@@ -1842,7 +1870,8 @@
     </div>`;
 
     // The Actions menu of a deck's or a folder's bar (#690): gray, at the
-    // bar's trailing end, its items as the app's menu has them, Statistics…
+    // bar's trailing end, its items as the app's menu has them, Statistics…,
+    // or Cards… in the Statistics view (#698),
     // among them, each doing what its button does.
     const actionsMenu = (key, items) => html`<span className="share-anchor">
       <button type="button" className="btn actions-btn" aria-haspopup="menu" aria-expanded=${actionsOpen === key}
@@ -1860,22 +1889,47 @@
         ${['AirDrop', 'Messages', 'Mail', 'Save to File…'].map((s) => html`<button type="button" role="menuitem" key=${s}
           className=${s === 'Save to File…' ? 'save' : ''} onClick=${() => setSharing(null)}>${s}</button>`)}
       </div>`}</span>`;
-    // A deck's bar (#665, #690): its emoji, its name, cut when the bar is
-    // narrow, with its whole name in its tooltip, whether it's in the
-    // user's reviews or set aside, and after it, small, when its next card
-    // comes (#691), and its line under it; at its trailing
-    // side Statistics, green, drawn on while Statistics shows, Set Aside,
-    // red, or Put Back, prominent and blue, while it's set aside, and the
-    // Actions menu, gray.
+    // The bar's button (#698): Statistics, green, in the Cards view, and
+    // Cards, tinted blue, in its place in the Statistics view, with its key
+    // in its tooltip; the Actions menu's item reads the same, with "…".
+    const viewButton = (onClick) => (statistics
+      ? html`<${TintButton} title="Cards" tint="blue" tip="Cards (⌘1)" onClick=${onClick} />`
+      : html`<${TintButton} title="Statistics" tint="green" tip="Statistics (⌘2)" onClick=${onClick} />`);
+    const viewItem = (run) => ({ title: statistics ? 'Cards…' : 'Statistics…', run });
+    // The bar's name as a path that leads up a level (#699): in the
+    // Statistics view All Decks › its folder › the deck, in the Cards view
+    // its folder › the deck, each part but the last a link that chooses its
+    // row in the sidebar, keeping the view.
+    const toFolder = (f) => (setFichaFolder(null), setAllDecks(false), setYourFolder(f));
+    const pathName = (parts) => {
+      const whole = parts.map((p) => p.label).join(' › ');
+      return html`<h2 title=${whole}>${parts.map((p, i) => (i < parts.length - 1
+        ? html`<${Fragment} key=${p.label}><button type="button" className="path-link" aria-label=${`Show ${p.label}`}
+            onClick=${p.go}>${p.label}</button><span className="path-sep" aria-hidden="true"> › </span></${Fragment}>`
+        : html`<span key=${p.label}>${p.label}</span>`))}</h2>`;
+    };
+    const allPart = { label: 'All Decks', go: () => setAllDecks(true) };
+    const deckPath = (d) => [
+      ...(statistics ? [allPart] : []),
+      ...(folders[d.id] ? [{ label: folders[d.id], go: () => toFolder(folders[d.id]) }] : []),
+      { label: d.name },
+    ];
+    // A deck's bar (#665, #690): its emoji, its name as a path, cut when
+    // the bar is narrow, with its whole path in its tooltip, whether it's in
+    // the user's reviews or set aside, and after it, small, when its next
+    // card comes (#691), and its line under it; at its trailing side
+    // Statistics, green, or Cards, blue, while Statistics shows (#698), Set
+    // Aside, red, or Put Back, prominent and blue, while it's set aside, and
+    // the Actions menu, gray.
     const deckBar = (d) => {
       const st = deckStatus(app, state, d);
       const next = nextCardWords(app, d, app.deckCards(d.id), state.now);
       return html`<div className="deck-head deck-bar"><span className="deck-emoji">${d.emoji}</span>
-        <div className="deck-words"><h2 title=${d.name}>${d.name}</h2>
+        <div className="deck-words">${pathName(deckPath(d))}
           <p className="standing">${d.setAside ? 'Set aside' : html`<i aria-hidden="true" />In your reviews${next && html`<b className="dot" aria-hidden="true" />${next}`}`}</p>
           <p className="sub">${st.line}</p></div>
         <div className="bar-buttons">
-          <${TintButton} title="Statistics" tint="green" on=${statistics} onClick=${() => barStatistics(null, d.id)} />
+          ${viewButton(() => barStatistics(null, d.id))}
           ${d.setAside
             ? html`<${Button} prominent title="Put Back" onClick=${() => app.setAside(d.id, false)} />`
             : html`<${TintButton} title="Set Aside" tint="red" onClick=${() => app.setAside(d.id, true)} />`}
@@ -1891,31 +1945,35 @@
             { title: 'None', checked: !folders[d.id], run: () => setFolders({ ...folders, [d.id]: undefined }) },
             ...folderNames.map((f) => ({ title: f, checked: folders[d.id] === f, run: () => setFolders({ ...folders, [d.id]: f }) })),
             { sep: 'c' },
-            { title: 'Statistics…', run: () => barStatistics(null, d.id) },
+            viewItem(() => barStatistics(null, d.id)),
           ])}
         </div></div>`;
     };
-    // A folder's bar (#689, #690): its name, its decks and cards, each card
-    // once, and Statistics before its Actions menu, with no Set Aside.
+    // A folder's bar (#689, #690): its name, All Decks › it in the
+    // Statistics view (#699), its decks and cards, each card once, and
+    // Statistics, or Cards (#698), before its Actions menu, with no Set
+    // Aside.
     const folderBar = (name) => {
       const ds = folderDecks(name);
       const n = app.pickedCards(ds.map((d) => d.id)).length;
       return html`<div className="deck-head deck-bar"><span className="deck-emoji">${Icon.folder(30)}</span>
-        <div className="deck-words"><h2 title=${name}>${name}</h2>
+        <div className="deck-words">${pathName([...(statistics ? [allPart] : []), { label: name }])}
           <p className="sub">${ds.length} ${ds.length === 1 ? 'deck' : 'decks'} · ${n} ${n === 1 ? 'card' : 'cards'}</p></div>
         <div className="bar-buttons">
-          <${TintButton} title="Statistics" tint="green" on=${statistics} onClick=${() => barStatistics(name)} />
-          ${actionsMenu(`folder:${name}`, [{ title: 'Statistics…', run: () => barStatistics(name) }])}
+          ${viewButton(() => barStatistics(name))}
+          ${actionsMenu(`folder:${name}`, [viewItem(() => barStatistics(name))])}
         </div></div>`;
     };
     // All Decks' bar, on Statistics alone: every deck of the user's, and
-    // its cards, each once.
+    // its cards, each once, and Cards, blue, alone, back to what was chosen
+    // before All Decks (#698).
     const allBar = () => {
       const added = state.decks.filter((d) => d.added);
       const n = state.cards.filter((c) => app.deck(c.deckId).added).length;
       return html`<div className="deck-head deck-bar"><span className="deck-emoji">${stackIcon(30)}</span>
         <div className="deck-words"><h2>All Decks</h2>
-          <p className="sub">${added.length} ${added.length === 1 ? 'deck' : 'decks'} · ${n} cards</p></div></div>`;
+          <p className="sub">${added.length} ${added.length === 1 ? 'deck' : 'decks'} · ${n} cards</p></div>
+        <div className="bar-buttons">${viewButton(showCards)}</div></div>`;
     };
     // The grid of tiles: each card's front's picture or its text, and its
     // mark (#536, #539, #540).
@@ -1973,17 +2031,13 @@
           detailsOpen=${detailsOpen} setDetailsOpen=${setDetailsOpen} onEdit=${() => setEditingId(c.id)} />`
       : none);
 
-    // The switch, in the toolbar's center (#689); New Card and the search
-    // field at its trailing end with the Cards view alone, as the app's,
-    // which offers no Import… or Export… (#542). New Card opens the card
-    // form (#538).
-    const principal = html`<div className="view-switch" title="Cards (⌘1) · Statistics (⌘2)"><${Segmented} label="View" value=${view}
-      onChange=${(v) => (v === 'statistics' ? showStatistics() : showCards())}
-      options=${[{ value: 'cards', label: 'Cards' }, { value: 'statistics', label: 'Statistics' }]} /></div>`;
+    // No switch in the toolbar (#698): New Card and the search field at its
+    // trailing end with the Cards view alone, as the app's, which offers no
+    // Import… or Export… (#542). New Card opens the card form (#538).
     const toolbar = !statistics && html`<${Button} title="New Card" onClick=${() => setForm(true)} />
       <span className="toolbar-search" role="search">${Icon.search(12)}Search</span>`;
     const editing = editingId && app.card(editingId);
-    return html`<${Window} title="Cards" principal=${principal} toolbar=${toolbar} onClose=${win.onClose} ...${win}>
+    return html`<${Window} title="Cards" toolbar=${toolbar} onClose=${win.onClose} ...${win}>
       <div className=${statistics ? 'cards stats-on' : browsing ? 'cards with-detail' : 'cards'}>
         <nav className="sidebar" aria-label="Decks">
           <div className="side-list">
@@ -2059,7 +2113,7 @@
   // StatisticsView: the Cards window's Statistics view (ADR 0058, ADR 0060,
   // #675, #689), what the sidebar chose as numbers, across the grid's and
   // the detail's place together: the deck's or the folder's bar on top,
-  // its Statistics button on, or All Decks'; four numbers of what's
+  // its button reading Cards, or All Decks', with Cards alone (#698); four numbers of what's
   // picked, as FichaCore's Statistics.numbers sums them (the toy's
   // `statistics`): cards seen, answers, remembered, a dash while no answer
   // counts for it, and days, by Ficha's day; with no answer yet, a line
@@ -2095,7 +2149,7 @@
         : app.deck(c.deckId).setAside ? 'aside' : c.state === 'new' ? 'new' : 'in';
       return { card: c, name: c.picture || !c.front ? firstLine(c.back).trim() || c.front || '' : c.front,
         deck: app.deck(c.deckId).name, seen: (c.reviewLog || []).length, forgot: forgot.get(c.id) || 0,
-        back: { aside: 'Set aside', flagged: 'Flagged', new: 'New' }[standing] || backWords(c, false, state.now),
+        back: { aside: 'Set aside', flagged: 'Flagged', new: 'New' }[standing] || listBackWords(c, state.now),
         // Where Back sorts, as the app's `StatisticsState.CardLine.BackOrder`
         // compares: the cards met by when they're back, the soonest first,
         // then new, flagged and set aside.
@@ -2601,9 +2655,6 @@
     // Ficha's own windows leave a full-screen app, as opening them would.
     const openFicha = (id) => (full && app.setSuppression(null), focus(id));
     const openCards = (deckId, add) => (setCardsRequest({ deckId, add, n: Date.now() }), openFicha('cards'));
-    // The menu's Statistics…: the Cards window, with its switch on
-    // Statistics and All Decks chosen (#689).
-    const openStatistics = () => (setCardsRequest({ view: 'statistics', n: Date.now() }), openFicha('cards'));
     // No appearance comes while the Welcome page is open, as in the app.
     useEffect(() => {
       app.state.welcomeOpen = order.includes('welcome');
@@ -2692,7 +2743,7 @@
       html`<${Menu} left=${Math.min(ficha.current ? ficha.current.offsetLeft - 6 : w, w - 296)} onDismiss=${() => setMenu(false)}>
         <${MenuContent} app=${app} dismiss=${() => setMenu(false)} onReviewNow=${() => app.reviewNow()}
           onCards=${() => openCards((app.currentDeck() || state.decks[0]).id, false)}
-          onStatistics=${openStatistics} onSettings=${() => openFicha('settings')} />
+          onSettings=${() => openFicha('settings')} />
       </${Menu}>`}
       <${ReviewPanelView} app=${app} state=${state} face=${face} dock=${!full}
         onOfferDeck=${(id) => (app.close(), openCards(id, true))} />
@@ -2741,9 +2792,11 @@
         first card.", and Open Deck… is a row at the sidebar's foot, with ⌘O (#660). No Capture and no inbox: a card flagged in the panel leaves the
         reviews and waits in its deck, its flag in its dot's place and its note in the detail, until it's fixed; 25
         days in opens with one in Palabras lindas.</li>
-      <li>Statistics inside the Cards window (#689): the switch in its toolbar, Cards or Statistics, ⌘1 and ⌘2, shows
-        what the sidebar chose as numbers, with All Decks first and no Ficha's Decks; the menu's Statistics… opens it on
-        All Decks. A deck's bar has Statistics, green, Set Aside, red, and Actions (#690). The calendar shows a year,
+      <li>Statistics inside the Cards window (#689): a deck's or a folder's green Statistics button, or ⌘2, shows
+        what the sidebar chose as numbers, with All Decks first and no Ficha's Decks; there the button reads Cards, in
+        blue, and leads back, as ⌘1 does, and All Decks has a bar with it (#698). No switch in the toolbar and no
+        Statistics… in the menu. The bar's name leads up: All Decks › Ciencias › Naturales, each link choosing its row
+        (#699). A deck's bar has Statistics, green, Set Aside, red, and Actions (#690). The calendar shows a year,
         January to December, with a button back and one forward (#686); a card chosen in Hardest cards or Show All's
         list shows as the Cards view shows it, with Edit, and a double click or Return goes to it in its deck (#688).
         Back after a break has last year's reviews to step back to.</li>

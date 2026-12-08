@@ -4,9 +4,10 @@ import Foundation
 // What Statistics' list says of a card under Back (#683, ADR
 // 0058), and the order that column sorts in: a card in the user's reviews
 // that they met is back when a card's detail in the Cards window says it
-// is, in its words (`CardRow.Wording.Back`), and a new one waits its turn;
-// a card out of the reviews is flagged or set aside, which the list says,
-// since no box above the card says why, as the detail's does.
+// is (`CardRow.Wording.Back`), in shorter words (#705), and a new one
+// waits its turn; a card out of the reviews is flagged or set aside, which
+// the list says, since no box above the card says why, as the detail's
+// does.
 
 extension StatisticsState.CardLine {
     /// When a line's card is back, as the list's Back says it.

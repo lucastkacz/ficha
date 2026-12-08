@@ -4,8 +4,8 @@ import FichaData
 import SwiftUI
 
 /// The Cards window: Lucas's decks and their cards in three panes, as Mail lays
-/// out its own, or, behind the switch in its toolbar, Statistics beside the
-/// sidebar (ADR 0060). There's one, which he can resize down to what fits the three
+/// out its own, or, behind the button in a deck's or a folder's bar,
+/// Statistics beside the sidebar (ADR 0060, ADR 0062). There's one, which he can resize down to what fits the three
 /// panes, and which opens where he left it. It draws at the app's size (ADR
 /// 0056), and its first and least sizes grow with it, within its screen
 /// (`SizedWindow`). While it's open, the app shows in the Dock and in ⌘Tab,

@@ -201,8 +201,9 @@ struct YourDecksTitleMenuItems: View {
 /// (`DeckBar`); Import Cards…, which opens Import Cards…'s sheet on the deck
 /// (`ImportCardsSheet.swift`, #674); Share Deck…, off while the deck holds no
 /// card, which opens macOS's Share menu on its `.ficha` (`ShareDeck.swift`);
-/// Statistics…, which turns the window's switch to Statistics on the deck,
-/// or back to Cards, as `DeckBar`'s Statistics button does (ADR 0060); and
+/// Statistics…, which does what `DeckBar`'s button does, showing the
+/// Statistics view on the deck, and reads Cards… while that view shows it,
+/// leading back to the Cards view (ADR 0060, ADR 0062); and
 /// Delete…, which asks first. Default's has no Rename…, Move to Folder ▸ or
 /// Delete…. Dividers part Set Aside, the deck's name and looks, Import
 /// Cards…, Share Deck… and Statistics…, and Delete…. Each calls the state,
@@ -335,17 +336,7 @@ struct DeckMenuItems: View {
             }
             .disabled(!menu.canShare)
         case .statistics:
-            Button {
-                state.chooseStatistics(of: .deck(menu.deck.name))
-            } label: {
-                Text(
-                    "Statistics…",
-                    comment: """
-                        An item of a deck's menu in the Cards window, on its row in the sidebar or in the Actions menu \
-                        above the grid: it turns the window's switch to Statistics on the deck, with the numbers of \
-                        its cards' answers, or back to Cards while it's there.
-                        """)
-            }
+            ViewItem(group: .deck(menu.deck.name), state: $state)
         case .delete:
             Button {
                 state.askToDeleteDeck(menu.deck.name)
@@ -418,10 +409,12 @@ extension CardsWindowState.DeckMenuItem {
 /// small, when its next card comes, as the state says it
 /// (`chosenDeckNextCard`): "Next card due now", "Next card today", "Next card
 /// today at 3:00 PM", "Next card on Thu, Dec 24", with the year when it isn't
-/// this one's, or "New cards wait their turn" (#691, ADR 0059). Beside them,
-/// three buttons (#690, ADR 0060): Statistics, green, which turns the window's
-/// switch to Statistics on the deck, drawn on while it's there, and back to
-/// Cards then (`StatisticsBarButton`); Set Aside, red, which does what the
+/// this one's, or "New cards wait their turn" (#691, ADR 0059). The name is
+/// a path that leads up a level, to the deck's folder and, in the Statistics
+/// view, to All Decks (`BarPathName`, #699). Beside them, three buttons (#690,
+/// ADR 0060, ADR 0062): Statistics, green, which shows the Statistics view of
+/// the deck, and in that view, in its place, Cards, blue, which leads back to
+/// the Cards view (`StatisticsBarButton`); Set Aside, red, which does what the
 /// deck's menu's Set Aside does, and, while the deck is set aside, is Put Back,
 /// prominent and blue; and the Actions menu, gray, which holds the deck's menu,
 /// as its row's context menu in the sidebar does. The bar stays above the
@@ -432,8 +425,8 @@ extension CardsWindowState.DeckMenuItem {
 /// aside, a line that says Ficha doesn't show its cards and keeps their
 /// progress, with cards or none. Share Deck…'s Share menu opens from the
 /// Actions menu. It's the keyboard's way to that menu and to the buttons: the
-/// arrow keys choose the deck in the sidebar, Tab goes on to Statistics, to Set
-/// Aside, or Put Back, and to the Actions menu while Keyboard navigation is on
+/// arrow keys choose the deck in the sidebar, Tab goes on to the name's links,
+/// to Statistics, or Cards, to Set Aside, or Put Back, and to the Actions menu while Keyboard navigation is on
 /// in System Settings, and Space presses a button or opens the menu.
 struct DeckBar: View {
     let menu: CardsWindowState.DeckMenu
@@ -494,30 +487,24 @@ struct DeckBar: View {
         .background(.bar)
     }
 
-    /// The deck's name, after its emoji and its symbol, and under it where
-    /// it stands and when its next card comes.
+    /// The deck's name, a path that leads up, after its emoji and its
+    /// symbol, and under it where it stands and when its next card comes.
     private var title: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label {
-                Text(verbatim: menu.deck.title)
-            } icon: {
+            BarPathName(state: $state, emoji: menu.deck.shownEmoji) {
                 menu.deck.symbol
             }
-            .lineLimit(1)
-            .truncationMode(.middle)
-            // Its whole name, which a narrow pane may cut short.
-            .help(Text(verbatim: menu.deck.title))
             standingAndNextCard
                 .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
-    /// Statistics, Set Aside or Put Back, and the Actions menu, at the app's
-    /// size.
+    /// Statistics, or Cards, Set Aside or Put Back, and the Actions menu, at
+    /// the app's size.
     @ViewBuilder
     private var buttons: some View {
-        StatisticsBarButton(group: .deck(menu.deck.name), state: $state)
+        StatisticsBarButton(state: $state)
         setAsideButton
         Menu {
             DeckMenuItems(menu: menu, state: $state)
@@ -612,7 +599,7 @@ struct DeckBar: View {
                         menu's Set Aside: it takes the deck's cards out of the user's reviews, keeping their progress.
                         """)
             }
-            .buttonStyle(TintedBarButtonStyle(color: .red, isOn: false))
+            .buttonStyle(TintedBarButtonStyle(color: .red))
             .fixedSize()
         case .setAside:
             Button {
@@ -633,42 +620,214 @@ struct DeckBar: View {
     }
 }
 
-/// Statistics, in the bar above a deck's or a folder's cards, before its
-/// other buttons (#690, ADR 0060): green (`TintedBarButtonStyle`), it turns
-/// the window's switch to Statistics on the deck or the folder, and, drawn
-/// on, filled green, while the switch is there, it turns it back to Cards
-/// (`CardsWindowState.chooseStatistics(of:)`). VoiceOver says it's selected
-/// while it's on.
+/// The button that leads between the Cards window's two views, in the bar
+/// above a deck's or a folder's cards, before its other buttons, and alone in
+/// All Decks' bar (#690, #698, ADR 0060, ADR 0062), as the state reads it
+/// (`CardsWindowState.barButton`): in the Cards view, Statistics, green
+/// (`TintedBarButtonStyle`), which shows the Statistics view of the deck or
+/// the folder; in the Statistics view, in the same place, Cards, tinted with
+/// the system's blue, never filled, so it reads apart from Put Back,
+/// prominent and blue, beside it, which leads back to the Cards view of the
+/// deck or the folder chosen, or, from All Decks, of what was chosen before
+/// it (`CardsWindowState.pressBarButton()`). Its tooltip names its key, ⌘2
+/// or ⌘1, and VoiceOver names it by what it reads.
 struct StatisticsBarButton: View {
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        switch state.barButton {
+        case .statistics:
+            Button {
+                state.pressBarButton()
+            } label: {
+                Text(
+                    "Statistics",
+                    comment: """
+                        A button above a deck's or a folder's cards in the Cards window, tinted green: it shows \
+                        Statistics of that deck or folder.
+                        """)
+            }
+            .buttonStyle(TintedBarButtonStyle(color: .green))
+            .fixedSize()
+            .help(
+                Text(
+                    "Statistics (⌘2)",
+                    comment: "The tooltip of the Statistics button above a deck's or a folder's cards, with its key."))
+        case .cards:
+            Button {
+                state.pressBarButton()
+            } label: {
+                Text(
+                    "Cards",
+                    comment: """
+                        A button above a deck's, a folder's or All Decks' Statistics in the Cards window, tinted \
+                        blue, where Statistics is above their cards: it leads back to the cards.
+                        """)
+            }
+            .buttonStyle(TintedBarButtonStyle(color: .blue))
+            .fixedSize()
+            .help(
+                Text(
+                    "Cards (⌘1)",
+                    comment: "The tooltip of the Cards button above Statistics in the Cards window, with its key."))
+        }
+    }
+}
+
+/// The Statistics… item of a deck's or a folder's menu, on its row in the
+/// sidebar and in the Actions menu above the grid, which does what the
+/// bar's button does: Statistics…, which shows the Statistics view of the
+/// deck or the folder `group`, and Cards…, which leads back to the Cards
+/// view, while the Statistics view shows it (`viewLeadsTo(from:)`, #698).
+struct ViewItem: View {
     let group: CardGroup
     @Binding var state: CardsWindowState
 
     var body: some View {
-        let isOn = state.isStatisticsButtonOn
         Button {
-            state.chooseStatistics(of: group)
+            state.turnView(of: group)
         } label: {
-            Text(
-                "Statistics",
-                comment: """
-                    A button above a deck's or a folder's cards in the Cards window, tinted green: it turns the \
-                    window's switch to Statistics on that deck or folder, and back to Cards while it's there.
-                    """)
+            switch state.viewLeadsTo(from: group) {
+            case .statistics:
+                Text(
+                    "Statistics…",
+                    comment: """
+                        An item of a deck's or a folder's menu in the Cards window, on its row in the sidebar or in \
+                        the Actions menu above the grid: it shows Statistics of that deck or folder, as the \
+                        Statistics button above its cards does.
+                        """)
+            case .cards:
+                Text(
+                    "Cards…",
+                    comment: """
+                        An item of a deck's or a folder's menu in the Cards window, in place of Statistics… while \
+                        the window shows that deck's or folder's Statistics: it leads back to its cards, as the \
+                        Cards button above its Statistics does.
+                        """)
+            }
         }
-        .buttonStyle(TintedBarButtonStyle(color: .green, isOn: isOn))
-        .fixedSize()
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// The name in the bar above a deck's or a folder's cards, or in All Decks'
+/// bar, after `icon` and `emoji`, when there's one, as a path whose parts but
+/// the last are links, as the state gives it (`CardsWindowState.barPath`,
+/// #699, ADR 0062): "All Decks › Ciencias › Naturales" in the Statistics
+/// view, "Ciencias › Naturales" in the Cards view. A link, in the accent
+/// color, chooses its row in the sidebar, as the state says, keeping the
+/// view; it always shows whole, and the last part, as the name was before,
+/// cuts in its middle, with the whole path in its tooltip. Each link is a
+/// button: Tab reaches it while Keyboard navigation is on in System Settings,
+/// Space presses it, and VoiceOver names it by where it leads, "Show
+/// Ciencias". Built in the bar's own SwiftUI, not `NSPathControl`, which
+/// Apple's guidelines give for a file's path (provisional).
+struct BarPathName<Icon: View>: View {
+    @Binding var state: CardsWindowState
+    /// The deck's emoji, before the path, or nil for none.
+    let emoji: String?
+    let icon: Icon
+
+    init(state: Binding<CardsWindowState>, emoji: String? = nil, @ViewBuilder icon: () -> Icon) {
+        _state = state
+        self.emoji = emoji
+        self.icon = icon()
+    }
+
+    var body: some View {
+        let steps = state.barPath
+        let whole = steps.map(\.part.name).joined(separator: " › ")
+        Label {
+            HStack(spacing: 0) {
+                if let emoji {
+                    Text(verbatim: "\(emoji) ")
+                        .fixedSize()
+                }
+                ForEach(steps, id: \.self) { step in
+                    if let row = step.leadsTo {
+                        Button {
+                            state.chooseInBar(row)
+                        } label: {
+                            Text(verbatim: step.part.name)
+                        }
+                        .buttonStyle(.link)
+                        .fixedSize()
+                        .accessibilityLabel(
+                            Text(
+                                "Show \(step.part.name)",
+                                comment: """
+                                    What VoiceOver says of a link in the name above a deck's or a folder's cards, or \
+                                    their Statistics, which leads up a level: “Show Ciencias”, “Show All Decks”.
+                                    """))
+                        // A separator between the parts, as text.
+                        Text(verbatim: " › ")
+                            .fixedSize()
+                            .accessibilityHidden(true)
+                    } else {
+                        Text(verbatim: step.part.name)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+            }
+        } icon: {
+            icon
+        }
+        // Its whole name, which a narrow pane may cut short.
+        .help(Text(verbatim: emoji.map { "\($0) \(whole)" } ?? whole))
+    }
+}
+
+extension CardsWindowState.BarPathPart {
+    /// What the part says in the bar's path: All Decks, a folder's name, a
+    /// deck's name past its folder, or Default's name as the app shows it.
+    var name: String {
+        switch self {
+        case .allDecks:
+            String(
+                localized: "All Decks",
+                comment: """
+                    The first part of the name above a deck's or a folder's Statistics in the Cards window, a link \
+                    to the numbers of every card, and All Decks' own name above its Statistics.
+                    """)
+        case .folder(let folder):
+            folder
+        case .deck(let deck):
+            deck == Deck.defaultName ? Deck.shownName(deck) : Deck.titleInFolder(of: deck)
+        }
+    }
+}
+
+/// All Decks' bar, above its Statistics (#698, ADR 0062): its name, after
+/// its symbol, and the Cards button alone, which leads back to the Cards view
+/// of what was chosen before All Decks, or of nothing. Without it, All Decks
+/// would have no way out but ⌘1.
+struct AllDecksBar: View {
+    @Binding var state: CardsWindowState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                BarPathName(state: $state) {
+                    Image(systemName: "square.stack")
+                }
+                Spacer()
+                StatisticsBarButton(state: $state)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            Divider()
+        }
+        .background(.bar)
     }
 }
 
 /// A button of the bar above a deck's or a folder's cards in its color
-/// (ADR 0060), Lucas's own: its words in the color on a faint wash of it, or,
-/// while it's on, white on the color filled, at the app's size, in light and
-/// dark alike and whether the window is in front or not, which the system's
-/// tinted bordered buttons don't keep on macOS. Pressed, it darkens.
+/// (ADR 0060), Lucas's own: its words in the color on a faint wash of it, at
+/// the app's size, in light and dark alike and whether the window is in
+/// front or not, which the system's tinted bordered buttons don't keep on
+/// macOS. Pressed, it darkens.
 struct TintedBarButtonStyle: ButtonStyle {
     let color: Color
-    let isOn: Bool
     @Environment(\.appSize) private var appSize
     @Environment(\.isEnabled) private var isEnabled
 
@@ -676,10 +835,10 @@ struct TintedBarButtonStyle: ButtonStyle {
         let corner = CGFloat(appSize.scaled(6))
         configuration.label
             .scaledFont(.body)
-            .foregroundStyle(isOn ? AnyShapeStyle(Color.white) : AnyShapeStyle(color))
+            .foregroundStyle(color)
             .padding(.horizontal, CGFloat(appSize.scaled(8)))
             .padding(.vertical, CGFloat(appSize.scaled(3)))
-            .background(color.opacity(isOn ? 1 : 0.15), in: .rect(cornerRadius: corner))
+            .background(color.opacity(0.15), in: .rect(cornerRadius: corner))
             .overlay {
                 if configuration.isPressed {
                     RoundedRectangle(cornerRadius: corner).fill(.black.opacity(0.15))

@@ -3,12 +3,13 @@ import FichaData
 import Foundation
 import Testing
 
-/// Tests on Statistics, the Cards window's view behind the switch in its
-/// toolbar (ADR 0058, ADR 0060), against an engine in memory whose cards are
+/// Tests on Statistics, the Cards window's second view (ADR 0058, ADR 0060,
+/// ADR 0062), against an engine in memory whose cards are
 /// reviewed from 9 in the morning of Wednesday, October 28, 2026, in Buenos
-/// Aires, whose weeks start on Monday: the switch, what the sidebar lists
-/// and picks with it, and the toolbar (#689); the Statistics button in a
-/// deck's bar and a folder's (#690); the four numbers (#675); the calendar's
+/// Aires, whose weeks start on Monday: the two views, and what the sidebar
+/// lists and picks with each (#689); the Statistics button in a deck's bar
+/// and a folder's and their menus' item (#690), whose ways in and out
+/// `StatisticsDoorTests` tests further (#698); the four numbers (#675); the calendar's
 /// year and its ring (#682, #686); its hardest cards, its list of every
 /// card and the order its Back sorts in (#683); and the card chosen, shown
 /// as the Cards view shows its own, a double click that goes to it there
@@ -34,34 +35,25 @@ struct StatisticsTests {
         return window
     }
 
-    /// The Cards window as the menu's Statistics… opens it, on All Decks,
-    /// then on `group`, a deck or a folder, as its bar's Statistics button
-    /// picks it, when it's given.
+    /// The Cards window on its Statistics view, as ⌘2 shows it, on All
+    /// Decks, then on `group`, a deck or a folder, as its bar's Statistics
+    /// button picks it, when it's given.
     private func openStatistics(on group: CardGroup? = nil) -> CardsWindowState {
         var window = openWindow()
-        window.openFromMenu(.statistics)
+        window.show(.statistics)
+        window.choose(.allDecks)
         if let group {
             window.choose(.cards(group))
         }
         return window
     }
 
-    @Test(
-        "the window opens on the Cards view, the menu's Statistics… turns it to Statistics on All Decks, and Cards… back to the cards",
-        .bug(id: 689))
-    func theMenuOpensEitherView() throws {
+    @Test("the window opens on the Cards view, on the first deck", .bug(id: 689))
+    func theWindowOpensOnTheCardsView() throws {
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
-        var window = openWindow()
-        let opened = (window.view, window.sidebarItem)
 
-        window.openFromMenu(.statistics)
-        let onStatistics = (window.view, window.sidebarItem)
-        window.openFromMenu(.cards)
+        let window = openWindow()
 
-        #expect(opened.0 == .cards)
-        #expect(opened.1 == .cards(.deck("Historia")))
-        #expect(onStatistics.0 == .statistics)
-        #expect(onStatistics.1 == .allDecks)
         #expect(window.view == .cards)
         #expect(window.sidebarItem == .cards(.deck("Historia")))
     }
@@ -85,19 +77,6 @@ struct StatisticsTests {
         #expect(choseAllDecksWithCards == .cards(.deck("Historia")))
         #expect(window.sidebarSections.map(\.id) == [.allDecks, .decks])
         #expect(window.sidebarSections.first?.items == [.allDecks])
-    }
-
-    @Test(
-        "the toolbar holds the switch, New Card and the search field with the cards, and the switch alone with Statistics",
-        .bug(id: 689))
-    func theToolbarFollowsTheSwitch() throws {
-        var window = openWindow()
-        let withCards = window.toolbarItems
-
-        window.show(.statistics)
-
-        #expect(withCards == [.viewSwitch, .newCard, .search])
-        #expect(window.toolbarItems == [.viewSwitch])
     }
 
     // La Gioconda lives in Arte::Pintura and is also in Historia (#622),
@@ -205,32 +184,32 @@ struct StatisticsTests {
     }
 
     @Test(
-        "Statistics in a deck's bar or its menu turns Statistics on for the deck, with the button on, and the same call turns it off; a folder's too",
-        .bug(id: 690))
-    func theBarsStatisticsButtonTurnsTheSwitch() throws {
+        "Statistics in a deck's bar or its menu shows the deck's Statistics, where the button reads Cards, and the same call turns back; a folder's too",
+        .bug(id: 690), .bug(id: 698))
+    func theBarsStatisticsButtonTurnsTheView() throws {
         try newCardInDeck("La Gioconda", deck: "Arte::Pintura", in: engine)
         try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         var window = openWindow()
-        let offAtFirst = window.isStatisticsButtonOn
+        let offAtFirst = window.barButton
 
-        window.chooseStatistics(of: .deck("Historia"))
-        let onTheDeck = (window.view, window.sidebarItem, window.statistics.picked, window.isStatisticsButtonOn)
-        window.chooseStatistics(of: .deck("Historia"))
-        let offAgain = (window.view, window.sidebarItem, window.isStatisticsButtonOn)
-        window.chooseStatistics(of: .folder("Arte"))
+        window.turnView(of: .deck("Historia"))
+        let onTheDeck = (window.view, window.sidebarItem, window.statistics.picked, window.barButton)
+        window.turnView(of: .deck("Historia"))
+        let offAgain = (window.view, window.sidebarItem, window.barButton)
+        window.turnView(of: .folder("Arte"))
         let onTheFolder = (window.view, window.statistics.picked, window.chosenFolderMenu?.folder)
-        window.chooseStatistics(of: .deck("Historia"))
+        window.turnView(of: .deck("Historia"))
         let onAnotherDeck = (window.view, window.statistics.picked)
-        window.chooseStatistics(of: .deck("Historia"))
+        window.turnView(of: .deck("Historia"))
 
-        #expect(!offAtFirst)
+        #expect(offAtFirst == .statistics)
         #expect(onTheDeck.0 == .statistics)
         #expect(onTheDeck.1 == .cards(.deck("Historia")))
         #expect(onTheDeck.2 == .deck("Historia"))
-        #expect(onTheDeck.3)
+        #expect(onTheDeck.3 == .cards)
         #expect(offAgain.0 == .cards)
         #expect(offAgain.1 == .cards(.deck("Historia")))
-        #expect(!offAgain.2)
+        #expect(offAgain.2 == .statistics)
         #expect(onTheFolder.0 == .statistics)
         #expect(onTheFolder.1 == .folder("Arte"))
         #expect(onTheFolder.2 == "Arte")
@@ -403,8 +382,8 @@ struct StatisticsTests {
     // No Swift test runs a SwiftUI menu, so this reads the menu's source, as
     // `SourceWordsTests` reads the sources: each item's title is a string
     // of its own line.
-    @Test("the menu bar's menu has Statistics… between Cards… and Settings…", .bug(id: 675))
-    func theMenuHasStatisticsBetweenCardsAndSettings() throws {
+    @Test("the menu bar's menu has Cards… before Settings…, and no Statistics…", .bug(id: 675), .bug(id: 698))
+    func theMenuHasNoStatistics() throws {
         let app = try SourceFile.swift(in: ["App"])
         let menuFile = app.first { $0.path == "App/MenuContent.swift" }
         let menu = try #require(menuFile, "App/MenuContent.swift, the menu bar's menu, is gone.")
@@ -413,10 +392,9 @@ struct StatisticsTests {
         let settingsLine = menu.lines.firstIndex { $0.contains(#""Settings…""#) }
 
         let cards = try #require(cardsLine, "The menu bar's menu has no Cards… item.")
-        let statistics = try #require(statisticsLine, "The menu bar's menu has no Statistics… item (#675).")
         let settings = try #require(settingsLine, "The menu bar's menu has no Settings… item.")
-        #expect(cards < statistics)
-        #expect(statistics < settings)
+        #expect(cards < settings)
+        #expect(statisticsLine == nil, "The menu bar's menu still has Statistics… (#698).")
     }
 
     // Each card is met, an again that doesn't count, and then forgotten as
@@ -803,9 +781,9 @@ struct StatisticsTests {
     }
 
     @Test(
-        "while a card is edited, neither the switch, ⌘1, ⌘2 nor a double click change the view or the deck chosen",
-        .bug(id: 689), .bug(id: 688))
-    func theSwitchWaitsWhileACardIsEdited() throws {
+        "while a card is edited, neither the bar's button, ⌘1, ⌘2 nor a double click change the view or the deck chosen",
+        .bug(id: 689), .bug(id: 688), .bug(id: 698))
+    func theViewWaitsWhileACardIsEdited() throws {
         let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
         try engine.meet(coliseo)
         var inCards = openWindow()
@@ -816,7 +794,11 @@ struct StatisticsTests {
         inStatistics.startEditing()
 
         inCards.show(.statistics)
+        inCards.pressBarButton()
+        inCards.turnView(of: .deck("Historia"))
         inStatistics.show(.cards)
+        inStatistics.pressBarButton()
+        inStatistics.turnView(of: .deck("Historia"))
         inStatistics.openInCards(coliseo.id)
 
         #expect(inCards.editing != nil)
@@ -825,35 +807,6 @@ struct StatisticsTests {
         #expect(inStatistics.editing != nil)
         #expect(inStatistics.view == .statistics)
         #expect(inStatistics.chosenInStatistics == coliseo.id)
-    }
-
-    // Petricor is met in 2024; Coliseo, in Historia, today.
-    @Test(
-        "the menu's Statistics… on a deck's Statistics a year back goes to All Decks and this year, and Cards… back to the deck",
-        .bug(id: 689), .bug(id: 686))
-    func theMenuOnStatisticsGoesToAllDecksAndThisYear() throws {
-        let petricor = try newCardInDeck("petricor", in: engine)
-        let coliseo = try newCardInDeck("Coliseo", deck: "Historia", in: engine)
-        try engine.addToDeck([petricor.id], deck: "Historia")
-        let now = time.now
-        time.move(to: try #require(calendar.date(from: DateComponents(year: 2024, month: 12, day: 10, hour: 9))))
-        try engine.meet(petricor)
-        time.move(to: now)
-        try engine.meet(coliseo)
-        var window = openStatistics(on: .deck("Historia"))
-        window.stepStatisticsYear(forward: false)
-        let stepped = window.statistics.year
-
-        window.openFromMenu(.statistics)
-        let fromTheMenu = (window.view, window.sidebarItem, window.statistics.year)
-        window.openFromMenu(.cards)
-
-        #expect(stepped == 2025)
-        #expect(fromTheMenu.0 == .statistics)
-        #expect(fromTheMenu.1 == .allDecks)
-        #expect(fromTheMenu.2 == 2026)
-        #expect(window.view == .cards)
-        #expect(window.sidebarItem == .cards(.deck("Historia")))
     }
 
     // La Gioconda lives in Arte::Pintura and is also in Historia (#622).
@@ -879,7 +832,7 @@ struct StatisticsTests {
     }
 
     @Test(
-        "the review panel's ask for one of Ficha's decks, waiting while Statistics is on, turns the switch to the cards as How fast? asks",
+        "the review panel's ask for one of Ficha's decks, waiting while Statistics shows, turns to the Cards view as How fast? asks",
         .bug(id: 689))
     func anAskForOneOfFichasDecksTurnsToTheCards() async throws {
         let pinturas = try await engine.readFichaDeck(.pinturas, at: try fichaDeckFileInTheRepo(of: .pinturas))
@@ -924,7 +877,7 @@ struct StatisticsTests {
         window.giveStatisticsCardWidth(400, in: 900, at: .normal)
         var next = engine.openCardsWindow(with: scheduler, statisticsCardWidths: window.statisticsCardPlace.given)
         next.read(with: scheduler)
-        next.openFromMenu(.statistics)
+        next.show(.statistics)
         let nextBesideHardest = next.statisticsCardWidth(in: 900, at: .normal)
         next.showAllInStatistics(true)
 

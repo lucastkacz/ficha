@@ -2,8 +2,8 @@ import FichaCore
 import Foundation
 internal import GRDB
 
-/// Statistics, the Cards window's view behind the switch in its toolbar
-/// (ADR 0058, ADR 0060), as the window's state holds it
+/// Statistics, the Cards window's second view, behind the button in the
+/// bar above a deck's or a folder's cards (ADR 0058, ADR 0060, ADR 0062), as the window's state holds it
 /// (`CardsWindowState.statistics`): what the sidebar picked, All Decks, a
 /// folder or one of the user's decks, and the four numbers of what's picked,
 /// which `Statistics` sums from the review log, a card in several decks
@@ -15,12 +15,12 @@ internal import GRDB
 /// it opens with, and whether Show All shows that list in place of the rest
 /// (#683). The card the user chose there is the window's, which shows it as
 /// its Cards view does (#688). It reads them as the window reads its cards,
-/// while the switch is on Statistics: as it turns on, on each of the
+/// while the Statistics view shows: as it turns on, on each of the
 /// engine's changes, such as a review logged, and every minute, by the
 /// engine's time, by Ficha's days as the settings that decide progress
 /// start them.
 public struct StatisticsState: Sendable {
-    /// What the sidebar picks while the switch is on Statistics.
+    /// What the sidebar picks while the Statistics view shows.
     public enum Pick: Sendable, Hashable {
         /// All Decks, each card once.
         case allDecks
@@ -49,9 +49,9 @@ public struct StatisticsState: Sendable {
         /// How many times it was forgotten, as `Statistics.forgotCounts`
         /// counts, which the list's Forgot and "forgot 6×" show.
         public let forgot: Int
-        /// When it's back, in the words a card's detail in the Cards window
-        /// uses (`CardRow.Wording.Back`), or that it's new, flagged or set
-        /// aside, which the list's Back shows (ADR 0058).
+        /// When it's back, as a card's detail in the Cards window has it
+        /// (`CardRow.Wording.Back`), which the list's Back says in shorter
+        /// words (#705), or that it's new, flagged or set aside (ADR 0058).
         public let back: Back
         /// Where it sorts when the list sorts by Back: by the time it's back,
         /// the soonest first, then new, flagged and set aside.
@@ -206,12 +206,6 @@ public struct StatisticsState: Sendable {
     mutating func stepYear(forward: Bool) {
         guard let year, forward ? stepsForward : stepsBack else { return }
         self.year = year + (forward ? 1 : -1)
-        read()
-    }
-
-    /// Shows this year again, as Statistics opens on it, and reads it.
-    mutating func showThisYear() {
-        year = nil
         read()
     }
 
