@@ -283,3 +283,76 @@ extension SettingsRow {
         return self == .takeTheKeyboard ? .takeTheKeyboard(settings.focusMode) : .of(self)
     }
 }
+
+/// A setting's animation (ADR 0062, #701): the scene it's drawn on, with
+/// the setting's script, which says what moves in it and when.
+public enum SettingAnimation: Sendable, Hashable {
+    /// The panel's scene: the strip like the menu bar, with Ficha's icon,
+    /// and the review panel dropping from under it.
+    case panel(PanelScript)
+}
+
+/// Whether a row of Settings has an animation, which an ⓘ opens.
+public enum SettingsRowAnimation: Sendable, Hashable {
+    /// Its animation: the row shows its ⓘ.
+    case animation(SettingAnimation)
+    /// None yet: the row holds a setting, whose animation a later issue
+    /// builds, and shows no ⓘ until then (ADR 0062).
+    case notYet
+    /// None ever: the row holds no setting.
+    case holdsNoSetting
+}
+
+/// Where a row's ⓘ sits (ADR 0062, provisional).
+public enum SettingsInfoPlace: Sendable, Hashable {
+    /// After the setting's name, on its row.
+    case afterItsName
+    /// On its section's heading, for a setting with no name on a row of its
+    /// own.
+    case onItsSectionsHeading
+}
+
+/// The line an ⓘ's popover shows under the animation: the one that says
+/// what the setting does, under its name or in its section's footer.
+public enum SettingsPopoverLine: Sendable, Hashable {
+    /// The line under its name, as `SettingsRow.line(with:)` picks it.
+    case line(SettingsLine)
+    /// Its own line under its name, from before #663: Meetings' and Videos'.
+    case itsOwnLine(SettingsRow)
+    /// Its section's footer.
+    case sectionsFooter(SettingsSection)
+}
+
+extension SettingsRow {
+    /// The row's animation, none yet, or none ever.
+    public var animation: SettingsRowAnimation {
+        .notYet
+    }
+
+    /// Where the row's ⓘ sits once its animation is built, or nil for a row
+    /// that holds no setting.
+    public var infoPlace: SettingsInfoPlace? {
+        nil
+    }
+
+    /// The line the row's popover shows under its animation, with
+    /// `settings` as they are, or nil for a row that holds no setting.
+    public func popoverLine(with settings: ReviewSettings) -> SettingsPopoverLine? {
+        nil
+    }
+}
+
+/// Which ⓘ of Settings has its popover open: one at a time (ADR 0062,
+/// provisional).
+public struct SettingsInfoPopover: Sendable, Equatable {
+    /// The row whose popover is open, or nil.
+    public private(set) var open: SettingsRow?
+
+    public init() {}
+
+    /// A click on `row`'s ⓘ.
+    public mutating func click(_ row: SettingsRow) {}
+
+    /// A click outside the popover, or Escape.
+    public mutating func close() {}
+}
